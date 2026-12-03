@@ -7,8 +7,8 @@ import {
   ProtectedRoute,
   PublicOnlyRoute,
   RegisterPage,
-  StudentHomeShell,
 } from './features/auth';
+import { DashboardPage, PracticeRoutePlaceholder } from './features/dashboard';
 
 export default function App() {
   return (
@@ -30,7 +30,23 @@ export default function App() {
 
         {/* Authenticated & onboarded student routes */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<StudentHomeShell />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/practice/diagnostic"
+            element={<PracticeRoutePlaceholder mode="diagnostic" />}
+          />
+          <Route
+            path="/practice/daily-plan"
+            element={<PracticeRoutePlaceholder mode="daily_plan" />}
+          />
+          <Route
+            path="/practice/mistakes"
+            element={<PracticeRoutePlaceholder mode="mistake_review" />}
+          />
+          <Route
+            path="/practice/cbt"
+            element={<PracticeRoutePlaceholder mode="cbt_sim" />}
+          />
         </Route>
 
         {/* Fallback */}
