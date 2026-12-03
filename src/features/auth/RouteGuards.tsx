@@ -1,0 +1,76 @@
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import { useAuth } from './AuthContext';
+
+function AuthLoadingScreen() {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-slate-50 px-4 text-center">
+      <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden="true" />
+      <p className="text-sm font-medium text-slate-600">جارٍ التحقق من الجلسة...</p>
+    </div>
+  );
+}
+
+/**
+ * Only accessible to unauthenticated visitors (`/login`, `/register`).
+ * Redirects authenticated users to `/onboarding` or `/dashboard` depending on profile completion.
+ */
+export function PublicOnlyRoute() {
+  const { session, isLoading, isProfileComplete } = useAuth();
+
+  if (isLoading) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (session) {
+    return <Navigate to={isProfileComplete ? '/dashboard' : '/onboarding'} replace />;
+  }
+
+  return <Outlet />;
+}
+
+/**
+ * Only accessible to authenticated users who have NOT completed their profile (`full_name`).
+ */
+export function OnboardingRoute() {
+  const { session, isLoading, isProfileComplete } = useAuth();
+
+  if (isLoading) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (!session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isProfileComplete) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <Outlet />;
+}
+
+/**
+ * Protects authenticated student routes (`/dashboard`, etc.).
+ * - Unauthenticated -> `/login`
+ * - Authenticated without `full_name` -> `/onboarding`
+ * - Complete -> renders requested route
+ */
+export function ProtectedRoute() {
+  const { session, isLoading, isProfileComplete } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (!session) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (!isProfileComplete) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  return <Outlet />;
+}
