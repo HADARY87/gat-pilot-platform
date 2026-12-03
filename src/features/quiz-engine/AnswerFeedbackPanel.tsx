@@ -1,0 +1,93 @@
+import { CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
+import type { OptionKey, SubmitAnswerResult } from '../../types/domain';
+import { Badge, Card, CardContent } from '../../components/ui';
+import { MathText } from '../../components/math/MathText';
+import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from './speedQuadrantMeta';
+
+export interface AnswerFeedbackPanelProps {
+  selectedOption: OptionKey;
+  result: SubmitAnswerResult;
+}
+
+export function AnswerFeedbackPanel({ selectedOption, result }: AnswerFeedbackPanelProps) {
+  const quadrant = SPEED_QUADRANT_META[result.speed_quadrant];
+  const hasDistractorReason =
+    !result.is_correct && result.selected_distractor_reason.trim().length > 0;
+
+  return (
+    <Card
+      padding="md"
+      className={`${quadrant.cardBorderClass} ${quadrant.cardBgClass} transition-all`}
+    >
+      <CardContent className="space-y-4">
+        {/* Status & Speed Quadrant Header */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            {result.is_correct ? (
+              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
+            ) : (
+              <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-rose-600" aria-hidden="true" />
+            )}
+
+            <div>
+              <p className="text-base font-bold text-slate-900">
+                {result.is_correct
+                  ? 'أحسنت! إجابة صحيحة'
+                  : `إجابة غير صحيحة — الإجابة الصحيحة هي (${ARABIC_OPTION_NAMES[result.correct_option]})`}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
+                {quadrant.shortDescAr}
+              </p>
+            </div>
+          </div>
+
+          <Badge variant={quadrant.badgeVariant} size="md">
+            {quadrant.titleAr}
+          </Badge>
+        </div>
+
+        {/* Time Benchmark Comparison */}
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/80 bg-white/80 ps-3.5 pe-3.5 py-2.5 text-xs text-slate-700">
+          <Clock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+          <span>
+            زمنك في هذا السؤال: <strong className="text-slate-900">{result.time_spent_sec} ثانية</strong>
+          </span>
+          <span className="text-slate-300">|</span>
+          <span>
+            الزمن المعياري: <strong className="text-slate-900">{result.target_time_sec} ثانية</strong>
+          </span>
+        </div>
+
+        {/* Zero-Cost Distractor Feedback (Why the chosen wrong option was a trap) */}
+        {hasDistractorReason ? (
+          <div className="rounded-xl border border-amber-300/80 bg-amber-50 ps-4 pe-4 py-3.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-900 sm:text-sm">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                لماذا كان الخيار ({ARABIC_OPTION_NAMES[selectedOption]}) فخاً؟
+              </span>
+            </div>
+            <MathText
+              as="div"
+              className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
+              text={result.selected_distractor_reason}
+            />
+          </div>
+        ) : null}
+
+        {/* Full Explanation */}
+        <div className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-teal-900 sm:text-sm">
+            <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+            <span>الشرح الكامل وطريقة الحل</span>
+          </div>
+          <MathText
+            as="div"
+            className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
+            text={result.explanation_ar}
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

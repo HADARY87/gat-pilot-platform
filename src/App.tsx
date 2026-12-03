@@ -9,6 +9,7 @@ import {
   RegisterPage,
 } from './features/auth';
 import { DashboardPage, PracticeRoutePlaceholder } from './features/dashboard';
+import { QuizSessionPage } from './features/quiz-engine';
 
 export default function App() {
   return (
@@ -33,11 +34,11 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route
             path="/practice/diagnostic"
-            element={<PracticeRoutePlaceholder mode="diagnostic" />}
+            element={<QuizSessionPage key="diagnostic" mode="diagnostic" />}
           />
           <Route
             path="/practice/daily-plan"
-            element={<PracticeRoutePlaceholder mode="daily_plan" />}
+            element={<QuizSessionPage key="daily_plan" mode="daily_plan" />}
           />
           <Route
             path="/practice/mistakes"

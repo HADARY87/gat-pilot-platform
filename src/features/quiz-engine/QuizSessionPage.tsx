@@ -1,0 +1,575 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  AlertCircle,
+  Check,
+  ChevronLeft,
+  Loader2,
+  Lock,
+  ImageOff,
+} from 'lucide-react';
+import { examService, practiceService } from '../../services';
+import { buildMediaUrl } from '../../lib/media';
+import type {
+  OptionKey,
+  PublicQuestion,
+  QuizMode,
+  QuizSession,
+  Skill,
+  SubmitAnswerResult,
+  UUID,
+} from '../../types/domain';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  OptionCard,
+  TimerBadge,
+  type OptionCardState,
+} from '../../components/ui';
+import { MathText } from '../../components/math/MathText';
+import { useAuth } from '../auth';
+import type { DailyPracticePlan } from '../dashboard';
+import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
+import { SessionSummaryView, type SessionAttemptRecord } from './SessionSummaryView';
+
+interface QuizLocationState {
+  examId?: UUID | null;
+  examSlug?: string;
+  dailyPlan?: DailyPracticePlan;
+}
+
+export interface QuizSessionPageProps {
+  mode: Extract<QuizMode, 'diagnostic' | 'daily_plan'>;
+}
+
+const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+
+function getOptionText(question: PublicQuestion, key: OptionKey): string {
+  switch (key) {
+    case 'A':
+      return question.option_a;
+    case 'B':
+      return question.option_b;
+    case 'C':
+      return question.option_c;
+    case 'D':
+      return question.option_d;
+  }
+}
+
+function deduplicateQuestions(lists: PublicQuestion[][], maxLimit: number): PublicQuestion[] {
+  const seen = new Set<UUID>();
+  const merged: PublicQuestion[] = [];
+
+  for (const list of lists) {
+    for (const q of list) {
+      if (!seen.has(q.id)) {
+        seen.add(q.id);
+        merged.push(q);
+        if (merged.length >= maxLimit) {
+          return merged;
+        }
+      }
+    }
+  }
+
+  return merged;
+}
+
+function translateQuizError(rawMessage: string): { text: string; isSubscriptionLocked: boolean } {
+  const lower = rawMessage.toLowerCase();
+  if (lower.includes('active subscription required')) {
+    return {
+      text: 'هذا الوضع يتطلب اشتراكاً نشطاً. يمكنك تفعيل كود الاشتراك التجريبي من لوحة الطالب لفتح الخطة اليومية فوراً.',
+      isSubscriptionLocked: true,
+    };
+  }
+  if (lower.includes('unauthorized')) {
+    return {
+      text: 'انتهت جلسة تسجيل الدخول؛ يرجى تسجيل الدخول مرة أخرى.',
+      isSubscriptionLocked: false,
+    };
+  }
+  return {
+    text: rawMessage || 'حدث خطأ أثناء تحميل أسئلة الجلسة.',
+    isSubscriptionLocked: false,
+  };
+}
+
+export function QuizSessionPage({ mode }: QuizSessionPageProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  const routeState = (location.state as QuizLocationState | null) ?? null;
+
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [initError, setInitError] = useState<{ text: string; isSubscriptionLocked: boolean } | null>(
+    null
+  );
+  const [session, setSession] = useState<QuizSession | null>(null);
+  const [questions, setQuestions] = useState<PublicQuestion[]>([]);
+  const [skillsById, setSkillsById] = useState<Record<UUID, Skill>>({});
+
+  // Current question state
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [currentFeedback, setCurrentFeedback] = useState<SubmitAnswerResult | null>(null);
+  const [mediaLoadError, setMediaLoadError] = useState(false);
+
+  // Completed session state
+  const [attempts, setAttempts] = useState<SessionAttemptRecord[]>([]);
+  const [isCompleting, setIsCompleting] = useState(false);
+  const [completedSession, setCompletedSession] = useState<QuizSession | null>(null);
+  const [sessionRunKey, setSessionRunKey] = useState(0);
+
+  const initializeSession = useCallback(async () => {
+    setIsInitializing(true);
+    setInitError(null);
+    setSession(null);
+    setCompletedSession(null);
+    setQuestions([]);
+    setAttempts([]);
+    setCurrentIndex(0);
+    setSelectedOption(null);
+    setCurrentFeedback(null);
+    setSubmitError(null);
+    setElapsedSec(0);
+    setMediaLoadError(false);
+
+    try {
+      // 1. Resolve exam dynamically (Guardrail 5: no hardcoded GAT ID)
+      let examSlug = routeState?.examSlug;
+      if (!examSlug) {
+        const activeExams = await examService.getActiveExams();
+        const matched =
+          activeExams.find((e) => e.id === profile?.target_exam_id) ?? activeExams[0];
+        if (!matched) {
+          throw new Error('لا يوجد اختبار نشط مفعّل في النظام حالياً.');
+        }
+        examSlug = matched.slug;
+      }
+
+      const catalog = await examService.getExamCatalog(examSlug);
+      const skillMap: Record<UUID, Skill> = {};
+      for (const sk of catalog.skills) {
+        skillMap[sk.id] = sk;
+      }
+      setSkillsById(skillMap);
+
+      // 2. Fetch sanitized questions via server-side `get_quiz_questions` RPC (Guardrail 4)
+      let fetchedQuestions: PublicQuestion[] = [];
+
+      if (mode === 'diagnostic') {
+        fetchedQuestions = await practiceService.getQuizQuestions({
+          examSlug: catalog.exam.slug,
+          mode: 'diagnostic',
+          limit: 24,
+        });
+      } else {
+        const plan = routeState?.dailyPlan;
+        const totalLimit = plan?.totalQuestions ?? 15;
+
+        if (plan) {
+          const [dueQuestions, weakSkillQuestions, mixedQuestions] = await Promise.all([
+            plan.buckets.dueMistakes.count > 0
+              ? practiceService.getQuizQuestions({
+                  examSlug: catalog.exam.slug,
+                  mode: 'mistake_review',
+                  limit: plan.buckets.dueMistakes.count,
+                })
+              : Promise.resolve([]),
+            plan.buckets.weakestSkills.count > 0 && plan.recommendedSkillIds.length > 0
+              ? practiceService.getQuizQuestions({
+                  examSlug: catalog.exam.slug,
+                  mode: 'daily_plan',
+                  limit: plan.buckets.weakestSkills.count,
+                  skillIds: plan.recommendedSkillIds,
+                })
+              : Promise.resolve([]),
+            practiceService.getQuizQuestions({
+              examSlug: catalog.exam.slug,
+              mode: 'daily_plan',
+              limit: totalLimit,
+            }),
+          ]);
+
+          fetchedQuestions = deduplicateQuestions(
+            [dueQuestions, weakSkillQuestions, mixedQuestions],
+            totalLimit
+          );
+        } else {
+          fetchedQuestions = await practiceService.getQuizQuestions({
+            examSlug: catalog.exam.slug,
+            mode: 'daily_plan',
+            limit: totalLimit,
+          });
+        }
+      }
+
+      if (fetchedQuestions.length === 0) {
+        setQuestions([]);
+        return;
+      }
+
+      // 3. Create `quiz_sessions` row
+      const createdSession = await practiceService.createQuizSession({
+        examId: catalog.exam.id,
+        mode,
+        totalQuestions: fetchedQuestions.length,
+      });
+
+      setQuestions(fetchedQuestions);
+      setSession(createdSession);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setInitError(translateQuizError(msg));
+    } finally {
+      setIsInitializing(false);
+    }
+  }, [mode, profile?.target_exam_id, routeState?.dailyPlan, routeState?.examSlug]);
+
+  useEffect(() => {
+    void initializeSession();
+  }, [initializeSession, sessionRunKey]);
+
+  const currentQuestion = questions[currentIndex] ?? null;
+
+  // Per-question independent live elapsed timer (capped at 300s per PRD 3.2)
+  useEffect(() => {
+    if (!currentQuestion || currentFeedback || completedSession || isInitializing) {
+      return;
+    }
+
+    const timerId = window.setInterval(() => {
+      setElapsedSec((prev) => (prev < 300 ? prev + 1 : 300));
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timerId);
+    };
+  }, [currentQuestion, currentFeedback, completedSession, isInitializing]);
+
+  // Reset image error flag whenever question changes
+  useEffect(() => {
+    setMediaLoadError(false);
+  }, [currentQuestion?.id]);
+
+  const mediaUrl = useMemo(() => {
+    if (!currentQuestion?.media_rel_path) {
+      return null;
+    }
+    try {
+      return buildMediaUrl(currentQuestion.media_rel_path);
+    } catch {
+      return null;
+    }
+  }, [currentQuestion?.media_rel_path]);
+
+  async function handleConfirmAnswer() {
+    if (!session || !currentQuestion || !selectedOption || isSubmitting || currentFeedback) {
+      return;
+    }
+
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      const feedback = await practiceService.submitQuestionAnswer({
+        sessionId: session.id,
+        questionId: currentQuestion.id,
+        selectedOption,
+        timeSpentSec: elapsedSec,
+      });
+
+      setCurrentFeedback(feedback);
+      setAttempts((prev) => [
+        ...prev,
+        {
+          questionId: currentQuestion.id,
+          skillId: currentQuestion.skill_id,
+          result: feedback,
+        },
+      ]);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'تعذّر التحقق من الإجابة؛ يرجى المحاولة مجدداً.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleNextOrFinish() {
+    if (!session) return;
+
+    const isLastQuestion = currentIndex >= questions.length - 1;
+    if (!isLastQuestion) {
+      setCurrentIndex((prev) => prev + 1);
+      setSelectedOption(null);
+      setCurrentFeedback(null);
+      setSubmitError(null);
+      setElapsedSec(0);
+      return;
+    }
+
+    setIsCompleting(true);
+    try {
+      const finalized = await practiceService.completeQuizSession(session.id, questions.length);
+      setCompletedSession(finalized);
+      await queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] });
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'تعذّر حفظ ملخص الجلسة؛ يرجى المحاولة مرة أخرى.'
+      );
+    } finally {
+      setIsCompleting(false);
+    }
+  }
+
+  function resolveOptionState(key: OptionKey): OptionCardState {
+    if (!currentFeedback) {
+      return selectedOption === key ? 'selected' : 'default';
+    }
+    if (key === currentFeedback.correct_option) {
+      return 'correct';
+    }
+    if (selectedOption === key && !currentFeedback.is_correct) {
+      return 'wrong';
+    }
+    return 'default';
+  }
+
+  const modeHeading =
+    mode === 'diagnostic' ? 'الاختبار التشخيصي (GAT)' : 'جلسة التدريب اليومي التكيّفي';
+
+  return (
+    <div className="min-h-dvh bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              startIcon={<ArrowRight className="h-4 w-4" />}
+              onClick={() => navigate('/dashboard')}
+            >
+              لوحة الطالب
+            </Button>
+            <span className="hidden text-sm font-bold text-slate-800 sm:inline">{modeHeading}</span>
+          </div>
+
+          {currentQuestion && !completedSession ? (
+            <div className="flex items-center gap-2.5">
+              <Badge variant="neutral" size="md">
+                {currentIndex + 1} / {questions.length}
+              </Badge>
+              <TimerBadge
+                seconds={elapsedSec}
+                targetSeconds={currentQuestion.target_time_sec}
+                mode="elapsed"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        {/* Thin Progress Bar */}
+        {questions.length > 0 && !completedSession ? (
+          <div className="h-1 w-full bg-slate-100">
+            <div
+              className="h-full bg-teal-600 transition-all duration-300"
+              style={{
+                width: `${Math.round(
+                  ((currentIndex + (currentFeedback ? 1 : 0)) / questions.length) * 100
+                )}%`,
+              }}
+            />
+          </div>
+        ) : null}
+      </header>
+
+      <main className="mx-auto max-w-3xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
+        {isInitializing ? (
+          <Card padding="lg" className="flex flex-col items-center justify-center gap-3 py-14 text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden="true" />
+            <p className="text-sm font-semibold text-slate-700">جارٍ تجهيز أسئلة الجلسة...</p>
+          </Card>
+        ) : initError ? (
+          <Card padding="lg" className="border-rose-200 bg-white">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <div
+                className={[
+                  'flex h-12 w-12 items-center justify-center rounded-full',
+                  initError.isSubscriptionLocked
+                    ? 'bg-amber-100 text-amber-700'
+                    : 'bg-rose-100 text-rose-700',
+                ].join(' ')}
+              >
+                {initError.isSubscriptionLocked ? (
+                  <Lock className="h-6 w-6" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="h-6 w-6" aria-hidden="true" />
+                )}
+              </div>
+              <h2 className="text-base font-bold text-slate-900">
+                {initError.isSubscriptionLocked ? 'وضع مخصص للمشتركين' : 'تعذّر بدء الجلسة'}
+              </h2>
+              <p className="max-w-md text-sm leading-relaxed text-slate-600">{initError.text}</p>
+              <div className="mt-2 flex w-full max-w-xs flex-col gap-2.5">
+                <Button variant="primary" fullWidth onClick={() => navigate('/dashboard')}>
+                  العودة إلى لوحة الطالب
+                </Button>
+                {!initError.isSubscriptionLocked ? (
+                  <Button
+                    variant="outline"
+                    fullWidth
+                    onClick={() => setSessionRunKey((k) => k + 1)}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </Card>
+        ) : completedSession ? (
+          <SessionSummaryView
+            mode={mode}
+            session={completedSession}
+            attempts={attempts}
+            skillsById={skillsById}
+            onBackToDashboard={() => navigate('/dashboard')}
+            onRestartSession={() => setSessionRunKey((k) => k + 1)}
+          />
+        ) : !currentQuestion ? (
+          <Card padding="lg" className="text-center space-y-4">
+            <h2 className="text-base font-bold text-slate-900">
+              لا توجد أسئلة منشورة متاحة حالياً
+            </h2>
+            <p className="text-sm text-slate-600">
+              يرجى إضافة أسئلة منشورة في قاعدة البيانات (جدول <code>questions</code>) ثم إعادة
+              المحاولة.
+            </p>
+            <Button variant="primary" onClick={() => navigate('/dashboard')}>
+              العودة إلى لوحة الطالب
+            </Button>
+          </Card>
+        ) : (
+          <div className="space-y-5">
+            <Card padding="md">
+              <CardHeader>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="primary">
+                    {skillsById[currentQuestion.skill_id]?.title_ar ?? 'مهارة قدرات'}
+                  </Badge>
+                  <Badge variant="neutral">
+                    {currentQuestion.question_type === 'comparison' ? 'سؤال مقارنة' : 'اختيار من متعدد'}
+                  </Badge>
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  الزمن المعياري: {currentQuestion.target_time_sec} ث
+                </span>
+              </CardHeader>
+
+              <CardContent className="space-y-5">
+                {/* Question Stem (RTL + KaTeX) */}
+                <MathText
+                  as="div"
+                  className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
+                  text={currentQuestion.stem_ar}
+                />
+
+                {/* Optional Geometry / Question Diagram from Cloudflare R2 */}
+                {mediaUrl ? (
+                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                    {mediaLoadError ? (
+                      <div className="flex flex-col items-center justify-center gap-1.5 py-6 text-xs text-slate-500">
+                        <ImageOff className="h-6 w-6 text-slate-400" aria-hidden="true" />
+                        <span>تعذّر تحميل الشكل الهندسي المرفق</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={mediaUrl}
+                        alt="شكل توضيحي للسؤال"
+                        loading="eager"
+                        onError={() => setMediaLoadError(true)}
+                        className="mx-auto max-h-64 w-auto rounded-lg object-contain"
+                      />
+                    )}
+                  </div>
+                ) : null}
+
+                {/* 4 Options with >= 52px Mobile Touch Targets */}
+                <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
+                  {OPTION_KEYS.map((key) => (
+                    <OptionCard
+                      key={key}
+                      optionKey={key}
+                      state={resolveOptionState(key)}
+                      disabled={Boolean(currentFeedback) || isSubmitting}
+                      onClick={() => setSelectedOption(key)}
+                    >
+                      <MathText text={getOptionText(currentQuestion, key)} />
+                    </OptionCard>
+                  ))}
+                </div>
+
+                {submitError ? (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 ps-3.5 pe-3.5 py-3 text-xs font-medium text-rose-800 sm:text-sm"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{submitError}</span>
+                  </div>
+                ) : null}
+              </CardContent>
+
+              <CardFooter className="justify-between">
+                {!currentFeedback ? (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    disabled={!selectedOption}
+                    isLoading={isSubmitting}
+                    startIcon={<Check className="h-4 w-4" />}
+                    onClick={() => void handleConfirmAnswer()}
+                  >
+                    تأكيد الإجابة
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    isLoading={isCompleting}
+                    endIcon={<ChevronLeft className="h-4 w-4" />}
+                    onClick={() => void handleNextOrFinish()}
+                  >
+                    {currentIndex < questions.length - 1
+                      ? 'السؤال التالي'
+                      : 'إنهاء الجلسة وعرض التقرير التشخيصي'}
+                  </Button>
+                )}
+              </CardFooter>
+            </Card>
+
+            {/* Immediate Server-Validated Feedback + Speed Quadrant + Distractor Reason */}
+            {currentFeedback && selectedOption ? (
+              <AnswerFeedbackPanel selectedOption={selectedOption} result={currentFeedback} />
+            ) : null}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
