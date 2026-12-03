@@ -12,3 +12,6 @@ export type { TimerBadgeProps } from './TimerBadge';
 
 export { Modal } from './Modal';
 export type { ModalProps } from './Modal';
+
+export { ErrorBoundary } from './ErrorBoundary';
+export type { ErrorBoundaryProps } from './ErrorBoundary';

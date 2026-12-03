@@ -13,6 +13,7 @@ import { QuizSessionPage } from './features/quiz-engine';
 import { MistakeNotebookPage } from './features/mistakes';
 import { CbtSimulatorPage } from './features/cbt-simulator';
 import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
+import { AdminPanelPage, AdminRoute } from './features/admin';
 
 export default function App() {
   return (
@@ -52,6 +53,11 @@ export default function App() {
           <Route path="/practice/cbt" element={<CbtSimulatorPage />} />
           <Route path="/cbt" element={<Navigate to="/practice/cbt" replace />} />
           <Route path="/parent" element={<ParentPortalPage />} />
+        </Route>
+
+        {/* Admin-only route (verified server-side via `is_admin` RPC) */}
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminPanelPage />} />
         </Route>
 
         {/* Fallback */}
