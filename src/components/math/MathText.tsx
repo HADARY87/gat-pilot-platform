@@ -1,0 +1,165 @@
+import { Fragment, useMemo } from 'react';
+import katex from 'katex';
+
+export interface MathTextProps {
+  text: string;
+  className?: string;
+  as?: 'span' | 'div' | 'p';
+}
+
+type MathSegment =
+  | { type: 'text'; value: string }
+  | { type: 'inline-math'; latex: string }
+  | { type: 'block-math'; latex: string };
+
+function findClosingInlineDollar(input: string, startIndex: number): number {
+  for (let i = startIndex; i < input.length; i += 1) {
+    const ch = input[i];
+    if (ch === '\\' && i + 1 < input.length) {
+      i += 1; // Skip escaped character (e.g. \$)
+      continue;
+    }
+    if (ch === '$') {
+      // Do not treat $$ as a single inline closing delimiter
+      if (input[i + 1] === '$') {
+        return -1;
+      }
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Tokenizes mixed Arabic RTL prose and LaTeX math (`$...$` inline and `$$...$$` block)
+ * while supporting escaped literal dollars (`\$`).
+ */
+export function tokenizeMathText(input: string): MathSegment[] {
+  if (!input) {
+    return [];
+  }
+
+  const segments: MathSegment[] = [];
+  let textBuffer = '';
+  let i = 0;
+
+  const flushText = () => {
+    if (textBuffer.length > 0) {
+      segments.push({ type: 'text', value: textBuffer });
+      textBuffer = '';
+    }
+  };
+
+  while (i < input.length) {
+    // 1. Escaped literal dollar \$
+    if (input[i] === '\\' && input[i + 1] === '$') {
+      textBuffer += '$';
+      i += 2;
+      continue;
+    }
+
+    // 2. Block math $$...$$
+    if (input[i] === '$' && input[i + 1] === '$') {
+      const closeIndex = input.indexOf('$$', i + 2);
+      if (closeIndex !== -1) {
+        const latex = input.slice(i + 2, closeIndex).trim();
+        if (latex.length > 0) {
+          flushText();
+          segments.push({ type: 'block-math', latex });
+          i = closeIndex + 2;
+          continue;
+        }
+      }
+      textBuffer += '$$';
+      i += 2;
+      continue;
+    }
+
+    // 3. Inline math $...$
+    if (input[i] === '$') {
+      const closeIndex = findClosingInlineDollar(input, i + 1);
+      if (closeIndex !== -1) {
+        const latex = input.slice(i + 1, closeIndex).trim();
+        if (latex.length > 0) {
+          flushText();
+          segments.push({ type: 'inline-math', latex });
+          i = closeIndex + 1;
+          continue;
+        }
+      }
+      textBuffer += '$';
+      i += 1;
+      continue;
+    }
+
+    textBuffer += input[i];
+    i += 1;
+  }
+
+  flushText();
+  return segments;
+}
+
+function renderLatexSafely(latex: string, displayMode: boolean): string {
+  return katex.renderToString(latex, {
+    displayMode,
+    throwOnError: false,
+    strict: false,
+    trust: false,
+    output: 'htmlAndMathml',
+  });
+}
+
+/**
+ * Renders mixed Arabic RTL text and KaTeX expressions (`$...$` and `$$...$$`).
+ * Every math expression is isolated in `dir="ltr"` + `unicode-bidi: isolate`
+ * to prevent RTL sign, inequality, or fraction inversion on mobile viewports.
+ */
+export function MathText({ text, className = '', as: Component = 'span' }: MathTextProps) {
+  const renderedSegments = useMemo(() => {
+    const tokens = tokenizeMathText(text);
+    return tokens.map((segment) => {
+      if (segment.type === 'text') {
+        return segment;
+      }
+      return {
+        ...segment,
+        html: renderLatexSafely(segment.latex, segment.type === 'block-math'),
+      };
+    });
+  }, [text]);
+
+  return (
+    <Component className={`whitespace-pre-line leading-relaxed ${className}`.trim()}>
+      {renderedSegments.map((segment, index) => {
+        if (segment.type === 'text') {
+          return <Fragment key={index}>{segment.value}</Fragment>;
+        }
+
+        if (segment.type === 'block-math') {
+          return (
+            <span
+              key={index}
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="my-2.5 block max-w-full overflow-x-auto py-1 text-center"
+              dangerouslySetInnerHTML={{ __html: segment.html }}
+            />
+          );
+        }
+
+        return (
+          <span
+            key={index}
+            dir="ltr"
+            style={{ unicodeBidi: 'isolate' }}
+            className="mx-1 inline-block max-w-full overflow-x-auto align-middle"
+            dangerouslySetInnerHTML={{ __html: segment.html }}
+          />
+        );
+      })}
+    </Component>
+  );
+}
+
+export default MathText;
