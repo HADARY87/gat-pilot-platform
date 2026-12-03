@@ -1,9 +1,47 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/**
+ * Guardrail 3 Build-Time Enforcer:
+ * Blocks any direct import of `@supabase/supabase-js` outside `src/lib/supabaseClient.ts`
+ * and blocks any import of `supabaseClient` outside `src/services/`.
+ */
+function enforceDalIsolation(): Plugin {
+  return {
+    name: 'enforce-dal-isolation',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer) return null;
+      const normalizedImporter = importer.replace(/\\/g, '/');
+      if (normalizedImporter.includes('/node_modules/')) return null;
+
+      if (
+        source === '@supabase/supabase-js' &&
+        !normalizedImporter.endsWith('/src/lib/supabaseClient.ts')
+      ) {
+        throw new Error(
+          `[Guardrail 3 Violation] "@supabase/supabase-js" may only be imported in src/lib/supabaseClient.ts. Imported from: ${normalizedImporter}`
+        );
+      }
+
+      if (
+        source.includes('supabaseClient') &&
+        !normalizedImporter.includes('/src/services/')
+      ) {
+        throw new Error(
+          `[Guardrail 3 Violation] "supabaseClient" may only be imported inside src/services/*.service.ts. Imported from: ${normalizedImporter}`
+        );
+      }
+
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
+    enforceDalIsolation(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',

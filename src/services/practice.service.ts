@@ -1,0 +1,220 @@
+// ============================================================================
+// Practice, Quiz Engine & SRS Mistake Service — Isolated Data Access Layer
+// GUARDRAIL 4: Zero-Leak Answer Protection via Server-Side SECURITY DEFINER RPCs
+// ============================================================================
+
+import { supabase } from '../lib/supabaseClient';
+import type {
+  CreateQuizSessionInput,
+  GetQuizQuestionsParams,
+  PublicQuestion,
+  QuizSession,
+  StudentMistake,
+  SubmitAnswerResult,
+  SubmitQuestionAnswerParams,
+  UUID,
+} from '../types/domain';
+
+function mapQuizSession(row: Record<string, unknown>): QuizSession {
+  return {
+    ...(row as unknown as QuizSession),
+    score_pct:
+      row.score_pct !== null && row.score_pct !== undefined
+        ? Number(row.score_pct)
+        : null,
+  };
+}
+
+export const practiceService = {
+  /**
+   * Fetches sanitized quiz questions via `get_quiz_questions` RPC.
+   * Never exposes `correct_option`, `explanation_ar`, or `distractor_explanations`.
+   */
+  async getQuizQuestions({
+    examSlug,
+    mode,
+    limit = 15,
+    skillIds = null,
+  }: GetQuizQuestionsParams): Promise<PublicQuestion[]> {
+    const { data, error } = await supabase.rpc('get_quiz_questions', {
+      p_exam_slug: examSlug.trim().toLowerCase(),
+      p_mode: mode,
+      p_limit: limit,
+      p_skill_ids: skillIds && skillIds.length > 0 ? skillIds : null,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data ?? []) as PublicQuestion[];
+  },
+
+  /**
+   * Creates a new `quiz_sessions` row for the authenticated student.
+   */
+  async createQuizSession({
+    examId,
+    mode,
+    totalQuestions = 0,
+    durationLimitSec = null,
+  }: CreateQuizSessionInput): Promise<QuizSession> {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error(authError?.message ?? 'يرجى تسجيل الدخول لبدء الجلسة التدريبية.');
+    }
+
+    const { data, error } = await supabase
+      .from('quiz_sessions')
+      .insert({
+        user_id: user.id,
+        exam_id: examId,
+        mode,
+        status: 'in_progress',
+        total_questions: totalQuestions,
+        duration_limit_sec: durationLimitSec,
+      })
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'تعذّر إنشاء جلسة التدريب.');
+    }
+
+    return mapQuizSession(data as Record<string, unknown>);
+  },
+
+  /**
+   * Validates a single question answer server-side via `submit_question_answer` RPC,
+   * records `question_attempts`, updates SRS `student_mistakes`, and returns feedback.
+   */
+  async submitQuestionAnswer({
+    sessionId,
+    questionId,
+    selectedOption,
+    timeSpentSec,
+    flaggedForReview = false,
+  }: SubmitQuestionAnswerParams): Promise<SubmitAnswerResult> {
+    const clampedTime = Math.min(Math.max(Math.round(timeSpentSec), 0), 300);
+
+    const { data, error } = await supabase.rpc('submit_question_answer', {
+      p_session_id: sessionId,
+      p_question_id: questionId,
+      p_selected_option: selectedOption,
+      p_time_spent_sec: clampedTime,
+      p_flagged_for_review: flaggedForReview,
+    });
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'تعذّر إرسال الإجابة والتحقق منها.');
+    }
+
+    const raw = data as Record<string, unknown>;
+    return {
+      is_correct: Boolean(raw.is_correct),
+      correct_option: raw.correct_option as SubmitAnswerResult['correct_option'],
+      target_time_sec: Number(raw.target_time_sec),
+      time_spent_sec: Number(raw.time_spent_sec),
+      speed_quadrant: raw.speed_quadrant as SubmitAnswerResult['speed_quadrant'],
+      explanation_ar: String(raw.explanation_ar ?? ''),
+      selected_distractor_reason: String(raw.selected_distractor_reason ?? ''),
+    };
+  },
+
+  /**
+   * Finalizes a quiz session by computing `correct_count` and `score_pct` from its recorded attempts.
+   */
+  async completeQuizSession(sessionId: UUID, totalQuestionsOverride?: number): Promise<QuizSession> {
+    const { data: attempts, error: attemptsError } = await supabase
+      .from('question_attempts')
+      .select('is_correct')
+      .eq('session_id', sessionId);
+
+    if (attemptsError) {
+      throw new Error(attemptsError.message);
+    }
+
+    const attemptsList = attempts ?? [];
+    const correctCount = attemptsList.filter((a) => Boolean(a.is_correct)).length;
+    const denominator =
+      totalQuestionsOverride && totalQuestionsOverride > 0
+        ? totalQuestionsOverride
+        : attemptsList.length;
+
+    const scorePct =
+      denominator > 0
+        ? Number(((correctCount / denominator) * 100).toFixed(2))
+        : 0;
+
+    const updatePayload: Record<string, unknown> = {
+      status: 'completed',
+      correct_count: correctCount,
+      score_pct: scorePct,
+      completed_at: new Date().toISOString(),
+    };
+
+    if (totalQuestionsOverride !== undefined) {
+      updatePayload.total_questions = totalQuestionsOverride;
+    } else if (attemptsList.length > 0) {
+      updatePayload.total_questions = attemptsList.length;
+    }
+
+    const { data, error } = await supabase
+      .from('quiz_sessions')
+      .update(updatePayload)
+      .eq('id', sessionId)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'تعذّر إنهاء الجلسة وحفظ النتيجة.');
+    }
+
+    return mapQuizSession(data as Record<string, unknown>);
+  },
+
+  /**
+   * Lists active (unmastered) items in the student's Smart Mistake Notebook.
+   * Pass `onlyDue = true` to filter `next_review_at <= NOW()`.
+   */
+  async getStudentMistakes(options?: { onlyDue?: boolean }): Promise<StudentMistake[]> {
+    let query = supabase
+      .from('student_mistakes')
+      .select('*')
+      .eq('is_mastered', false)
+      .order('next_review_at', { ascending: true });
+
+    if (options?.onlyDue) {
+      query = query.lte('next_review_at', new Date().toISOString());
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data ?? []) as StudentMistake[];
+  },
+
+  /**
+   * Returns count of due SRS mistake items (`is_mastered = false` AND `next_review_at <= NOW()`).
+   */
+  async getDueMistakesCount(): Promise<number> {
+    const { count, error } = await supabase
+      .from('student_mistakes')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_mastered', false)
+      .lte('next_review_at', new Date().toISOString());
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return count ?? 0;
+  },
+};

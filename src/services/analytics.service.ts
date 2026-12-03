@@ -1,0 +1,282 @@
+// ============================================================================
+// Analytics & Daily Plan Ranking Service — Isolated Data Access Layer
+// Implements PRD 3.3 Weakness Weight & PRD 3.6 Estimated Qiyas Score
+// ============================================================================
+
+import { supabase } from '../lib/supabaseClient';
+import type {
+  QuestionAttempt,
+  QuizSession,
+  Skill,
+  SkillPerformanceMetric,
+  SpeedQuadrant,
+  StudentAnalyticsOverview,
+  UUID,
+} from '../types/domain';
+
+async function resolveUserId(explicitUserId?: UUID): Promise<UUID> {
+  if (explicitUserId) {
+    return explicitUserId;
+  }
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    throw new Error(error?.message ?? 'يرجى تسجيل الدخول لعرض التحليلات.');
+  }
+
+  return user.id;
+}
+
+export const analyticsService = {
+  async getUserAttempts(options?: {
+    userId?: UUID;
+    sessionId?: UUID;
+    limit?: number;
+  }): Promise<QuestionAttempt[]> {
+    const targetUserId = await resolveUserId(options?.userId);
+
+    let query = supabase
+      .from('question_attempts')
+      .select('*')
+      .eq('user_id', targetUserId)
+      .order('created_at', { ascending: false });
+
+    if (options?.sessionId) {
+      query = query.eq('session_id', options.sessionId);
+    }
+
+    if (options?.limit && options.limit > 0) {
+      query = query.limit(options.limit);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data ?? []) as QuestionAttempt[];
+  },
+
+  async getUserSessions(options?: {
+    userId?: UUID;
+    examId?: UUID;
+    limit?: number;
+  }): Promise<QuizSession[]> {
+    const targetUserId = await resolveUserId(options?.userId);
+
+    let query = supabase
+      .from('quiz_sessions')
+      .select('*')
+      .eq('user_id', targetUserId)
+      .order('started_at', { ascending: false });
+
+    if (options?.examId) {
+      query = query.eq('exam_id', options.examId);
+    }
+
+    if (options?.limit && options.limit > 0) {
+      query = query.limit(options.limit);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      ...(row as unknown as QuizSession),
+      score_pct:
+        row.score_pct !== null && row.score_pct !== undefined
+          ? Number(row.score_pct)
+          : null,
+    }));
+  },
+
+  /**
+   * Computes per-skill performance and ranks skills descending by weakness score:
+   * `weakness_weight = (wrong_rate * 0.7) + (slow_correct_rate * 0.3)` (PRD 3.3).
+   */
+  async getSkillPerformance(
+    examId: UUID,
+    userId?: UUID
+  ): Promise<SkillPerformanceMetric[]> {
+    const targetUserId = await resolveUserId(userId);
+
+    const [{ data: skillsData, error: skillsError }, { data: attemptsData, error: attemptsError }] =
+      await Promise.all([
+        supabase.from('skills').select('*').eq('exam_id', examId),
+        supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
+      ]);
+
+    if (skillsError) {
+      throw new Error(skillsError.message);
+    }
+    if (attemptsError) {
+      throw new Error(attemptsError.message);
+    }
+
+    const skills = (skillsData ?? []) as Skill[];
+    const skillIdSet = new Set(skills.map((s) => s.id));
+    const attempts = ((attemptsData ?? []) as QuestionAttempt[]).filter((a) =>
+      skillIdSet.has(a.skill_id)
+    );
+
+    const grouped = new Map<UUID, QuestionAttempt[]>();
+    for (const attempt of attempts) {
+      const bucket = grouped.get(attempt.skill_id);
+      if (bucket) {
+        bucket.push(attempt);
+      } else {
+        grouped.set(attempt.skill_id, [attempt]);
+      }
+    }
+
+    const metrics: SkillPerformanceMetric[] = skills.map((skill) => {
+      const skillAttempts = grouped.get(skill.id) ?? [];
+      const count = skillAttempts.length;
+
+      if (count === 0) {
+        return {
+          skill_id: skill.id,
+          section_id: skill.section_id,
+          skill_slug: skill.slug,
+          skill_title_ar: skill.title_ar,
+          target_time_sec: skill.target_time_sec,
+          attempts_count: 0,
+          correct_count: 0,
+          wrong_rate: 0,
+          slow_correct_rate: 0,
+          avg_time_sec: 0,
+          weakness_weight: 0,
+        };
+      }
+
+      const correctCount = skillAttempts.filter((a) => a.is_correct).length;
+      const wrongCount = count - correctCount;
+      const slowCorrectCount = skillAttempts.filter(
+        (a) => a.speed_quadrant === 'slow_correct'
+      ).length;
+      const totalTime = skillAttempts.reduce((sum, a) => sum + a.time_spent_sec, 0);
+
+      const wrongRate = wrongCount / count;
+      const slowCorrectRate = slowCorrectCount / count;
+      const weaknessWeight = wrongRate * 0.7 + slowCorrectRate * 0.3;
+
+      return {
+        skill_id: skill.id,
+        section_id: skill.section_id,
+        skill_slug: skill.slug,
+        skill_title_ar: skill.title_ar,
+        target_time_sec: skill.target_time_sec,
+        attempts_count: count,
+        correct_count: correctCount,
+        wrong_rate: Number(wrongRate.toFixed(4)),
+        slow_correct_rate: Number(slowCorrectRate.toFixed(4)),
+        avg_time_sec: Number((totalTime / count).toFixed(1)),
+        weakness_weight: Number(weaknessWeight.toFixed(4)),
+      };
+    });
+
+    return metrics.sort((a, b) => {
+      if (b.weakness_weight !== a.weakness_weight) {
+        return b.weakness_weight - a.weakness_weight;
+      }
+      return b.attempts_count - a.attempts_count;
+    });
+  },
+
+  /**
+   * Computes comprehensive student analytics overview for the Dashboard.
+   */
+  async getStudentAnalyticsOverview(
+    examId: UUID,
+    userId?: UUID
+  ): Promise<StudentAnalyticsOverview> {
+    const targetUserId = await resolveUserId(userId);
+    const nowIso = new Date().toISOString();
+
+    const [
+      { data: skillsData, error: skillsError },
+      { data: attemptsData, error: attemptsError },
+      { count: dueMistakesCount, error: mistakesError },
+    ] = await Promise.all([
+      supabase.from('skills').select('*').eq('exam_id', examId),
+      supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
+      supabase
+        .from('student_mistakes')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', targetUserId)
+        .eq('is_mastered', false)
+        .lte('next_review_at', nowIso),
+    ]);
+
+    if (skillsError) {
+      throw new Error(skillsError.message);
+    }
+    if (attemptsError) {
+      throw new Error(attemptsError.message);
+    }
+    if (mistakesError) {
+      throw new Error(mistakesError.message);
+    }
+
+    const skills = (skillsData ?? []) as Skill[];
+    const skillIdSet = new Set(skills.map((s) => s.id));
+    const attempts = ((attemptsData ?? []) as QuestionAttempt[]).filter((a) =>
+      skillIdSet.has(a.skill_id)
+    );
+
+    const quadrantCounts: Record<SpeedQuadrant, number> = {
+      fast_correct: 0,
+      slow_correct: 0,
+      rushed_wrong: 0,
+      slow_wrong: 0,
+    };
+
+    let correctAttempts = 0;
+    let totalTimeSec = 0;
+
+    for (const attempt of attempts) {
+      quadrantCounts[attempt.speed_quadrant] += 1;
+      if (attempt.is_correct) {
+        correctAttempts += 1;
+      }
+      totalTimeSec += attempt.time_spent_sec;
+    }
+
+    const totalAttempts = attempts.length;
+    let accuracyPct = 0;
+    let avgTimeSec = 0;
+    let estimatedScore = 50;
+
+    if (totalAttempts > 0) {
+      const accuracyRate = correctAttempts / totalAttempts;
+      const slowPenalty = (quadrantCounts.slow_correct / totalAttempts) * 8.0;
+      accuracyPct = Number((accuracyRate * 100).toFixed(1));
+      avgTimeSec = Number((totalTimeSec / totalAttempts).toFixed(1));
+      estimatedScore = Math.min(
+        99,
+        Math.max(40, Math.round(accuracyRate * 100 - slowPenalty))
+      );
+    }
+
+    const skillMetrics = await this.getSkillPerformance(examId, targetUserId);
+
+    return {
+      total_attempts: totalAttempts,
+      correct_attempts: correctAttempts,
+      accuracy_pct: accuracyPct,
+      avg_time_sec: avgTimeSec,
+      estimated_score: estimatedScore,
+      due_mistakes_count: dueMistakesCount ?? 0,
+      quadrant_counts: quadrantCounts,
+      skill_metrics: skillMetrics,
+    };
+  },
+};

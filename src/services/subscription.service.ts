@@ -1,0 +1,158 @@
+// ============================================================================
+// Subscription, Seasonal Plans & Access Code Service — Isolated Data Access Layer
+// ============================================================================
+
+import { supabase } from '../lib/supabaseClient';
+import type {
+  AccessCode,
+  CreateAccessCodeInput,
+  Plan,
+  RedeemAccessCodeResult,
+  Subscription,
+  UUID,
+} from '../types/domain';
+
+async function resolveUserId(explicitUserId?: UUID): Promise<UUID> {
+  if (explicitUserId) {
+    return explicitUserId;
+  }
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    throw new Error(error?.message ?? 'يرجى تسجيل الدخول للتحقق من الاشتراك.');
+  }
+
+  return user.id;
+}
+
+function mapPlan(row: Record<string, unknown>): Plan {
+  return {
+    ...(row as unknown as Plan),
+    price_sar: Number(row.price_sar ?? 0),
+  };
+}
+
+export const subscriptionService = {
+  async getActivePlans(examId?: UUID): Promise<Plan[]> {
+    let query = supabase
+      .from('plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('price_sar', { ascending: true });
+
+    if (examId) {
+      query = query.eq('exam_id', examId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return ((data ?? []) as Record<string, unknown>[]).map(mapPlan);
+  },
+
+  async hasActiveSubscription(userId?: UUID): Promise<boolean> {
+    const targetUserId = await resolveUserId(userId);
+
+    const { data, error } = await supabase.rpc('has_active_subscription', {
+      p_user_id: targetUserId,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return Boolean(data);
+  },
+
+  async getCurrentSubscription(userId?: UUID): Promise<Subscription | null> {
+    const targetUserId = await resolveUserId(userId);
+    const nowIso = new Date().toISOString();
+
+    const { data, error } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', targetUserId)
+      .eq('status', 'active')
+      .lte('starts_at', nowIso)
+      .gt('ends_at', nowIso)
+      .order('ends_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data as Subscription | null) ?? null;
+  },
+
+  /**
+   * Redeems a pilot access code atomically via `redeem_access_code` SECURITY DEFINER RPC.
+   */
+  async redeemAccessCode(code: string): Promise<RedeemAccessCodeResult> {
+    const normalizedCode = code.trim().toUpperCase();
+    if (!normalizedCode) {
+      throw new Error('يرجى إدخال رمز التفعيل.');
+    }
+
+    const { data, error } = await supabase.rpc('redeem_access_code', {
+      p_code: normalizedCode,
+    });
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'رمز التفعيل غير صالح أو منتهي الصلاحية.');
+    }
+
+    const raw = data as Record<string, unknown>;
+    return {
+      plan_title_ar: String(raw.plan_title_ar ?? ''),
+      starts_at: String(raw.starts_at ?? ''),
+      ends_at: String(raw.ends_at ?? ''),
+    };
+  },
+
+  // --------------------------------------------------------------------------
+  // Admin-Only Access Code Management (Protected by RLS)
+  // --------------------------------------------------------------------------
+
+  async listAccessCodes(): Promise<AccessCode[]> {
+    const { data, error } = await supabase
+      .from('access_codes')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data ?? []) as AccessCode[];
+  },
+
+  async createAccessCode(input: CreateAccessCodeInput): Promise<AccessCode> {
+    const payload = {
+      code: input.code.trim().toUpperCase(),
+      plan_id: input.plan_id,
+      max_uses: input.max_uses ?? 1,
+      expires_at: input.expires_at ?? null,
+    };
+
+    const { data, error } = await supabase
+      .from('access_codes')
+      .insert(payload)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'تعذّر إنشاء رمز التفعيل.');
+    }
+
+    return data as AccessCode;
+  },
+};

@@ -1,0 +1,56 @@
+// ============================================================================
+// Cloudflare R2 Media URL Helper
+// GUARDRAIL 2: Store ONLY relative paths in DB (e.g. `gat/quant/geo-014.webp`).
+// Build full public URLs exclusively via `VITE_MEDIA_BASE_URL`.
+// ============================================================================
+
+import { env } from '../config/env';
+
+const ABSOLUTE_URL_PATTERN = /^https?:\/\//i;
+
+/**
+ * Builds a complete public Cloudflare R2 URL from a relative object key stored in PostgreSQL.
+ * Returns `null` when the question has no diagram/image (`media_rel_path` is null or empty).
+ */
+export function buildMediaUrl(mediaRelPath: string | null | undefined): string | null {
+  if (!mediaRelPath) {
+    return null;
+  }
+
+  const trimmed = mediaRelPath.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (ABSOLUTE_URL_PATTERN.test(trimmed)) {
+    throw new Error(
+      '[Guardrail 2 Violation] Question media_rel_path must be a relative R2 key (e.g., "gat/quant/geo-001.webp"), not a full domain URL.'
+    );
+  }
+
+  const cleanRelPath = trimmed.replace(/^\/+/, '');
+  return `${env.mediaBaseUrl}/${cleanRelPath}`;
+}
+
+/**
+ * Validates and normalizes a relative R2 path before saving it to the database (Admin Panel).
+ * Rejects full domain URLs to enforce Guardrail 2 at write time.
+ */
+export function normalizeMediaRelPath(input: string | null | undefined): string | null {
+  if (!input) {
+    return null;
+  }
+
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (ABSOLUTE_URL_PATTERN.test(trimmed)) {
+    throw new Error(
+      'يُمنع حفظ رابط كامل للصورة؛ أدخل المسار النسبي فقط على Cloudflare R2 (مثال: gat/quant/geo-001.webp).'
+    );
+  }
+
+  return trimmed.replace(/^\/+/, '');
+}

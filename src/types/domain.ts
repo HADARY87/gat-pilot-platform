@@ -1,0 +1,373 @@
+// ============================================================================
+// Domain Types — Saudi GAT Adaptive Platform
+// Strictly aligned with docs/schema.sql (Tables, Views, RLS & RPC contracts)
+// ============================================================================
+
+export type UUID = string;
+
+export type OptionKey = 'A' | 'B' | 'C' | 'D';
+
+export type QuestionType = 'mcq' | 'comparison';
+
+export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;
+
+export type UserRole = 'student' | 'admin';
+
+export type QuizMode = 'diagnostic' | 'daily_plan' | 'mistake_review' | 'cbt_sim';
+
+export type QuizSessionStatus = 'in_progress' | 'completed' | 'abandoned';
+
+export type SpeedQuadrant =
+  | 'fast_correct'
+  | 'slow_correct'
+  | 'rushed_wrong'
+  | 'slow_wrong';
+
+export type PaymentProvider = 'access_code' | 'moyasar' | 'manual';
+
+export type SubscriptionStatus = 'active' | 'expired' | 'cancelled';
+
+export type QuestionReportReason =
+  | 'wrong_answer'
+  | 'math_or_diagram'
+  | 'typo'
+  | 'unclear_explanation';
+
+export type QuestionReportStatus = 'open' | 'reviewed' | 'resolved';
+
+export type DistractorExplanations = Partial<Record<OptionKey, string>>;
+
+// ----------------------------------------------------------------------------
+// 1. Modular Multi-Exam Catalog Entities
+// ----------------------------------------------------------------------------
+
+export interface Exam {
+  id: UUID;
+  slug: string;
+  title_ar: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Section {
+  id: UUID;
+  exam_id: UUID;
+  slug: string;
+  title_ar: string;
+  default_question_sec: number;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface Skill {
+  id: UUID;
+  exam_id: UUID;
+  section_id: UUID;
+  slug: string;
+  title_ar: string;
+  target_time_sec: number;
+  created_at: string;
+}
+
+export interface ExamCatalog {
+  exam: Exam;
+  sections: Section[];
+  skills: Skill[];
+}
+
+// ----------------------------------------------------------------------------
+// 2. Questions (Guardrail 4: Zero-Leak Sanitized vs. Admin-Only Full Entity)
+// ----------------------------------------------------------------------------
+
+/**
+ * Sanitized question shape returned by `get_quiz_questions` RPC & `public_questions_view`.
+ * NEVER contains `correct_option`, `explanation_ar`, or `distractor_explanations`.
+ */
+export interface PublicQuestion {
+  id: UUID;
+  exam_id: UUID;
+  section_id: UUID;
+  skill_id: UUID;
+  question_type: QuestionType;
+  stem_ar: string;
+  media_rel_path: string | null;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  target_time_sec: number;
+  difficulty_level: DifficultyLevel;
+}
+
+/**
+ * Full question entity in `public.questions` (accessible ONLY to admin users via RLS).
+ */
+export interface AdminQuestion extends PublicQuestion {
+  correct_option: OptionKey;
+  explanation_ar: string;
+  distractor_explanations: DistractorExplanations;
+  is_diagnostic_eligible: boolean;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface CreateQuestionInput {
+  exam_id: UUID;
+  section_id: UUID;
+  skill_id: UUID;
+  question_type: QuestionType;
+  stem_ar: string;
+  media_rel_path?: string | null;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correct_option: OptionKey;
+  target_time_sec?: number;
+  difficulty_level?: DifficultyLevel;
+  explanation_ar: string;
+  distractor_explanations?: DistractorExplanations;
+  is_diagnostic_eligible?: boolean;
+  is_published?: boolean;
+}
+
+export type UpdateQuestionInput = Partial<CreateQuestionInput>;
+
+// ----------------------------------------------------------------------------
+// 3. Auth, Profiles & Roles
+// ----------------------------------------------------------------------------
+
+export interface AuthUser {
+  id: UUID;
+  email: string | null;
+}
+
+export interface AuthSessionInfo {
+  user: AuthUser;
+  accessToken: string;
+  expiresAt?: number;
+}
+
+export interface SignUpCredentials {
+  email: string;
+  password: string;
+  fullName: string;
+}
+
+export interface SignInCredentials {
+  email: string;
+  password: string;
+}
+
+export interface Profile {
+  id: UUID;
+  full_name: string;
+  role: UserRole;
+  target_exam_id: UUID | null;
+  target_exam_date: string | null;
+  parent_phone: string | null;
+  parent_share_token: UUID;
+  referral_code: string;
+  referred_by_profile_id: UUID | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateProfileInput {
+  full_name?: string;
+  target_exam_id?: UUID | null;
+  target_exam_date?: string | null;
+  parent_phone?: string | null;
+}
+
+// ----------------------------------------------------------------------------
+// 4. Plans, Access Codes & Subscriptions
+// ----------------------------------------------------------------------------
+
+export interface Plan {
+  id: UUID;
+  exam_id: UUID;
+  code: string;
+  title_ar: string;
+  duration_days: number;
+  price_sar: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AccessCode {
+  id: UUID;
+  code: string;
+  plan_id: UUID;
+  max_uses: number;
+  used_count: number;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface CreateAccessCodeInput {
+  code: string;
+  plan_id: UUID;
+  max_uses?: number;
+  expires_at?: string | null;
+}
+
+export interface Subscription {
+  id: UUID;
+  user_id: UUID;
+  plan_id: UUID;
+  payment_provider: PaymentProvider;
+  payment_reference: string | null;
+  status: SubscriptionStatus;
+  starts_at: string;
+  ends_at: string;
+  created_at: string;
+}
+
+export interface RedeemAccessCodeResult {
+  plan_title_ar: string;
+  starts_at: string;
+  ends_at: string;
+}
+
+// ----------------------------------------------------------------------------
+// 5. Quiz Sessions, Question Attempts, SRS Mistake Notebook & Error Reports
+// ----------------------------------------------------------------------------
+
+export interface QuizSession {
+  id: UUID;
+  user_id: UUID;
+  exam_id: UUID;
+  mode: QuizMode;
+  status: QuizSessionStatus;
+  total_questions: number;
+  correct_count: number;
+  score_pct: number | null;
+  duration_limit_sec: number | null;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface CreateQuizSessionInput {
+  examId: UUID;
+  mode: QuizMode;
+  totalQuestions?: number;
+  durationLimitSec?: number | null;
+}
+
+export interface QuestionAttempt {
+  id: UUID;
+  session_id: UUID;
+  user_id: UUID;
+  question_id: UUID;
+  skill_id: UUID;
+  selected_option: OptionKey;
+  is_correct: boolean;
+  time_spent_sec: number;
+  speed_quadrant: SpeedQuadrant;
+  flagged_for_review: boolean;
+  created_at: string;
+}
+
+export interface StudentMistake {
+  id: UUID;
+  user_id: UUID;
+  question_id: UUID;
+  skill_id: UUID;
+  srs_stage: number;
+  wrong_count: number;
+  last_selected_option: OptionKey | null;
+  next_review_at: string;
+  is_mastered: boolean;
+  updated_at: string;
+}
+
+export interface QuestionReport {
+  id: UUID;
+  question_id: UUID;
+  user_id: UUID;
+  reason: QuestionReportReason;
+  notes: string | null;
+  status: QuestionReportStatus;
+  created_at: string;
+}
+
+export interface CreateQuestionReportInput {
+  questionId: UUID;
+  reason: QuestionReportReason;
+  notes?: string | null;
+}
+
+// ----------------------------------------------------------------------------
+// 6. Server-Side RPC Payloads & Responses
+// ----------------------------------------------------------------------------
+
+export interface GetQuizQuestionsParams {
+  examSlug: string;
+  mode: QuizMode;
+  limit?: number;
+  skillIds?: UUID[] | null;
+}
+
+export interface SubmitQuestionAnswerParams {
+  sessionId: UUID;
+  questionId: UUID;
+  selectedOption: OptionKey;
+  timeSpentSec: number;
+  flaggedForReview?: boolean;
+}
+
+export interface SubmitAnswerResult {
+  is_correct: boolean;
+  correct_option: OptionKey;
+  target_time_sec: number;
+  time_spent_sec: number;
+  speed_quadrant: SpeedQuadrant;
+  explanation_ar: string;
+  selected_distractor_reason: string;
+}
+
+export interface WeakSkillSummary {
+  skill_title: string;
+  attempts_count: number;
+  wrong_pct: number;
+}
+
+export interface ParentReportSummary {
+  student_name: string;
+  target_exam_date: string | null;
+  total_attempts: number;
+  accuracy_pct: number;
+  avg_time_sec: number;
+  estimated_score: number;
+  weakest_skills: WeakSkillSummary[];
+}
+
+// ----------------------------------------------------------------------------
+// 7. Analytics & Daily Plan Models
+// ----------------------------------------------------------------------------
+
+export interface SkillPerformanceMetric {
+  skill_id: UUID;
+  section_id: UUID;
+  skill_slug: string;
+  skill_title_ar: string;
+  target_time_sec: number;
+  attempts_count: number;
+  correct_count: number;
+  wrong_rate: number;
+  slow_correct_rate: number;
+  avg_time_sec: number;
+  weakness_weight: number;
+}
+
+export interface StudentAnalyticsOverview {
+  total_attempts: number;
+  correct_attempts: number;
+  accuracy_pct: number;
+  avg_time_sec: number;
+  estimated_score: number;
+  due_mistakes_count: number;
+  quadrant_counts: Record<SpeedQuadrant, number>;
+  skill_metrics: SkillPerformanceMetric[];
+}
