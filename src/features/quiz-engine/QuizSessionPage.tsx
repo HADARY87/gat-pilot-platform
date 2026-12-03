@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Check,
   ChevronLeft,
+  Flag,
   Loader2,
   Lock,
   ImageOff,
@@ -37,6 +38,7 @@ import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
 import { SessionSummaryView, type SessionAttemptRecord } from './SessionSummaryView';
+import { ReportQuestionModal } from '../mistakes/ReportQuestionModal';
 
 interface QuizLocationState {
   examId?: UUID | null;
@@ -132,6 +134,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const [isCompleting, setIsCompleting] = useState(false);
   const [completedSession, setCompletedSession] = useState<QuizSession | null>(null);
   const [sessionRunKey, setSessionRunKey] = useState(0);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const initializeSession = useCallback(async () => {
     setIsInitializing(true);
@@ -565,8 +568,26 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
 
             {/* Immediate Server-Validated Feedback + Speed Quadrant + Distractor Reason */}
             {currentFeedback && selectedOption ? (
-              <AnswerFeedbackPanel selectedOption={selectedOption} result={currentFeedback} />
+              <div className="space-y-3">
+                <AnswerFeedbackPanel selectedOption={selectedOption} result={currentFeedback} />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setIsReportModalOpen(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-rose-700"
+                  >
+                    <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>تبليغ عن خطأ في السؤال</span>
+                  </button>
+                </div>
+              </div>
             ) : null}
+
+            <ReportQuestionModal
+              questionId={currentQuestion.id}
+              isOpen={isReportModalOpen}
+              onClose={() => setIsReportModalOpen(false)}
+            />
           </div>
         )}
       </main>

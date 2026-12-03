@@ -15,7 +15,7 @@ import { PracticeModesGrid } from './PracticeModesGrid';
 const MODE_ROUTES: Record<QuizMode, string> = {
   diagnostic: '/practice/diagnostic',
   daily_plan: '/practice/daily-plan',
-  mistake_review: '/practice/mistakes',
+  mistake_review: '/mistakes',
   cbt_sim: '/practice/cbt',
 };
 

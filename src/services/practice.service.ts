@@ -5,9 +5,11 @@
 
 import { supabase } from '../lib/supabaseClient';
 import type {
+  CreateQuestionReportInput,
   CreateQuizSessionInput,
   GetQuizQuestionsParams,
   PublicQuestion,
+  QuestionReport,
   QuizSession,
   StudentMistake,
   SubmitAnswerResult,
@@ -178,15 +180,23 @@ export const practiceService = {
   },
 
   /**
-   * Lists active (unmastered) items in the student's Smart Mistake Notebook.
-   * Pass `onlyDue = true` to filter `next_review_at <= NOW()`.
+   * Lists items in the student's Smart Mistake Notebook.
+   * - Default: active unmastered items (`is_mastered = false`)
+   * - `onlyDue = true`: filters `next_review_at <= NOW()`
+   * - `includeMastered = true`: returns all rows including mastered items
    */
-  async getStudentMistakes(options?: { onlyDue?: boolean }): Promise<StudentMistake[]> {
+  async getStudentMistakes(options?: {
+    onlyDue?: boolean;
+    includeMastered?: boolean;
+  }): Promise<StudentMistake[]> {
     let query = supabase
       .from('student_mistakes')
       .select('*')
-      .eq('is_mastered', false)
       .order('next_review_at', { ascending: true });
+
+    if (!options?.includeMastered) {
+      query = query.eq('is_mastered', false);
+    }
 
     if (options?.onlyDue) {
       query = query.lte('next_review_at', new Date().toISOString());
@@ -216,5 +226,41 @@ export const practiceService = {
     }
 
     return count ?? 0;
+  },
+
+  /**
+   * Submits a student quality-control error report ("تبليغ عن خطأ في السؤال")
+   * into `public.question_reports`.
+   */
+  async submitQuestionReport({
+    questionId,
+    reason,
+    notes = null,
+  }: CreateQuestionReportInput): Promise<QuestionReport> {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error(authError?.message ?? 'يرجى تسجيل الدخول لإرسال البلاغ.');
+    }
+
+    const { data, error } = await supabase
+      .from('question_reports')
+      .insert({
+        question_id: questionId,
+        user_id: user.id,
+        reason,
+        notes: notes?.trim() ? notes.trim() : null,
+      })
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'تعذّر إرسال البلاغ؛ يرجى المحاولة مرة أخرى.');
+    }
+
+    return data as QuestionReport;
   },
 };
