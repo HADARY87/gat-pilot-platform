@@ -1,0 +1,750 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  LayoutGrid,
+  Loader2,
+  Lock,
+  Send,
+  ImageOff,
+  Clock,
+  ShieldAlert,
+} from 'lucide-react';
+import { examService, practiceService } from '../../services';
+import { buildMediaUrl } from '../../lib/media';
+import type {
+  Exam,
+  OptionKey,
+  PublicQuestion,
+  QuizSession,
+  Section,
+  Skill,
+  SubmitAnswerResult,
+  UUID,
+} from '../../types/domain';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  Modal,
+  OptionCard,
+  TimerBadge,
+} from '../../components/ui';
+import { MathText } from '../../components/math/MathText';
+import { useAuth } from '../auth';
+import { QuestionNavigatorGrid } from './QuestionNavigatorGrid';
+import { CbtResultReportView, type CbtGradedItem } from './CbtResultReportView';
+
+const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+const DEFAULT_CBT_QUESTION_COUNT = 12; // PRD 3.5: 12-question / 12-minute pilot mini-section
+
+function getOptionText(q: PublicQuestion, key: OptionKey): string {
+  switch (key) {
+    case 'A':
+      return q.option_a;
+    case 'B':
+      return q.option_b;
+    case 'C':
+      return q.option_c;
+    case 'D':
+      return q.option_d;
+  }
+}
+
+export function CbtSimulatorPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
+  // Catalog & setup phase
+  const [phase, setPhase] = useState<'setup' | 'running' | 'submitting' | 'finished'>('setup');
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [sections, setSections] = useState<Section[]>([]);
+  const [skillsById, setSkillsById] = useState<Record<UUID, Skill>>({});
+  const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
+  const [errorState, setErrorState] = useState<{ text: string; isLocked: boolean } | null>(null);
+
+  // Active CBT session state
+  const [session, setSession] = useState<QuizSession | null>(null);
+  const [questions, setQuestions] = useState<PublicQuestion[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<UUID, OptionKey>>({});
+  const [flaggedIds, setFlaggedIds] = useState<Set<UUID>>(() => new Set());
+  const [timeSpentByQuestionId, setTimeSpentByQuestionId] = useState<Record<UUID, number>>({});
+  const [remainingSec, setRemainingSec] = useState(DEFAULT_CBT_QUESTION_COUNT * 60);
+  const [mediaLoadError, setMediaLoadError] = useState(false);
+
+  // Modals
+  const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
+  const [isConfirmSubmitOpen, setIsConfirmSubmitOpen] = useState(false);
+
+  // Graded result state
+  const [gradedItems, setGradedItems] = useState<CbtGradedItem[]>([]);
+  const [completedSession, setCompletedSession] = useState<QuizSession | null>(null);
+  const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
+
+  // Guard ref against duplicate auto/manual submissions
+  const hasTriggeredSubmitRef = useRef(false);
+
+  // Load exam catalog dynamically (Guardrail 5)
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadCatalog() {
+      setIsLoadingCatalog(true);
+      setErrorState(null);
+      try {
+        const activeExams = await examService.getActiveExams();
+        const targetExam =
+          activeExams.find((e) => e.id === profile?.target_exam_id) ?? activeExams[0];
+        if (!targetExam) {
+          throw new Error('لا يوجد اختبار نشط مفعّل حالياً.');
+        }
+
+        const catalog = await examService.getExamCatalog(targetExam.slug);
+        if (!mounted) return;
+
+        const skillMap: Record<UUID, Skill> = {};
+        for (const sk of catalog.skills) {
+          skillMap[sk.id] = sk;
+        }
+
+        setExam(catalog.exam);
+        setSections(catalog.sections);
+        setSkillsById(skillMap);
+      } catch (err) {
+        if (!mounted) return;
+        setErrorState({
+          text: err instanceof Error ? err.message : 'تعذّر تحميل بيانات الاختبار.',
+          isLocked: false,
+        });
+      } finally {
+        if (mounted) setIsLoadingCatalog(false);
+      }
+    }
+
+    void loadCatalog();
+    return () => {
+      mounted = false;
+    };
+  }, [profile?.target_exam_id]);
+
+  const startCbtSection = useCallback(async () => {
+    if (!exam) return;
+
+    setErrorState(null);
+    setIsLoadingCatalog(true);
+    hasTriggeredSubmitRef.current = false;
+
+    try {
+      const targetSkillIds =
+        selectedSectionId === 'all'
+          ? null
+          : Object.values(skillsById)
+              .filter((sk) => sk.section_id === selectedSectionId)
+              .map((sk) => sk.id);
+
+      const fetchedQuestions = await practiceService.getQuizQuestions({
+        examSlug: exam.slug,
+        mode: 'cbt_sim',
+        limit: DEFAULT_CBT_QUESTION_COUNT,
+        skillIds: targetSkillIds && targetSkillIds.length > 0 ? targetSkillIds : null,
+      });
+
+      if (fetchedQuestions.length === 0) {
+        setErrorState({
+          text: 'لا توجد أسئلة منشورة كافية لهذا القسم حالياً.',
+          isLocked: false,
+        });
+        return;
+      }
+
+      const sectionObj = sections.find((s) => s.id === selectedSectionId);
+      const secPerQuestion = sectionObj?.default_question_sec ?? 60;
+      const durationLimitSec = fetchedQuestions.length * secPerQuestion;
+
+      const createdSession = await practiceService.createQuizSession({
+        examId: exam.id,
+        mode: 'cbt_sim',
+        totalQuestions: fetchedQuestions.length,
+        durationLimitSec,
+      });
+
+      setSession(createdSession);
+      setQuestions(fetchedQuestions);
+      setCurrentIndex(0);
+      setAnswersByQuestionId({});
+      setFlaggedIds(new Set());
+      setTimeSpentByQuestionId({});
+      setRemainingSec(durationLimitSec);
+      setGradedItems([]);
+      setCompletedSession(null);
+      setWasAutoSubmitted(false);
+      setPhase('running');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const isLocked = msg.toLowerCase().includes('active subscription required');
+      setErrorState({
+        text: isLocked
+          ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل كود الاشتراك التجريبي من لوحة الطالب لفتحه.'
+          : msg || 'تعذّر بدء جلسة المحاكي.',
+        isLocked,
+      });
+    } finally {
+      setIsLoadingCatalog(false);
+    }
+  }, [exam, sections, selectedSectionId, skillsById]);
+
+  const finalizeAndGradeCbt = useCallback(
+    async (autoSubmitted: boolean) => {
+      if (hasTriggeredSubmitRef.current || !session) {
+        return;
+      }
+      hasTriggeredSubmitRef.current = true;
+
+      setIsConfirmSubmitOpen(false);
+      setIsNavigatorOpen(false);
+      setWasAutoSubmitted(autoSubmitted);
+      setPhase('submitting');
+
+      try {
+        const resultsByQuestionId: Record<UUID, SubmitAnswerResult | null> = {};
+
+        // Submit every answered question to server-side `submit_question_answer` RPC (Guardrail 4)
+        for (const q of questions) {
+          const selected = answersByQuestionId[q.id] ?? null;
+          if (!selected) {
+            resultsByQuestionId[q.id] = null;
+            continue;
+          }
+
+          const spent = Math.min(300, Math.max(1, timeSpentByQuestionId[q.id] ?? 1));
+          const isFlagged = flaggedIds.has(q.id);
+
+          const feedback = await practiceService.submitQuestionAnswer({
+            sessionId: session.id,
+            questionId: q.id,
+            selectedOption: selected,
+            timeSpentSec: spent,
+            flaggedForReview: isFlagged,
+          });
+
+          resultsByQuestionId[q.id] = feedback;
+        }
+
+        const finalized = await practiceService.completeQuizSession(session.id, questions.length);
+
+        const graded: CbtGradedItem[] = questions.map((q) => ({
+          question: q,
+          selectedOption: answersByQuestionId[q.id] ?? null,
+          flaggedForReview: flaggedIds.has(q.id),
+          timeSpentSec: timeSpentByQuestionId[q.id] ?? 0,
+          result: resultsByQuestionId[q.id] ?? null,
+        }));
+
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] }),
+          queryClient.invalidateQueries({ queryKey: ['student-mistakes'] }),
+        ]);
+
+        setCompletedSession(finalized);
+        setGradedItems(graded);
+        setPhase('finished');
+      } catch (err) {
+        hasTriggeredSubmitRef.current = false;
+        setPhase('running');
+        setErrorState({
+          text:
+            err instanceof Error
+              ? err.message
+              : 'حدث خطأ أثناء تسليم القسم وتصحيحه؛ يرجى المحاولة مرة أخرى.',
+          isLocked: false,
+        });
+      }
+    },
+    [answersByQuestionId, flaggedIds, queryClient, questions, session, timeSpentByQuestionId]
+  );
+
+  const currentQuestion = questions[currentIndex] ?? null;
+
+  // Section countdown timer + per-question active time tracking
+  useEffect(() => {
+    if (phase !== 'running' || !currentQuestion) {
+      return;
+    }
+
+    const activeQId = currentQuestion.id;
+    const intervalId = window.setInterval(() => {
+      setRemainingSec((prev) => Math.max(0, prev - 1));
+      setTimeSpentByQuestionId((prev) => ({
+        ...prev,
+        [activeQId]: Math.min(300, (prev[activeQId] ?? 0) + 1),
+      }));
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [phase, currentQuestion]);
+
+  // Auto-submit when countdown hits 0
+  useEffect(() => {
+    if (phase === 'running' && remainingSec === 0 && !hasTriggeredSubmitRef.current) {
+      void finalizeAndGradeCbt(true);
+    }
+  }, [phase, remainingSec, finalizeAndGradeCbt]);
+
+  useEffect(() => {
+    setMediaLoadError(false);
+  }, [currentQuestion?.id]);
+
+  const mediaUrl = useMemo(() => {
+    if (!currentQuestion?.media_rel_path) return null;
+    try {
+      return buildMediaUrl(currentQuestion.media_rel_path);
+    } catch {
+      return null;
+    }
+  }, [currentQuestion?.media_rel_path]);
+
+  function toggleFlag(questionId: UUID) {
+    setFlaggedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(questionId)) {
+        next.delete(questionId);
+      } else {
+        next.add(questionId);
+      }
+      return next;
+    });
+  }
+
+  const answeredCount = Object.keys(answersByQuestionId).length;
+  const unansweredCount = Math.max(0, questions.length - answeredCount);
+  const flaggedCount = flaggedIds.size;
+
+  return (
+    <div className="min-h-dvh bg-slate-50 text-slate-900">
+      {/* Sticky CBT Header */}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+          <div className="flex items-center gap-2.5">
+            {phase !== 'running' ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                startIcon={<ArrowRight className="h-4 w-4" />}
+                onClick={() => navigate('/dashboard')}
+              >
+                لوحة الطالب
+              </Button>
+            ) : (
+              <Badge variant="primary" size="md">
+                محاكي قياس CBT
+              </Badge>
+            )}
+          </div>
+
+          {phase === 'running' ? (
+            <div className="flex items-center gap-2">
+              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="lg:hidden"
+                startIcon={<LayoutGrid className="h-4 w-4" />}
+                onClick={() => setIsNavigatorOpen(true)}
+              >
+                {currentIndex + 1}/{questions.length}
+              </Button>
+
+              <Button
+                variant="danger"
+                size="sm"
+                startIcon={<Send className="h-4 w-4" />}
+                onClick={() => setIsConfirmSubmitOpen(true)}
+              >
+                تسليم
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
+        {/* Phase 1: Setup / Section Selection */}
+        {phase === 'setup' ? (
+          <div className="mx-auto max-w-xl">
+            <Card padding="lg">
+              <CardHeader>
+                <div className="space-y-1">
+                  <Badge variant="primary" size="md">
+                    بيئة محاكاة قياس الحقيقية
+                  </Badge>
+                  <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
+                    محاكي اختبار قياس المحوسب (CBT)
+                  </h1>
+                  <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+                    لا تظهر الإجابات أو الشروح أثناء الاختبار. يمكنك التنقل بحرية بين الأسئلة
+                    وتمييز ما تريد مراجعته قبل انتهاء المؤقت التنازلي.
+                  </p>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-5">
+                {errorState ? (
+                  <div
+                    role="alert"
+                    className={[
+                      'flex items-start gap-2.5 rounded-xl border ps-4 pe-4 py-3 text-xs font-medium sm:text-sm',
+                      errorState.isLocked
+                        ? 'border-amber-200 bg-amber-50 text-amber-950'
+                        : 'border-rose-200 bg-rose-50 text-rose-900',
+                    ].join(' ')}
+                  >
+                    {errorState.isLocked ? (
+                      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    ) : (
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    )}
+                    <span>{errorState.text}</span>
+                  </div>
+                ) : null}
+
+                {/* Section Picker */}
+                <div className="space-y-2">
+                  <p className="text-sm font-bold text-slate-800">اختر قسم المحاكاة:</p>
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSectionId('all')}
+                      className={[
+                        'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
+                        selectedSectionId === 'all'
+                          ? 'border-teal-600 bg-teal-50 text-teal-950 ring-1 ring-teal-600'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                      ].join(' ')}
+                    >
+                      قسم شامل (كمي + لفظي)
+                    </button>
+
+                    {sections.map((sec) => (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => setSelectedSectionId(sec.id)}
+                        className={[
+                          'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
+                          selectedSectionId === sec.id
+                            ? 'border-teal-600 bg-teal-50 text-teal-950 ring-1 ring-teal-600'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                        ].join(' ')}
+                      >
+                        {sec.title_ar}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Rules Summary */}
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 ps-4 pe-4 py-3.5 text-xs text-slate-700 sm:text-sm">
+                  <div className="flex items-center gap-2 font-semibold text-slate-900">
+                    <Clock className="h-4 w-4 text-teal-700" aria-hidden="true" />
+                    <span>تفاصيل قسم المحاكاة التجريبي:</span>
+                  </div>
+                  <ul className="list-disc space-y-1 ps-5 text-xs text-slate-600">
+                    <li>حتى {DEFAULT_CBT_QUESTION_COUNT} سؤالاً مع مؤقت تنازلي حي للقسم.</li>
+                    <li>التسليم التلقائي فور وصول المؤقت إلى الصفر.</li>
+                    <li>إخفاء التغذية الراجعة طوال الاختبار وعرض التقرير الكامل بعد التسليم.</li>
+                  </ul>
+                </div>
+              </CardContent>
+
+              <CardFooter className="flex-col items-stretch gap-2.5 sm:flex-row sm:justify-between">
+                <Button
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  isLoading={isLoadingCatalog}
+                  disabled={!exam}
+                  onClick={() => void startCbtSection()}
+                >
+                  ابدأ المحاكاة الآن
+                </Button>
+                {errorState?.isLocked ? (
+                  <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
+                    العودة لتفعيل الكود
+                  </Button>
+                ) : null}
+              </CardFooter>
+            </Card>
+          </div>
+        ) : null}
+
+        {/* Phase 2: Running CBT Exam */}
+        {phase === 'running' && currentQuestion ? (
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
+            {/* Active Question Card */}
+            <div className="space-y-4">
+              {errorState ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 ps-4 pe-4 py-3 text-xs font-medium text-rose-800 sm:text-sm"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span>{errorState.text}</span>
+                </div>
+              ) : null}
+
+              <Card padding="md">
+                <CardHeader>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="neutral" size="md">
+                      السؤال {currentIndex + 1} من {questions.length}
+                    </Badge>
+                    <Badge variant="primary">
+                      {skillsById[currentQuestion.skill_id]?.title_ar ?? 'مهارة قدرات'}
+                    </Badge>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleFlag(currentQuestion.id)}
+                    aria-pressed={flaggedIds.has(currentQuestion.id)}
+                    className={[
+                      'inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                      flaggedIds.has(currentQuestion.id)
+                        ? 'border-amber-400 bg-amber-100 text-amber-950'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:bg-amber-50/50',
+                    ].join(' ')}
+                  >
+                    <Flag
+                      className={`h-4 w-4 ${flaggedIds.has(currentQuestion.id) ? 'fill-amber-500 text-amber-700' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {flaggedIds.has(currentQuestion.id) ? 'مميّز للمراجعة' : 'تمييز للمراجعة'}
+                    </span>
+                  </button>
+                </CardHeader>
+
+                <CardContent className="space-y-5">
+                  <MathText
+                    as="div"
+                    className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
+                    text={currentQuestion.stem_ar}
+                  />
+
+                  {mediaUrl ? (
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                      {mediaLoadError ? (
+                        <div className="flex flex-col items-center justify-center gap-1 py-6 text-xs text-slate-500">
+                          <ImageOff className="h-6 w-6 text-slate-400" />
+                          <span>تعذّر تحميل الشكل المرفق</span>
+                        </div>
+                      ) : (
+                        <img
+                          src={mediaUrl}
+                          alt="شكل توضيحي للسؤال"
+                          onError={() => setMediaLoadError(true)}
+                          className="mx-auto max-h-64 w-auto rounded-lg object-contain"
+                        />
+                      )}
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
+                    {OPTION_KEYS.map((key) => {
+                      const isSelected = answersByQuestionId[currentQuestion.id] === key;
+                      return (
+                        <OptionCard
+                          key={key}
+                          optionKey={key}
+                          state={isSelected ? 'selected' : 'default'}
+                          onClick={() =>
+                            setAnswersByQuestionId((prev) => ({
+                              ...prev,
+                              [currentQuestion.id]: key,
+                            }))
+                          }
+                        >
+                          <MathText text={getOptionText(currentQuestion, key)} />
+                        </OptionCard>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+
+                <CardFooter className="justify-between">
+                  <Button
+                    variant="outline"
+                    size="md"
+                    disabled={currentIndex === 0}
+                    startIcon={<ChevronRight className="h-4 w-4" />}
+                    onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                  >
+                    السابق
+                  </Button>
+
+                  {currentIndex < questions.length - 1 ? (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      endIcon={<ChevronLeft className="h-4 w-4" />}
+                      onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
+                    >
+                      التالي
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      startIcon={<Send className="h-4 w-4" />}
+                      onClick={() => setIsConfirmSubmitOpen(true)}
+                    >
+                      إنهاء القسم والتسليم
+                    </Button>
+                  )}
+                </CardFooter>
+              </Card>
+            </div>
+
+            {/* Desktop Persistent Question Navigator Sidebar */}
+            <aside className="hidden lg:block">
+              <Card padding="md" className="sticky top-20">
+                <CardHeader>
+                  <h2 className="text-sm font-bold text-slate-900">خريطة التنقل بين الأسئلة</h2>
+                </CardHeader>
+                <CardContent>
+                  <QuestionNavigatorGrid
+                    questions={questions}
+                    currentIndex={currentIndex}
+                    answersByQuestionId={answersByQuestionId}
+                    flaggedIds={flaggedIds}
+                    onSelectIndex={(idx) => setCurrentIndex(idx)}
+                  />
+                </CardContent>
+                <CardFooter>
+                  <Button
+                    variant="danger"
+                    fullWidth
+                    startIcon={<Send className="h-4 w-4" />}
+                    onClick={() => setIsConfirmSubmitOpen(true)}
+                  >
+                    إنهاء القسم والتسليم
+                  </Button>
+                </CardFooter>
+              </Card>
+            </aside>
+          </div>
+        ) : null}
+
+        {/* Phase 3: Grading in Progress */}
+        {phase === 'submitting' ? (
+          <Card padding="lg" className="mx-auto max-w-md py-14 text-center space-y-3">
+            <Loader2 className="mx-auto h-9 w-9 animate-spin text-teal-700" aria-hidden="true" />
+            <h2 className="text-base font-bold text-slate-900">جارٍ تصحيح إجاباتك على الخادم...</h2>
+            <p className="text-xs text-slate-600">
+              يتم الآن التحقق من جميع الإجابات وحساب التقدير التدريبي وتحديث دفتر الأخطاء.
+            </p>
+          </Card>
+        ) : null}
+
+        {/* Phase 4: Final Report & Question Review */}
+        {phase === 'finished' ? (
+          <CbtResultReportView
+            session={completedSession}
+            items={gradedItems}
+            skillsById={skillsById}
+            wasAutoSubmitted={wasAutoSubmitted}
+            onBackToDashboard={() => navigate('/dashboard')}
+            onRestartCbt={() => setPhase('setup')}
+          />
+        ) : null}
+      </main>
+
+      {/* Mobile Navigator Modal Drawer */}
+      <Modal
+        isOpen={isNavigatorOpen}
+        onClose={() => setIsNavigatorOpen(false)}
+        title="خريطة التنقل بين الأسئلة"
+        description="اضغط على أي رقم للانتقال المباشر إليه"
+      >
+        <QuestionNavigatorGrid
+          questions={questions}
+          currentIndex={currentIndex}
+          answersByQuestionId={answersByQuestionId}
+          flaggedIds={flaggedIds}
+          onSelectIndex={(idx) => {
+            setCurrentIndex(idx);
+            setIsNavigatorOpen(false);
+          }}
+        />
+      </Modal>
+
+      {/* Final Submission Confirmation Modal */}
+      <Modal
+        isOpen={isConfirmSubmitOpen}
+        onClose={() => setIsConfirmSubmitOpen(false)}
+        title="تأكيد إنهاء القسم والتسليم"
+        description="بعد التسليم سيتم تصحيح جميع الأسئلة وعرض التقرير النهائي ولا يمكنك تعديل إجاباتك."
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setIsConfirmSubmitOpen(false)}>
+              العودة للمراجعة
+            </Button>
+            <Button
+              variant="primary"
+              startIcon={<Send className="h-4 w-4" />}
+              onClick={() => void finalizeAndGradeCbt(false)}
+            >
+              تأكيد التسليم الآن
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 py-2.5">
+              <p className="text-xs text-emerald-800">مُجاب</p>
+              <p className="text-lg font-bold text-emerald-950">{answeredCount}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 py-2.5">
+              <p className="text-xs text-slate-600">غير مُجاب</p>
+              <p className="text-lg font-bold text-slate-900">{unansweredCount}</p>
+            </div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 py-2.5">
+              <p className="text-xs text-amber-800">مميّز</p>
+              <p className="text-lg font-bold text-amber-950">{flaggedCount}</p>
+            </div>
+          </div>
+
+          {unansweredCount > 0 || flaggedCount > 0 ? (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 ps-3.5 pe-3.5 py-2.5 text-xs text-amber-950">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+              <span>
+                {unansweredCount > 0
+                  ? `لديك ${unansweredCount} سؤال غير مجاب عنه.`
+                  : ''}{' '}
+                {flaggedCount > 0
+                  ? `ولديك ${flaggedCount} سؤال مميز للمراجعة.`
+                  : ''}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      </Modal>
+    </div>
+  );
+}

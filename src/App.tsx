@@ -8,9 +8,10 @@ import {
   PublicOnlyRoute,
   RegisterPage,
 } from './features/auth';
-import { DashboardPage, PracticeRoutePlaceholder } from './features/dashboard';
+import { DashboardPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
 import { MistakeNotebookPage } from './features/mistakes';
+import { CbtSimulatorPage } from './features/cbt-simulator';
 
 export default function App() {
   return (
@@ -43,10 +44,8 @@ export default function App() {
           />
           <Route path="/mistakes" element={<MistakeNotebookPage />} />
           <Route path="/practice/mistakes" element={<Navigate to="/mistakes" replace />} />
-          <Route
-            path="/practice/cbt"
-            element={<PracticeRoutePlaceholder mode="cbt_sim" />}
-          />
+          <Route path="/practice/cbt" element={<CbtSimulatorPage />} />
+          <Route path="/cbt" element={<Navigate to="/practice/cbt" replace />} />
         </Route>
 
         {/* Fallback */}
