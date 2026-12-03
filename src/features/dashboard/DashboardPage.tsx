@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, LogOut, RefreshCw, AlertCircle } from 'lucide-react';
+import { Gauge, LogOut, RefreshCw, AlertCircle, Share2 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
 import type { Exam, QuizMode } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
@@ -119,6 +119,16 @@ export function DashboardPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              startIcon={<Share2 className="h-4 w-4 text-teal-700" />}
+              onClick={() => navigate('/parent')}
+            >
+              <span className="hidden sm:inline">تقرير ولي الأمر</span>
+              <span className="sm:hidden">ولي الأمر</span>
+            </Button>
+
             <Button
               variant="ghost"
               size="sm"

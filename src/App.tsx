@@ -12,6 +12,7 @@ import { DashboardPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
 import { MistakeNotebookPage } from './features/mistakes';
 import { CbtSimulatorPage } from './features/cbt-simulator';
+import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
 
 export default function App() {
   return (
@@ -19,6 +20,10 @@ export default function App() {
       <Routes>
         {/* Smart root entry: delegates to ProtectedRoute -> /login, /onboarding, or /dashboard */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+        {/* Public read-only Parent Report (no login required — accessible in incognito) */}
+        <Route path="/report/:share_token" element={<PublicParentReportPage />} />
+        <Route path="/parent/:share_token" element={<PublicParentReportPage />} />
 
         {/* Unauthenticated-only routes */}
         <Route element={<PublicOnlyRoute />}>
@@ -46,6 +51,7 @@ export default function App() {
           <Route path="/practice/mistakes" element={<Navigate to="/mistakes" replace />} />
           <Route path="/practice/cbt" element={<CbtSimulatorPage />} />
           <Route path="/cbt" element={<Navigate to="/practice/cbt" replace />} />
+          <Route path="/parent" element={<ParentPortalPage />} />
         </Route>
 
         {/* Fallback */}
