@@ -1,5 +1,5 @@
 // ============================================================================
-// Validated Vite Environment Configuration
+// Validated Vite Environment Configuration (Safe Non-Crashing Bootstrap)
 // ============================================================================
 
 export interface AppEnv {
@@ -9,48 +9,88 @@ export interface AppEnv {
   readonly appBaseUrl: string;
 }
 
-function readRequiredString(key: keyof ImportMetaEnv): string {
-  const rawValue = import.meta.env[key];
-  const trimmed = typeof rawValue === 'string' ? rawValue.trim() : '';
-
-  if (!trimmed) {
-    throw new Error(
-      `[Config Error] Missing required environment variable "${key}". Check your .env.local file.`
-    );
-  }
-
-  return trimmed;
+export interface EnvValidationResult {
+  readonly isValid: boolean;
+  readonly issues: readonly string[];
 }
 
-function normalizeBaseUrl(key: keyof ImportMetaEnv, fallback?: string): string {
-  const rawValue = import.meta.env[key];
+const NON_ASCII_PATTERN = /[^\x20-\x7E]/;
+
+function validateUrl(
+  key: keyof ImportMetaEnv,
+  rawValue: unknown,
+  fallback?: string
+): { value: string; issue: string | null } {
   const candidate =
     typeof rawValue === 'string' && rawValue.trim().length > 0
       ? rawValue.trim()
       : fallback ?? '';
 
   if (!candidate) {
-    throw new Error(
-      `[Config Error] Missing required URL environment variable "${key}". Check your .env.local file.`
-    );
+    return {
+      value: fallback ?? 'https://placeholder.invalid',
+      issue: `المتغير ${key} مفقود أو فارغ في ملف .env.local.`,
+    };
   }
 
-  let parsed: URL;
   try {
-    parsed = new URL(candidate);
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return {
+        value: fallback ?? 'https://placeholder.invalid',
+        issue: `المتغير ${key} يجب أن يبدأ بـ http:// أو https://.`,
+      };
+    }
+    if (candidate.includes('your-project-id')) {
+      return {
+        value: candidate.replace(/\/+$/, ''),
+        issue: `المتغير ${key} ما يزال يحتوي على رابط مؤقت؛ يرجى استبداله برابط مشروعك في Supabase.`,
+      };
+    }
+    return { value: candidate.replace(/\/+$/, ''), issue: null };
   } catch {
-    throw new Error(
-      `[Config Error] Environment variable "${key}" must be a valid http(s) URL. Received: "${candidate}".`
-    );
+    return {
+      value: fallback ?? 'https://placeholder.invalid',
+      issue: `قيمة المتغير ${key} ليست رابطاً صحيحاً (${candidate}).`,
+    };
+  }
+}
+
+function validateSupabaseKey(rawValue: unknown): { value: string; issue: string | null } {
+  const trimmed = typeof rawValue === 'string' ? rawValue.trim() : '';
+
+  if (!trimmed) {
+    return {
+      value: 'missing-supabase-anon-key',
+      issue:
+        'المتغير VITE_SUPABASE_ANON_KEY فارغ أو مفقود في ملف .env.local. يرجى لصق مفتاح Supabase العام (يبدأ بـ sb_publishable_).',
+    };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error(
-      `[Config Error] Environment variable "${key}" must start with http:// or https://.`
-    );
+  if (
+    NON_ASCII_PATTERN.test(trimmed) ||
+    trimmed.includes('الصق_هنا') ||
+    trimmed.includes('your-supabase')
+  ) {
+    return {
+      value: 'placeholder-supabase-anon-key',
+      issue:
+        'المتغير VITE_SUPABASE_ANON_KEY في ملف .env.local ما يزال يحتوي على نص مؤقت وليس مفتاحاً حقيقياً (يجب أن يبدأ بـ sb_publishable_ أو eyJ...).',
+    };
   }
 
-  return candidate.replace(/\/+$/, '');
+  const looksValidPrefix =
+    trimmed.startsWith('sb_publishable_') || trimmed.startsWith('eyJ');
+
+  if (!looksValidPrefix) {
+    return {
+      value: trimmed,
+      issue:
+        'صيغة VITE_SUPABASE_ANON_KEY غير مألوفة؛ تأكد من نسخ مفتاح Publishable Key الذي يبدأ بـ sb_publishable_ من لوحة Supabase.',
+    };
+  }
+
+  return { value: trimmed, issue: null };
 }
 
 const defaultOrigin =
@@ -58,9 +98,30 @@ const defaultOrigin =
     ? window.location.origin
     : 'http://localhost:5173';
 
+const supabaseUrlCheck = validateUrl('VITE_SUPABASE_URL', import.meta.env.VITE_SUPABASE_URL);
+const supabaseKeyCheck = validateSupabaseKey(import.meta.env.VITE_SUPABASE_ANON_KEY);
+const mediaUrlCheck = validateUrl('VITE_MEDIA_BASE_URL', import.meta.env.VITE_MEDIA_BASE_URL);
+const appUrlCheck = validateUrl(
+  'VITE_APP_BASE_URL',
+  import.meta.env.VITE_APP_BASE_URL,
+  defaultOrigin
+);
+
+const issues: string[] = [
+  supabaseUrlCheck.issue,
+  supabaseKeyCheck.issue,
+  mediaUrlCheck.issue,
+  appUrlCheck.issue,
+].filter((msg): msg is string => Boolean(msg));
+
+export const envValidation: EnvValidationResult = Object.freeze({
+  isValid: issues.length === 0,
+  issues: Object.freeze(issues),
+});
+
 export const env: AppEnv = Object.freeze({
-  supabaseUrl: normalizeBaseUrl('VITE_SUPABASE_URL'),
-  supabaseAnonKey: readRequiredString('VITE_SUPABASE_ANON_KEY'),
-  mediaBaseUrl: normalizeBaseUrl('VITE_MEDIA_BASE_URL'),
-  appBaseUrl: normalizeBaseUrl('VITE_APP_BASE_URL', defaultOrigin),
+  supabaseUrl: supabaseUrlCheck.value,
+  supabaseAnonKey: supabaseKeyCheck.value,
+  mediaBaseUrl: mediaUrlCheck.value,
+  appBaseUrl: appUrlCheck.value,
 });

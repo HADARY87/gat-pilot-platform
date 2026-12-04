@@ -14,7 +14,13 @@ function enforceDalIsolation(): Plugin {
     resolveId(source, importer) {
       if (!importer) return null;
       const normalizedImporter = importer.replace(/\\/g, '/');
-      if (normalizedImporter.includes('/node_modules/')) return null;
+      // Only inspect source files under `src/` (skip node_modules & Vite dev HTML synthetic importer)
+      if (
+        normalizedImporter.includes('/node_modules/') ||
+        !normalizedImporter.includes('/src/')
+      ) {
+        return null;
+      }
 
       if (
         source === '@supabase/supabase-js' &&
