@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useActiveExam } from '../../context/ActiveExamContext';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -749,4 +750,5 @@ export function CbtSimulatorPage() {
     </div>
   );
 }
+
 
