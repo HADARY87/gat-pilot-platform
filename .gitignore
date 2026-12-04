@@ -35,3 +35,6 @@ dist
 
 dist
 .env.local
+
+dist
+.env.local
