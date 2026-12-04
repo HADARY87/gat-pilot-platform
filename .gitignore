@@ -32,3 +32,6 @@ Thumbs.db
 
 dist
 .env.local
+
+dist
+.env.local
