@@ -34,6 +34,7 @@ import {
   type OptionCardState,
 } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
@@ -109,6 +110,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
+  const { activeExam: contextExam } = useActiveExam();
 
   const routeState = (location.state as QuizLocationState | null) ?? null;
 
@@ -152,7 +154,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
 
     try {
       // 1. Resolve exam dynamically (Guardrail 5: no hardcoded GAT ID)
-      let examSlug = routeState?.examSlug;
+      let examSlug = routeState?.examSlug ?? contextExam?.slug;
       if (!examSlug) {
         const activeExams = await examService.getActiveExams();
         const matched =
@@ -240,7 +242,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     } finally {
       setIsInitializing(false);
     }
-  }, [mode, profile?.target_exam_id, routeState?.dailyPlan, routeState?.examSlug]);
+  }, [contextExam?.slug, mode, profile?.target_exam_id, routeState?.dailyPlan, routeState?.examSlug]);
 
   useEffect(() => {
     void initializeSession();

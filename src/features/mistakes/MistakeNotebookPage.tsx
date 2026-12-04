@@ -15,6 +15,7 @@ import { examService, practiceService } from '../../services';
 import type { PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
 import { MistakeReviewSession } from './MistakeReviewSession';
@@ -49,22 +50,12 @@ function getSrsStageBadge(stage: number): { label: string; variant: 'danger' | '
 
 export function MistakeNotebookPage() {
   const navigate = useNavigate();
-  const { profile, hasActiveSubscription } = useAuth();
+  const { hasActiveSubscription } = useAuth();
+  const { activeExam, isLoading: examsLoading } = useActiveExam();
 
   const [filter, setFilter] = useState<MistakeFilter>('due');
   const [isReviewing, setIsReviewing] = useState(false);
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
-
-  const examsQuery = useQuery({
-    queryKey: ['active-exams'],
-    queryFn: () => examService.getActiveExams(),
-  });
-
-  const activeExam = useMemo(() => {
-    const exams = examsQuery.data ?? [];
-    if (exams.length === 0) return null;
-    return exams.find((e) => e.id === profile?.target_exam_id) ?? exams[0];
-  }, [examsQuery.data, profile?.target_exam_id]);
 
   const skillsQuery = useQuery({
     queryKey: ['exam-skills', activeExam?.id],
@@ -130,7 +121,7 @@ export function MistakeNotebookPage() {
   }, [activeMistakes]);
 
   const isLoading =
-    examsQuery.isLoading || mistakesQuery.isLoading || (questionIds.length > 0 && questionsQuery.isLoading);
+    examsLoading || mistakesQuery.isLoading || (questionIds.length > 0 && questionsQuery.isLoading);
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">

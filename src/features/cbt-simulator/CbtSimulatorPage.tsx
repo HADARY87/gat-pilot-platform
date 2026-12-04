@@ -105,9 +105,12 @@ export function CbtSimulatorPage() {
       setIsLoadingCatalog(true);
       setErrorState(null);
       try {
-        const activeExams = await examService.getActiveExams();
-        const targetExam =
-          activeExams.find((e) => e.id === profile?.target_exam_id) ?? activeExams[0];
+        let targetExam = contextExam;
+        if (!targetExam) {
+          const activeExams = await examService.getActiveExams();
+          targetExam =
+            activeExams.find((e) => e.id === profile?.target_exam_id) ?? activeExams[0] ?? null;
+        }
         if (!targetExam) {
           throw new Error('لا يوجد اختبار نشط مفعّل حالياً.');
         }
@@ -123,6 +126,7 @@ export function CbtSimulatorPage() {
         setExam(catalog.exam);
         setSections(catalog.sections);
         setSkillsById(skillMap);
+        setSelectedSectionId('all');
       } catch (err) {
         if (!mounted) return;
         setErrorState({
@@ -437,7 +441,7 @@ export function CbtSimulatorPage() {
                           : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
                       ].join(' ')}
                     >
-                      قسم شامل (كمي + لفظي)
+                      قسم شامل (جميع الأقسام)
                     </button>
 
                     {sections.map((sec) => (

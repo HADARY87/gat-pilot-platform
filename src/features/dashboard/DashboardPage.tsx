@@ -2,9 +2,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Gauge, LogOut, RefreshCw, AlertCircle, Share2 } from 'lucide-react';
-import { analyticsService, examService } from '../../services';
-import type { Exam, QuizMode } from '../../types/domain';
+import { analyticsService } from '../../services';
+import type { QuizMode } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
+import { ExamSwitcher } from '../../components/ExamSwitcher';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { AccessCodeRedemptionCard, useAuth } from '../auth';
 import { generateDailyPracticePlan } from './dailyPlanGenerator';
 import { DashboardStatsRow } from './DashboardStatsRow';
@@ -25,21 +27,8 @@ export function DashboardPage() {
   const { user, profile, subscription, hasActiveSubscription, signOut } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  // Guardrail 5: Resolve active exam dynamically via `exams` table (never hardcode GAT UUID)
-  const examsQuery = useQuery<Exam[]>({
-    queryKey: ['active-exams'],
-    queryFn: () => examService.getActiveExams(),
-  });
-
-  const activeExam = useMemo(() => {
-    const exams = examsQuery.data ?? [];
-    if (exams.length === 0) return null;
-    if (profile?.target_exam_id) {
-      const matched = exams.find((e) => e.id === profile.target_exam_id);
-      if (matched) return matched;
-    }
-    return exams[0];
-  }, [examsQuery.data, profile?.target_exam_id]);
+  // Guardrail 5: Resolve active exam dynamically via ActiveExamContext (supports GAT, STEP, Tahsili)
+  const { exams, activeExam, setActiveExam, isLoading: examsLoading } = useActiveExam();
 
   const analyticsQuery = useQuery({
     queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
@@ -90,8 +79,8 @@ export function DashboardPage() {
     }
   }
 
-  const isLoading = examsQuery.isLoading || analyticsQuery.isLoading;
-  const loadError = examsQuery.error || analyticsQuery.error;
+  const isLoading = examsLoading || analyticsQuery.isLoading;
+  const loadError = analyticsQuery.error;
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
@@ -134,7 +123,6 @@ export function DashboardPage() {
               size="sm"
               aria-label="تحديث البيانات"
               onClick={() => {
-                void examsQuery.refetch();
                 void analyticsQuery.refetch();
               }}
               startIcon={
@@ -160,6 +148,15 @@ export function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
+        {exams.length >= 2 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white ps-4 pe-4 py-3 shadow-sm">
+            <span className="text-xs font-bold text-slate-700 sm:text-sm">
+              الاختبار النشط حالياً:
+            </span>
+            <ExamSwitcher selectedExamId={activeExam?.id} onSelectExam={setActiveExam} />
+          </div>
+        ) : null}
+
         {loadError ? (
           <Card padding="md" className="border-rose-200 bg-rose-50/70">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,7 +173,6 @@ export function DashboardPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  void examsQuery.refetch();
                   void analyticsQuery.refetch();
                 }}
               >

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { ActiveExamProvider } from './context/ActiveExamContext';
 import {
   AuthProvider,
   LoginPage,
@@ -7,6 +8,7 @@ import {
   ProtectedRoute,
   PublicOnlyRoute,
   RegisterPage,
+  useAuth,
 } from './features/auth';
 import { DashboardPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
@@ -15,9 +17,11 @@ import { CbtSimulatorPage } from './features/cbt-simulator';
 import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
 import { AdminPanelPage, AdminRoute } from './features/admin';
 
-export default function App() {
+function AppRoutesWithActiveExam() {
+  const { profile } = useAuth();
+
   return (
-    <AuthProvider>
+    <ActiveExamProvider profileTargetExamId={profile?.target_exam_id}>
       <Routes>
         {/* Smart root entry: delegates to ProtectedRoute -> /login, /onboarding, or /dashboard */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -63,6 +67,14 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </ActiveExamProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppRoutesWithActiveExam />
     </AuthProvider>
   );
 }
