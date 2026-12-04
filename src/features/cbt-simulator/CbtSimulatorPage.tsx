@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -63,6 +63,7 @@ export function CbtSimulatorPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
+  const { activeExam: contextExam } = useActiveExam();
 
   // Catalog & setup phase
   const [phase, setPhase] = useState<'setup' | 'running' | 'submitting' | 'finished'>('setup');
@@ -136,7 +137,7 @@ export function CbtSimulatorPage() {
     return () => {
       mounted = false;
     };
-  }, [profile?.target_exam_id]);
+  }, [contextExam?.id, profile?.target_exam_id]);
 
   const startCbtSection = useCallback(async () => {
     if (!exam) return;
@@ -748,3 +749,4 @@ export function CbtSimulatorPage() {
     </div>
   );
 }
+

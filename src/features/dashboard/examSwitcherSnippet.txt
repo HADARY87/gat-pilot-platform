@@ -1,0 +1,9 @@
+﻿import React, { useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { analyticsService, examService } from '../../services';
+import { useAuth } from '../../context/AuthContext';
+import { useActiveExam } from '../../context/ActiveExamContext';
+import { ExamSwitcher } from '../../components/ExamSwitcher';
+import { Badge } from '../../components/ui';
+import type { Exam } from '../../types/domain';

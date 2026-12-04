@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+﻿import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Gauge, LogOut, RefreshCw, AlertCircle, Share2 } from 'lucide-react';
@@ -239,3 +239,4 @@ export function DashboardPage() {
     </div>
   );
 }
+
