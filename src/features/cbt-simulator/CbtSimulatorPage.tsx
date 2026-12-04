@@ -142,7 +142,7 @@ export function CbtSimulatorPage() {
     return () => {
       mounted = false;
     };
-  }, [contextExam?.id, profile?.target_exam_id]);
+  }, [contextExam, profile?.target_exam_id]);
 
   const startCbtSection = useCallback(async () => {
     if (!exam) return;
@@ -545,11 +545,16 @@ export function CbtSimulatorPage() {
                 </CardHeader>
 
                 <CardContent className="space-y-5">
-                  <MathText
-                    as="div"
-                    className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                    text={currentQuestion.stem_ar}
-                  />
+                  <div
+                    dir={exam?.slug === 'step' ? 'ltr' : 'auto'}
+                    className={exam?.slug === 'step' ? 'text-left' : 'text-start'}
+                  >
+                    <MathText
+                      as="div"
+                      className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
+                      text={currentQuestion.stem_ar}
+                    />
+                  </div>
 
                   {mediaUrl ? (
                     <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
@@ -576,6 +581,7 @@ export function CbtSimulatorPage() {
                         <OptionCard
                           key={key}
                           optionKey={key}
+                          contentDir={exam?.slug === 'step' ? 'ltr' : 'auto'}
                           state={isSelected ? 'selected' : 'default'}
                           onClick={() =>
                             setAnswersByQuestionId((prev) => ({

@@ -65,17 +65,18 @@ export function CardFooter({ className = '', children, ...rest }: HTMLAttributes
 
 export type OptionCardState = 'default' | 'selected' | 'correct' | 'wrong';
 
-const ARABIC_OPTION_LABELS: Record<OptionKey, string> = {
-  A: 'أ',
-  B: 'ب',
-  C: 'ج',
-  D: 'د',
+const OPTION_LABELS: Record<OptionKey, string> = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+  D: 'D',
 };
 
 export interface OptionCardProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   optionKey: OptionKey;
   state?: OptionCardState;
+  contentDir?: 'rtl' | 'ltr' | 'auto';
   children: ReactNode;
   trailingBadge?: ReactNode;
 }
@@ -105,15 +106,19 @@ const optionLetterClasses: Record<OptionCardState, string> = {
 export function OptionCard({
   optionKey,
   state = 'default',
+  contentDir = 'auto',
   children,
   trailingBadge,
   className = '',
   type = 'button',
   ...rest
 }: OptionCardProps) {
+  const isLtr = contentDir === 'ltr';
+
   return (
     <button
       type={type}
+      dir={isLtr ? 'ltr' : undefined}
       aria-pressed={state === 'selected' || undefined}
       className={[
         'group flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border ps-3.5 pe-4 py-3 text-start transition-all duration-150',
@@ -128,15 +133,19 @@ export function OptionCard({
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <span
+          dir="ltr"
           className={[
-            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition-colors',
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-bold tracking-normal transition-colors',
             optionLetterClasses[state],
           ].join(' ')}
         >
-          {ARABIC_OPTION_LABELS[optionKey]}
+          {OPTION_LABELS[optionKey]}
         </span>
 
-        <span className="min-w-0 flex-1 text-sm font-medium leading-relaxed sm:text-base">
+        <span
+          dir={contentDir}
+          className={`min-w-0 flex-1 text-sm font-medium leading-relaxed sm:text-base ${isLtr ? 'text-left' : ''}`}
+        >
           {children}
         </span>
       </span>

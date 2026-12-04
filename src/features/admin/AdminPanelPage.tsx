@@ -347,10 +347,10 @@ export function AdminPanelPage() {
                         onChange={(e) => setCorrectOption(e.target.value as OptionKey)}
                         className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
                       >
-                        <option value="A">أ (A)</option>
-                        <option value="B">ب (B)</option>
-                        <option value="C">ج (C)</option>
-                        <option value="D">د (D)</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
                       </select>
                     </div>
                   </div>
@@ -424,28 +424,28 @@ export function AdminPanelPage() {
                       required
                       value={optionA}
                       onChange={(e) => setOptionA(e.target.value)}
-                      placeholder="الخيار أ"
+                      placeholder="الخيار A"
                       className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                     <input
                       required
                       value={optionB}
                       onChange={(e) => setOptionB(e.target.value)}
-                      placeholder="الخيار ب"
+                      placeholder="الخيار B"
                       className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                     <input
                       required
                       value={optionC}
                       onChange={(e) => setOptionC(e.target.value)}
-                      placeholder="الخيار ج"
+                      placeholder="الخيار C"
                       className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                     <input
                       required
                       value={optionD}
                       onChange={(e) => setOptionD(e.target.value)}
-                      placeholder="الخيار د"
+                      placeholder="الخيار D"
                       className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                   </div>
@@ -470,25 +470,25 @@ export function AdminPanelPage() {
                       <input
                         value={distractorA}
                         onChange={(e) => setDistractorA(e.target.value)}
-                        placeholder="فخ الخيار أ (اختياري)"
+                        placeholder="فخ الخيار A (اختياري)"
                         className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs"
                       />
                       <input
                         value={distractorB}
                         onChange={(e) => setDistractorB(e.target.value)}
-                        placeholder="فخ الخيار ب (اختياري)"
+                        placeholder="فخ الخيار B (اختياري)"
                         className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs"
                       />
                       <input
                         value={distractorC}
                         onChange={(e) => setDistractorC(e.target.value)}
-                        placeholder="فخ الخيار ج (اختياري)"
+                        placeholder="فخ الخيار C (اختياري)"
                         className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs"
                       />
                       <input
                         value={distractorD}
                         onChange={(e) => setDistractorD(e.target.value)}
-                        placeholder="فخ الخيار د (اختياري)"
+                        placeholder="فخ الخيار D (اختياري)"
                         className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs"
                       />
                     </div>

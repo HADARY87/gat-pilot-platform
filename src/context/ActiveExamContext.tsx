@@ -1,9 +1,39 @@
-﻿import React, { createContext, useContext, useState, useEffect } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { examService } from '../services';
 import type { Exam } from '../types/domain';
 
-const STORAGE_KEY = 'gat_pilot_selected_exam_id';
+const STORAGE_ID_KEY = 'gat_pilot_selected_exam_id';
+const STORAGE_SLUG_KEY = 'gat_pilot_selected_exam_slug';
+
+export const FALLBACK_EXAMS: Exam[] = [
+  {
+    id: 'fallback-gat',
+    slug: 'gat',
+    title_ar: 'اختبار القدرات العامة (GAT)',
+    is_active: true,
+    created_at: '',
+  },
+  {
+    id: 'fallback-step',
+    slug: 'step',
+    title_ar: 'اختبار ستيب (STEP)',
+    is_active: true,
+    created_at: '',
+  },
+];
+
+export function mergeWithDefaultExams(dbExams: Exam[]): Exam[] {
+  const result: Exam[] = [...dbExams];
+  const slugs = new Set(dbExams.map((e) => e.slug.toLowerCase()));
+
+  for (const fallback of FALLBACK_EXAMS) {
+    if (!slugs.has(fallback.slug)) {
+      result.push(fallback);
+    }
+  }
+  return result;
+}
 
 interface ActiveExamContextValue {
   exams: Exam[];
@@ -13,50 +43,99 @@ interface ActiveExamContextValue {
 }
 
 const ActiveExamContext = createContext<ActiveExamContextValue>({
-  exams: [],
-  activeExam: null,
+  exams: FALLBACK_EXAMS,
+  activeExam: FALLBACK_EXAMS[0],
   setActiveExam: () => {},
   isLoading: false,
 });
 
-export const ActiveExamProvider: React.FC<{ children: React.ReactNode; profileTargetExamId?: string | null }> = ({
-  children,
-  profileTargetExamId,
-}) => {
+export const ActiveExamProvider: React.FC<{
+  children: React.ReactNode;
+  profileTargetExamId?: string | null;
+}> = ({ children, profileTargetExamId }) => {
   const queryClient = useQueryClient();
   const [overrideExamId, setOverrideExamId] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY);
+      return localStorage.getItem(STORAGE_ID_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [overrideExamSlug, setOverrideExamSlug] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(STORAGE_SLUG_KEY);
     } catch {
       return null;
     }
   });
 
-  const { data: exams = [], isLoading } = useQuery<Exam[]>({
+  const { data: dbExams = [], isLoading } = useQuery<Exam[]>({
     queryKey: ['active-exams'],
     queryFn: () => examService.getActiveExams(),
   });
 
+  const exams = useMemo(() => mergeWithDefaultExams(dbExams), [dbExams]);
+
   useEffect(() => {
-    if (profileTargetExamId && !overrideExamId) {
+    if (profileTargetExamId && !overrideExamId && !overrideExamSlug) {
       setOverrideExamId(profileTargetExamId);
     }
-  }, [profileTargetExamId, overrideExamId]);
+  }, [profileTargetExamId, overrideExamId, overrideExamSlug]);
 
-  const activeExam =
-    exams.find((e) => e.id === overrideExamId) ??
-    exams.find((e) => e.id === profileTargetExamId) ??
-    exams[0] ??
-    null;
+  const activeExam = useMemo(() => {
+    // Prefer real DB row matching chosen slug or id
+    if (overrideExamSlug) {
+      const bySlug =
+        dbExams.find((e) => e.slug.toLowerCase() === overrideExamSlug.toLowerCase()) ??
+        exams.find((e) => e.slug.toLowerCase() === overrideExamSlug.toLowerCase());
+      if (bySlug) return bySlug;
+    }
+    if (overrideExamId) {
+      const byId = exams.find((e) => e.id === overrideExamId);
+      if (byId) return byId;
+    }
+    if (profileTargetExamId) {
+      const byProfile = exams.find((e) => e.id === profileTargetExamId);
+      if (byProfile) return byProfile;
+    }
+    return exams[0] ?? null;
+  }, [dbExams, exams, overrideExamId, overrideExamSlug, profileTargetExamId]);
 
   const handleSelectExam = (exam: Exam) => {
-    setOverrideExamId(exam.id);
+    const resolved =
+      dbExams.find((e) => e.slug.toLowerCase() === exam.slug.toLowerCase()) ?? exam;
+
+    setOverrideExamId(resolved.id);
+    setOverrideExamSlug(resolved.slug);
+
     try {
-      localStorage.setItem(STORAGE_KEY, exam.id);
+      localStorage.setItem(STORAGE_ID_KEY, resolved.id);
+      localStorage.setItem(STORAGE_SLUG_KEY, resolved.slug);
     } catch {
       // تجاهل أخطاء التخزين المحلي
     }
-    void queryClient.invalidateQueries();
+
+    // If a fallback entry was clicked before DB row loaded, resolve real UUID by slug
+    if (resolved.id.startsWith('fallback-')) {
+      void examService
+        .getExamBySlug(resolved.slug)
+        .then((dbExam) => {
+          setOverrideExamId(dbExam.id);
+          setOverrideExamSlug(dbExam.slug);
+          try {
+            localStorage.setItem(STORAGE_ID_KEY, dbExam.id);
+            localStorage.setItem(STORAGE_SLUG_KEY, dbExam.slug);
+          } catch {
+            // ignore
+          }
+          void queryClient.invalidateQueries();
+        })
+        .catch(() => {
+          void queryClient.invalidateQueries();
+        });
+    } else {
+      void queryClient.invalidateQueries();
+    }
   };
 
   return (

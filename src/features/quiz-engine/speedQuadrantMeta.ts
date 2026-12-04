@@ -1,12 +1,15 @@
 import type { OptionKey, SpeedQuadrant } from '../../types/domain';
 import type { BadgeVariant } from '../../components/ui';
 
-export const ARABIC_OPTION_NAMES: Record<OptionKey, string> = {
-  A: 'أ',
-  B: 'ب',
-  C: 'ج',
-  D: 'د',
+export const OPTION_LABELS: Record<OptionKey, string> = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+  D: 'D',
 };
+
+/** Alias retained for backward compatibility across feature modules */
+export const ARABIC_OPTION_NAMES: Record<OptionKey, string> = OPTION_LABELS;
 
 export interface QuadrantMeta {
   key: SpeedQuadrant;

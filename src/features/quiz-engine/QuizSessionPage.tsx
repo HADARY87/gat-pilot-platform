@@ -485,12 +485,17 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               </CardHeader>
 
               <CardContent className="space-y-5">
-                {/* Question Stem (RTL + KaTeX) */}
-                <MathText
-                  as="div"
-                  className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                  text={currentQuestion.stem_ar}
-                />
+                {/* Question Stem (RTL/LTR + KaTeX) */}
+                <div
+                  dir={contextExam?.slug === 'step' ? 'ltr' : 'auto'}
+                  className={contextExam?.slug === 'step' ? 'text-left' : 'text-start'}
+                >
+                  <MathText
+                    as="div"
+                    className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
+                    text={currentQuestion.stem_ar}
+                  />
+                </div>
 
                 {/* Optional Geometry / Question Diagram from Cloudflare R2 */}
                 {mediaUrl ? (
@@ -518,6 +523,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     <OptionCard
                       key={key}
                       optionKey={key}
+                      contentDir={contextExam?.slug === 'step' ? 'ltr' : 'auto'}
                       state={resolveOptionState(key)}
                       disabled={Boolean(currentFeedback) || isSubmitting}
                       onClick={() => setSelectedOption(key)}

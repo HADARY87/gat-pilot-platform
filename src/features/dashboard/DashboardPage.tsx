@@ -28,12 +28,14 @@ export function DashboardPage() {
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   // Guardrail 5: Resolve active exam dynamically via ActiveExamContext (supports GAT, STEP, Tahsili)
-  const { exams, activeExam, setActiveExam, isLoading: examsLoading } = useActiveExam();
+  const { activeExam, setActiveExam, isLoading: examsLoading } = useActiveExam();
+
+  const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
 
   const analyticsQuery = useQuery({
     queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
     queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
-    enabled: Boolean(activeExam?.id && user?.id),
+    enabled: Boolean(hasResolvedExamId && user?.id),
   });
 
   const overview = analyticsQuery.data;
@@ -85,7 +87,7 @@ export function DashboardPage() {
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
               <Gauge className="h-5 w-5" aria-hidden="true" />
@@ -107,7 +109,13 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ExamSwitcher
+              selectedExamId={activeExam?.id}
+              selectedExamSlug={activeExam?.slug}
+              onSelectExam={setActiveExam}
+            />
+
             <Button
               variant="outline"
               size="sm"
@@ -148,15 +156,6 @@ export function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {exams.length >= 2 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white ps-4 pe-4 py-3 shadow-sm">
-            <span className="text-xs font-bold text-slate-700 sm:text-sm">
-              الاختبار النشط حالياً:
-            </span>
-            <ExamSwitcher selectedExamId={activeExam?.id} onSelectExam={setActiveExam} />
-          </div>
-        ) : null}
-
         {loadError ? (
           <Card padding="md" className="border-rose-200 bg-rose-50/70">
             <div className="flex flex-wrap items-center justify-between gap-3">
