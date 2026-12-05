@@ -1,47 +1,22 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Home, Sparkles, Clock, BookOpenCheck } from 'lucide-react';
-
-const NAV_ITEMS = [
-  {
-    to: '/dashboard',
-    label: 'الرئيسية',
-    icon: Home,
-    match: (path: string) => path === '/dashboard',
-  },
-  {
-    to: '/practice/daily-plan',
-    label: 'التدريب',
-    icon: Sparkles,
-    match: (path: string) =>
-      path.startsWith('/practice/daily-plan') || path.startsWith('/practice/diagnostic'),
-  },
-  {
-    to: '/cbt',
-    label: 'المحاكي',
-    icon: Clock,
-    match: (path: string) => path === '/cbt' || path.startsWith('/practice/cbt'),
-  },
-  {
-    to: '/mistakes',
-    label: 'أخطائي',
-    icon: BookOpenCheck,
-    match: (path: string) => path.startsWith('/mistakes'),
-  },
-];
+import { UNIFIED_NAV_ITEMS } from './AppTopNav';
 
 /**
  * Fixed mobile-only bottom navigation bar (`md:hidden`) with safe-area padding (`pb-safe`).
+ * Shares the exact 4 tabs from `UNIFIED_NAV_ITEMS` (الرئيسية، التدريب، المحاكي، أخطائي).
+ * Automatically hidden in Zen Mode (`data-zen="true"`).
  */
 export function MobileBottomNav() {
   const { pathname } = useLocation();
 
   return (
     <nav
+      data-app-nav="true"
       aria-label="التنقل السريع"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-2px_12px_rgba(15,23,42,0.06)] pb-safe md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-4 px-2 py-1.5">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
+        {UNIFIED_NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
           const isActive = match(pathname);
           return (
             <NavLink

@@ -22,4 +22,5 @@ export type { ErrorBoundaryProps } from './ErrorBoundary';
 export { ThemeToggle, applyThemeToDocument } from './ThemeToggle';
 export type { ThemeMode } from './ThemeToggle';
 
+export { AppTopNav, UNIFIED_NAV_ITEMS } from './AppTopNav';
 export { MobileBottomNav } from './MobileBottomNav';

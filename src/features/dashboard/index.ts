@@ -1,4 +1,5 @@
 export { DashboardPage } from './DashboardPage';
+export { PracticeHubPage } from './PracticeHubPage';
 export { PracticeRoutePlaceholder } from './PracticeRoutePlaceholder';
 export { TargetScoreGpsCard } from './TargetScoreGpsCard';
 export {

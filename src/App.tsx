@@ -12,7 +12,7 @@ import {
   RegisterPage,
   useAuth,
 } from './features/auth';
-import { DashboardPage } from './features/dashboard';
+import { DashboardPage, PracticeHubPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
 import { MicroSprintPage } from './features/sprint';
 import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
@@ -74,6 +74,7 @@ function AppRoutesWithActiveExam() {
           {/* Authenticated & onboarded student routes */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/practice" element={<PracticeHubPage />} />
             <Route
               path="/practice/diagnostic"
               element={<QuizSessionPage key="diagnostic" mode="diagnostic" />}

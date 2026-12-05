@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { MobileBottomNav } from '../../components/ui';
+import { AppTopNav, MobileBottomNav } from '../../components/ui';
 import { useAuth } from './AuthContext';
 
 function AuthLoadingScreen() {
@@ -74,7 +74,8 @@ export function ProtectedRoute() {
   }
 
   return (
-    <div className="min-h-dvh overflow-x-hidden pb-24 md:pb-0">
+    <div className="min-h-dvh overflow-x-hidden bg-[#F8FAFC] pb-24 md:pb-0">
+      <AppTopNav />
       <Outlet />
       <MobileBottomNav />
     </div>

@@ -531,15 +531,32 @@ export function CbtSimulatorPage() {
                   </div>
                 ) : null}
 
-                {/* Preset Mode Selector: Quick vs Official Full Exam */}
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-slate-800">اختر نمط المحاكاة:</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                {/* 3 Clear Exam Modes: 3-Min Sprint | Quick 12q Sim | Official Full Sim */}
+                <div className="space-y-2.5">
+                  <p className="text-sm font-bold text-slate-800">اختر نمط الاختبار:</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/practice/sprint')}
+                      className="flex min-h-[96px] flex-col items-start justify-between rounded-xl border border-amber-200 bg-gradient-to-b from-amber-50/70 to-white ps-4 pe-4 py-3.5 text-start transition-all hover:border-amber-300 hover:shadow-xs"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                          <Zap className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                          سبرنت الـ 3 دقائق ⚡
+                        </span>
+                        <Badge variant="warning">3د</Badge>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                        5 أسئلة سريعة لتنشيط التركيز وسرعة البديهة فوراً.
+                      </p>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => setSelectedPreset('quick')}
                       className={[
-                        'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
+                        'flex min-h-[96px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
                         selectedPreset === 'quick'
                           ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
                           : 'border-slate-200 bg-white hover:border-slate-300',
@@ -547,7 +564,7 @@ export function CbtSimulatorPage() {
                     >
                       <div className="flex w-full items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                          <Zap className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                          <Clock className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
                           {quickPreset.labelAr}
                         </span>
                         <Badge variant="primary">12د</Badge>
@@ -561,7 +578,7 @@ export function CbtSimulatorPage() {
                       type="button"
                       onClick={() => setSelectedPreset('official')}
                       className={[
-                        'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
+                        'flex min-h-[96px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
                         selectedPreset === 'official'
                           ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
                           : 'border-slate-200 bg-white hover:border-slate-300',
