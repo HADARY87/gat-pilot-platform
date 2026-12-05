@@ -1,0 +1,143 @@
+import { useRef, useState } from 'react';
+import { BookOpen, ChevronDown, ChevronUp, RotateCcw, Volume2 } from 'lucide-react';
+import { buildMediaUrl } from '../../lib/media';
+import { isEnglishContent } from '../../lib/textDirection';
+import type { PublicQuestion } from '../../types/domain';
+import { Card } from '../ui';
+
+export function extractQuestionPassage(question: PublicQuestion | null | undefined): string | null {
+  if (!question) return null;
+  const candidate = question.passage_text ?? question.reading_passage ?? question.context ?? null;
+  if (typeof candidate !== 'string') return null;
+  const trimmed = candidate.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function extractQuestionAudioUrl(question: PublicQuestion | null | undefined): string | null {
+  if (!question?.audio_url) return null;
+  const trimmed = question.audio_url.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    return buildMediaUrl(trimmed);
+  } catch {
+    return null;
+  }
+}
+
+export interface ReadingPassageCardProps {
+  passage: string;
+  examSlug?: string | null;
+  variant: 'mobile-collapsible' | 'desktop-sticky';
+}
+
+export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassageCardProps) {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const isEnglish = isEnglishContent(passage, examSlug);
+
+  if (variant === 'desktop-sticky') {
+    return (
+      <Card
+        padding="md"
+        className="hidden lg:block lg:sticky lg:top-24 max-h-[72dvh] overflow-y-auto border-slate-200 bg-white shadow-sm"
+      >
+        <div className="mb-3 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[var(--brand-text)]">
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{isEnglish ? 'Reading Passage' : 'قطعة القراءة'}</span>
+        </div>
+        <div
+          dir={isEnglish ? 'ltr' : 'rtl'}
+          className={[
+            'whitespace-pre-line text-sm leading-7 text-slate-800 sm:text-[15px]',
+            isEnglish ? 'font-en text-left' : 'text-start',
+          ].join(' ')}
+        >
+          {passage}
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card padding="none" className="overflow-hidden border-slate-200 bg-white shadow-sm lg:hidden">
+      <button
+        type="button"
+        onClick={() => setIsExpanded((prev) => !prev)}
+        aria-expanded={isExpanded}
+        className="flex min-h-[48px] w-full items-center justify-between gap-2 bg-[var(--brand-soft)]/70 ps-4 pe-4 py-2.5 text-sm font-bold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)]"
+      >
+        <span className="inline-flex items-center gap-2">
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{isEnglish ? 'Reading Passage (اضغط للطي/التوسيع)' : 'قطعة القراءة'}</span>
+        </span>
+        {isExpanded ? (
+          <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
+      </button>
+
+      {isExpanded ? (
+        <div
+          dir={isEnglish ? 'ltr' : 'rtl'}
+          className={[
+            'max-h-64 overflow-y-auto whitespace-pre-line border-t border-slate-100 ps-4 pe-4 py-3.5 text-sm leading-7 text-slate-800',
+            isEnglish ? 'font-en text-left' : 'text-start',
+          ].join(' ')}
+        >
+          {passage}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+export interface QuestionAudioPlayerProps {
+  audioUrl: string;
+}
+
+export function QuestionAudioPlayer({ audioUrl }: QuestionAudioPlayerProps) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  function handleReplay() {
+    const el = audioRef.current;
+    if (!el) return;
+    el.currentTime = 0;
+    void el.play().catch(() => {
+      // Autoplay blocked by browser policy; user can press native play button
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)]/60 ps-4 pe-4 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-xs font-bold text-[var(--brand-text)] sm:text-sm">
+          <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>المقطع الصوتي للاستماع (Listening)</span>
+        </span>
+
+        <button
+          type="button"
+          onClick={handleReplay}
+          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--brand-border)] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)]"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>إعادة</span>
+        </button>
+      </div>
+
+      <audio
+        ref={audioRef}
+        key={audioUrl}
+        controls
+        preload="metadata"
+        src={audioUrl}
+        className="h-10 w-full"
+      >
+        متصفحك لا يدعم تشغيل الصوت.
+      </audio>
+    </div>
+  );
+}

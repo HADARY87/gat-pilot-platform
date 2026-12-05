@@ -14,6 +14,12 @@ import {
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
+import {
+  extractQuestionAudioUrl,
+  extractQuestionPassage,
+  QuestionAudioPlayer,
+  ReadingPassageCard,
+} from '../../components/quiz/QuestionStimulusPanel';
 import type {
   OptionKey,
   PublicQuestion,
@@ -289,6 +295,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     currentQuestion?.stem_ar,
     routeState?.examSlug ?? contextExam?.slug
   );
+  const currentPassage = extractQuestionPassage(currentQuestion);
+  const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) {
@@ -422,7 +430,11 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
         ) : null}
       </header>
 
-      <main className="mx-auto max-w-3xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
+      <main
+        className={`mx-auto ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8 ${
+          currentPassage && !completedSession ? 'max-w-5xl' : 'max-w-3xl'
+        }`}
+      >
         {isInitializing ? (
           <Card padding="lg" className="flex flex-col items-center justify-center gap-3 py-14 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden="true" />
@@ -488,8 +500,33 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             </Button>
           </Card>
         ) : (
-          <div className="space-y-5">
-            <Card padding="md">
+          <div
+            className={
+              currentPassage
+                ? 'grid gap-6 lg:grid-cols-2 lg:items-start'
+                : 'space-y-5'
+            }
+          >
+            {currentPassage ? (
+              <ReadingPassageCard
+                passage={currentPassage}
+                examSlug={routeState?.examSlug ?? contextExam?.slug}
+                variant="desktop-sticky"
+              />
+            ) : null}
+
+            <div className="space-y-5">
+              {currentPassage ? (
+                <ReadingPassageCard
+                  passage={currentPassage}
+                  examSlug={routeState?.examSlug ?? contextExam?.slug}
+                  variant="mobile-collapsible"
+                />
+              ) : null}
+
+              {currentAudioUrl ? <QuestionAudioPlayer audioUrl={currentAudioUrl} /> : null}
+
+              <Card padding="md">
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="primary">
@@ -620,6 +657,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               isOpen={isReportModalOpen}
               onClose={() => setIsReportModalOpen(false)}
             />
+            </div>
           </div>
         )}
       </main>

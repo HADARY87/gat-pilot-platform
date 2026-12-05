@@ -97,6 +97,11 @@ export interface PublicQuestion {
   option_d: string;
   target_time_sec: number;
   difficulty_level: DifficultyLevel;
+  /** Optional STEP / reading comprehension & listening fields if present in DB view */
+  passage_text?: string | null;
+  reading_passage?: string | null;
+  context?: string | null;
+  audio_url?: string | null;
 }
 
 /**

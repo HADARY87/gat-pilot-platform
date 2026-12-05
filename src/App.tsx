@@ -14,6 +14,7 @@ import { DashboardPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
 import { MistakeNotebookPage } from './features/mistakes';
 import { CbtSimulatorPage } from './features/cbt-simulator';
+import { MicroSprintPage } from './features/sprint';
 import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
 import { AdminPanelPage, AdminRoute } from './features/admin';
 
@@ -56,6 +57,7 @@ function AppRoutesWithActiveExam() {
           <Route path="/practice/mistakes" element={<Navigate to="/mistakes" replace />} />
           <Route path="/practice/cbt" element={<CbtSimulatorPage />} />
           <Route path="/cbt" element={<Navigate to="/practice/cbt" replace />} />
+          <Route path="/practice/sprint" element={<MicroSprintPage />} />
           <Route path="/parent" element={<ParentPortalPage />} />
         </Route>
 

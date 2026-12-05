@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { supabase } from '../lib/supabaseClient';
+import { selectWeightedDifficultyQuestions } from '../lib/questionWeighting';
 import type {
   CreateQuestionReportInput,
   CreateQuizSessionInput,
@@ -50,6 +51,51 @@ export const practiceService = {
     }
 
     return (data ?? []) as PublicQuestion[];
+  },
+
+  /**
+   * Fetches unique CBT questions for the active exam and applies 25%/50%/25%
+   * easy/medium/hard difficulty weighting. Gracefully returns all available
+   * unique questions if the bank currently holds fewer than `targetCount`.
+   */
+  async getWeightedCbtQuestions({
+    examSlug,
+    targetCount,
+    skillIds = null,
+  }: {
+    examSlug: string;
+    targetCount: number;
+    skillIds?: UUID[] | null;
+  }): Promise<PublicQuestion[]> {
+    const uniqueById = new Map<UUID, PublicQuestion>();
+    const maxBatches = targetCount > 60 ? 3 : 2;
+    const batchLimit = 60;
+
+    for (let attempt = 0; attempt < maxBatches; attempt += 1) {
+      const batch = await this.getQuizQuestions({
+        examSlug,
+        mode: 'cbt_sim',
+        limit: batchLimit,
+        skillIds,
+      });
+
+      const prevSize = uniqueById.size;
+      for (const q of batch) {
+        if (!uniqueById.has(q.id)) {
+          uniqueById.set(q.id, q);
+        }
+      }
+
+      // Stop early if DB returned fewer than batchLimit or no new unique rows appeared
+      if (batch.length < batchLimit || uniqueById.size === prevSize) {
+        break;
+      }
+      if (uniqueById.size >= targetCount * 1.5 && uniqueById.size >= targetCount) {
+        break;
+      }
+    }
+
+    return selectWeightedDifficultyQuestions(Array.from(uniqueById.values()), targetCount);
   },
 
   /**

@@ -53,6 +53,11 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Zen Exam Mode: hide mobile bottom navigation bar and distractions */
+:root[data-zen='true'] nav[aria-label='التنقل السريع'] {
+  display: none !important;
+}
+
 /* Optional Dark Mode (Light / Daytime is always default unless user explicitly toggles) */
 html.dark,
 html.dark body {

@@ -1,7 +1,7 @@
 ﻿import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Gauge, LogOut, RefreshCw, AlertCircle, Share2 } from 'lucide-react';
+import { Gauge, LogOut, RefreshCw, AlertCircle, Share2, Zap } from 'lucide-react';
 import { analyticsService } from '../../services';
 import type { QuizMode } from '../../types/domain';
 import { Badge, Button, Card, ThemeToggle } from '../../components/ui';
@@ -205,6 +205,42 @@ export function DashboardPage() {
               hasActiveSubscription={hasActiveSubscription}
               subscription={subscription}
             />
+
+            {/* 3-Minute Micro-Sprint Launch Card */}
+            <Card
+              padding="md"
+              className="border-amber-200 bg-gradient-to-l from-amber-50/80 via-white to-white shadow-sm"
+            >
+              <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
+                    <Zap className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <div className="text-start">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+                        سبرنت الـ 3 دقائق ⚡
+                      </h2>
+                      <Badge variant="warning">5 أسئلة • 3 دقائق</Badge>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                      جولة تنشيط سريعة لـ <strong>{activeExam?.title_ar ?? 'الاختبار النشط'}</strong>{' '}
+                      تختبر سرعة بديهتك وتمنحك بطاقة إنجاز قابلة للمشاركة.
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="md"
+                  startIcon={<Zap className="h-4 w-4" />}
+                  onClick={() => navigate('/practice/sprint')}
+                  className="w-full sm:w-auto sm:min-w-[180px]"
+                >
+                  ابدأ السبرنت الآن
+                </Button>
+              </div>
+            </Card>
 
             <DailyPracticePlanCard
               plan={dailyPlan}

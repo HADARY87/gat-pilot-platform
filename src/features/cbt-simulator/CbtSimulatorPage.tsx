@@ -15,10 +15,20 @@ import {
   ImageOff,
   Clock,
   ShieldAlert,
+  Maximize2,
+  Minimize2,
+  Zap,
+  Award,
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
+import {
+  extractQuestionAudioUrl,
+  extractQuestionPassage,
+  QuestionAudioPlayer,
+  ReadingPassageCard,
+} from '../../components/quiz/QuestionStimulusPanel';
 import type {
   Exam,
   OptionKey,
@@ -46,7 +56,34 @@ import { QuestionNavigatorGrid } from './QuestionNavigatorGrid';
 import { CbtResultReportView, type CbtGradedItem } from './CbtResultReportView';
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
-const DEFAULT_CBT_QUESTION_COUNT = 12; // PRD 3.5: 12-question / 12-minute pilot mini-section
+
+type CbtPresetMode = 'quick' | 'official';
+
+function getCbtPresetConfig(preset: CbtPresetMode, examSlug?: string | null) {
+  if (preset === 'quick') {
+    return {
+      questionCount: 12,
+      durationMin: 12,
+      labelAr: 'محاكاة سريعة',
+      subtitleAr: '12 سؤالاً في 12 دقيقة — مثالية للمراجعة اليومية السريعة.',
+    };
+  }
+  const isStep = examSlug?.toLowerCase() === 'step';
+  if (isStep) {
+    return {
+      questionCount: 100,
+      durationMin: 165,
+      labelAr: 'محاكاة كاملة رسمية (STEP)',
+      subtitleAr: '100 سؤال في 165 دقيقة — مطابقة لزمن اختبار ستيب الرسمي.',
+    };
+  }
+  return {
+    questionCount: 120,
+    durationMin: 125,
+    labelAr: 'محاكاة كاملة رسمية (GAT)',
+    subtitleAr: '120 سؤالاً في 125 دقيقة — مطابقة لزمن اختبار القدرات الرسمي.',
+  };
+}
 
 function getOptionText(q: PublicQuestion, key: OptionKey): string {
   switch (key) {
@@ -72,7 +109,9 @@ export function CbtSimulatorPage() {
   const [exam, setExam] = useState<Exam | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
   const [skillsById, setSkillsById] = useState<Record<UUID, Skill>>({});
+  const [selectedPreset, setSelectedPreset] = useState<CbtPresetMode>('quick');
   const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
+  const [isZenMode, setIsZenMode] = useState(false);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
   const [errorState, setErrorState] = useState<{ text: string; isLocked: boolean } | null>(null);
 
@@ -84,7 +123,7 @@ export function CbtSimulatorPage() {
   const [flaggedIds, setFlaggedIds] = useState<Set<UUID>>(() => new Set());
   const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [timeSpentByQuestionId, setTimeSpentByQuestionId] = useState<Record<UUID, number>>({});
-  const [remainingSec, setRemainingSec] = useState(DEFAULT_CBT_QUESTION_COUNT * 60);
+  const [remainingSec, setRemainingSec] = useState(12 * 60);
   const [mediaLoadError, setMediaLoadError] = useState(false);
 
   // Modals
@@ -154,6 +193,7 @@ export function CbtSimulatorPage() {
     hasTriggeredSubmitRef.current = false;
 
     try {
+      const presetConfig = getCbtPresetConfig(selectedPreset, exam.slug);
       const targetSkillIds =
         selectedSectionId === 'all'
           ? null
@@ -161,10 +201,9 @@ export function CbtSimulatorPage() {
               .filter((sk) => sk.section_id === selectedSectionId)
               .map((sk) => sk.id);
 
-      const fetchedQuestions = await practiceService.getQuizQuestions({
+      const fetchedQuestions = await practiceService.getWeightedCbtQuestions({
         examSlug: exam.slug,
-        mode: 'cbt_sim',
-        limit: DEFAULT_CBT_QUESTION_COUNT,
+        targetCount: presetConfig.questionCount,
         skillIds: targetSkillIds && targetSkillIds.length > 0 ? targetSkillIds : null,
       });
 
@@ -176,9 +215,10 @@ export function CbtSimulatorPage() {
         return;
       }
 
-      const sectionObj = sections.find((s) => s.id === selectedSectionId);
-      const secPerQuestion = sectionObj?.default_question_sec ?? 60;
-      const durationLimitSec = fetchedQuestions.length * secPerQuestion;
+      // Proportional anti-hang timer scaling when DB currently holds fewer questions than official count
+      const fullDurationSec = presetConfig.durationMin * 60;
+      const ratio = Math.min(1, fetchedQuestions.length / presetConfig.questionCount);
+      const durationLimitSec = Math.max(60, Math.round(fullDurationSec * ratio));
 
       const createdSession = await practiceService.createQuizSession({
         examId: exam.id,
@@ -192,11 +232,13 @@ export function CbtSimulatorPage() {
       setCurrentIndex(0);
       setAnswersByQuestionId({});
       setFlaggedIds(new Set());
+      setStruckOptions(new Set());
       setTimeSpentByQuestionId({});
       setRemainingSec(durationLimitSec);
       setGradedItems([]);
       setCompletedSession(null);
       setWasAutoSubmitted(false);
+      setIsZenMode(false);
       setPhase('running');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -210,7 +252,7 @@ export function CbtSimulatorPage() {
     } finally {
       setIsLoadingCatalog(false);
     }
-  }, [exam, sections, selectedSectionId, skillsById]);
+  }, [exam, selectedPreset, selectedSectionId, skillsById]);
 
   const finalizeAndGradeCbt = useCallback(
     async (autoSubmitted: boolean) => {
@@ -221,6 +263,7 @@ export function CbtSimulatorPage() {
 
       setIsConfirmSubmitOpen(false);
       setIsNavigatorOpen(false);
+      setIsZenMode(false);
       setWasAutoSubmitted(autoSubmitted);
       setPhase('submitting');
 
@@ -328,7 +371,25 @@ export function CbtSimulatorPage() {
     });
   }
 
+  // Sync Zen Exam Mode attribute to hide global mobile bottom nav cleanly
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (phase === 'running' && isZenMode) {
+      document.documentElement.dataset.zen = 'true';
+    } else {
+      delete document.documentElement.dataset.zen;
+    }
+    return () => {
+      delete document.documentElement.dataset.zen;
+    };
+  }, [phase, isZenMode]);
+
   const isEnglishQuestion = isEnglishContent(currentQuestion?.stem_ar, exam?.slug);
+  const currentPassage = extractQuestionPassage(currentQuestion);
+  const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
+  const quickPreset = getCbtPresetConfig('quick', exam?.slug);
+  const officialPreset = getCbtPresetConfig('official', exam?.slug);
+  const activePresetConfig = selectedPreset === 'quick' ? quickPreset : officialPreset;
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) return null;
@@ -357,52 +418,78 @@ export function CbtSimulatorPage() {
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
-      {/* Sticky CBT Header */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
-          <div className="flex items-center gap-2.5">
-            {phase !== 'running' ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                startIcon={<ArrowRight className="h-4 w-4" />}
-                onClick={() => navigate('/dashboard')}
-              >
-                لوحة الطالب
-              </Button>
-            ) : (
-              <Badge variant="primary" size="md">
-                محاكي قياس CBT
-              </Badge>
-            )}
+      {/* Sticky CBT Header (hidden in Zen Exam Mode) */}
+      {phase === 'running' && isZenMode ? (
+        <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6">
+            <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+            <Button
+              variant="outline"
+              size="sm"
+              startIcon={<Minimize2 className="h-4 w-4" />}
+              onClick={() => setIsZenMode(false)}
+            >
+              إنهاء وضع التركيز
+            </Button>
           </div>
-
-          {phase === 'running' ? (
-            <div className="flex items-center gap-2">
-              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="lg:hidden"
-                startIcon={<LayoutGrid className="h-4 w-4" />}
-                onClick={() => setIsNavigatorOpen(true)}
-              >
-                {currentIndex + 1}/{questions.length}
-              </Button>
-
-              <Button
-                variant="danger"
-                size="sm"
-                startIcon={<Send className="h-4 w-4" />}
-                onClick={() => setIsConfirmSubmitOpen(true)}
-              >
-                تسليم
-              </Button>
-            </div>
-          ) : null}
         </div>
-      </header>
+      ) : (
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+            <div className="flex items-center gap-2.5">
+              {phase !== 'running' ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  startIcon={<ArrowRight className="h-4 w-4" />}
+                  onClick={() => navigate('/dashboard')}
+                >
+                  لوحة الطالب
+                </Button>
+              ) : (
+                <Badge variant="primary" size="md">
+                  محاكي قياس CBT
+                </Badge>
+              )}
+            </div>
+
+            {phase === 'running' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  startIcon={<Maximize2 className="h-4 w-4" />}
+                  onClick={() => setIsZenMode(true)}
+                >
+                  <span className="hidden sm:inline">وضع التركيز (Zen)</span>
+                  <span className="sm:hidden">تركيز</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="lg:hidden"
+                  startIcon={<LayoutGrid className="h-4 w-4" />}
+                  onClick={() => setIsNavigatorOpen(true)}
+                >
+                  {currentIndex + 1}/{questions.length}
+                </Button>
+
+                <Button
+                  variant="danger"
+                  size="sm"
+                  startIcon={<Send className="h-4 w-4" />}
+                  onClick={() => setIsConfirmSubmitOpen(true)}
+                >
+                  تسليم
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </header>
+      )}
 
       <main className="mx-auto max-w-6xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
         {/* Phase 1: Setup / Section Selection */}
@@ -444,6 +531,56 @@ export function CbtSimulatorPage() {
                   </div>
                 ) : null}
 
+                {/* Preset Mode Selector: Quick vs Official Full Exam */}
+                <div className="space-y-2">
+                  <p className="text-sm font-bold text-slate-800">اختر نمط المحاكاة:</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPreset('quick')}
+                      className={[
+                        'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
+                        selectedPreset === 'quick'
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
+                          : 'border-slate-200 bg-white hover:border-slate-300',
+                      ].join(' ')}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                          <Zap className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                          {quickPreset.labelAr}
+                        </span>
+                        <Badge variant="primary">12د</Badge>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                        {quickPreset.subtitleAr}
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPreset('official')}
+                      className={[
+                        'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
+                        selectedPreset === 'official'
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
+                          : 'border-slate-200 bg-white hover:border-slate-300',
+                      ].join(' ')}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                          <Award className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+                          {officialPreset.labelAr}
+                        </span>
+                        <Badge variant="info">{officialPreset.durationMin}د</Badge>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                        {officialPreset.subtitleAr}
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
                 {/* Section Picker */}
                 <div className="space-y-2">
                   <p className="text-sm font-bold text-slate-800">اختر قسم المحاكاة:</p>
@@ -454,7 +591,7 @@ export function CbtSimulatorPage() {
                       className={[
                         'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
                         selectedSectionId === 'all'
-                          ? 'border-teal-600 bg-teal-50 text-teal-950 ring-1 ring-teal-600'
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
                       ].join(' ')}
                     >
@@ -469,7 +606,7 @@ export function CbtSimulatorPage() {
                         className={[
                           'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
                           selectedSectionId === sec.id
-                            ? 'border-teal-600 bg-teal-50 text-teal-950 ring-1 ring-teal-600'
+                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
                         ].join(' ')}
                       >
@@ -482,13 +619,16 @@ export function CbtSimulatorPage() {
                 {/* Rules Summary */}
                 <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 ps-4 pe-4 py-3.5 text-xs text-slate-700 sm:text-sm">
                   <div className="flex items-center gap-2 font-semibold text-slate-900">
-                    <Clock className="h-4 w-4 text-teal-700" aria-hidden="true" />
-                    <span>تفاصيل قسم المحاكاة التجريبي:</span>
+                    <Clock className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+                    <span>تفاصيل المحاكاة المختارة ({activePresetConfig.labelAr}):</span>
                   </div>
                   <ul className="list-disc space-y-1 ps-5 text-xs text-slate-600">
-                    <li>حتى {DEFAULT_CBT_QUESTION_COUNT} سؤالاً مع مؤقت تنازلي حي للقسم.</li>
+                    <li>
+                      حتى {activePresetConfig.questionCount} سؤالاً موزونة الصعوبة (25% سهل، 50% متوسط،
+                      25% صعب) مع ضبط تلقائي للمؤقت حسب المتاح.
+                    </li>
                     <li>التسليم التلقائي فور وصول المؤقت إلى الصفر.</li>
-                    <li>إخفاء التغذية الراجعة طوال الاختبار وعرض التقرير الكامل بعد التسليم.</li>
+                    <li>يدعم وضع التركيز (Zen) لإخفاء جميع المشتتات أثناء الحل.</li>
                   </ul>
                 </div>
               </CardContent>
@@ -516,20 +656,62 @@ export function CbtSimulatorPage() {
 
         {/* Phase 2: Running CBT Exam */}
         {phase === 'running' && currentQuestion ? (
-          <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
-            {/* Active Question Card */}
-            <div className="space-y-4">
-              {errorState ? (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 ps-4 pe-4 py-3 text-xs font-medium text-rose-800 sm:text-sm"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                  <span>{errorState.text}</span>
-                </div>
+          <div
+            className={
+              isZenMode
+                ? currentPassage
+                  ? 'mx-auto grid max-w-5xl gap-6 lg:grid-cols-2 lg:items-start'
+                  : 'mx-auto max-w-3xl'
+                : 'grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start'
+            }
+          >
+            {/* Desktop Sticky Passage in Zen Mode */}
+            {isZenMode && currentPassage ? (
+              <ReadingPassageCard
+                passage={currentPassage}
+                examSlug={exam?.slug}
+                variant="desktop-sticky"
+              />
+            ) : null}
+
+            {/* Active Question Column (splits into 2 cols on desktop when passage exists outside Zen) */}
+            <div
+              className={
+                !isZenMode && currentPassage
+                  ? 'grid gap-5 lg:grid-cols-2 lg:items-start'
+                  : 'space-y-4'
+              }
+            >
+              {!isZenMode && currentPassage ? (
+                <ReadingPassageCard
+                  passage={currentPassage}
+                  examSlug={exam?.slug}
+                  variant="desktop-sticky"
+                />
               ) : null}
 
-              <Card padding="md">
+              <div className="space-y-4">
+                {errorState ? (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 ps-4 pe-4 py-3 text-xs font-medium text-rose-800 sm:text-sm"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{errorState.text}</span>
+                  </div>
+                ) : null}
+
+                {currentPassage ? (
+                  <ReadingPassageCard
+                    passage={currentPassage}
+                    examSlug={exam?.slug}
+                    variant="mobile-collapsible"
+                  />
+                ) : null}
+
+                {currentAudioUrl ? <QuestionAudioPlayer audioUrl={currentAudioUrl} /> : null}
+
+                <Card padding="md">
                 <CardHeader>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="neutral" size="md">
@@ -650,35 +832,38 @@ export function CbtSimulatorPage() {
                   )}
                 </CardFooter>
               </Card>
+              </div>
             </div>
 
-            {/* Desktop Persistent Question Navigator Sidebar */}
-            <aside className="hidden lg:block">
-              <Card padding="md" className="sticky top-20">
-                <CardHeader>
-                  <h2 className="text-sm font-bold text-slate-900">خريطة التنقل بين الأسئلة</h2>
-                </CardHeader>
-                <CardContent>
-                  <QuestionNavigatorGrid
-                    questions={questions}
-                    currentIndex={currentIndex}
-                    answersByQuestionId={answersByQuestionId}
-                    flaggedIds={flaggedIds}
-                    onSelectIndex={(idx) => setCurrentIndex(idx)}
-                  />
-                </CardContent>
-                <CardFooter>
-                  <Button
-                    variant="danger"
-                    fullWidth
-                    startIcon={<Send className="h-4 w-4" />}
-                    onClick={() => setIsConfirmSubmitOpen(true)}
-                  >
-                    إنهاء القسم والتسليم
-                  </Button>
-                </CardFooter>
-              </Card>
-            </aside>
+            {/* Desktop Persistent Question Navigator Sidebar (hidden in Zen Mode) */}
+            {!isZenMode ? (
+              <aside className="hidden lg:block">
+                <Card padding="md" className="sticky top-20">
+                  <CardHeader>
+                    <h2 className="text-sm font-bold text-slate-900">خريطة التنقل بين الأسئلة</h2>
+                  </CardHeader>
+                  <CardContent>
+                    <QuestionNavigatorGrid
+                      questions={questions}
+                      currentIndex={currentIndex}
+                      answersByQuestionId={answersByQuestionId}
+                      flaggedIds={flaggedIds}
+                      onSelectIndex={(idx) => setCurrentIndex(idx)}
+                    />
+                  </CardContent>
+                  <CardFooter>
+                    <Button
+                      variant="danger"
+                      fullWidth
+                      startIcon={<Send className="h-4 w-4" />}
+                      onClick={() => setIsConfirmSubmitOpen(true)}
+                    >
+                      إنهاء القسم والتسليم
+                    </Button>
+                  </CardFooter>
+                </Card>
+              </aside>
+            ) : null}
           </div>
         ) : null}
 

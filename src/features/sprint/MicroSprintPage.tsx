@@ -1,0 +1,519 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  Zap,
+  Check,
+  Loader2,
+  AlertCircle,
+  Trophy,
+  RotateCcw,
+  MessageCircle,
+  Copy,
+  ImageOff,
+} from 'lucide-react';
+import { examService, practiceService } from '../../services';
+import { buildMediaUrl } from '../../lib/media';
+import { isEnglishContent } from '../../lib/textDirection';
+import {
+  extractQuestionAudioUrl,
+  extractQuestionPassage,
+  QuestionAudioPlayer,
+  ReadingPassageCard,
+} from '../../components/quiz/QuestionStimulusPanel';
+import type {
+  Exam,
+  OptionKey,
+  PublicQuestion,
+  QuizSession,
+} from '../../types/domain';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  OptionCard,
+  TimerBadge,
+} from '../../components/ui';
+import { MathText } from '../../components/math/MathText';
+import { useActiveExam } from '../../context/ActiveExamContext';
+import { useAuth } from '../auth';
+
+const SPRINT_QUESTIONS_COUNT = 5;
+const SPRINT_DURATION_SEC = 180; // 3 minutes
+const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+
+function getOptionText(q: PublicQuestion, key: OptionKey): string {
+  switch (key) {
+    case 'A':
+      return q.option_a;
+    case 'B':
+      return q.option_b;
+    case 'C':
+      return q.option_c;
+    case 'D':
+      return q.option_d;
+  }
+}
+
+function formatElapsedClock(totalSec: number): string {
+  const safe = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getMentorMessage(correct: number, total: number): { title: string; body: string } {
+  const ratio = total > 0 ? correct / total : 0;
+  if (ratio >= 0.85) {
+    return {
+      title: 'أداء استثنائي وتركيز عالٍ!',
+      body: 'أثبتّ سرعة بديهة ودقة ممتازة تحت ضغط الوقت. استمر على هذا الإيقاع الرائع!',
+    };
+  }
+  if (ratio >= 0.6) {
+    return {
+      title: 'مجهود رائع وتقدّم ملموس!',
+      body: 'أنت على بُعد خطوة بسيطة من الإتقان الكامل؛ مراجعة أخطائك السريعة سترفع درجتك مباشرة.',
+    };
+  }
+  return {
+    title: 'أحسنت على المبادرة والتدريب!',
+    body: 'كل سبرنت سريع يدرّب عقلك على سرعة القراءة واتخاذ القرار؛ جرّب سبرنت جديداً ولاحظ الفرق.',
+  };
+}
+
+export function MicroSprintPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+  const { activeExam: contextExam } = useActiveExam();
+
+  const [phase, setPhase] = useState<'loading' | 'running' | 'finishing' | 'done' | 'error'>(
+    'loading'
+  );
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [session, setSession] = useState<QuizSession | null>(null);
+  const [questions, setQuestions] = useState<PublicQuestion[]>([]);
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
+  const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
+  const [remainingSec, setRemainingSec] = useState(SPRINT_DURATION_SEC);
+  const [questionElapsedSec, setQuestionElapsedSec] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
+  const [mediaError, setMediaError] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [runKey, setRunKey] = useState(0);
+
+  const hasFinishedRef = useRef(false);
+
+  const startSprint = useCallback(async () => {
+    setPhase('loading');
+    setErrorText(null);
+    hasFinishedRef.current = false;
+    setCurrentIndex(0);
+    setSelectedOption(null);
+    setStruckOptions(new Set());
+    setRemainingSec(SPRINT_DURATION_SEC);
+    setQuestionElapsedSec(0);
+    setCorrectCount(0);
+    setMediaError(false);
+    setCopiedShare(false);
+
+    try {
+      let targetExam = contextExam;
+      if (!targetExam || targetExam.id.startsWith('fallback-')) {
+        const slugToResolve = targetExam?.slug ?? 'gat';
+        try {
+          targetExam = await examService.getExamBySlug(slugToResolve);
+        } catch {
+          const allExams = await examService.getActiveExams();
+          targetExam =
+            allExams.find((e) => e.id === profile?.target_exam_id) ?? allExams[0] ?? null;
+        }
+      }
+
+      if (!targetExam) {
+        throw new Error('لا يوجد اختبار نشط مفعّل حالياً.');
+      }
+
+      const fetched = await practiceService.getQuizQuestions({
+        examSlug: targetExam.slug,
+        mode: 'diagnostic',
+        limit: SPRINT_QUESTIONS_COUNT,
+      });
+
+      if (fetched.length === 0) {
+        throw new Error('لا توجد أسئلة منشورة كافية لبدء السبرنت لهذا الاختبار حالياً.');
+      }
+
+      const created = await practiceService.createQuizSession({
+        examId: targetExam.id,
+        mode: 'diagnostic',
+        totalQuestions: fetched.length,
+        durationLimitSec: SPRINT_DURATION_SEC,
+      });
+
+      setExam(targetExam);
+      setSession(created);
+      setQuestions(fetched);
+      setPhase('running');
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : 'تعذّر بدء سبرنت الـ 3 دقائق.');
+      setPhase('error');
+    }
+  }, [contextExam, profile?.target_exam_id]);
+
+  useEffect(() => {
+    void startSprint();
+  }, [startSprint, runKey]);
+
+  const finishSprint = useCallback(async () => {
+    if (hasFinishedRef.current) return;
+    hasFinishedRef.current = true;
+    setPhase('finishing');
+
+    try {
+      if (session) {
+        await practiceService.completeQuizSession(session.id, questions.length);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['student-mistakes'] }),
+      ]);
+    } catch {
+      // Show achievement card gracefully even if summary finalize fails
+    } finally {
+      setPhase('done');
+    }
+  }, [queryClient, questions.length, session]);
+
+  const currentQuestion = questions[currentIndex] ?? null;
+
+  // 180-second sprint countdown + per-question elapsed counter
+  useEffect(() => {
+    if (phase !== 'running' || !currentQuestion) return;
+
+    const id = window.setInterval(() => {
+      setRemainingSec((prev) => Math.max(0, prev - 1));
+      setQuestionElapsedSec((prev) => Math.min(180, prev + 1));
+    }, 1000);
+
+    return () => window.clearInterval(id);
+  }, [phase, currentQuestion]);
+
+  useEffect(() => {
+    if (phase === 'running' && remainingSec === 0 && !hasFinishedRef.current) {
+      void finishSprint();
+    }
+  }, [phase, remainingSec, finishSprint]);
+
+  useEffect(() => {
+    setMediaError(false);
+    setStruckOptions(new Set());
+  }, [currentQuestion?.id]);
+
+  function toggleStrike(key: OptionKey) {
+    setStruckOptions((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function handleSubmitAndAdvance() {
+    if (!session || !currentQuestion || !selectedOption || isSubmittingAnswer) return;
+
+    setIsSubmittingAnswer(true);
+    try {
+      const res = await practiceService.submitQuestionAnswer({
+        sessionId: session.id,
+        questionId: currentQuestion.id,
+        selectedOption,
+        timeSpentSec: Math.max(1, questionElapsedSec),
+      });
+
+      if (res.is_correct) {
+        setCorrectCount((c) => c + 1);
+      }
+
+      if (currentIndex < questions.length - 1) {
+        setCurrentIndex((i) => i + 1);
+        setSelectedOption(null);
+        setQuestionElapsedSec(0);
+      } else {
+        await finishSprint();
+      }
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : 'تعذّر حفظ الإجابة؛ حاول مرة أخرى.');
+    } finally {
+      setIsSubmittingAnswer(false);
+    }
+  }
+
+  const isEnglish = isEnglishContent(currentQuestion?.stem_ar, exam?.slug);
+  const currentPassage = extractQuestionPassage(currentQuestion);
+  const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
+
+  const mediaUrl = useMemo(() => {
+    if (!currentQuestion?.media_rel_path) return null;
+    try {
+      return buildMediaUrl(currentQuestion.media_rel_path);
+    } catch {
+      return null;
+    }
+  }, [currentQuestion?.media_rel_path]);
+
+  const timeSpentTotal = SPRINT_DURATION_SEC - remainingSec;
+  const mentor = getMentorMessage(correctCount, questions.length);
+  const shareText = `أكملت سبرنت الـ 3 دقائق ⚡ في ${exam?.title_ar ?? 'منصة القدرات الذكية'}!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatElapsedClock(timeSpentTotal)} دقيقة.`;
+  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+  async function handleCopyShare() {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  }
+
+  return (
+    <div className="min-h-dvh overflow-x-hidden bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              startIcon={<ArrowRight className="h-4 w-4" />}
+              onClick={() => navigate('/dashboard')}
+            >
+              لوحة الطالب
+            </Button>
+            <Badge variant="warning" size="md" icon={<Zap className="h-3.5 w-3.5" />}>
+              سبرنت الـ 3 دقائق
+            </Badge>
+          </div>
+
+          {phase === 'running' && currentQuestion ? (
+            <div className="flex items-center gap-2">
+              <Badge variant="neutral" size="md">
+                {currentIndex + 1} / {questions.length}
+              </Badge>
+              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+            </div>
+          ) : null}
+        </div>
+      </header>
+
+      <main
+        className={`mx-auto ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8 ${
+          currentPassage && phase === 'running' ? 'max-w-5xl' : 'max-w-3xl'
+        }`}
+      >
+        {phase === 'loading' || phase === 'finishing' ? (
+          <Card padding="lg" className="py-14 text-center space-y-3">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--brand-primary)]" />
+            <p className="text-sm font-semibold text-slate-700">
+              {phase === 'loading' ? 'جارٍ تجهيز أسئلة السبرنت السريع...' : 'جارٍ احتساب نتيجتك...'}
+            </p>
+          </Card>
+        ) : phase === 'error' ? (
+          <Card padding="lg" className="text-center space-y-4">
+            <AlertCircle className="mx-auto h-10 w-10 text-[#E11D48]" />
+            <h1 className="text-base font-bold text-slate-900">تعذّر تشغيل السبرنت</h1>
+            <p className="text-sm text-slate-600">{errorText}</p>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+              <Button variant="primary" onClick={() => navigate('/dashboard')}>
+                العودة إلى لوحة الطالب
+              </Button>
+              <Button variant="outline" onClick={() => setRunKey((k) => k + 1)}>
+                إعادة المحاولة
+              </Button>
+            </div>
+          </Card>
+        ) : phase === 'done' ? (
+          <Card
+            padding="lg"
+            className="border-amber-200 bg-gradient-to-b from-amber-50/50 via-white to-white text-center"
+          >
+            <CardContent className="space-y-5">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
+                <Trophy className="h-8 w-8" aria-hidden="true" />
+              </div>
+
+              <div className="space-y-1.5">
+                <Badge variant="warning" size="md">
+                  أتممت سبرنت الـ 3 دقائق ⚡
+                </Badge>
+                <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
+                  {mentor.title}
+                </h1>
+                <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
+                  {mentor.body}
+                </p>
+              </div>
+
+              <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-white py-4">
+                  <p className="text-xs text-slate-500">النتيجة</p>
+                  <p className="mt-1 text-2xl font-extrabold text-[var(--brand-primary)]">
+                    {correctCount} / {questions.length}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white py-4">
+                  <p className="text-xs text-slate-500">الوقت المستغرق</p>
+                  <p dir="ltr" className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                    {formatElapsedClock(timeSpentTotal)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
+                <a
+                  href={whatsappShareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                >
+                  <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>مشاركة الإنجاز</span>
+                </a>
+
+                <Button
+                  variant="outline"
+                  size="md"
+                  startIcon={<Copy className="h-4 w-4" />}
+                  onClick={() => void handleCopyShare()}
+                >
+                  {copiedShare ? 'تم النسخ!' : 'نسخ النتيجة'}
+                </Button>
+              </div>
+
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <Button
+                  variant="primary"
+                  fullWidth
+                  startIcon={<RotateCcw className="h-4 w-4" />}
+                  onClick={() => setRunKey((k) => k + 1)}
+                >
+                  سبرنت جديد ⚡
+                </Button>
+                <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
+                  العودة إلى لوحة الطالب
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : currentQuestion ? (
+          <div
+            className={
+              currentPassage ? 'grid gap-6 lg:grid-cols-2 lg:items-start' : 'space-y-4'
+            }
+          >
+            {currentPassage ? (
+              <ReadingPassageCard
+                passage={currentPassage}
+                examSlug={exam?.slug}
+                variant="desktop-sticky"
+              />
+            ) : null}
+
+            <div className="space-y-4">
+              {currentPassage ? (
+                <ReadingPassageCard
+                  passage={currentPassage}
+                  examSlug={exam?.slug}
+                  variant="mobile-collapsible"
+                />
+              ) : null}
+
+              {currentAudioUrl ? <QuestionAudioPlayer audioUrl={currentAudioUrl} /> : null}
+
+              <Card padding="md">
+                <CardHeader>
+                  <Badge variant="primary">{exam?.title_ar ?? 'سبرنت سريع'}</Badge>
+                  <span className="text-xs font-semibold text-slate-500">
+                    السؤال {currentIndex + 1} من {questions.length}
+                  </span>
+                </CardHeader>
+
+                <CardContent className="space-y-5">
+                  <div
+                    dir={isEnglish ? 'ltr' : 'rtl'}
+                    className={isEnglish ? 'font-en text-left leading-relaxed' : 'text-start'}
+                  >
+                    <MathText
+                      as="div"
+                      className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
+                      text={currentQuestion.stem_ar}
+                    />
+                  </div>
+
+                  {mediaUrl ? (
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                      {mediaError ? (
+                        <div className="flex flex-col items-center justify-center gap-1 py-6 text-xs text-slate-500">
+                          <ImageOff className="h-6 w-6 text-slate-400" />
+                          <span>تعذّر تحميل الشكل المرفق</span>
+                        </div>
+                      ) : (
+                        <img
+                          src={mediaUrl}
+                          alt="شكل توضيحي للسؤال"
+                          onError={() => setMediaError(true)}
+                          className="mx-auto max-h-60 w-auto rounded-lg object-contain"
+                        />
+                      )}
+                    </div>
+                  ) : null}
+
+                  <div className="space-y-2.5" role="radiogroup" aria-label="خيارات السبرنت">
+                    {OPTION_KEYS.map((key) => (
+                      <OptionCard
+                        key={key}
+                        optionKey={key}
+                        contentDir={isEnglish ? 'ltr' : 'rtl'}
+                        isStruck={struckOptions.has(key)}
+                        onToggleStrike={() => toggleStrike(key)}
+                        state={selectedOption === key ? 'selected' : 'default'}
+                        disabled={isSubmittingAnswer}
+                        onClick={() => setSelectedOption(key)}
+                      >
+                        <MathText text={getOptionText(currentQuestion, key)} />
+                      </OptionCard>
+                    ))}
+                  </div>
+                </CardContent>
+
+                <CardFooter>
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    disabled={!selectedOption}
+                    isLoading={isSubmittingAnswer}
+                    startIcon={<Check className="h-4 w-4" />}
+                    onClick={() => void handleSubmitAndAdvance()}
+                  >
+                    {currentIndex < questions.length - 1
+                      ? 'تأكيد والانتقال للتالي'
+                      : 'إنهاء السبرنت وعرض الإنجاز ⚡'}
+                  </Button>
+                </CardFooter>
+              </Card>
+            </div>
+          </div>
+        ) : null}
+      </main>
+    </div>
+  );
+}
