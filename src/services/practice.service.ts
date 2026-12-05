@@ -138,7 +138,53 @@ export const practiceService = {
       throw new Error(error.message);
     }
 
-    const questions = (data ?? []) as PublicQuestion[];
+    const rawQuestions = (data ?? []) as PublicQuestion[];
+
+    // Hydrate optional STEP stimulus fields (listening_script, audio_url, passage_text, video_url)
+    // in case the deployed get_quiz_questions RPC only returns the core columns.
+    let questions = rawQuestions;
+    const ids = rawQuestions.map((q) => q.id).filter(Boolean);
+    const needsStimulusHydration =
+      ids.length > 0 &&
+      rawQuestions.some(
+        (q) =>
+          q.listening_script === undefined &&
+          q.audio_url === undefined &&
+          q.passage_text === undefined
+      );
+
+    if (needsStimulusHydration) {
+      try {
+        const { data: extraRows, error: extraErr } = await supabase
+          .from('public_questions_view')
+          .select('id, passage_text, audio_url, video_url, listening_script')
+          .in('id', ids);
+
+        if (!extraErr && extraRows && extraRows.length > 0) {
+          const extraById = new Map<string, Record<string, unknown>>();
+          for (const row of extraRows as Record<string, unknown>[]) {
+            if (row.id) extraById.set(String(row.id), row);
+          }
+          questions = rawQuestions.map((q) => {
+            const extra = extraById.get(q.id);
+            if (!extra) return q;
+            return {
+              ...q,
+              passage_text:
+                q.passage_text ?? (extra.passage_text ? String(extra.passage_text) : null),
+              audio_url: q.audio_url ?? (extra.audio_url ? String(extra.audio_url) : null),
+              video_url: q.video_url ?? (extra.video_url ? String(extra.video_url) : null),
+              listening_script:
+                q.listening_script ??
+                (extra.listening_script ? String(extra.listening_script) : null),
+            };
+          });
+        }
+      } catch {
+        // Safe no-op if view columns aren't migrated yet
+      }
+    }
+
     saveQuestionSnapshots(questions);
     return questions;
   },
