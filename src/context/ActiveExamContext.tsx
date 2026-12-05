@@ -101,6 +101,17 @@ export const ActiveExamProvider: React.FC<{
     return exams[0] ?? null;
   }, [dbExams, exams, overrideExamId, overrideExamSlug, profileTargetExamId]);
 
+  // Sync adaptive brand color (`#059669` GAT emerald vs `#2563EB` STEP royal blue)
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const isStep = activeExam?.slug?.toLowerCase() === 'step';
+    document.documentElement.dataset.exam = isStep ? 'step' : 'gat';
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', isStep ? '#2563EB' : '#059669');
+    }
+  }, [activeExam?.slug]);
+
   const handleSelectExam = (exam: Exam) => {
     const resolved =
       dbExams.find((e) => e.slug.toLowerCase() === exam.slug.toLowerCase()) ?? exam;

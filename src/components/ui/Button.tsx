@@ -15,15 +15,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-teal-700 text-white shadow-sm hover:bg-teal-800 active:bg-teal-900 focus-visible:ring-teal-600',
+    'bg-[var(--brand-primary)] text-white shadow-sm hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-active)] focus-visible:ring-[var(--brand-primary)]',
   secondary:
     'bg-slate-900 text-white shadow-sm hover:bg-slate-800 active:bg-slate-950 focus-visible:ring-slate-700',
   outline:
-    'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:bg-slate-100 focus-visible:ring-teal-600',
+    'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:bg-slate-100 focus-visible:ring-[var(--brand-primary)]',
   ghost:
     'bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200/70 focus-visible:ring-slate-500',
   danger:
-    'bg-rose-600 text-white shadow-sm hover:bg-rose-700 active:bg-rose-800 focus-visible:ring-rose-600',
+    'bg-[#E11D48] text-white shadow-sm hover:bg-rose-700 active:bg-rose-800 focus-visible:ring-rose-600',
 };
 
 /**

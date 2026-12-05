@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import { Strikethrough } from 'lucide-react';
 import type { OptionKey } from '../../types/domain';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -77,36 +78,41 @@ export interface OptionCardProps
   optionKey: OptionKey;
   state?: OptionCardState;
   contentDir?: 'rtl' | 'ltr' | 'auto';
+  isStruck?: boolean;
+  onToggleStrike?: () => void;
   children: ReactNode;
   trailingBadge?: ReactNode;
 }
 
 const optionStateClasses: Record<OptionCardState, string> = {
   default:
-    'border-slate-200 bg-white text-slate-900 hover:border-teal-400 hover:bg-teal-50/30',
+    'border-slate-200 bg-white text-slate-900 hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/50',
   selected:
-    'border-teal-600 bg-teal-50/70 text-teal-950 ring-1 ring-teal-600',
+    'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]',
   correct:
     'border-emerald-600 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-600',
   wrong:
-    'border-rose-500 bg-rose-50/80 text-rose-950 ring-1 ring-rose-500',
+    'border-[#E11D48] bg-rose-50/80 text-rose-950 ring-1 ring-[#E11D48]',
 };
 
 const optionLetterClasses: Record<OptionCardState, string> = {
   default: 'bg-slate-100 text-slate-700 border-slate-200',
-  selected: 'bg-teal-700 text-white border-teal-700',
+  selected: 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]',
   correct: 'bg-emerald-600 text-white border-emerald-600',
-  wrong: 'bg-rose-600 text-white border-rose-600',
+  wrong: 'bg-[#E11D48] text-white border-[#E11D48]',
 };
 
 /**
- * Mobile-first RTL quiz option card with guaranteed >= 52px touch target (`min-h-[56px]`)
- * for effortless thumb selection on 360px–430px phone screens.
+ * Mobile-first quiz option card with guaranteed >= 52px touch target (`min-h-[56px]`),
+ * unified A/B/C/D labels, explicit LTR + Inter support for STEP/English,
+ * and optional visual strikethrough toggle for eliminated choices.
  */
 export function OptionCard({
   optionKey,
   state = 'default',
   contentDir = 'auto',
+  isStruck = false,
+  onToggleStrike,
   children,
   trailingBadge,
   className = '',
@@ -116,41 +122,73 @@ export function OptionCard({
   const isLtr = contentDir === 'ltr';
 
   return (
-    <button
-      type={type}
-      dir={isLtr ? 'ltr' : undefined}
-      aria-pressed={state === 'selected' || undefined}
-      className={[
-        'group flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border ps-3.5 pe-4 py-3 text-start transition-all duration-150',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2',
-        'disabled:cursor-default disabled:opacity-90 active:scale-[0.995]',
-        optionStateClasses[state],
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      {...rest}
-    >
-      <span className="flex min-w-0 flex-1 items-center gap-3">
-        <span
-          dir="ltr"
+    <div className="flex items-stretch gap-2">
+      <button
+        type={type}
+        dir={isLtr ? 'ltr' : undefined}
+        aria-pressed={state === 'selected' || undefined}
+        className={[
+          'group flex min-h-[56px] flex-1 items-center justify-between gap-3 rounded-xl border ps-3.5 pe-4 py-3 text-start transition-all duration-150',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2',
+          'disabled:cursor-default disabled:opacity-90 active:scale-[0.995]',
+          optionStateClasses[state],
+          isStruck ? 'opacity-50' : '',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        {...rest}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-3">
+          <span
+            dir="ltr"
+            className={[
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-en text-sm font-bold tracking-normal transition-colors',
+              optionLetterClasses[state],
+            ].join(' ')}
+          >
+            {OPTION_LABELS[optionKey]}
+          </span>
+
+          <span
+            dir={contentDir}
+            className={[
+              'min-w-0 flex-1 text-sm font-medium leading-relaxed sm:text-base',
+              isLtr ? 'font-en text-left' : '',
+              isStruck ? 'line-through decoration-slate-500 decoration-2' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {children}
+          </span>
+        </span>
+
+        {trailingBadge ? <span className="shrink-0">{trailingBadge}</span> : null}
+      </button>
+
+      {onToggleStrike ? (
+        <button
+          type="button"
+          onClick={onToggleStrike}
+          aria-pressed={isStruck}
+          aria-label={
+            isStruck
+              ? `إلغاء شطب الخيار ${OPTION_LABELS[optionKey]}`
+              : `شطب الخيار المستبعد ${OPTION_LABELS[optionKey]}`
+          }
+          title={isStruck ? 'إلغاء الشطب' : 'شطب الخيار المستبعد'}
           className={[
-            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-bold tracking-normal transition-colors',
-            optionLetterClasses[state],
+            'inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]',
+            isStruck
+              ? 'border-rose-300 bg-rose-50 text-[#E11D48]'
+              : 'border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700',
           ].join(' ')}
         >
-          {OPTION_LABELS[optionKey]}
-        </span>
-
-        <span
-          dir={contentDir}
-          className={`min-w-0 flex-1 text-sm font-medium leading-relaxed sm:text-base ${isLtr ? 'text-left' : ''}`}
-        >
-          {children}
-        </span>
-      </span>
-
-      {trailingBadge ? <span className="shrink-0">{trailingBadge}</span> : null}
-    </button>
+          <Strikethrough className="h-4 w-4" aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
   );
 }

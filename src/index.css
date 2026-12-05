@@ -2,18 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Daytime-First Bright Saudi Identity — Default: GAT Bright Emerald (#059669) */
+  --brand-primary: #059669;
+  --brand-primary-hover: #047857;
+  --brand-primary-active: #065f46;
+  --brand-soft: #ecfdf5;
+  --brand-border: #a7f3d0;
+  --brand-text: #065f46;
+  --brand-ring: rgba(5, 150, 105, 0.25);
+
+  /* Semantic accents */
+  --accent-amber: #f59e0b;
+  --accent-coral: #e11d48;
+}
+
+:root[data-exam='step'] {
+  /* Adaptive Identity for STEP — Bright Royal/Sky Blue (#2563EB) */
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-primary-active: #1e40af;
+  --brand-soft: #eff6ff;
+  --brand-border: #bfdbfe;
+  --brand-text: #1e40af;
+  --brand-ring: rgba(37, 99, 235, 0.25);
+}
+
 @layer base {
   html {
     direction: rtl;
-    font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
+    background-color: #f8fafc;
+    color: #0f172a;
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
+    overflow-x: hidden;
     text-align: start;
+    background-color: #f8fafc;
+    color: #0f172a;
   }
+}
+
+/* Safe-area bottom padding utility for iOS / Android notched screens */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Optional Dark Mode (Light / Daytime is always default unless user explicitly toggles) */
+html.dark,
+html.dark body {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #0f172a !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #1e293b !important;
+}
+
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-100 {
+  background-color: #0f172a !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
 }
 
 /* Isolate KaTeX expressions inside Arabic RTL text to prevent sign/fraction inversion */

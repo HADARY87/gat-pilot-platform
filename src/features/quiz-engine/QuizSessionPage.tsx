@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { isEnglishContent } from '../../lib/textDirection';
 import type {
   OptionKey,
   PublicQuestion,
@@ -125,6 +126,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   // Current question state
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
+  const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -265,10 +267,28 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     };
   }, [currentQuestion, currentFeedback, completedSession, isInitializing]);
 
-  // Reset image error flag whenever question changes
+  // Reset image error & eliminated strikethrough options whenever question changes
   useEffect(() => {
     setMediaLoadError(false);
+    setStruckOptions(new Set());
   }, [currentQuestion?.id]);
+
+  function toggleStrikeOption(key: OptionKey) {
+    setStruckOptions((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  const isEnglishQuestion = isEnglishContent(
+    currentQuestion?.stem_ar,
+    routeState?.examSlug ?? contextExam?.slug
+  );
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) {
@@ -485,10 +505,12 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               </CardHeader>
 
               <CardContent className="space-y-5">
-                {/* Question Stem (RTL/LTR + KaTeX) */}
+                {/* Question Stem (RTL/LTR + Inter/IBM Plex + KaTeX) */}
                 <div
-                  dir={contextExam?.slug === 'step' ? 'ltr' : 'auto'}
-                  className={contextExam?.slug === 'step' ? 'text-left' : 'text-start'}
+                  dir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                  className={
+                    isEnglishQuestion ? 'font-en text-left leading-relaxed' : 'text-start'
+                  }
                 >
                   <MathText
                     as="div"
@@ -523,7 +545,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     <OptionCard
                       key={key}
                       optionKey={key}
-                      contentDir={contextExam?.slug === 'step' ? 'ltr' : 'auto'}
+                      contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                      isStruck={struckOptions.has(key)}
+                      onToggleStrike={!currentFeedback ? () => toggleStrikeOption(key) : undefined}
                       state={resolveOptionState(key)}
                       disabled={Boolean(currentFeedback) || isSubmitting}
                       onClick={() => setSelectedOption(key)}

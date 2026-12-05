@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { isEnglishContent } from '../../lib/textDirection';
 import type {
   Exam,
   OptionKey,
@@ -89,6 +90,7 @@ export function MistakeReviewSession({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
+  const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -163,7 +165,22 @@ export function MistakeReviewSession({
 
   useEffect(() => {
     setMediaError(false);
+    setStruckOptions(new Set());
   }, [currentQuestion?.id]);
+
+  function toggleStrikeOption(key: OptionKey) {
+    setStruckOptions((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  const isEnglishQuestion = isEnglishContent(currentQuestion?.stem_ar, exam.slug);
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) return null;
@@ -353,8 +370,8 @@ export function MistakeReviewSession({
 
         <CardContent className="space-y-5">
           <div
-            dir={exam.slug === 'step' ? 'ltr' : 'auto'}
-            className={exam.slug === 'step' ? 'text-left' : 'text-start'}
+            dir={isEnglishQuestion ? 'ltr' : 'rtl'}
+            className={isEnglishQuestion ? 'font-en text-left leading-relaxed' : 'text-start'}
           >
             <MathText
               as="div"
@@ -386,7 +403,9 @@ export function MistakeReviewSession({
               <OptionCard
                 key={key}
                 optionKey={key}
-                contentDir={exam.slug === 'step' ? 'ltr' : 'auto'}
+                contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                isStruck={struckOptions.has(key)}
+                onToggleStrike={!feedback ? () => toggleStrikeOption(key) : undefined}
                 state={resolveOptionState(key)}
                 disabled={Boolean(feedback) || isSubmitting}
                 onClick={() => setSelectedOption(key)}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { isEnglishContent } from '../../lib/textDirection';
 import type {
   Exam,
   OptionKey,
@@ -81,6 +82,7 @@ export function CbtSimulatorPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<UUID, OptionKey>>({});
   const [flaggedIds, setFlaggedIds] = useState<Set<UUID>>(() => new Set());
+  const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [timeSpentByQuestionId, setTimeSpentByQuestionId] = useState<Record<UUID, number>>({});
   const [remainingSec, setRemainingSec] = useState(DEFAULT_CBT_QUESTION_COUNT * 60);
   const [mediaLoadError, setMediaLoadError] = useState(false);
@@ -311,7 +313,22 @@ export function CbtSimulatorPage() {
 
   useEffect(() => {
     setMediaLoadError(false);
+    setStruckOptions(new Set());
   }, [currentQuestion?.id]);
+
+  function toggleStrikeOption(key: OptionKey) {
+    setStruckOptions((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  const isEnglishQuestion = isEnglishContent(currentQuestion?.stem_ar, exam?.slug);
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) return null;
@@ -546,8 +563,10 @@ export function CbtSimulatorPage() {
 
                 <CardContent className="space-y-5">
                   <div
-                    dir={exam?.slug === 'step' ? 'ltr' : 'auto'}
-                    className={exam?.slug === 'step' ? 'text-left' : 'text-start'}
+                    dir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                    className={
+                      isEnglishQuestion ? 'font-en text-left leading-relaxed' : 'text-start'
+                    }
                   >
                     <MathText
                       as="div"
@@ -581,7 +600,9 @@ export function CbtSimulatorPage() {
                         <OptionCard
                           key={key}
                           optionKey={key}
-                          contentDir={exam?.slug === 'step' ? 'ltr' : 'auto'}
+                          contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                          isStruck={struckOptions.has(key)}
+                          onToggleStrike={() => toggleStrikeOption(key)}
                           state={isSelected ? 'selected' : 'default'}
                           onClick={() =>
                             setAnswersByQuestionId((prev) => ({

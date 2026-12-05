@@ -15,3 +15,8 @@ export type { ModalProps } from './Modal';
 
 export { ErrorBoundary } from './ErrorBoundary';
 export type { ErrorBoundaryProps } from './ErrorBoundary';
+
+export { ThemeToggle, applyThemeToDocument } from './ThemeToggle';
+export type { ThemeMode } from './ThemeToggle';
+
+export { MobileBottomNav } from './MobileBottomNav';

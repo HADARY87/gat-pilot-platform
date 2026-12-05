@@ -18,10 +18,10 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const variantClasses: Record<BadgeVariant, string> = {
   neutral: 'border-slate-200 bg-slate-100 text-slate-700',
-  primary: 'border-teal-200 bg-teal-50 text-teal-800',
+  primary: 'border-[var(--brand-border)] bg-[var(--brand-soft)] text-[var(--brand-text)]',
   success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   warning: 'border-amber-200 bg-amber-50 text-amber-800',
-  danger: 'border-rose-200 bg-rose-50 text-rose-800',
+  danger: 'border-rose-200 bg-rose-50 text-[#E11D48]',
   info: 'border-sky-200 bg-sky-50 text-sky-800',
 };
 

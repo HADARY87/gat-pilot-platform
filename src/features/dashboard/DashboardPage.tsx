@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Gauge, LogOut, RefreshCw, AlertCircle, Share2 } from 'lucide-react';
 import { analyticsService } from '../../services';
 import type { QuizMode } from '../../types/domain';
-import { Badge, Button, Card } from '../../components/ui';
+import { Badge, Button, Card, ThemeToggle } from '../../components/ui';
 import { ExamSwitcher } from '../../components/ExamSwitcher';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { AccessCodeRedemptionCard, useAuth } from '../auth';
@@ -89,7 +89,7 @@ export function DashboardPage() {
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-white shadow-sm transition-colors">
               <Gauge className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0 text-start">
@@ -115,6 +115,8 @@ export function DashboardPage() {
               selectedExamSlug={activeExam?.slug}
               onSelectExam={setActiveExam}
             />
+
+            <ThemeToggle />
 
             <Button
               variant="outline"
