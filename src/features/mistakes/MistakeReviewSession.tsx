@@ -148,7 +148,40 @@ export function MistakeReviewSession({
           }
         }
 
-        // If the specifically clicked question isn't loaded yet, fetch it directly
+        // If the specifically clicked question isn't loaded yet, fetch via detailed RPC / snapshots / view
+        if (focusQuestionId && !byId.has(focusQuestionId)) {
+          try {
+            const detailed = await practiceService.getStudentMistakesWithDetails({
+              examId: exam.id,
+              includeMastered: true,
+            });
+            for (const m of detailed) {
+              if (m.stem_ar && m.option_a && m.option_b && m.option_c && m.option_d && !byId.has(m.question_id)) {
+                byId.set(m.question_id, {
+                  id: m.question_id,
+                  exam_id: m.exam_id || exam.id,
+                  section_id: m.section_id || '',
+                  skill_id: m.skill_id,
+                  question_type: 'mcq',
+                  stem_ar: m.stem_ar,
+                  media_rel_path: m.media_rel_path ?? null,
+                  option_a: m.option_a,
+                  option_b: m.option_b,
+                  option_c: m.option_c,
+                  option_d: m.option_d,
+                  target_time_sec: 45,
+                  difficulty_level: 2,
+                  passage_text: m.passage_text ?? null,
+                  audio_url: m.audio_url ?? null,
+                  video_url: m.video_url ?? null,
+                });
+              }
+            }
+          } catch {
+            // Fall through to direct view fetch
+          }
+        }
+
         if (focusQuestionId && !byId.has(focusQuestionId)) {
           try {
             const direct = await examService.getPublicQuestionsByIds([focusQuestionId]);

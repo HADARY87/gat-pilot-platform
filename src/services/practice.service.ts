@@ -49,6 +49,70 @@ function mapQuizSession(row: Record<string, unknown>): QuizSession {
   };
 }
 
+const QUESTION_SNAPSHOT_KEY = 'gat_pilot_question_snapshots_v1';
+
+function saveQuestionSnapshots(questions: PublicQuestion[]) {
+  if (typeof window === 'undefined' || questions.length === 0) return;
+  try {
+    const raw = window.localStorage.getItem(QUESTION_SNAPSHOT_KEY);
+    const map: Record<string, PublicQuestion> = raw ? (JSON.parse(raw) as Record<string, PublicQuestion>) : {};
+    for (const q of questions) {
+      if (q.id && q.stem_ar) {
+        map[q.id] = q;
+      }
+    }
+    const entries = Object.entries(map);
+    const trimmed = entries.length > 300 ? Object.fromEntries(entries.slice(-300)) : map;
+    window.localStorage.setItem(QUESTION_SNAPSHOT_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Ignore storage quota errors safely
+  }
+}
+
+function readQuestionSnapshots(): Record<string, PublicQuestion> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(QUESTION_SNAPSHOT_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, PublicQuestion>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeOptionFields(row: Record<string, unknown> | undefined): {
+  option_a: string | null;
+  option_b: string | null;
+  option_c: string | null;
+  option_d: string | null;
+} {
+  if (!row) {
+    return { option_a: null, option_b: null, option_c: null, option_d: null };
+  }
+
+  let option_a = row.option_a ? String(row.option_a) : null;
+  let option_b = row.option_b ? String(row.option_b) : null;
+  let option_c = row.option_c ? String(row.option_c) : null;
+  let option_d = row.option_d ? String(row.option_d) : null;
+
+  if (!option_a && !option_b) {
+    const rawOpts = row.options ?? row.choices;
+    if (Array.isArray(rawOpts)) {
+      option_a = rawOpts[0] != null ? String(rawOpts[0]) : null;
+      option_b = rawOpts[1] != null ? String(rawOpts[1]) : null;
+      option_c = rawOpts[2] != null ? String(rawOpts[2]) : null;
+      option_d = rawOpts[3] != null ? String(rawOpts[3]) : null;
+    } else if (rawOpts && typeof rawOpts === 'object') {
+      const obj = rawOpts as Record<string, unknown>;
+      option_a = (obj.A ?? obj.a) != null ? String(obj.A ?? obj.a) : null;
+      option_b = (obj.B ?? obj.b) != null ? String(obj.B ?? obj.b) : null;
+      option_c = (obj.C ?? obj.c) != null ? String(obj.C ?? obj.c) : null;
+      option_d = (obj.D ?? obj.d) != null ? String(obj.D ?? obj.d) : null;
+    }
+  }
+
+  return { option_a, option_b, option_c, option_d };
+}
+
 export const practiceService = {
   /**
    * Fetches sanitized quiz questions via `get_quiz_questions` RPC.
@@ -71,7 +135,9 @@ export const practiceService = {
       throw new Error(error.message);
     }
 
-    return (data ?? []) as PublicQuestion[];
+    const questions = (data ?? []) as PublicQuestion[];
+    saveQuestionSnapshots(questions);
+    return questions;
   },
 
   /**
@@ -388,70 +454,89 @@ export const practiceService = {
   }): Promise<DetailedStudentMistake[]> {
     const includeMastered = options?.includeMastered ?? true;
 
-    // 1. Primary secure RPC (returns full question text, options, correct_option & explanation)
+    // 1. Primary secure RPC (returns JSONB array with full question text, options, correct_option & explanation)
     try {
       const { data, error } = await supabase.rpc('get_student_mistakes_with_details', {
         p_exam_id: options?.examId ?? null,
       });
 
-      if (!error && Array.isArray(data)) {
-        const mapped: DetailedStudentMistake[] = data.map((entry) => {
-          const row = entry as Record<string, unknown>;
-          const rawLast = row.last_selected_option ? String(row.last_selected_option).trim() : null;
-          const rawCorrect = row.correct_option ? String(row.correct_option).trim() : null;
-          return {
-            id: String(row.id),
-            user_id: String(row.user_id),
-            question_id: String(row.question_id),
-            skill_id: String(row.skill_id),
-            srs_stage: Number(row.srs_stage ?? 0),
-            review_stage: Number(row.review_stage ?? row.srs_stage ?? 0),
-            consecutive_correct: Number(row.consecutive_correct ?? 0),
-            wrong_count: Number(row.wrong_count ?? 1),
-            last_selected_option:
-              rawLast === 'A' || rawLast === 'B' || rawLast === 'C' || rawLast === 'D'
-                ? rawLast
-                : null,
-            mistake_reason: (row.mistake_reason as MistakeReason | null) ?? null,
-            next_review_at: String(row.next_review_at ?? new Date().toISOString()),
-            is_mastered: Boolean(row.is_mastered),
-            updated_at: String(row.updated_at ?? new Date().toISOString()),
-            exam_id: row.exam_id ? String(row.exam_id) : null,
-            section_id: row.section_id ? String(row.section_id) : null,
-            stem_ar: row.stem_ar ? String(row.stem_ar) : null,
-            media_rel_path: row.media_rel_path ? String(row.media_rel_path) : null,
-            option_a: row.option_a ? String(row.option_a) : null,
-            option_b: row.option_b ? String(row.option_b) : null,
-            option_c: row.option_c ? String(row.option_c) : null,
-            option_d: row.option_d ? String(row.option_d) : null,
-            correct_option:
-              rawCorrect === 'A' || rawCorrect === 'B' || rawCorrect === 'C' || rawCorrect === 'D'
-                ? rawCorrect
-                : null,
-            explanation_ar: row.explanation_ar ? String(row.explanation_ar) : null,
-            passage_text: row.passage_text ? String(row.passage_text) : null,
-            audio_url: row.audio_url ? String(row.audio_url) : null,
-            video_url: row.video_url ? String(row.video_url) : null,
-            skill_title_ar: row.skill_title_ar ? String(row.skill_title_ar) : null,
-            skill_video_url: row.skill_video_url ? String(row.skill_video_url) : null,
-            section_title_ar: row.section_title_ar ? String(row.section_title_ar) : null,
-          };
-        });
+      if (error) {
+        console.error('[get_student_mistakes_with_details] RPC error:', error.message);
+      } else {
+        const parsedRows = Array.isArray(data)
+          ? data
+          : typeof data === 'string'
+            ? (JSON.parse(data) as unknown[])
+            : [];
 
-        return includeMastered ? mapped : mapped.filter((m) => !m.is_mastered);
+        if (Array.isArray(parsedRows)) {
+          const mapped: DetailedStudentMistake[] = parsedRows.map((entry) => {
+            const row = entry as Record<string, unknown>;
+            const rawLast = row.last_selected_option
+              ? String(row.last_selected_option).trim()
+              : null;
+            const rawCorrect = row.correct_option
+              ? String(row.correct_option).trim()
+              : row.correct_answer
+                ? String(row.correct_answer).trim()
+                : null;
+            const opts = normalizeOptionFields(row);
+            const stemText = row.stem_ar ?? row.question_text ?? row.stem ?? null;
+
+            return {
+              id: String(row.id),
+              user_id: String(row.user_id),
+              question_id: String(row.question_id),
+              skill_id: String(row.skill_id),
+              srs_stage: Number(row.srs_stage ?? 0),
+              review_stage: Number(row.review_stage ?? row.srs_stage ?? 0),
+              consecutive_correct: Number(row.consecutive_correct ?? 0),
+              wrong_count: Number(row.wrong_count ?? 1),
+              last_selected_option:
+                rawLast === 'A' || rawLast === 'B' || rawLast === 'C' || rawLast === 'D'
+                  ? rawLast
+                  : null,
+              mistake_reason: (row.mistake_reason as MistakeReason | null) ?? null,
+              next_review_at: String(row.next_review_at ?? new Date().toISOString()),
+              is_mastered: Boolean(row.is_mastered),
+              updated_at: String(row.updated_at ?? new Date().toISOString()),
+              exam_id: row.exam_id ? String(row.exam_id) : null,
+              section_id: row.section_id ? String(row.section_id) : null,
+              stem_ar: stemText ? String(stemText) : null,
+              media_rel_path: row.media_rel_path ? String(row.media_rel_path) : null,
+              option_a: opts.option_a,
+              option_b: opts.option_b,
+              option_c: opts.option_c,
+              option_d: opts.option_d,
+              correct_option:
+                rawCorrect === 'A' || rawCorrect === 'B' || rawCorrect === 'C' || rawCorrect === 'D'
+                  ? rawCorrect
+                  : null,
+              explanation_ar: row.explanation_ar ? String(row.explanation_ar) : null,
+              passage_text: row.passage_text ? String(row.passage_text) : null,
+              audio_url: row.audio_url ? String(row.audio_url) : null,
+              video_url: row.video_url ? String(row.video_url) : null,
+              skill_title_ar: row.skill_title_ar ? String(row.skill_title_ar) : null,
+              skill_video_url: row.skill_video_url ? String(row.skill_video_url) : null,
+              section_title_ar: row.section_title_ar ? String(row.section_title_ar) : null,
+            };
+          });
+
+          return includeMastered ? mapped : mapped.filter((m) => !m.is_mastered);
+        }
       }
-    } catch {
-      // Fall through cleanly if RPC has not been created yet
+    } catch (rpcErr) {
+      console.error('[get_student_mistakes_with_details] Unexpected failure:', rpcErr);
     }
 
-    // 2. Fallback: fetch base student_mistakes + batch fetch questions via `.in('id', questionIds)`
+    // 2. Fallback: fetch base student_mistakes + batch fetch from public_questions_view + local snapshots
     const baseMistakes = await this.getStudentMistakes({ includeMastered });
     if (baseMistakes.length === 0) {
       return [];
     }
 
     const questionIds = Array.from(new Set(baseMistakes.map((m) => m.question_id)));
-    let questionRows: Record<string, unknown>[] = [];
+    const qById = new Map<string, Record<string, unknown>>();
 
     const viewRes = await supabase
       .from('public_questions_view')
@@ -461,7 +546,9 @@ export const practiceService = {
       .in('id', questionIds);
 
     if (!viewRes.error && viewRes.data) {
-      questionRows = viewRes.data as Record<string, unknown>[];
+      for (const row of viewRes.data as Record<string, unknown>[]) {
+        if (row.id) qById.set(String(row.id), row);
+      }
     } else {
       const safeRes = await supabase
         .from('public_questions_view')
@@ -470,14 +557,13 @@ export const practiceService = {
         )
         .in('id', questionIds);
       if (!safeRes.error && safeRes.data) {
-        questionRows = safeRes.data as Record<string, unknown>[];
+        for (const row of safeRes.data as Record<string, unknown>[]) {
+          if (row.id) qById.set(String(row.id), row);
+        }
       }
     }
 
-    const qById: Record<string, Record<string, unknown>> = {};
-    for (const q of questionRows) {
-      if (q.id) qById[String(q.id)] = q;
-    }
+    const snapshots = readQuestionSnapshots();
 
     let localCache: Record<string, { correct_option: OptionKey; explanation_ar: string }> = {};
     try {
@@ -492,23 +578,27 @@ export const practiceService = {
     }
 
     return baseMistakes.map((m) => {
-      const q = qById[m.question_id];
+      const q = qById.get(m.question_id);
+      const snap = snapshots[m.question_id];
+      const opts = normalizeOptionFields(q ?? (snap as unknown as Record<string, unknown> | undefined));
       const cached = localCache[m.question_id];
+      const stemText = q?.stem_ar ?? q?.question_text ?? snap?.stem_ar ?? null;
+
       return {
         ...m,
-        exam_id: q?.exam_id ? String(q.exam_id) : null,
-        section_id: q?.section_id ? String(q.section_id) : null,
-        stem_ar: q?.stem_ar ? String(q.stem_ar) : null,
-        media_rel_path: q?.media_rel_path ? String(q.media_rel_path) : null,
-        option_a: q?.option_a ? String(q.option_a) : null,
-        option_b: q?.option_b ? String(q.option_b) : null,
-        option_c: q?.option_c ? String(q.option_c) : null,
-        option_d: q?.option_d ? String(q.option_d) : null,
+        exam_id: q?.exam_id ? String(q.exam_id) : snap?.exam_id ?? null,
+        section_id: q?.section_id ? String(q.section_id) : snap?.section_id ?? null,
+        stem_ar: stemText ? String(stemText) : null,
+        media_rel_path: q?.media_rel_path ? String(q.media_rel_path) : snap?.media_rel_path ?? null,
+        option_a: opts.option_a,
+        option_b: opts.option_b,
+        option_c: opts.option_c,
+        option_d: opts.option_d,
         correct_option: cached?.correct_option ?? null,
         explanation_ar: cached?.explanation_ar ?? null,
-        passage_text: q?.passage_text ? String(q.passage_text) : null,
-        audio_url: q?.audio_url ? String(q.audio_url) : null,
-        video_url: q?.video_url ? String(q.video_url) : null,
+        passage_text: q?.passage_text ? String(q.passage_text) : snap?.passage_text ?? null,
+        audio_url: q?.audio_url ? String(q.audio_url) : snap?.audio_url ?? null,
+        video_url: q?.video_url ? String(q.video_url) : snap?.video_url ?? null,
       };
     });
   },
