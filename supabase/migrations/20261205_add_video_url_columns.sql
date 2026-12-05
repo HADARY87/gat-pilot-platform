@@ -22,9 +22,6 @@ SELECT
   q.question_type,
   q.stem_ar,
   q.media_rel_path,
-  q.passage_text,
-  q.audio_url,
-  q.video_url,
   q.option_a,
   q.option_b,
   q.option_c,
@@ -32,6 +29,9 @@ SELECT
   q.target_time_sec,
   q.difficulty_level,
   q.is_diagnostic_eligible,
-  q.is_published
+  q.is_published,
+  q.passage_text,
+  q.audio_url,
+  q.video_url
 FROM public.questions q
 WHERE q.is_published = TRUE;
