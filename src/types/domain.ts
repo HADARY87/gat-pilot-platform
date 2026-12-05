@@ -66,6 +66,7 @@ export interface Skill {
   slug: string;
   title_ar: string;
   target_time_sec: number;
+  video_url?: string | null;
   created_at: string;
 }
 
@@ -97,11 +98,12 @@ export interface PublicQuestion {
   option_d: string;
   target_time_sec: number;
   difficulty_level: DifficultyLevel;
-  /** Optional STEP / reading comprehension & listening fields if present in DB view */
+  /** Optional STEP / reading comprehension, listening, and video explanation fields */
   passage_text?: string | null;
   reading_passage?: string | null;
   context?: string | null;
   audio_url?: string | null;
+  video_url?: string | null;
 }
 
 /**
@@ -132,6 +134,9 @@ export interface CreateQuestionInput {
   difficulty_level?: DifficultyLevel;
   explanation_ar: string;
   distractor_explanations?: DistractorExplanations;
+  passage_text?: string | null;
+  audio_url?: string | null;
+  video_url?: string | null;
   is_diagnostic_eligible?: boolean;
   is_published?: boolean;
 }

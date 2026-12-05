@@ -10,6 +10,8 @@ import {
   AlertCircle,
   Sparkles,
   Pencil,
+  Upload,
+  Check,
 } from 'lucide-react';
 import { examService, subscriptionService } from '../../services';
 import type {
@@ -21,9 +23,13 @@ import type {
   UUID,
 } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+import { ExamSwitcher } from '../../components/ExamSwitcher';
 import { MathText } from '../../components/math/MathText';
+import { useActiveExam } from '../../context/ActiveExamContext';
+import { QuickQuestionImporter } from './QuickQuestionImporter';
 
-type AdminTab = 'questions' | 'codes';
+type AdminTab = 'questions' | 'import' | 'codes';
+type PublishFilter = 'all' | 'published' | 'draft';
 
 function generateRandomPilotCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -35,14 +41,28 @@ function generateRandomPilotCode(): string {
 export function AdminPanelPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { activeExam: contextExam, setActiveExam } = useActiveExam();
   const [activeTab, setActiveTab] = useState<AdminTab>('questions');
+  const [publishFilter, setPublishFilter] = useState<PublishFilter>('all');
+  const [publishingId, setPublishingId] = useState<UUID | null>(null);
 
   // Exam & Catalog
   const examsQuery = useQuery({
     queryKey: ['admin-exams'],
     queryFn: () => examService.getActiveExams(),
   });
-  const activeExam = examsQuery.data?.[0] ?? null;
+  const activeExam = useMemo(() => {
+    const list = examsQuery.data ?? [];
+    if (contextExam && !contextExam.id.startsWith('fallback-')) {
+      const matched = list.find((e) => e.id === contextExam.id || e.slug === contextExam.slug);
+      if (matched) return matched;
+    }
+    if (contextExam?.slug) {
+      const bySlug = list.find((e) => e.slug === contextExam.slug);
+      if (bySlug) return bySlug;
+    }
+    return list[0] ?? null;
+  }, [examsQuery.data, contextExam]);
 
   const catalogQuery = useQuery({
     queryKey: ['admin-catalog', activeExam?.slug],
@@ -74,6 +94,7 @@ export function AdminPanelPage() {
   const [questionType, setQuestionType] = useState<QuestionType>('mcq');
   const [stemAr, setStemAr] = useState('');
   const [mediaRelPath, setMediaRelPath] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
   const [optionA, setOptionA] = useState('');
   const [optionB, setOptionB] = useState('');
   const [optionC, setOptionC] = useState('');
@@ -108,6 +129,7 @@ export function AdminPanelPage() {
     setEditingQuestionId(null);
     setStemAr('');
     setMediaRelPath('');
+    setVideoUrl('');
     setOptionA('');
     setOptionB('');
     setOptionC('');
@@ -128,6 +150,7 @@ export function AdminPanelPage() {
     setQuestionType(q.question_type);
     setStemAr(q.stem_ar);
     setMediaRelPath(q.media_rel_path ?? '');
+    setVideoUrl(q.video_url ?? '');
     setOptionA(q.option_a);
     setOptionB(q.option_b);
     setOptionC(q.option_c);
@@ -164,6 +187,7 @@ export function AdminPanelPage() {
         question_type: questionType,
         stem_ar: stemAr.trim(),
         media_rel_path: mediaRelPath.trim() || null,
+        video_url: videoUrl.trim() || null,
         option_a: optionA.trim(),
         option_b: optionB.trim(),
         option_c: optionC.trim(),
@@ -226,11 +250,30 @@ export function AdminPanelPage() {
     }
   }
 
+  async function handlePublishDraft(questionId: UUID) {
+    setPublishingId(questionId);
+    try {
+      await examService.publishAdminQuestion(questionId);
+      await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+    } finally {
+      setPublishingId(null);
+    }
+  }
+
+  const allQuestions = questionsQuery.data ?? [];
+  const publishedCount = allQuestions.filter((q) => q.is_published).length;
+  const draftCount = allQuestions.length - publishedCount;
+  const filteredQuestions = useMemo(() => {
+    if (publishFilter === 'published') return allQuestions.filter((q) => q.is_published);
+    if (publishFilter === 'draft') return allQuestions.filter((q) => !q.is_published);
+    return allQuestions;
+  }, [allQuestions, publishFilter]);
+
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
+    <div className="min-h-dvh overflow-x-hidden bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Button
               variant="ghost"
               size="sm"
@@ -241,16 +284,21 @@ export function AdminPanelPage() {
             </Button>
             <h1 className="text-sm font-bold text-slate-900 sm:text-base">لوحة إدارة المنصة</h1>
             <Badge variant="primary">مشرف</Badge>
+            <ExamSwitcher
+              selectedExamId={activeExam?.id}
+              selectedExamSlug={activeExam?.slug}
+              onSelectExam={setActiveExam}
+            />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('questions')}
               className={[
-                'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
                 activeTab === 'questions'
-                  ? 'bg-teal-700 text-white'
+                  ? 'bg-[var(--brand-primary)] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
@@ -259,11 +307,24 @@ export function AdminPanelPage() {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('import')}
+              className={[
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                activeTab === 'import'
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+              ].join(' ')}
+            >
+              <Upload className="h-4 w-4" />
+              <span>الاستيراد السريع (JSON / CSV)</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('codes')}
               className={[
-                'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
                 activeTab === 'codes'
-                  ? 'bg-teal-700 text-white'
+                  ? 'bg-[var(--brand-primary)] text-white'
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
@@ -275,7 +336,16 @@ export function AdminPanelPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {activeTab === 'questions' ? (
+        {activeTab === 'import' && activeExam ? (
+          <QuickQuestionImporter
+            exam={activeExam}
+            sections={catalogQuery.data?.sections ?? []}
+            skills={skills}
+            onImportSuccess={async () => {
+              await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+            }}
+          />
+        ) : activeTab === 'questions' ? (
           <>
             <Card padding="md">
               <CardHeader>
@@ -451,6 +521,20 @@ export function AdminPanelPage() {
                   </div>
 
                   <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      رابط فيديو الشرح (YouTube / Bunny / Cloudflare Stream — اختياري)
+                    </label>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={videoUrl}
+                      onChange={(e) => setVideoUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">الشرح الكامل للسؤال</label>
                     <textarea
                       required
@@ -501,36 +585,102 @@ export function AdminPanelPage() {
               </CardContent>
             </Card>
 
-            {/* Questions List */}
+            {/* Questions List with Draft / Published Filter & 1-Click Publish */}
             <Card padding="md">
-              <CardHeader>
+              <CardHeader className="flex-wrap gap-3">
                 <h2 className="text-base font-bold text-slate-900">
-                  الأسئلة المسجّلة ({questionsQuery.data?.length ?? 0})
+                  الأسئلة المسجّلة ({allQuestions.length})
                 </h2>
-              </CardHeader>
-              <CardContent className="space-y-2.5">
-                {(questionsQuery.data ?? []).map((q) => (
-                  <div
-                    key={q.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-3 py-3"
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPublishFilter('all')}
+                    className={[
+                      'min-h-[40px] rounded-xl px-3 text-xs font-bold transition-colors',
+                      publishFilter === 'all'
+                        ? 'bg-[var(--brand-primary)] text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+                    ].join(' ')}
                   >
-                    <div className="min-w-0 flex-1">
-                      <MathText as="div" className="truncate text-sm font-medium" text={q.stem_ar} />
-                      <p className="mt-1 text-xs text-slate-500">
-                        الصحيح: {q.correct_option} • الزمن: {q.target_time_sec}ث • الصعوبة:{' '}
-                        {q.difficulty_level}/5
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      startIcon={<Pencil className="h-3.5 w-3.5" />}
-                      onClick={() => loadQuestionForEdit(q)}
+                    الكل ({allQuestions.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPublishFilter('published')}
+                    className={[
+                      'min-h-[40px] rounded-xl px-3 text-xs font-bold transition-colors',
+                      publishFilter === 'published'
+                        ? 'bg-emerald-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+                    ].join(' ')}
+                  >
+                    المنشورة ({publishedCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPublishFilter('draft')}
+                    className={[
+                      'min-h-[40px] rounded-xl px-3 text-xs font-bold transition-colors',
+                      publishFilter === 'draft'
+                        ? 'bg-amber-500 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+                    ].join(' ')}
+                  >
+                    المسودات ({draftCount})
+                  </button>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-2.5">
+                {filteredQuestions.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500 sm:text-sm">
+                    لا توجد أسئلة ضمن هذا الفلتر حالياً.
+                  </p>
+                ) : (
+                  filteredQuestions.map((q) => (
+                    <div
+                      key={q.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-3 py-3"
                     >
-                      تعديل
-                    </Button>
-                  </div>
-                ))}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={q.is_published ? 'success' : 'warning'}>
+                            {q.is_published ? 'منشور' : 'مسودة'}
+                          </Badge>
+                          <span className="text-xs text-slate-500">
+                            الصحيح: {q.correct_option} • الزمن: {q.target_time_sec}ث • الصعوبة:{' '}
+                            {q.difficulty_level}/5
+                          </span>
+                        </div>
+                        <MathText as="div" className="truncate text-sm font-medium" text={q.stem_ar} />
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {!q.is_published ? (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            isLoading={publishingId === q.id}
+                            startIcon={<Check className="h-3.5 w-3.5" />}
+                            onClick={() => void handlePublishDraft(q.id)}
+                          >
+                            اعتماد ونشر
+                          </Button>
+                        ) : null}
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          startIcon={<Pencil className="h-3.5 w-3.5" />}
+                          onClick={() => loadQuestionForEdit(q)}
+                        >
+                          تعديل
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
           </>

@@ -22,6 +22,10 @@ import type {
 } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardFooter, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import {
+  VideoExplanationModal,
+  WatchVideoButton,
+} from '../../components/quiz/VideoExplanationModal';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from '../quiz-engine';
 import { ReportQuestionModal } from '../mistakes';
 
@@ -67,6 +71,7 @@ export function CbtResultReportView({
 }: CbtResultReportViewProps) {
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
+  const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
 
   const totalCount = items.length;
   const answeredItems = items.filter((item) => item.result !== null);
@@ -435,9 +440,24 @@ export function CbtResultReportView({
                 {/* Full Explanation */}
                 {item.result ? (
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-4 py-3">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-teal-900">
-                      <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" />
-                      <span>الشرح الكامل</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-teal-900">
+                        <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" />
+                        <span>الشرح الكامل</span>
+                      </div>
+
+                      {item.question.video_url ||
+                      skillsById[item.question.skill_id]?.video_url ? (
+                        <WatchVideoButton
+                          onClick={() =>
+                            setActiveVideoUrl(
+                              item.question.video_url ||
+                                skillsById[item.question.skill_id]?.video_url ||
+                                null
+                            )
+                          }
+                        />
+                      ) : null}
                     </div>
                     <MathText
                       as="div"
@@ -456,6 +476,12 @@ export function CbtResultReportView({
         questionId={reportingQuestionId}
         isOpen={Boolean(reportingQuestionId)}
         onClose={() => setReportingQuestionId(null)}
+      />
+
+      <VideoExplanationModal
+        videoUrl={activeVideoUrl}
+        isOpen={Boolean(activeVideoUrl)}
+        onClose={() => setActiveVideoUrl(null)}
       />
     </div>
   );

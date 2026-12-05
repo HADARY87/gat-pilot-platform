@@ -457,7 +457,15 @@ export function MistakeReviewSession({
           <div className="rounded-xl border border-teal-200 bg-teal-50/70 ps-4 pe-4 py-3 text-xs font-semibold text-teal-900 sm:text-sm">
             {getSrsAdvanceMessage(prevStage, feedback.is_correct)}
           </div>
-          <AnswerFeedbackPanel selectedOption={selectedOption} result={feedback} />
+          <AnswerFeedbackPanel
+            selectedOption={selectedOption}
+            result={feedback}
+            videoUrl={
+              currentQuestion.video_url ||
+              skillsById[currentQuestion.skill_id]?.video_url ||
+              null
+            }
+          />
         </>
       ) : null}
 

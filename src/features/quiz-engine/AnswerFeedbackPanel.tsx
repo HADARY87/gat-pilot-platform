@@ -1,18 +1,30 @@
+import { useState } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
 import type { OptionKey, SubmitAnswerResult } from '../../types/domain';
 import { Badge, Card, CardContent } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import {
+  VideoExplanationModal,
+  WatchVideoButton,
+} from '../../components/quiz/VideoExplanationModal';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from './speedQuadrantMeta';
 
 export interface AnswerFeedbackPanelProps {
   selectedOption: OptionKey;
   result: SubmitAnswerResult;
+  videoUrl?: string | null;
 }
 
-export function AnswerFeedbackPanel({ selectedOption, result }: AnswerFeedbackPanelProps) {
+export function AnswerFeedbackPanel({
+  selectedOption,
+  result,
+  videoUrl,
+}: AnswerFeedbackPanelProps) {
+  const [isVideoOpen, setIsVideoOpen] = useState(false);
   const quadrant = SPEED_QUADRANT_META[result.speed_quadrant];
   const hasDistractorReason =
     !result.is_correct && result.selected_distractor_reason.trim().length > 0;
+  const cleanVideoUrl = videoUrl?.trim() ? videoUrl.trim() : null;
 
   return (
     <Card
@@ -77,9 +89,15 @@ export function AnswerFeedbackPanel({ selectedOption, result }: AnswerFeedbackPa
 
         {/* Full Explanation */}
         <div className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-teal-900 sm:text-sm">
-            <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
-            <span>الشرح الكامل وطريقة الحل</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-teal-900 sm:text-sm">
+              <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+              <span>الشرح الكامل وطريقة الحل</span>
+            </div>
+
+            {cleanVideoUrl ? (
+              <WatchVideoButton onClick={() => setIsVideoOpen(true)} />
+            ) : null}
           </div>
           <MathText
             as="div"
@@ -88,6 +106,12 @@ export function AnswerFeedbackPanel({ selectedOption, result }: AnswerFeedbackPa
           />
         </div>
       </CardContent>
+
+      <VideoExplanationModal
+        videoUrl={cleanVideoUrl}
+        isOpen={isVideoOpen}
+        onClose={() => setIsVideoOpen(false)}
+      />
     </Card>
   );
 }

@@ -131,11 +131,29 @@ export const examService = {
   },
 
   async createAdminQuestion(input: CreateQuestionInput): Promise<AdminQuestion> {
-    const payload = {
-      ...input,
+    const payload: Record<string, unknown> = {
+      exam_id: input.exam_id,
+      section_id: input.section_id,
+      skill_id: input.skill_id,
+      question_type: input.question_type,
+      stem_ar: input.stem_ar,
       media_rel_path: normalizeMediaRelPath(input.media_rel_path),
+      option_a: input.option_a,
+      option_b: input.option_b,
+      option_c: input.option_c,
+      option_d: input.option_d,
+      correct_option: input.correct_option,
+      target_time_sec: input.target_time_sec ?? 45,
+      difficulty_level: input.difficulty_level ?? 2,
+      explanation_ar: input.explanation_ar,
       distractor_explanations: input.distractor_explanations ?? {},
+      is_diagnostic_eligible: input.is_diagnostic_eligible ?? true,
+      is_published: input.is_published ?? true,
     };
+
+    if (input.passage_text?.trim()) payload.passage_text = input.passage_text.trim();
+    if (input.audio_url?.trim()) payload.audio_url = input.audio_url.trim();
+    if (input.video_url?.trim()) payload.video_url = input.video_url.trim();
 
     const { data, error } = await supabase
       .from('questions')
@@ -145,6 +163,63 @@ export const examService = {
 
     if (error || !data) {
       throw new Error(error?.message ?? 'تعذّر إنشاء السؤال.');
+    }
+
+    return data as AdminQuestion;
+  },
+
+  async bulkCreateAdminQuestions(inputs: CreateQuestionInput[]): Promise<AdminQuestion[]> {
+    if (inputs.length === 0) return [];
+
+    const rows = inputs.map((input) => {
+      const row: Record<string, unknown> = {
+        exam_id: input.exam_id,
+        section_id: input.section_id,
+        skill_id: input.skill_id,
+        question_type: input.question_type,
+        stem_ar: input.stem_ar,
+        media_rel_path: normalizeMediaRelPath(input.media_rel_path),
+        option_a: input.option_a,
+        option_b: input.option_b,
+        option_c: input.option_c,
+        option_d: input.option_d,
+        correct_option: input.correct_option,
+        target_time_sec: input.target_time_sec ?? 45,
+        difficulty_level: input.difficulty_level ?? 2,
+        explanation_ar: input.explanation_ar,
+        distractor_explanations: input.distractor_explanations ?? {},
+        is_diagnostic_eligible: input.is_diagnostic_eligible ?? true,
+        is_published: input.is_published ?? false,
+      };
+
+      if (input.passage_text?.trim()) row.passage_text = input.passage_text.trim();
+      if (input.audio_url?.trim()) row.audio_url = input.audio_url.trim();
+      if (input.video_url?.trim()) row.video_url = input.video_url.trim();
+      return row;
+    });
+
+    const { data, error } = await supabase
+      .from('questions')
+      .insert(rows)
+      .select('*');
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data ?? []) as AdminQuestion[];
+  },
+
+  async publishAdminQuestion(questionId: UUID): Promise<AdminQuestion> {
+    const { data, error } = await supabase
+      .from('questions')
+      .update({ is_published: true })
+      .eq('id', questionId)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? 'تعذّر اعتماد ونشر السؤال.');
     }
 
     return data as AdminQuestion;

@@ -638,7 +638,15 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             {/* Immediate Server-Validated Feedback + Speed Quadrant + Distractor Reason */}
             {currentFeedback && selectedOption ? (
               <div className="space-y-3">
-                <AnswerFeedbackPanel selectedOption={selectedOption} result={currentFeedback} />
+                <AnswerFeedbackPanel
+                  selectedOption={selectedOption}
+                  result={currentFeedback}
+                  videoUrl={
+                    currentQuestion.video_url ||
+                    skillsById[currentQuestion.skill_id]?.video_url ||
+                    null
+                  }
+                />
                 <div className="flex justify-end">
                   <button
                     type="button"
