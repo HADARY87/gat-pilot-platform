@@ -10,8 +10,8 @@ import type { OptionKey, PublicQuestion, Skill, UUID } from '../../types/domain'
 import { Badge, Card, CardContent, CardHeader } from '../ui';
 import { MathText } from '../math/MathText';
 import {
+  extractAudioTranscript,
   extractQuestionAudioUrl,
-  extractQuestionListeningScript,
   extractQuestionPassage,
   isListeningSkill,
   ReadingPassageCard,
@@ -134,9 +134,15 @@ export function WrongAnswersReviewList({
               const skill = skillsById[item.question.skill_id];
               const isEnglish = isEnglishContent(item.question.stem_ar, examSlug);
               const isListening = isListeningSkill(skill);
-              const passage = extractQuestionPassage(item.question, isListening);
+              const { transcript: listeningScript, cleanedStem } = extractAudioTranscript(
+                item.question,
+                isListening
+              );
+              const passage = extractQuestionPassage(
+                item.question,
+                isListening || Boolean(listeningScript)
+              );
               const audioUrl = extractQuestionAudioUrl(item.question);
-              const listeningScript = extractQuestionListeningScript(item.question, isListening);
               const videoUrl = item.question.video_url || skill?.video_url || null;
 
               return (
@@ -204,7 +210,7 @@ export function WrongAnswersReviewList({
                     <MathText
                       as="div"
                       className="text-sm font-bold leading-loose text-slate-900 sm:text-base"
-                      text={item.question.stem_ar}
+                      text={cleanedStem}
                     />
                   </div>
 

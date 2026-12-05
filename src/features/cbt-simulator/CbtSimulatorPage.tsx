@@ -26,8 +26,8 @@ import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { StepSectionCardsGrid } from '../../components/quiz/StepSectionCardsGrid';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
+  extractAudioTranscript,
   extractQuestionAudioUrl,
-  extractQuestionListeningScript,
   extractQuestionPassage,
   isListeningSkill,
   ReadingPassageCard,
@@ -406,12 +406,13 @@ export function CbtSimulatorPage() {
   const isCurrentListening = isListeningSkill(
     currentQuestion ? skillsById[currentQuestion.skill_id] : null
   );
-  const currentPassage = extractQuestionPassage(currentQuestion, isCurrentListening);
-  const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
-  const currentListeningScript = extractQuestionListeningScript(
+  const { transcript: currentListeningScript, cleanedStem: currentDisplayedStem } =
+    extractAudioTranscript(currentQuestion, isCurrentListening);
+  const currentPassage = extractQuestionPassage(
     currentQuestion,
-    isCurrentListening
+    isCurrentListening || Boolean(currentListeningScript)
   );
+  const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
   const quickPreset = getCbtPresetConfig('quick', exam?.slug);
   const officialPreset = getCbtPresetConfig('official', exam?.slug);
   const activePresetConfig = selectedPreset === 'quick' ? quickPreset : officialPreset;
@@ -829,7 +830,7 @@ export function CbtSimulatorPage() {
                     <MathText
                       as="div"
                       className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                      text={currentQuestion.stem_ar}
+                      text={currentDisplayedStem}
                     />
                   </div>
 

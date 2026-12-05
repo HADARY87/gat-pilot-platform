@@ -17,8 +17,8 @@ import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
+  extractAudioTranscript,
   extractQuestionAudioUrl,
-  extractQuestionListeningScript,
   extractQuestionPassage,
   ReadingPassageCard,
   SmartListeningPlayer,
@@ -279,9 +279,13 @@ export function MicroSprintPage() {
   }
 
   const isEnglish = isEnglishContent(currentQuestion?.stem_ar, exam?.slug);
-  const currentPassage = extractQuestionPassage(currentQuestion);
+  const { transcript: currentListeningScript, cleanedStem: currentDisplayedStem } =
+    extractAudioTranscript(currentQuestion, false);
+  const currentPassage = extractQuestionPassage(
+    currentQuestion,
+    Boolean(currentListeningScript)
+  );
   const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
-  const currentListeningScript = extractQuestionListeningScript(currentQuestion);
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) return null;
@@ -488,7 +492,7 @@ export function MicroSprintPage() {
                     <MathText
                       as="div"
                       className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                      text={currentQuestion.stem_ar}
+                      text={currentDisplayedStem}
                     />
                   </div>
 

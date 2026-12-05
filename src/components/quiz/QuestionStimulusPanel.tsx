@@ -16,19 +16,91 @@ export function isListeningSkill(
   return hay.includes('listen') || hay.includes('استماع') || hay.includes('مسموع');
 }
 
+export interface ExtractedAudioResult {
+  transcript: string | null;
+  cleanedStem: string;
+}
+
+const EMBEDDED_TRANSCRIPT_PATTERNS: RegExp[] = [
+  // e.g. Audio Transcript: (Hello, welcome to...) or [Hello...]
+  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*\(([\s\S]*?)\)\s*/i,
+  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*\[([\s\S]*?)\]\s*/i,
+  // e.g. Audio Transcript: "..." or '...'
+  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*"([\s\S]*?)"\s*/i,
+  // e.g. Audio Transcript: text followed by a blank line or Question:
+  /(?:^|\n)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*([\s\S]*?)(?=\n\s*\n|\n\s*(?:Question|Q)\s*:|$)/i,
+];
+
+function extractFromText(raw: string): { transcript: string | null; stripped: string } {
+  for (const regex of EMBEDDED_TRANSCRIPT_PATTERNS) {
+    const match = raw.match(regex);
+    if (match && match[1] && match[1].trim().length > 0) {
+      const transcript = match[1].trim();
+      const stripped = raw
+        .replace(match[0], '\n')
+        .replace(/^\s*(?:Question|Q)\s*:\s*/i, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      return { transcript, stripped };
+    }
+  }
+  return { transcript: null, stripped: raw };
+}
+
+/**
+ * Extracts listening transcript automatically from:
+ * 1. `question.listening_script`
+ * 2. Embedded `Audio Transcript: (...)` inside `stem_ar`, `passage_text`, or `context`
+ * 3. `passage_text` / `context` when `isListeningContext` is true
+ *
+ * Also returns `cleanedStem` with the embedded `Audio Transcript: (...)` stripped out
+ * so it is NEVER visible to the student before answering.
+ */
+export function extractAudioTranscript(
+  question: PublicQuestion | null | undefined,
+  isListeningContext = false
+): ExtractedAudioResult {
+  if (!question) {
+    return { transcript: null, cleanedStem: '' };
+  }
+
+  const rawStem = question.stem_ar ?? '';
+  const fromStem = extractFromText(rawStem);
+
+  const directScript = question.listening_script?.trim() || null;
+  if (directScript) {
+    return {
+      transcript: directScript,
+      cleanedStem: fromStem.stripped || rawStem,
+    };
+  }
+
+  if (fromStem.transcript) {
+    return {
+      transcript: fromStem.transcript,
+      cleanedStem: fromStem.stripped || 'Listen carefully to the audio and choose the best answer.',
+    };
+  }
+
+  const rawPassage = (question.passage_text ?? question.context ?? '').trim();
+  if (rawPassage) {
+    const fromPassage = extractFromText(rawPassage);
+    if (fromPassage.transcript) {
+      return { transcript: fromPassage.transcript, cleanedStem: rawStem };
+    }
+    if (isListeningContext) {
+      return { transcript: rawPassage, cleanedStem: rawStem };
+    }
+  }
+
+  return { transcript: null, cleanedStem: rawStem };
+}
+
 export function extractQuestionListeningScript(
   question: PublicQuestion | null | undefined,
   isListeningContext = false
 ): string | null {
-  if (!question) return null;
-  const direct = question.listening_script?.trim();
-  if (direct && direct.length > 0) return direct;
-  // If a listening question stored its audio script in passage_text/context, synthesize from it & keep hidden
-  if (isListeningContext) {
-    const fallback = (question.passage_text ?? question.context ?? '')?.trim();
-    if (fallback && fallback.length > 0) return fallback;
-  }
-  return null;
+  return extractAudioTranscript(question, isListeningContext).transcript;
 }
 
 export function extractQuestionPassage(
