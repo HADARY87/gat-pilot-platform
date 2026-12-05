@@ -11,6 +11,8 @@ import { AccessCodeRedemptionCard, useAuth } from '../auth';
 import { generateDailyPracticePlan } from './dailyPlanGenerator';
 import { DashboardStatsRow } from './DashboardStatsRow';
 import { PredictedScoreGaugeCard } from './PredictedScoreGaugeCard';
+import { TargetScoreGpsCard } from './TargetScoreGpsCard';
+import type { GpsRouteStep } from './targetScoreGps';
 import { DailyPracticePlanCard } from './DailyPracticePlanCard';
 import { WeakestSkillsCard } from './WeakestSkillsCard';
 import { PracticeModesGrid } from './PracticeModesGrid';
@@ -63,6 +65,18 @@ export function DashboardPage() {
         dailyPlan: mode === 'daily_plan' ? dailyPlan : undefined,
       },
     });
+  }
+
+  function handleNavigateGpsStep(step: GpsRouteStep) {
+    if (step.id === 'mistakes') {
+      handleLaunchMode('mistake_review');
+      return;
+    }
+    if (step.id === 'weak_skill') {
+      handleLaunchMode('daily_plan');
+      return;
+    }
+    navigate('/practice/sprint');
   }
 
   function handleFocusRedemption() {
@@ -196,6 +210,15 @@ export function DashboardPage() {
           </div>
         ) : (
           <>
+            <TargetScoreGpsCard
+              activeExam={activeExam}
+              userId={user?.id}
+              overview={overview}
+              profileExamDate={profile?.target_exam_date ?? null}
+              onNavigateStep={handleNavigateGpsStep}
+              onStartRescueSprint={() => navigate('/practice/sprint')}
+            />
+
             <PredictedScoreGaugeCard
               examTitleAr={activeExam?.title_ar ?? 'الاختبار النشط'}
               overview={overview}

@@ -279,4 +279,112 @@ export const analyticsService = {
       skill_metrics: skillMetrics,
     };
   },
+
+  /**
+   * Fetches today's and yesterday's attempt counts for Target-Score GPS progress
+   * and Auto-Recalculate Route detection.
+   */
+  async getRecentActivitySummary(userId?: UUID): Promise<{
+    todayAttempts: number;
+    yesterdayAttempts: number;
+    hasPriorHistory: boolean;
+  }> {
+    try {
+      const targetUserId = await resolveUserId(userId);
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
+
+      const [{ data: recentRows }, { count: priorCount }] = await Promise.all([
+        supabase
+          .from('question_attempts')
+          .select('created_at')
+          .eq('user_id', targetUserId)
+          .gte('created_at', startOfYesterday.toISOString()),
+        supabase
+          .from('question_attempts')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', targetUserId)
+          .lt('created_at', startOfToday.toISOString()),
+      ]);
+
+      let todayAttempts = 0;
+      let yesterdayAttempts = 0;
+      const todayMs = startOfToday.getTime();
+
+      for (const row of recentRows ?? []) {
+        const ts = new Date(String(row.created_at)).getTime();
+        if (ts >= todayMs) {
+          todayAttempts += 1;
+        } else {
+          yesterdayAttempts += 1;
+        }
+      }
+
+      return {
+        todayAttempts,
+        yesterdayAttempts,
+        hasPriorHistory: (priorCount ?? 0) > 0,
+      };
+    } catch {
+      return { todayAttempts: 0, yesterdayAttempts: 0, hasPriorHistory: false };
+    }
+  },
+
+  /**
+   * Reads saved Target-Score GPS settings from `student_exam_goals` (returns null safely if not migrated yet).
+   */
+  async getExamGoal(
+    examId: UUID,
+    userId?: UUID
+  ): Promise<{ targetScore: number; examDate: string | null; dailyMinutes: number } | null> {
+    try {
+      const targetUserId = await resolveUserId(userId);
+      const { data, error } = await supabase
+        .from('student_exam_goals')
+        .select('target_score, exam_date, daily_minutes')
+        .eq('user_id', targetUserId)
+        .eq('exam_id', examId)
+        .maybeSingle();
+
+      if (error || !data) return null;
+      return {
+        targetScore: Number(data.target_score ?? 90),
+        examDate: data.exam_date ? String(data.exam_date) : null,
+        dailyMinutes: Number(data.daily_minutes ?? 30),
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Upserts Target-Score GPS settings into `student_exam_goals` safely (localStorage fallback always active).
+   */
+  async upsertExamGoal(
+    input: {
+      examId: UUID;
+      targetScore: number;
+      examDate: string | null;
+      dailyMinutes: number;
+    },
+    userId?: UUID
+  ): Promise<void> {
+    try {
+      const targetUserId = await resolveUserId(userId);
+      await supabase.from('student_exam_goals').upsert(
+        {
+          user_id: targetUserId,
+          exam_id: input.examId,
+          target_score: input.targetScore,
+          exam_date: input.examDate,
+          daily_minutes: input.dailyMinutes,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,exam_id' }
+      );
+    } catch {
+      // Safe no-op: localStorage dual-persistence ensures zero UI errors
+    }
+  },
 };
