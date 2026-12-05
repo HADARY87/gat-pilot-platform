@@ -5,6 +5,17 @@ import { isEnglishContent } from '../../lib/textDirection';
 import type { PublicQuestion } from '../../types/domain';
 import { Card } from '../ui';
 
+export { SmartListeningPlayer } from './SmartListeningPlayer';
+export type { SmartListeningPlayerProps } from './SmartListeningPlayer';
+
+export function extractQuestionListeningScript(
+  question: PublicQuestion | null | undefined
+): string | null {
+  if (!question?.listening_script) return null;
+  const trimmed = question.listening_script.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function extractQuestionPassage(question: PublicQuestion | null | undefined): string | null {
   if (!question) return null;
   const candidate = question.passage_text ?? question.reading_passage ?? question.context ?? null;

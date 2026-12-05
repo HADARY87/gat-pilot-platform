@@ -1,4 +1,5 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   Upload,
   Download,
@@ -7,6 +8,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
+  CopyX,
+  Layers,
 } from 'lucide-react';
 import { examService } from '../../services';
 import type { Exam, Section, Skill } from '../../types/domain';
@@ -44,11 +47,19 @@ export function QuickQuestionImporter({
 }: QuickQuestionImporterProps) {
   const [rawText, setRawText] = useState('');
   const [publishImmediately, setPublishImmediately] = useState(false); // Default: Draft for safe review
+  const [overrideSectionId, setOverrideSectionId] = useState<string>('auto');
+  const [batchLabel, setBatchLabel] = useState('');
   const [isImporting, setIsImporting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  const fingerprintsQuery = useQuery({
+    queryKey: ['admin-existing-fingerprints', exam.id],
+    queryFn: () => examService.getExistingQuestionFingerprints(exam.id),
+    staleTime: 30_000,
+  });
 
   const defaultSectionSlug = sections[0]?.slug ?? 'quant';
   const defaultSkillSlug = skills[0]?.slug ?? 'algebra-arithmetic';
@@ -61,8 +72,20 @@ export function QuickQuestionImporter({
         sections,
         skills,
         publishImmediately,
+        overrideSectionId: overrideSectionId === 'auto' ? null : overrideSectionId,
+        defaultBatchLabel: batchLabel,
+        existingFingerprints: fingerprintsQuery.data,
       }),
-    [rawText, exam.id, sections, skills, publishImmediately]
+    [
+      rawText,
+      exam.id,
+      sections,
+      skills,
+      publishImmediately,
+      overrideSectionId,
+      batchLabel,
+      fingerprintsQuery.data,
+    ]
   );
 
   async function handleFileUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -80,22 +103,22 @@ export function QuickQuestionImporter({
   }
 
   async function handleCommitImport() {
-    const validPayloads = parseResult.rows
-      .filter((r) => r.isValid && r.payload)
+    const newPayloads = parseResult.rows
+      .filter((r) => r.isValid && !r.isDuplicate && r.payload)
       .map((r) => r.payload!);
 
-    if (validPayloads.length === 0) return;
+    if (newPayloads.length === 0) return;
 
     setStatusMessage(null);
     setIsImporting(true);
     try {
-      const inserted = await examService.bulkCreateAdminQuestions(validPayloads);
+      const inserted = await examService.bulkCreateAdminQuestions(newPayloads);
       setStatusMessage({
         type: 'success',
-        text: `تم استيراد ${inserted.length} سؤال بنجاح بحالة «${publishImmediately ? 'منشور' : 'مسودة'}».`,
+        text: `تم استيراد ${inserted.length} سؤال جديد بنجاح (وتخطي ${parseResult.duplicateCount} مكرر) بحالة «${publishImmediately ? 'منشور' : 'مسودة'}».`,
       });
       setRawText('');
-      await onImportSuccess();
+      await Promise.all([onImportSuccess(), fingerprintsQuery.refetch()]);
     } catch (err) {
       setStatusMessage({
         type: 'error',
@@ -181,6 +204,52 @@ export function QuickQuestionImporter({
           </Button>
         </div>
 
+        {/* Section Routing & Batch Label Controls (Supports Single-Section or Unified 2000-Question STEP Bank) */}
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label
+              htmlFor="import-section-target"
+              className="flex items-center gap-1.5 text-xs font-bold text-slate-700"
+            >
+              <Layers className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+              توجيه القسم (يدعم الملف الموحّد أو قسم واحد)
+            </label>
+            <select
+              id="import-section-target"
+              value={overrideSectionId}
+              onChange={(e) => setOverrideSectionId(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+            >
+              <option value="auto">
+                توزيع تلقائي حسب section_slug (للملف الموحّد STEP 2000)
+              </option>
+              {sections.map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  توجيه الكل إلى: {sec.title_ar} ({sec.slug})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="import-batch-label"
+              className="block text-xs font-bold text-slate-700"
+            >
+              اسم الدفعة (Batch Label — اختياري)
+            </label>
+            <input
+              id="import-batch-label"
+              type="text"
+              dir="ltr"
+              value={batchLabel}
+              onChange={(e) => setBatchLabel(e.target.value)}
+              placeholder="STEP-2000-Batch1-Reading"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-left font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+            />
+          </div>
+        </div>
+
         {/* Paste Textarea */}
         <div className="space-y-1.5">
           <label htmlFor="quick-import-textarea" className="block text-xs font-bold text-slate-700">
@@ -263,13 +332,16 @@ export function QuickQuestionImporter({
           </div>
         ) : null}
 
-        {/* Smart Validation Preview Table */}
+        {/* Smart Validation & Auto-Dedup Comparison Report */}
         {parseResult.rows.length > 0 ? (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="success" size="md">
-                  صالحة للاستيراد: {parseResult.validCount}
+                  جديدة ستُضاف: {parseResult.newCount}
+                </Badge>
+                <Badge variant="warning" size="md" icon={<CopyX className="h-3.5 w-3.5" />}>
+                  مكررة ستُتخطى: {parseResult.duplicateCount}
                 </Badge>
                 {parseResult.invalidCount > 0 ? (
                   <Badge variant="danger" size="md">
@@ -281,30 +353,49 @@ export function QuickQuestionImporter({
               <Button
                 variant="primary"
                 size="md"
-                disabled={parseResult.validCount === 0}
+                className="min-h-[44px]"
+                disabled={parseResult.newCount === 0}
                 isLoading={isImporting}
                 onClick={() => void handleCommitImport()}
               >
-                حفظ {parseResult.validCount} سؤال كـ {publishImmediately ? 'منشور' : 'مسودة'}
+                حفظ {parseResult.newCount} سؤال جديد كـ {publishImmediately ? 'منشور' : 'مسودة'}
               </Button>
             </div>
 
+            {/* Per-Section Distribution Breakdown */}
+            {Object.keys(parseResult.sectionCounts).length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-slate-600">توزيع الأسئلة الجديدة على الأقسام:</span>
+                {Object.entries(parseResult.sectionCounts).map(([secName, count]) => (
+                  <Badge key={secName} variant="info" size="sm">
+                    {secName}: {count}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table className="w-full min-w-[560px] text-start text-xs">
+              <table className="w-full min-w-[600px] text-start text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                   <tr>
                     <th className="px-3 py-2.5 text-start font-bold">#</th>
                     <th className="px-3 py-2.5 text-start font-bold">نص السؤال</th>
-                    <th className="px-3 py-2.5 text-start font-bold">المهارة</th>
+                    <th className="px-3 py-2.5 text-start font-bold">القسم</th>
                     <th className="px-3 py-2.5 text-start font-bold">الصحيح</th>
                     <th className="px-3 py-2.5 text-start font-bold">الحالة / الملاحظات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {parseResult.rows.map((row) => (
+                  {parseResult.rows.slice(0, 100).map((row) => (
                     <tr
                       key={row.rowNumber}
-                      className={row.isValid ? 'bg-white' : 'bg-rose-50/70'}
+                      className={
+                        !row.isValid
+                          ? 'bg-rose-50/70'
+                          : row.isDuplicate
+                            ? 'bg-amber-50/50'
+                            : 'bg-white'
+                      }
                     >
                       <td className="px-3 py-2.5 font-mono font-bold text-slate-500">
                         {row.rowNumber}
@@ -312,23 +403,31 @@ export function QuickQuestionImporter({
                       <td className="max-w-[260px] truncate px-3 py-2.5 font-medium text-slate-900">
                         {row.stemPreview}
                       </td>
-                      <td className="px-3 py-2.5 text-slate-700">{row.skillLabel}</td>
+                      <td className="px-3 py-2.5 text-slate-700">{row.sectionLabel}</td>
                       <td className="px-3 py-2.5 font-mono font-bold text-slate-900">
                         {row.correctOption}
                       </td>
                       <td className="px-3 py-2.5">
-                        {row.isValid ? (
-                          <Badge variant="success">صالح</Badge>
-                        ) : (
+                        {!row.isValid ? (
                           <span className="font-semibold text-[#E11D48]">
                             {row.errors.join(' • ')}
                           </span>
+                        ) : row.isDuplicate ? (
+                          <Badge variant="warning">مكرر (سيُتخطى)</Badge>
+                        ) : (
+                          <Badge variant="success">جديد وصالح</Badge>
                         )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {parseResult.rows.length > 100 ? (
+                <p className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-center text-xs text-slate-500">
+                  يتم عرض أول 100 صف للمعاينة السريعة (الإجمالي: {parseResult.rows.length} صف — سيتم
+                  استيراد جميع الأسئلة الجديدة البالغ عددها {parseResult.newCount} على دفعات آمنة).
+                </p>
+              ) : null}
             </div>
           </div>
         ) : null}

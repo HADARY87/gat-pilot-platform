@@ -58,6 +58,7 @@ export interface Section {
   title_ar: string;
   default_question_sec: number;
   sort_order: number;
+  weight?: number | null;
   created_at: string;
 }
 
@@ -100,12 +101,16 @@ export interface PublicQuestion {
   option_d: string;
   target_time_sec: number;
   difficulty_level: DifficultyLevel;
-  /** Optional STEP / reading comprehension, listening, and video explanation fields */
+  /** Optional STEP / reading comprehension, listening, video & modular bank lifecycle fields */
   passage_text?: string | null;
   reading_passage?: string | null;
   context?: string | null;
   audio_url?: string | null;
   video_url?: string | null;
+  listening_script?: string | null;
+  lifecycle_status?: 'active' | 'retired' | null;
+  content_hash?: string | null;
+  batch_label?: string | null;
 }
 
 /**
@@ -139,6 +144,10 @@ export interface CreateQuestionInput {
   passage_text?: string | null;
   audio_url?: string | null;
   video_url?: string | null;
+  listening_script?: string | null;
+  lifecycle_status?: 'active' | 'retired';
+  content_hash?: string | null;
+  batch_label?: string | null;
   is_diagnostic_eligible?: boolean;
   is_published?: boolean;
 }

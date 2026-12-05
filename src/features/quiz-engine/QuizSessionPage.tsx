@@ -16,9 +16,10 @@ import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
   extractQuestionAudioUrl,
+  extractQuestionListeningScript,
   extractQuestionPassage,
-  QuestionAudioPlayer,
   ReadingPassageCard,
+  SmartListeningPlayer,
 } from '../../components/quiz/QuestionStimulusPanel';
 import type {
   OptionKey,
@@ -297,6 +298,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   );
   const currentPassage = extractQuestionPassage(currentQuestion);
   const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
+  const currentListeningScript = extractQuestionListeningScript(currentQuestion);
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) {
@@ -527,7 +529,13 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                 />
               ) : null}
 
-              {currentAudioUrl ? <QuestionAudioPlayer audioUrl={currentAudioUrl} /> : null}
+              {currentAudioUrl || currentListeningScript ? (
+                <SmartListeningPlayer
+                  audioUrl={currentAudioUrl}
+                  listeningScript={currentListeningScript}
+                  revealScript={Boolean(currentFeedback)}
+                />
+              ) : null}
 
               <Card padding="md">
               <CardHeader>

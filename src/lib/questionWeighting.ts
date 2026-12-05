@@ -1,4 +1,11 @@
-import type { PublicQuestion } from '../types/domain';
+import type { PublicQuestion, Section } from '../types/domain';
+
+export const STEP_SECTION_WEIGHTS: Record<string, number> = {
+  'step-reading': 0.4,
+  'step-grammar': 0.3,
+  'step-listening': 0.2,
+  'step-compositional': 0.1,
+};
 
 function shuffleArray<T>(items: T[]): T[] {
   const copy = [...items];
@@ -72,4 +79,64 @@ export function selectWeightedDifficultyQuestions(
   }
 
   return shuffleArray(selected);
+}
+
+/**
+ * Selects up to `targetCount` active STEP questions strictly respecting official STEP weights:
+ * - 40% Reading Comprehension (`step-reading`)
+ * - 30% Grammar & Structure (`step-grammar`)
+ * - 20% Listening Comprehension (`step-listening`)
+ * - 10% Compositional Analysis (`step-compositional`)
+ *
+ * Excludes retired questions (`lifecycle_status === 'retired'`), applies 25/50/25 difficulty
+ * weighting inside each section, and backfills smoothly if any section has fewer questions.
+ */
+export function selectProportionalStepQuestions(
+  pool: PublicQuestion[],
+  sections: Section[],
+  targetCount: number
+): PublicQuestion[] {
+  const activePool = pool.filter((q) => q.lifecycle_status !== 'retired');
+  if (activePool.length === 0 || targetCount <= 0) {
+    return [];
+  }
+
+  const sectionWeightById = new Map<string, number>();
+  for (const sec of sections) {
+    const slug = sec.slug.toLowerCase();
+    const weight =
+      typeof sec.weight === 'number' && sec.weight > 0
+        ? sec.weight
+        : STEP_SECTION_WEIGHTS[slug] ?? 0;
+    if (weight > 0) {
+      sectionWeightById.set(sec.id, weight);
+    }
+  }
+
+  if (sectionWeightById.size === 0) {
+    return selectWeightedDifficultyQuestions(activePool, targetCount);
+  }
+
+  const selected: PublicQuestion[] = [];
+  const selectedIds = new Set<string>();
+
+  for (const [sectionId, weight] of sectionWeightById.entries()) {
+    const quota = Math.max(1, Math.round(targetCount * weight));
+    const bucket = activePool.filter((q) => q.section_id === sectionId);
+    const picked = selectWeightedDifficultyQuestions(bucket, quota);
+    for (const q of picked) {
+      if (!selectedIds.has(q.id) && selected.length < targetCount) {
+        selected.push(q);
+        selectedIds.add(q.id);
+      }
+    }
+  }
+
+  if (selected.length < targetCount) {
+    const remaining = activePool.filter((q) => !selectedIds.has(q.id));
+    const filler = selectWeightedDifficultyQuestions(remaining, targetCount - selected.length);
+    selected.push(...filler);
+  }
+
+  return selected.slice(0, targetCount);
 }

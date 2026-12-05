@@ -9,7 +9,13 @@ import { isEnglishContent } from '../../lib/textDirection';
 import type { OptionKey, PublicQuestion, Skill, UUID } from '../../types/domain';
 import { Badge, Card, CardContent, CardHeader } from '../ui';
 import { MathText } from '../math/MathText';
-import { extractQuestionPassage, ReadingPassageCard } from './QuestionStimulusPanel';
+import {
+  extractQuestionAudioUrl,
+  extractQuestionListeningScript,
+  extractQuestionPassage,
+  ReadingPassageCard,
+  SmartListeningPlayer,
+} from './QuestionStimulusPanel';
 import { VideoExplanationModal, WatchVideoButton } from './VideoExplanationModal';
 
 export interface ReviewQuestionItem {
@@ -127,6 +133,8 @@ export function WrongAnswersReviewList({
               const skill = skillsById[item.question.skill_id];
               const isEnglish = isEnglishContent(item.question.stem_ar, examSlug);
               const passage = extractQuestionPassage(item.question);
+              const audioUrl = extractQuestionAudioUrl(item.question);
+              const listeningScript = extractQuestionListeningScript(item.question);
               const videoUrl = item.question.video_url || skill?.video_url || null;
 
               return (
@@ -173,6 +181,15 @@ export function WrongAnswersReviewList({
                       passage={passage}
                       examSlug={examSlug}
                       variant="mobile-collapsible"
+                    />
+                  ) : null}
+
+                  {/* Listening Player + Revealed Script in Post-Answer Review */}
+                  {audioUrl || listeningScript ? (
+                    <SmartListeningPlayer
+                      audioUrl={audioUrl}
+                      listeningScript={listeningScript}
+                      revealScript
                     />
                   ) : null}
 

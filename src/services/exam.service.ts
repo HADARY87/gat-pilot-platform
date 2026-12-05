@@ -207,19 +207,89 @@ export const examService = {
       if (input.passage_text?.trim()) row.passage_text = input.passage_text.trim();
       if (input.audio_url?.trim()) row.audio_url = input.audio_url.trim();
       if (input.video_url?.trim()) row.video_url = input.video_url.trim();
+      if (input.listening_script?.trim()) row.listening_script = input.listening_script.trim();
+      if (input.content_hash?.trim()) row.content_hash = input.content_hash.trim();
+      if (input.batch_label?.trim()) row.batch_label = input.batch_label.trim();
+      if (input.lifecycle_status) row.lifecycle_status = input.lifecycle_status;
       return row;
     });
 
-    const { data, error } = await supabase
-      .from('questions')
-      .insert(rows)
-      .select('*');
+    // Insert in chunks of 100 so even 2,000-question unified STEP banks import smoothly
+    const insertedAll: AdminQuestion[] = [];
+    const chunkSize = 100;
 
-    if (error) {
-      throw new Error(error.message);
+    for (let i = 0; i < rows.length; i += chunkSize) {
+      const chunk = rows.slice(i, i + chunkSize);
+      const { data, error } = await supabase
+        .from('questions')
+        .insert(chunk)
+        .select('*');
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      if (data) {
+        insertedAll.push(...(data as AdminQuestion[]));
+      }
     }
 
-    return (data ?? []) as AdminQuestion[];
+    return insertedAll;
+  },
+
+  /**
+   * Loads lightweight existing question fingerprints for an exam so QuickQuestionImporter
+   * can detect & skip duplicates before inserting.
+   */
+  async getExistingQuestionFingerprints(
+    examId: UUID
+  ): Promise<{ contentHashes: Set<string>; normalizedStems: Set<string> }> {
+    const contentHashes = new Set<string>();
+    const normalizedStems = new Set<string>();
+
+    try {
+      const { data, error } = await supabase
+        .from('questions')
+        .select('section_id, stem_ar, content_hash')
+        .eq('exam_id', examId);
+
+      if (!error && data) {
+        for (const row of data as Array<{
+          section_id?: string;
+          stem_ar?: string;
+          content_hash?: string | null;
+        }>) {
+          if (row.content_hash) {
+            contentHashes.add(`${row.section_id ?? ''}::${row.content_hash}`);
+          }
+          if (row.stem_ar) {
+            const norm = row.stem_ar.trim().toLowerCase().replace(/\s+/g, ' ');
+            normalizedStems.add(`${row.section_id ?? ''}::${norm}`);
+          }
+        }
+        return { contentHashes, normalizedStems };
+      }
+    } catch {
+      // Fall through to safe column subset if content_hash isn't migrated yet
+    }
+
+    try {
+      const { data } = await supabase
+        .from('questions')
+        .select('section_id, stem_ar')
+        .eq('exam_id', examId);
+
+      for (const row of (data ?? []) as Array<{ section_id?: string; stem_ar?: string }>) {
+        if (row.stem_ar) {
+          const norm = row.stem_ar.trim().toLowerCase().replace(/\s+/g, ' ');
+          normalizedStems.add(`${row.section_id ?? ''}::${norm}`);
+        }
+      }
+    } catch {
+      // Safe empty fallback
+    }
+
+    return { contentHashes, normalizedStems };
   },
 
   async publishAdminQuestion(questionId: UUID): Promise<AdminQuestion> {

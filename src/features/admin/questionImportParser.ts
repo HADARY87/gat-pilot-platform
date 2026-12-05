@@ -13,7 +13,10 @@ export interface ParsedImportRow {
   stemPreview: string;
   correctOption: string;
   skillLabel: string;
+  sectionLabel: string;
+  sectionSlug: string;
   isValid: boolean;
+  isDuplicate: boolean;
   errors: string[];
   payload?: CreateQuestionInput;
 }
@@ -21,9 +24,49 @@ export interface ParsedImportRow {
 export interface ImportParseResult {
   rows: ParsedImportRow[];
   validCount: number;
+  newCount: number;
+  duplicateCount: number;
   invalidCount: number;
+  sectionCounts: Record<string, number>;
   fatalError: string | null;
 }
+
+/**
+ * Deterministic lightweight FNV-1a content hash for section-level deduplication.
+ */
+export function computeQuestionContentHash(
+  stem: string,
+  optionA: string,
+  optionB: string,
+  optionC: string,
+  optionD: string
+): string {
+  const normalized = [stem, optionA, optionB, optionC, optionD]
+    .map((s) => s.trim().toLowerCase().replace(/\s+/g, ' '))
+    .join('|');
+  let hash = 2166136261;
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash ^= normalized.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `q_${(hash >>> 0).toString(16).padStart(8, '0')}_${normalized.length}`;
+}
+
+const STEP_SECTION_ALIASES: Record<string, string> = {
+  reading: 'step-reading',
+  'reading-comprehension': 'step-reading',
+  'step-reading': 'step-reading',
+  grammar: 'step-grammar',
+  'grammar-structure': 'step-grammar',
+  'step-grammar': 'step-grammar',
+  listening: 'step-listening',
+  'listening-comprehension': 'step-listening',
+  'step-listening': 'step-listening',
+  compositional: 'step-compositional',
+  'compositional-analysis': 'step-compositional',
+  writing: 'step-compositional',
+  'step-compositional': 'step-compositional',
+};
 
 const VALID_OPTIONS = new Set<OptionKey>(['A', 'B', 'C', 'D']);
 
@@ -116,16 +159,30 @@ export function parseQuestionsImport({
   sections,
   skills,
   publishImmediately,
+  overrideSectionId = null,
+  defaultBatchLabel = '',
+  existingFingerprints,
 }: {
   rawInput: string;
   examId: UUID;
   sections: Section[];
   skills: Skill[];
   publishImmediately: boolean;
+  overrideSectionId?: UUID | null;
+  defaultBatchLabel?: string;
+  existingFingerprints?: { contentHashes: Set<string>; normalizedStems: Set<string> };
 }): ImportParseResult {
   const trimmed = rawInput.replace(/^\uFEFF/, '').trim();
   if (!trimmed) {
-    return { rows: [], validCount: 0, invalidCount: 0, fatalError: null };
+    return {
+      rows: [],
+      validCount: 0,
+      newCount: 0,
+      duplicateCount: 0,
+      invalidCount: 0,
+      sectionCounts: {},
+      fatalError: null,
+    };
   }
 
   let rawRecords: Record<string, unknown>[] = [];
@@ -144,7 +201,10 @@ export function parseQuestionsImport({
       return {
         rows: [],
         validCount: 0,
+        newCount: 0,
+        duplicateCount: 0,
         invalidCount: 0,
+        sectionCounts: {},
         fatalError: 'صيغة JSON غير صالحة؛ تأكد من صحة الأقواس والفواصل.',
       };
     }
@@ -154,7 +214,10 @@ export function parseQuestionsImport({
       return {
         rows: [],
         validCount: 0,
+        newCount: 0,
+        duplicateCount: 0,
         invalidCount: 0,
+        sectionCounts: {},
         fatalError: 'تعذّر قراءة صفوف CSV؛ تأكد من وجود سطر العناوين وصف واحد على الأقل.',
       };
     }
@@ -164,6 +227,9 @@ export function parseQuestionsImport({
   const sectionBySlug = new Map(sections.map((s) => [s.slug.toLowerCase(), s]));
   const skillById = new Map(skills.map((s) => [s.id, s]));
   const skillBySlug = new Map(skills.map((s) => [s.slug.toLowerCase(), s]));
+  const seenBatchHashes = new Set<string>();
+  const seenBatchStems = new Set<string>();
+  const sectionCounts: Record<string, number> = {};
 
   const rows: ParsedImportRow[] = rawRecords.map((rec, index) => {
     const errors: string[] = [];
@@ -183,6 +249,9 @@ export function parseQuestionsImport({
     const passageText = pickField(rec, ['passage_text', 'reading_passage', 'context']);
     const audioUrl = pickField(rec, ['audio_url']);
     const videoUrl = pickField(rec, ['video_url']);
+    const listeningScript = pickField(rec, ['listening_script', 'audio_script', 'transcript']);
+    const batchLabel = pickField(rec, ['batch_label', 'batch']) || defaultBatchLabel.trim();
+    const lifecycleRaw = pickField(rec, ['lifecycle_status']).toLowerCase();
     const mediaRelPath = pickField(rec, ['media_rel_path']);
 
     if (!stemAr) errors.push('نص السؤال مفقود');
@@ -195,15 +264,19 @@ export function parseQuestionsImport({
     }
     if (!explanationAr) errors.push('الشرح (explanation_ar) مفقود');
 
-    // Resolve skill & section
+    // Resolve skill & section (supports explicit section override OR automatic STEP section_slug routing)
+    const canonicalSectionSlug =
+      STEP_SECTION_ALIASES[sectionRef.toLowerCase()] ?? sectionRef.toLowerCase();
+
     let resolvedSkill =
       skillById.get(skillRef) ??
       skillBySlug.get(skillRef.toLowerCase()) ??
       null;
 
     let resolvedSection =
+      (overrideSectionId ? sectionById.get(overrideSectionId) ?? null : null) ??
       sectionById.get(sectionRef) ??
-      sectionBySlug.get(sectionRef.toLowerCase()) ??
+      sectionBySlug.get(canonicalSectionSlug) ??
       (resolvedSkill ? sectionById.get(resolvedSkill.section_id) ?? null : null);
 
     if (!resolvedSkill && resolvedSection) {
@@ -240,47 +313,81 @@ export function parseQuestionsImport({
     const questionType: QuestionType =
       questionTypeRaw === 'comparison' ? 'comparison' : 'mcq';
 
+    const contentHash =
+      pickField(rec, ['content_hash']) ||
+      computeQuestionContentHash(stemAr, optionA, optionB, optionC, optionD);
+    const sectionKey = resolvedSection?.id ?? '';
+    const hashKey = `${sectionKey}::${contentHash}`;
+    const stemKey = `${sectionKey}::${stemAr.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+
     const isValid = errors.length === 0 && Boolean(resolvedSkill && resolvedSection);
+    const isDuplicate =
+      isValid &&
+      (existingFingerprints?.contentHashes.has(hashKey) ||
+        existingFingerprints?.normalizedStems.has(stemKey) ||
+        seenBatchHashes.has(hashKey) ||
+        seenBatchStems.has(stemKey));
+
+    if (isValid && !isDuplicate) {
+      seenBatchHashes.add(hashKey);
+      seenBatchStems.add(stemKey);
+      const secTitle = resolvedSection!.title_ar;
+      sectionCounts[secTitle] = (sectionCounts[secTitle] ?? 0) + 1;
+    }
 
     return {
       rowNumber: index + 1,
       stemPreview: stemAr || '—',
       correctOption: correctRaw || '—',
       skillLabel: resolvedSkill?.title_ar ?? (skillRef || '—'),
+      sectionLabel: resolvedSection?.title_ar ?? (sectionRef || '—'),
+      sectionSlug: resolvedSection?.slug ?? '',
       isValid,
+      isDuplicate,
       errors,
-      payload: isValid
-        ? {
-            exam_id: examId,
-            section_id: resolvedSection!.id,
-            skill_id: resolvedSkill!.id,
-            question_type: questionType,
-            stem_ar: stemAr,
-            media_rel_path: mediaRelPath || null,
-            option_a: optionA,
-            option_b: optionB,
-            option_c: optionC,
-            option_d: optionD,
-            correct_option: correctRaw as OptionKey,
-            target_time_sec: Math.round(parsedTime),
-            difficulty_level: Math.min(5, Math.max(1, parsedDifficulty)) as DifficultyLevel,
-            explanation_ar: explanationAr,
-            distractor_explanations: {},
-            passage_text: passageText || null,
-            audio_url: audioUrl || null,
-            video_url: videoUrl || null,
-            is_diagnostic_eligible: true,
-            is_published: publishImmediately,
-          }
-        : undefined,
+      payload:
+        isValid && !isDuplicate
+          ? {
+              exam_id: examId,
+              section_id: resolvedSection!.id,
+              skill_id: resolvedSkill!.id,
+              question_type: questionType,
+              stem_ar: stemAr,
+              media_rel_path: mediaRelPath || null,
+              option_a: optionA,
+              option_b: optionB,
+              option_c: optionC,
+              option_d: optionD,
+              correct_option: correctRaw as OptionKey,
+              target_time_sec: Math.round(parsedTime),
+              difficulty_level: Math.min(5, Math.max(1, parsedDifficulty)) as DifficultyLevel,
+              explanation_ar: explanationAr,
+              distractor_explanations: {},
+              passage_text: passageText || null,
+              audio_url: audioUrl || null,
+              video_url: videoUrl || null,
+              listening_script: listeningScript || null,
+              content_hash: contentHash,
+              lifecycle_status: lifecycleRaw === 'retired' ? 'retired' : 'active',
+              batch_label: batchLabel || null,
+              is_diagnostic_eligible: true,
+              is_published: publishImmediately,
+            }
+          : undefined,
     };
   });
 
   const validCount = rows.filter((r) => r.isValid).length;
+  const duplicateCount = rows.filter((r) => r.isValid && r.isDuplicate).length;
+  const newCount = validCount - duplicateCount;
+
   return {
     rows,
     validCount,
+    newCount,
+    duplicateCount,
     invalidCount: rows.length - validCount,
+    sectionCounts,
     fatalError: null,
   };
 }

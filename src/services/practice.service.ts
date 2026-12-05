@@ -4,7 +4,10 @@
 // ============================================================================
 
 import { supabase } from '../lib/supabaseClient';
-import { selectWeightedDifficultyQuestions } from '../lib/questionWeighting';
+import {
+  selectProportionalStepQuestions,
+  selectWeightedDifficultyQuestions,
+} from '../lib/questionWeighting';
 import type {
   CreateQuestionReportInput,
   CreateQuizSessionInput,
@@ -182,7 +185,33 @@ export const practiceService = {
       }
     }
 
-    return selectWeightedDifficultyQuestions(Array.from(uniqueById.values()), targetCount);
+    const pool = Array.from(uniqueById.values()).filter((q) => q.lifecycle_status !== 'retired');
+
+    // Enforce official STEP proportional weights (40% Reading / 30% Grammar / 20% Listening / 10% Compositional)
+    if (examSlug.trim().toLowerCase() === 'step' && (!skillIds || skillIds.length === 0)) {
+      try {
+        const { data: examRow } = await supabase
+          .from('exams')
+          .select('id')
+          .eq('slug', 'step')
+          .maybeSingle();
+
+        if (examRow?.id) {
+          const { data: sectionRows } = await supabase
+            .from('sections')
+            .select('*')
+            .eq('exam_id', examRow.id);
+
+          if (sectionRows && sectionRows.length > 0) {
+            return selectProportionalStepQuestions(pool, sectionRows as never, targetCount);
+          }
+        }
+      } catch {
+        // Fallback to standard difficulty weighting below
+      }
+    }
+
+    return selectWeightedDifficultyQuestions(pool, targetCount);
   },
 
   /**
