@@ -1,11 +1,26 @@
 import { Award, Clock, RotateCcw, ArrowRight, TrendingDown } from 'lucide-react';
-import type { QuizMode, QuizSession, Skill, SpeedQuadrant, SubmitAnswerResult, UUID } from '../../types/domain';
+import type {
+  OptionKey,
+  PublicQuestion,
+  QuizMode,
+  QuizSession,
+  Skill,
+  SpeedQuadrant,
+  SubmitAnswerResult,
+  UUID,
+} from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardFooter, CardHeader } from '../../components/ui';
+import {
+  WrongAnswersReviewList,
+  type ReviewQuestionItem,
+} from '../../components/quiz/WrongAnswersReviewList';
 import { ORDERED_QUADRANTS, SPEED_QUADRANT_META } from './speedQuadrantMeta';
 
 export interface SessionAttemptRecord {
   questionId: UUID;
   skillId: UUID;
+  question?: PublicQuestion;
+  selectedOption?: OptionKey;
   result: SubmitAnswerResult;
 }
 
@@ -14,6 +29,7 @@ export interface SessionSummaryViewProps {
   session: QuizSession | null;
   attempts: SessionAttemptRecord[];
   skillsById: Record<UUID, Skill>;
+  examSlug?: string | null;
   onBackToDashboard: () => void;
   onRestartSession: () => void;
 }
@@ -23,6 +39,7 @@ export function SessionSummaryView({
   session,
   attempts,
   skillsById,
+  examSlug,
   onBackToDashboard,
   onRestartSession,
 }: SessionSummaryViewProps) {
@@ -98,6 +115,18 @@ export function SessionSummaryView({
 
   const sessionTitle =
     mode === 'diagnostic' ? 'ملخص الاختبار التشخيصي' : 'ملخص جلسة التدريب اليومي';
+
+  const reviewItems: ReviewQuestionItem[] = attempts
+    .filter((a): a is SessionAttemptRecord & { question: PublicQuestion } => Boolean(a.question))
+    .map((a) => ({
+      question: a.question,
+      selectedOption: a.selectedOption ?? null,
+      correctOption: a.result.correct_option,
+      isCorrect: a.result.is_correct,
+      explanationAr: a.result.explanation_ar,
+      distractorReason: a.result.selected_distractor_reason,
+      timeSpentSec: a.result.time_spent_sec,
+    }));
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -175,6 +204,15 @@ export function SessionSummaryView({
           })}
         </CardContent>
       </Card>
+
+      {/* Instant Wrong-Answers Review */}
+      {reviewItems.length > 0 ? (
+        <WrongAnswersReviewList
+          items={reviewItems}
+          skillsById={skillsById}
+          examSlug={examSlug}
+        />
+      ) : null}
 
       {/* Weakest Skills in This Session */}
       {rankedSkills.length > 0 ? (

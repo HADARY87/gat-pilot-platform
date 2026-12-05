@@ -330,6 +330,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
         {
           questionId: currentQuestion.id,
           skillId: currentQuestion.skill_id,
+          question: currentQuestion,
+          selectedOption,
           result: feedback,
         },
       ]);
@@ -483,6 +485,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             session={completedSession}
             attempts={attempts}
             skillsById={skillsById}
+            examSlug={contextExam?.slug ?? null}
             onBackToDashboard={() => navigate('/dashboard')}
             onRestartSession={() => setSessionRunKey((k) => k + 1)}
           />

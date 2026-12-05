@@ -10,6 +10,7 @@ import type {
   CreateQuizSessionInput,
   GetQuizQuestionsParams,
   MistakeReason,
+  OptionKey,
   PublicQuestion,
   QuestionReport,
   QuizSession,
@@ -163,7 +164,7 @@ export const practiceService = {
     }
 
     const raw = data as Record<string, unknown>;
-    return {
+    const parsedResult: SubmitAnswerResult = {
       is_correct: Boolean(raw.is_correct),
       correct_option: raw.correct_option as SubmitAnswerResult['correct_option'],
       target_time_sec: Number(raw.target_time_sec),
@@ -172,6 +173,83 @@ export const practiceService = {
       explanation_ar: String(raw.explanation_ar ?? ''),
       selected_distractor_reason: String(raw.selected_distractor_reason ?? ''),
     };
+
+    // Cache server-verified solution locally for already-answered questions (used in Mistake Notebook reveal)
+    try {
+      if (typeof window !== 'undefined' && parsedResult.correct_option) {
+        const storageKey = 'gat_pilot_revealed_answers_v1';
+        const existingRaw = window.localStorage.getItem(storageKey);
+        const map = existingRaw
+          ? (JSON.parse(existingRaw) as Record<
+              string,
+              { correct_option: OptionKey; explanation_ar: string }
+            >)
+          : {};
+        map[questionId] = {
+          correct_option: parsedResult.correct_option,
+          explanation_ar: parsedResult.explanation_ar,
+        };
+        window.localStorage.setItem(storageKey, JSON.stringify(map));
+      }
+    } catch {
+      // Ignore storage quota errors safely
+    }
+
+    return parsedResult;
+  },
+
+  /**
+   * Safely reveals the correct option & explanation for a question already in the student's Mistake Notebook.
+   * Uses `get_mistake_question_solution` RPC (which verifies ownership in `student_mistakes`)
+   * with immediate fallback to locally cached post-submission results.
+   */
+  async getMistakeQuestionSolution(questionId: UUID): Promise<{
+    correct_option: OptionKey;
+    explanation_ar: string;
+    video_url: string | null;
+  } | null> {
+    try {
+      const { data, error } = await supabase.rpc('get_mistake_question_solution', {
+        p_question_id: questionId,
+      });
+
+      if (!error && data) {
+        const raw = data as Record<string, unknown>;
+        if (raw.correct_option) {
+          return {
+            correct_option: raw.correct_option as OptionKey,
+            explanation_ar: String(raw.explanation_ar ?? ''),
+            video_url: raw.video_url ? String(raw.video_url) : null,
+          };
+        }
+      }
+    } catch {
+      // Fallback to local post-submission cache below
+    }
+
+    try {
+      if (typeof window !== 'undefined') {
+        const rawCache = window.localStorage.getItem('gat_pilot_revealed_answers_v1');
+        if (rawCache) {
+          const parsed = JSON.parse(rawCache) as Record<
+            string,
+            { correct_option: OptionKey; explanation_ar: string }
+          >;
+          const hit = parsed[questionId];
+          if (hit?.correct_option) {
+            return {
+              correct_option: hit.correct_option,
+              explanation_ar: hit.explanation_ar ?? '',
+              video_url: null,
+            };
+          }
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+
+    return null;
   },
 
   /**

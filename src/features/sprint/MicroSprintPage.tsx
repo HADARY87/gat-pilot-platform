@@ -39,6 +39,10 @@ import {
   TimerBadge,
 } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import {
+  WrongAnswersReviewList,
+  type ReviewQuestionItem,
+} from '../../components/quiz/WrongAnswersReviewList';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 
@@ -106,6 +110,7 @@ export function MicroSprintPage() {
   const [remainingSec, setRemainingSec] = useState(SPRINT_DURATION_SEC);
   const [questionElapsedSec, setQuestionElapsedSec] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [reviewItems, setReviewItems] = useState<ReviewQuestionItem[]>([]);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -123,6 +128,7 @@ export function MicroSprintPage() {
     setRemainingSec(SPRINT_DURATION_SEC);
     setQuestionElapsedSec(0);
     setCorrectCount(0);
+    setReviewItems([]);
     setMediaError(false);
     setCopiedShare(false);
 
@@ -244,6 +250,19 @@ export function MicroSprintPage() {
         setCorrectCount((c) => c + 1);
       }
 
+      setReviewItems((prev) => [
+        ...prev,
+        {
+          question: currentQuestion,
+          selectedOption,
+          correctOption: res.correct_option,
+          isCorrect: res.is_correct,
+          explanationAr: res.explanation_ar,
+          distractorReason: res.selected_distractor_reason,
+          timeSpentSec: res.time_spent_sec,
+        },
+      ]);
+
       if (currentIndex < questions.length - 1) {
         setCurrentIndex((i) => i + 1);
         setSelectedOption(null);
@@ -342,78 +361,84 @@ export function MicroSprintPage() {
             </div>
           </Card>
         ) : phase === 'done' ? (
-          <Card
-            padding="lg"
-            className="border-amber-200 bg-gradient-to-b from-amber-50/50 via-white to-white text-center"
-          >
-            <CardContent className="space-y-5">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
-                <Trophy className="h-8 w-8" aria-hidden="true" />
-              </div>
+          <div className="space-y-6">
+            <Card
+              padding="lg"
+              className="border-amber-200 bg-gradient-to-b from-amber-50/50 via-white to-white text-center"
+            >
+              <CardContent className="space-y-5">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-sm">
+                  <Trophy className="h-8 w-8" aria-hidden="true" />
+                </div>
 
-              <div className="space-y-1.5">
-                <Badge variant="warning" size="md">
-                  أتممت سبرنت الـ 3 دقائق ⚡
-                </Badge>
-                <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
-                  {mentor.title}
-                </h1>
-                <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
-                  {mentor.body}
-                </p>
-              </div>
-
-              <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-slate-200 bg-white py-4">
-                  <p className="text-xs text-slate-500">النتيجة</p>
-                  <p className="mt-1 text-2xl font-extrabold text-[var(--brand-primary)]">
-                    {correctCount} / {questions.length}
+                <div className="space-y-1.5">
+                  <Badge variant="warning" size="md">
+                    أتممت سبرنت الـ 3 دقائق ⚡
+                  </Badge>
+                  <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
+                    {mentor.title}
+                  </h1>
+                  <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
+                    {mentor.body}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white py-4">
-                  <p className="text-xs text-slate-500">الوقت المستغرق</p>
-                  <p dir="ltr" className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                    {formatElapsedClock(timeSpentTotal)}
-                  </p>
+
+                <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
+                  <div className="rounded-2xl border border-slate-200 bg-white py-4">
+                    <p className="text-xs text-slate-500">النتيجة</p>
+                    <p className="mt-1 text-2xl font-extrabold text-[var(--brand-primary)]">
+                      {correctCount} / {questions.length}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white py-4">
+                    <p className="text-xs text-slate-500">الوقت المستغرق</p>
+                    <p dir="ltr" className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
+                      {formatElapsedClock(timeSpentTotal)}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
-                <a
-                  href={whatsappShareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
-                >
-                  <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>مشاركة الإنجاز</span>
-                </a>
+                <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
+                  <a
+                    href={whatsappShareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                  >
+                    <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span>مشاركة الإنجاز</span>
+                  </a>
 
-                <Button
-                  variant="outline"
-                  size="md"
-                  startIcon={<Copy className="h-4 w-4" />}
-                  onClick={() => void handleCopyShare()}
-                >
-                  {copiedShare ? 'تم النسخ!' : 'نسخ النتيجة'}
-                </Button>
-              </div>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    startIcon={<Copy className="h-4 w-4" />}
+                    onClick={() => void handleCopyShare()}
+                  >
+                    {copiedShare ? 'تم النسخ!' : 'نسخ النتيجة'}
+                  </Button>
+                </div>
 
-              <div className="flex flex-col gap-2.5 sm:flex-row">
-                <Button
-                  variant="primary"
-                  fullWidth
-                  startIcon={<RotateCcw className="h-4 w-4" />}
-                  onClick={() => setRunKey((k) => k + 1)}
-                >
-                  سبرنت جديد ⚡
-                </Button>
-                <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
-                  العودة إلى لوحة الطالب
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    startIcon={<RotateCcw className="h-4 w-4" />}
+                    onClick={() => setRunKey((k) => k + 1)}
+                  >
+                    سبرنت جديد ⚡
+                  </Button>
+                  <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
+                    العودة إلى لوحة الطالب
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {reviewItems.length > 0 ? (
+              <WrongAnswersReviewList items={reviewItems} examSlug={exam?.slug} />
+            ) : null}
+          </div>
         ) : currentQuestion ? (
           <div
             className={

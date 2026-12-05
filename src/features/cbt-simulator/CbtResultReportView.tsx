@@ -26,6 +26,10 @@ import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
+import {
+  WrongAnswersReviewList,
+  type ReviewQuestionItem,
+} from '../../components/quiz/WrongAnswersReviewList';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from '../quiz-engine';
 import { ReportQuestionModal } from '../mistakes';
 
@@ -41,6 +45,7 @@ export interface CbtResultReportViewProps {
   session: QuizSession | null;
   items: CbtGradedItem[];
   skillsById: Record<UUID, Skill>;
+  examSlug?: string | null;
   wasAutoSubmitted: boolean;
   onBackToDashboard: () => void;
   onRestartCbt: () => void;
@@ -65,6 +70,7 @@ export function CbtResultReportView({
   session,
   items,
   skillsById,
+  examSlug,
   wasAutoSubmitted,
   onBackToDashboard,
   onRestartCbt,
@@ -128,6 +134,20 @@ export function CbtResultReportView({
 
   const wrongOrUnansweredCount = items.filter((i) => !i.result?.is_correct).length;
   const flaggedCount = items.filter((i) => i.flaggedForReview).length;
+
+  const reviewItems: ReviewQuestionItem[] = useMemo(
+    () =>
+      items.map((item) => ({
+        question: item.question,
+        selectedOption: item.selectedOption,
+        correctOption: item.result?.correct_option ?? null,
+        isCorrect: Boolean(item.result?.is_correct),
+        explanationAr: item.result?.explanation_ar ?? null,
+        distractorReason: item.result?.selected_distractor_reason ?? null,
+        timeSpentSec: item.timeSpentSec,
+      })),
+    [items]
+  );
 
   const filteredItems = useMemo(() => {
     if (filter === 'wrong') {
@@ -265,6 +285,13 @@ export function CbtResultReportView({
           ))}
         </CardContent>
       </Card>
+
+      {/* Instant Wrong-Answers Review (A-D Highlights, STEP LTR, Explanations & Video) */}
+      <WrongAnswersReviewList
+        items={reviewItems}
+        skillsById={skillsById}
+        examSlug={examSlug}
+      />
 
       {/* Full Question-by-Question Review */}
       <div className="space-y-4">

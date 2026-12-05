@@ -884,6 +884,7 @@ export function CbtSimulatorPage() {
             session={completedSession}
             items={gradedItems}
             skillsById={skillsById}
+            examSlug={exam?.slug ?? contextExam?.slug ?? null}
             wasAutoSubmitted={wasAutoSubmitted}
             onBackToDashboard={() => navigate('/dashboard')}
             onRestartCbt={() => setPhase('setup')}

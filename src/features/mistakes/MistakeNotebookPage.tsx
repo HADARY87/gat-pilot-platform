@@ -6,15 +6,24 @@ import {
   BookOpenCheck,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   Flag,
+  Lightbulb,
+  Loader2,
   Lock,
   Play,
   RefreshCw,
 } from 'lucide-react';
 import { analyticsService, examService, practiceService } from '../../services';
-import type { PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
+import { isEnglishContent } from '../../lib/textDirection';
+import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import {
+  VideoExplanationModal,
+  WatchVideoButton,
+} from '../../components/quiz/VideoExplanationModal';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
@@ -58,6 +67,53 @@ export function MistakeNotebookPage() {
   const [filter, setFilter] = useState<MistakeFilter>('due');
   const [isReviewing, setIsReviewing] = useState(false);
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
+  const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<UUID>>(() => new Set());
+  const [loadingSolutionIds, setLoadingSolutionIds] = useState<Set<UUID>>(() => new Set());
+  const [solutionsByQuestionId, setSolutionsByQuestionId] = useState<
+    Record<
+      UUID,
+      { correct_option: OptionKey; explanation_ar: string; video_url: string | null } | null
+    >
+  >({});
+  const [activeVideo, setActiveVideo] = useState<{ url: string; title: string } | null>(null);
+
+  async function handleToggleRevealSolution(questionId: UUID) {
+    if (expandedQuestionIds.has(questionId)) {
+      setExpandedQuestionIds((prev) => {
+        const next = new Set(prev);
+        next.delete(questionId);
+        return next;
+      });
+      return;
+    }
+
+    setExpandedQuestionIds((prev) => {
+      const next = new Set(prev);
+      next.add(questionId);
+      return next;
+    });
+
+    if (Object.prototype.hasOwnProperty.call(solutionsByQuestionId, questionId)) {
+      return;
+    }
+
+    setLoadingSolutionIds((prev) => {
+      const next = new Set(prev);
+      next.add(questionId);
+      return next;
+    });
+
+    try {
+      const solution = await practiceService.getMistakeQuestionSolution(questionId);
+      setSolutionsByQuestionId((prev) => ({ ...prev, [questionId]: solution }));
+    } finally {
+      setLoadingSolutionIds((prev) => {
+        const next = new Set(prev);
+        next.delete(questionId);
+        return next;
+      });
+    }
+  }
 
   const skillsQuery = useQuery({
     queryKey: ['exam-skills', activeExam?.id],
@@ -374,6 +430,167 @@ export function MistakeNotebookPage() {
                           {reviewInfo.label}
                         </span>
                       </div>
+
+                      {/* Action Row: Reveal Answer & Explanation + Active Retest */}
+                      <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleRevealSolution(mistake.question_id)}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)]/70 px-3.5 text-xs font-bold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)] sm:text-sm"
+                        >
+                          {expandedQuestionIds.has(mistake.question_id) ? (
+                            <>
+                              <EyeOff className="h-4 w-4" aria-hidden="true" />
+                              <span>إخفاء الإجابة</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="h-4 w-4" aria-hidden="true" />
+                              <span>إظهار الإجابة والشرح</span>
+                            </>
+                          )}
+                        </button>
+
+                        {hasActiveSubscription && !mistake.is_mastered && activeExam ? (
+                          <button
+                            type="button"
+                            onClick={() => setIsReviewing(true)}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
+                          >
+                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>أعد اختباري فيها</span>
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {/* Expandable Answer & Explanation Panel */}
+                      {expandedQuestionIds.has(mistake.question_id) ? (
+                        <div className="mt-4 space-y-3 rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-4 text-start">
+                          {loadingSolutionIds.has(mistake.question_id) ? (
+                            <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-slate-600">
+                              <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />
+                              <span>جارٍ تحميل الإجابة الصحيحة والشرح...</span>
+                            </div>
+                          ) : question ? (
+                            (() => {
+                              const solution = solutionsByQuestionId[mistake.question_id];
+                              const isEnglish = isEnglishContent(question.stem_ar, activeExam?.slug);
+                              const videoUrl =
+                                solution?.video_url ||
+                                question.video_url ||
+                                skill?.video_url ||
+                                null;
+                              const optionKeys: OptionKey[] = ['A', 'B', 'C', 'D'];
+                              const optionTexts: Record<OptionKey, string> = {
+                                A: question.option_a,
+                                B: question.option_b,
+                                C: question.option_c,
+                                D: question.option_d,
+                              };
+
+                              return (
+                                <>
+                                  <div className="space-y-2">
+                                    {optionKeys.map((key) => {
+                                      const isCorrectOpt = solution?.correct_option === key;
+                                      const isPrevWrongOpt =
+                                        mistake.last_selected_option === key && !isCorrectOpt;
+
+                                      let rowClass = 'border-slate-200 bg-white text-slate-700';
+                                      let letterClass = 'border-slate-300 bg-slate-50 text-slate-700';
+
+                                      if (isCorrectOpt) {
+                                        rowClass =
+                                          'border-[#059669] bg-emerald-50/90 text-emerald-950 font-semibold';
+                                        letterClass = 'border-[#059669] bg-[#059669] text-white';
+                                      } else if (isPrevWrongOpt) {
+                                        rowClass =
+                                          'border-[#E11D48] bg-rose-50/90 text-rose-950 font-semibold';
+                                        letterClass = 'border-[#E11D48] bg-[#E11D48] text-white';
+                                      }
+
+                                      return (
+                                        <div
+                                          key={key}
+                                          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm ${rowClass}`}
+                                        >
+                                          <div
+                                            dir={isEnglish ? 'ltr' : 'rtl'}
+                                            className={`flex min-w-0 flex-1 items-center gap-2.5 ${
+                                              isEnglish ? 'font-en text-left' : 'text-start'
+                                            }`}
+                                          >
+                                            <span
+                                              dir="ltr"
+                                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-en text-xs font-extrabold ${letterClass}`}
+                                            >
+                                              {key}
+                                            </span>
+                                            <MathText
+                                              as="span"
+                                              className="min-w-0 flex-1 leading-relaxed"
+                                              text={optionTexts[key]}
+                                            />
+                                          </div>
+
+                                          <div className="flex shrink-0 items-center gap-1.5">
+                                            {isPrevWrongOpt ? (
+                                              <span className="rounded-full bg-[#E11D48] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                                إجابتك السابقة
+                                              </span>
+                                            ) : null}
+                                            {isCorrectOpt ? (
+                                              <span className="rounded-full bg-[#059669] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                                                الإجابة الصحيحة
+                                              </span>
+                                            ) : null}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+
+                                  {solution?.explanation_ar ? (
+                                    <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                                      <Lightbulb
+                                        className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
+                                        aria-hidden="true"
+                                      />
+                                      <div className="min-w-0 flex-1">
+                                        <p className="font-extrabold text-slate-900">الشرح:</p>
+                                        <MathText
+                                          as="div"
+                                          className="mt-1"
+                                          text={solution.explanation_ar}
+                                        />
+                                      </div>
+                                    </div>
+                                  ) : !solution ? (
+                                    <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                                      اضغط على «أعد اختباري فيها» لحل السؤال وعرض الشرح الكامل فوراً من الخادم.
+                                    </p>
+                                  ) : null}
+
+                                  {videoUrl ? (
+                                    <div className="pt-1">
+                                      <WatchVideoButton
+                                        onClick={() =>
+                                          setActiveVideo({
+                                            url: videoUrl,
+                                            title: skill?.title_ar
+                                              ? `شرح فيديو: ${skill.title_ar}`
+                                              : 'الشرح بالفيديو',
+                                          })
+                                        }
+                                      />
+                                    </div>
+                                  ) : null}
+                                </>
+                              );
+                            })()
+                          ) : null}
+                        </div>
+                      ) : null}
                     </Card>
                   );
                 })}
@@ -387,6 +604,13 @@ export function MistakeNotebookPage() {
         questionId={reportingQuestionId}
         isOpen={Boolean(reportingQuestionId)}
         onClose={() => setReportingQuestionId(null)}
+      />
+
+      <VideoExplanationModal
+        videoUrl={activeVideo?.url ?? null}
+        title={activeVideo?.title}
+        isOpen={Boolean(activeVideo)}
+        onClose={() => setActiveVideo(null)}
       />
     </div>
   );
