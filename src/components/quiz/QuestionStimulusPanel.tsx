@@ -8,16 +8,34 @@ import { Card } from '../ui';
 export { SmartListeningPlayer } from './SmartListeningPlayer';
 export type { SmartListeningPlayerProps } from './SmartListeningPlayer';
 
-export function extractQuestionListeningScript(
-  question: PublicQuestion | null | undefined
-): string | null {
-  if (!question?.listening_script) return null;
-  const trimmed = question.listening_script.trim();
-  return trimmed.length > 0 ? trimmed : null;
+export function isListeningSkill(
+  skill?: { slug?: string | null; title_ar?: string | null } | null
+): boolean {
+  if (!skill) return false;
+  const hay = `${skill.slug ?? ''} ${skill.title_ar ?? ''}`.toLowerCase();
+  return hay.includes('listen') || hay.includes('استماع') || hay.includes('مسموع');
 }
 
-export function extractQuestionPassage(question: PublicQuestion | null | undefined): string | null {
+export function extractQuestionListeningScript(
+  question: PublicQuestion | null | undefined,
+  isListeningContext = false
+): string | null {
   if (!question) return null;
+  const direct = question.listening_script?.trim();
+  if (direct && direct.length > 0) return direct;
+  // If a listening question stored its audio script in passage_text/context, synthesize from it & keep hidden
+  if (isListeningContext) {
+    const fallback = (question.passage_text ?? question.context ?? '')?.trim();
+    if (fallback && fallback.length > 0) return fallback;
+  }
+  return null;
+}
+
+export function extractQuestionPassage(
+  question: PublicQuestion | null | undefined,
+  isListeningContext = false
+): string | null {
+  if (!question || isListeningContext) return null;
   const candidate = question.passage_text ?? question.reading_passage ?? question.context ?? null;
   if (typeof candidate !== 'string') return null;
   const trimmed = candidate.trim();

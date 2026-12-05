@@ -147,10 +147,7 @@ export const practiceService = {
     const needsStimulusHydration =
       ids.length > 0 &&
       rawQuestions.some(
-        (q) =>
-          q.listening_script === undefined &&
-          q.audio_url === undefined &&
-          q.passage_text === undefined
+        (q) => q.listening_script === undefined || q.audio_url === undefined
       );
 
     if (needsStimulusHydration) {

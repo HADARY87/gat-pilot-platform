@@ -18,6 +18,7 @@ import {
   extractQuestionAudioUrl,
   extractQuestionListeningScript,
   extractQuestionPassage,
+  isListeningSkill,
   ReadingPassageCard,
   SmartListeningPlayer,
 } from '../../components/quiz/QuestionStimulusPanel';
@@ -296,9 +297,15 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     currentQuestion?.stem_ar,
     routeState?.examSlug ?? contextExam?.slug
   );
-  const currentPassage = extractQuestionPassage(currentQuestion);
+  const isCurrentListening = isListeningSkill(
+    currentQuestion ? skillsById[currentQuestion.skill_id] : null
+  );
+  const currentPassage = extractQuestionPassage(currentQuestion, isCurrentListening);
   const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
-  const currentListeningScript = extractQuestionListeningScript(currentQuestion);
+  const currentListeningScript = extractQuestionListeningScript(
+    currentQuestion,
+    isCurrentListening
+  );
 
   const mediaUrl = useMemo(() => {
     if (!currentQuestion?.media_rel_path) {
@@ -529,10 +536,11 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                 />
               ) : null}
 
-              {currentAudioUrl || currentListeningScript ? (
+              {currentAudioUrl || currentListeningScript || isCurrentListening ? (
                 <SmartListeningPlayer
                   audioUrl={currentAudioUrl}
                   listeningScript={currentListeningScript}
+                  isListeningQuestion={isCurrentListening}
                   revealScript={Boolean(currentFeedback)}
                 />
               ) : null}

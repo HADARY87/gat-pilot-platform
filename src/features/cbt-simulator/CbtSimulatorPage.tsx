@@ -29,6 +29,7 @@ import {
   extractQuestionAudioUrl,
   extractQuestionListeningScript,
   extractQuestionPassage,
+  isListeningSkill,
   ReadingPassageCard,
   SmartListeningPlayer,
 } from '../../components/quiz/QuestionStimulusPanel';
@@ -402,9 +403,15 @@ export function CbtSimulatorPage() {
   }, [phase, isZenMode]);
 
   const isEnglishQuestion = isEnglishContent(currentQuestion?.stem_ar, exam?.slug);
-  const currentPassage = extractQuestionPassage(currentQuestion);
+  const isCurrentListening = isListeningSkill(
+    currentQuestion ? skillsById[currentQuestion.skill_id] : null
+  );
+  const currentPassage = extractQuestionPassage(currentQuestion, isCurrentListening);
   const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
-  const currentListeningScript = extractQuestionListeningScript(currentQuestion);
+  const currentListeningScript = extractQuestionListeningScript(
+    currentQuestion,
+    isCurrentListening
+  );
   const quickPreset = getCbtPresetConfig('quick', exam?.slug);
   const officialPreset = getCbtPresetConfig('official', exam?.slug);
   const activePresetConfig = selectedPreset === 'quick' ? quickPreset : officialPreset;
@@ -770,10 +777,11 @@ export function CbtSimulatorPage() {
                   />
                 ) : null}
 
-                {currentAudioUrl || currentListeningScript ? (
+                {currentAudioUrl || currentListeningScript || isCurrentListening ? (
                   <SmartListeningPlayer
                     audioUrl={currentAudioUrl}
                     listeningScript={currentListeningScript}
+                    isListeningQuestion={isCurrentListening}
                     revealScript={false}
                   />
                 ) : null}

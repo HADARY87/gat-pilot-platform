@@ -13,6 +13,7 @@ import {
   extractQuestionAudioUrl,
   extractQuestionListeningScript,
   extractQuestionPassage,
+  isListeningSkill,
   ReadingPassageCard,
   SmartListeningPlayer,
 } from './QuestionStimulusPanel';
@@ -132,9 +133,10 @@ export function WrongAnswersReviewList({
               const originalIndex = items.findIndex((x) => x.question.id === item.question.id);
               const skill = skillsById[item.question.skill_id];
               const isEnglish = isEnglishContent(item.question.stem_ar, examSlug);
-              const passage = extractQuestionPassage(item.question);
+              const isListening = isListeningSkill(skill);
+              const passage = extractQuestionPassage(item.question, isListening);
               const audioUrl = extractQuestionAudioUrl(item.question);
-              const listeningScript = extractQuestionListeningScript(item.question);
+              const listeningScript = extractQuestionListeningScript(item.question, isListening);
               const videoUrl = item.question.video_url || skill?.video_url || null;
 
               return (
@@ -185,10 +187,11 @@ export function WrongAnswersReviewList({
                   ) : null}
 
                   {/* Listening Player + Revealed Script in Post-Answer Review */}
-                  {audioUrl || listeningScript ? (
+                  {audioUrl || listeningScript || isListening ? (
                     <SmartListeningPlayer
                       audioUrl={audioUrl}
                       listeningScript={listeningScript}
+                      isListeningQuestion={isListening}
                       revealScript
                     />
                   ) : null}
