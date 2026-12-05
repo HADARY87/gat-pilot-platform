@@ -35,6 +35,8 @@ export type QuestionReportReason =
 
 export type QuestionReportStatus = 'open' | 'reviewed' | 'resolved';
 
+export type MistakeReason = 'rushed' | 'forgot_rule' | 'misread_stem' | 'time_out';
+
 export type DistractorExplanations = Partial<Record<OptionKey, string>>;
 
 // ----------------------------------------------------------------------------
@@ -285,6 +287,9 @@ export interface StudentMistake {
   question_id: UUID;
   skill_id: UUID;
   srs_stage: number;
+  review_stage?: number;
+  consecutive_correct?: number;
+  mistake_reason?: MistakeReason | null;
   wrong_count: number;
   last_selected_option: OptionKey | null;
   next_review_at: string;

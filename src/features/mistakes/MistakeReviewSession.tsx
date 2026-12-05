@@ -61,18 +61,23 @@ function getOptionText(question: PublicQuestion, key: OptionKey): string {
   }
 }
 
-function getSrsAdvanceMessage(prevStage: number, isCorrect: boolean): string {
+function getSrsAdvanceMessage(
+  isCorrect: boolean,
+  isFast: boolean,
+  nextConsecutive: number,
+  isMastered: boolean,
+  nextReviewDays: number
+): string {
   if (!isCorrect) {
     return 'أُعيدت جدولة هذا السؤال للمراجعة غداً (+1 يوم) لتثبيت المفهوم.';
   }
-  const nextStage = prevStage + 1;
-  if (nextStage >= 3) {
-    return 'أحسنت! وصلت إلى المرحلة 3 وتم تعليم هذا السؤال كـ «متقن» وإزالته من قائمة الأخطاء النشطة.';
+  if (!isFast) {
+    return 'إجابة صحيحة لكنها تجاوزت الزمن المستهدف؛ أُعيدت الجدولة غداً (+1 يوم) لتدريب السرعة حتى تُتقنه تحت الزمن.';
   }
-  if (nextStage === 2) {
-    return 'ممتاز! تمت ترقية السؤال للمرحلة 2 — المراجعة القادمة بعد 7 أيام.';
+  if (isMastered) {
+    return 'أحسنت! إجابتان صحيحتان متتاليتان تحت الزمن المستهدف — تم إغلاق هذا الخطأ ونقله إلى «تم إتقانها ✅».';
   }
-  return 'رائع! تمت ترقية السؤال للمرحلة 1 — المراجعة القادمة بعد 3 أيام.';
+  return `ممتاز! إجابة صحيحة تحت الزمن (${nextConsecutive}/2 للإتقان) — المراجعة القادمة بعد ${nextReviewDays} أيام.`;
 }
 
 export function MistakeReviewSession({
@@ -95,6 +100,7 @@ export function MistakeReviewSession({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<SubmitAnswerResult | null>(null);
+  const [srsOutcomeMessage, setSrsOutcomeMessage] = useState<string | null>(null);
   const [mediaError, setMediaError] = useState(false);
 
   const [correctCount, setCorrectCount] = useState(0);
@@ -204,11 +210,30 @@ export function MistakeReviewSession({
         timeSpentSec: elapsedSec,
       });
 
+      const prevMistake = mistakesByQuestionId[currentQuestion.id];
+      const srsSync = await practiceService.syncSpacedRepetitionProgress({
+        questionId: currentQuestion.id,
+        isCorrect: result.is_correct,
+        timeSpentSec: result.time_spent_sec,
+        targetTimeSec: result.target_time_sec,
+        prevConsecutive: prevMistake?.consecutive_correct ?? prevMistake?.srs_stage ?? 0,
+        prevStage: prevMistake?.review_stage ?? prevMistake?.srs_stage ?? 0,
+      });
+
       setFeedback(result);
+      setSrsOutcomeMessage(
+        getSrsAdvanceMessage(
+          result.is_correct,
+          result.time_spent_sec <= result.target_time_sec,
+          srsSync.nextConsecutive,
+          srsSync.isMastered,
+          srsSync.nextReviewDays
+        )
+      );
+
       if (result.is_correct) {
         setCorrectCount((c) => c + 1);
-        const prevStage = mistakesByQuestionId[currentQuestion.id]?.srs_stage ?? 0;
-        if (prevStage + 1 >= 3) {
+        if (srsSync.isMastered) {
           setMasteredInSession((m) => m + 1);
         }
       }
@@ -226,6 +251,7 @@ export function MistakeReviewSession({
       setCurrentIndex((i) => i + 1);
       setSelectedOption(null);
       setFeedback(null);
+      setSrsOutcomeMessage(null);
       setSubmitError(null);
       setElapsedSec(0);
       return;
@@ -454,10 +480,13 @@ export function MistakeReviewSession({
 
       {feedback && selectedOption ? (
         <>
-          <div className="rounded-xl border border-teal-200 bg-teal-50/70 ps-4 pe-4 py-3 text-xs font-semibold text-teal-900 sm:text-sm">
-            {getSrsAdvanceMessage(prevStage, feedback.is_correct)}
-          </div>
+          {srsOutcomeMessage ? (
+            <div className="rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)] ps-4 pe-4 py-3 text-xs font-semibold text-[var(--brand-text)] sm:text-sm">
+              {srsOutcomeMessage}
+            </div>
+          ) : null}
           <AnswerFeedbackPanel
+            questionId={currentQuestion.id}
             selectedOption={selectedOption}
             result={feedback}
             videoUrl={

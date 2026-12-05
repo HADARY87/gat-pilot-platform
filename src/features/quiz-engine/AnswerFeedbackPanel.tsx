@@ -1,21 +1,24 @@
 import { useState } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
-import type { OptionKey, SubmitAnswerResult } from '../../types/domain';
+import type { OptionKey, SubmitAnswerResult, UUID } from '../../types/domain';
 import { Badge, Card, CardContent } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
+import { MistakeAutopsyBar } from '../mistakes/MistakeAutopsyBar';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from './speedQuadrantMeta';
 
 export interface AnswerFeedbackPanelProps {
+  questionId?: UUID;
   selectedOption: OptionKey;
   result: SubmitAnswerResult;
   videoUrl?: string | null;
 }
 
 export function AnswerFeedbackPanel({
+  questionId,
   selectedOption,
   result,
   videoUrl,
@@ -85,6 +88,11 @@ export function AnswerFeedbackPanel({
               text={result.selected_distractor_reason}
             />
           </div>
+        ) : null}
+
+        {/* Mistake Autopsy 1-Tap Bar (only when answer is wrong) */}
+        {!result.is_correct && questionId ? (
+          <MistakeAutopsyBar questionId={questionId} />
         ) : null}
 
         {/* Full Explanation */}

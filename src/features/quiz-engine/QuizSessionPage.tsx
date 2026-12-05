@@ -639,6 +639,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             {currentFeedback && selectedOption ? (
               <div className="space-y-3">
                 <AnswerFeedbackPanel
+                  questionId={currentQuestion.id}
                   selectedOption={selectedOption}
                   result={currentFeedback}
                   videoUrl={

@@ -9,6 +9,7 @@ import type {
   CreateQuestionReportInput,
   CreateQuizSessionInput,
   GetQuizQuestionsParams,
+  MistakeReason,
   PublicQuestion,
   QuestionReport,
   QuizSession,
@@ -308,5 +309,105 @@ export const practiceService = {
     }
 
     return data as QuestionReport;
+  },
+
+  /**
+   * Saves a student's self-diagnosed mistake reason (`rushed` | `forgot_rule` | `misread_stem` | `time_out`)
+   * to `student_mistakes` safely without throwing if optional Phase 4 migration columns aren't applied yet.
+   */
+  async recordMistakeReason(questionId: UUID, reason: MistakeReason): Promise<void> {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      await supabase
+        .from('student_mistakes')
+        .update({
+          mistake_reason: reason,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', user.id)
+        .eq('question_id', questionId);
+    } catch {
+      // Safe no-op: localStorage fallback preserves the tag even before SQL migration is run
+    }
+  },
+
+  /**
+   * Applies Phase 4 Spaced-Repetition Vault rule (1d -> 3d -> 7d):
+   * - Correct AND under `target_time_sec`: increments `consecutive_correct` & `review_stage`,
+   *   and marks `is_mastered = true` ONLY after 2 consecutive correct answers under target time.
+   * - Correct but slow (> target_time_sec): keeps active (`is_mastered = false`, +1 day) for speed mastery.
+   * - Wrong: resets `consecutive_correct = 0`, `review_stage = 0`, `+1 day`.
+   */
+  async syncSpacedRepetitionProgress({
+    questionId,
+    isCorrect,
+    timeSpentSec,
+    targetTimeSec,
+    prevConsecutive = 0,
+    prevStage = 0,
+  }: {
+    questionId: UUID;
+    isCorrect: boolean;
+    timeSpentSec: number;
+    targetTimeSec: number;
+    prevConsecutive?: number;
+    prevStage?: number;
+  }): Promise<{
+    nextConsecutive: number;
+    nextStage: number;
+    isMastered: boolean;
+    nextReviewDays: number;
+  }> {
+    const isFastCorrect = isCorrect && timeSpentSec <= targetTimeSec;
+    const nextConsecutive = isFastCorrect ? prevConsecutive + 1 : 0;
+    const isMastered = isFastCorrect && nextConsecutive >= 2;
+    const nextStage = isFastCorrect ? Math.min(3, prevStage + 1) : 0;
+    const nextReviewDays = isMastered ? 30 : nextStage === 2 ? 7 : nextStage === 1 ? 3 : 1;
+
+    const nextReviewDate = new Date(
+      Date.now() + nextReviewDays * 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        const { error } = await supabase
+          .from('student_mistakes')
+          .update({
+            srs_stage: nextStage,
+            review_stage: nextStage,
+            consecutive_correct: nextConsecutive,
+            is_mastered: isMastered,
+            next_review_at: nextReviewDate,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', user.id)
+          .eq('question_id', questionId);
+
+        // Fallback if Phase 4 optional columns haven't been migrated yet
+        if (error) {
+          await supabase
+            .from('student_mistakes')
+            .update({
+              srs_stage: nextStage,
+              is_mastered: isMastered,
+              next_review_at: nextReviewDate,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', user.id)
+            .eq('question_id', questionId);
+        }
+      }
+    } catch {
+      // Never block UI progression on optional sync
+    }
+
+    return { nextConsecutive, nextStage, isMastered, nextReviewDays };
   },
 };

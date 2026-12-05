@@ -11,7 +11,7 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react';
-import { examService, practiceService } from '../../services';
+import { analyticsService, examService, practiceService } from '../../services';
 import type { PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
@@ -20,8 +20,10 @@ import { useAuth } from '../auth';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
 import { MistakeReviewSession } from './MistakeReviewSession';
 import { ReportQuestionModal } from './ReportQuestionModal';
+import { TrapRadarCard } from './TrapRadarCard';
+import { SpeedAccuracyRadarCard } from './SpeedAccuracyRadarCard';
 
-type MistakeFilter = 'due' | 'active';
+type MistakeFilter = 'due' | 'active' | 'mastered';
 
 function formatReviewDate(isoString: string): { label: string; isDue: boolean } {
   const target = new Date(isoString);
@@ -68,26 +70,33 @@ export function MistakeNotebookPage() {
     queryFn: () => practiceService.getStudentMistakes({ includeMastered: true }),
   });
 
+  const attemptsQuery = useQuery({
+    queryKey: ['student-attempts-radar', activeExam?.id],
+    queryFn: () => analyticsService.getUserAttempts({ limit: 300 }),
+  });
+
   const allMistakes = mistakesQuery.data ?? [];
   const activeMistakes = useMemo(
     () => allMistakes.filter((m) => !m.is_mastered),
     [allMistakes]
   );
-  const masteredCount = useMemo(
-    () => allMistakes.filter((m) => m.is_mastered).length,
+  const masteredMistakes = useMemo(
+    () => allMistakes.filter((m) => m.is_mastered),
     [allMistakes]
   );
+  const masteredCount = masteredMistakes.length;
 
   const dueMistakes = useMemo(() => {
     const nowMs = Date.now();
     return activeMistakes.filter((m) => new Date(m.next_review_at).getTime() <= nowMs);
   }, [activeMistakes]);
 
-  const displayedMistakes = filter === 'due' ? dueMistakes : activeMistakes;
+  const displayedMistakes =
+    filter === 'due' ? dueMistakes : filter === 'mastered' ? masteredMistakes : activeMistakes;
 
   const questionIds = useMemo(
-    () => activeMistakes.map((m) => m.question_id),
-    [activeMistakes]
+    () => allMistakes.map((m) => m.question_id),
+    [allMistakes]
   );
 
   const questionsQuery = useQuery({
@@ -181,8 +190,8 @@ export function MistakeNotebookPage() {
                     </h2>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    كل سؤال تخطئ فيه يُجدول تلقائياً للمراجعة (بعد 1 يوم ← 3 أيام ← 7 أيام)، وعند
-                    حلّه صحيحاً 3 مرات متتالية يُنقل تلقائياً إلى قائمة المتقَن.
+                    كل سؤال تخطئ فيه يُجدول تلقائياً بدورة التكرار المتباعد (يوم واحد ← 3 أيام ← 7
+                    أيام)، ويُغلَق كـ «متقَن ✅» بعد إجابتين صحيحتين متتاليتين تحت الزمن المستهدف.
                   </p>
                 </div>
               </CardHeader>
@@ -213,8 +222,8 @@ export function MistakeNotebookPage() {
                     onClick={() => setIsReviewing(true)}
                   >
                     {dueMistakes.length > 0
-                      ? `ابدأ جلسة مراجعة الأخطاء المستحقة (${dueMistakes.length} سؤال)`
-                      : 'لا توجد أخطاء مستحقة للمراجعة حالياً'}
+                      ? `ابدأ مراجعة اليوم (${dueMistakes.length} سؤال مستحق)`
+                      : 'لا توجد أخطاء مستحقة للمراجعة اليوم'}
                   </Button>
                 ) : (
                   <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 ps-4 pe-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -230,19 +239,28 @@ export function MistakeNotebookPage() {
               </CardContent>
             </Card>
 
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-2">
+            {/* Phase 4 Analytical Radars: Trap Radar & Speed vs. Accuracy Radar */}
+            <TrapRadarCard mistakes={allMistakes} />
+
+            <SpeedAccuracyRadarCard
+              examTitleAr={activeExam?.title_ar ?? 'الاختبار النشط'}
+              attempts={attemptsQuery.data ?? []}
+              skillsById={skillsById}
+            />
+
+            {/* 3-Tab Filter: Due Today | All Active | Mastered */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setFilter('due')}
                 className={[
                   'min-h-[44px] rounded-xl px-4 text-xs font-bold transition-colors sm:text-sm',
                   filter === 'due'
-                    ? 'bg-teal-700 text-white shadow-sm'
+                    ? 'bg-[var(--brand-primary)] text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
                 ].join(' ')}
               >
-                المستحقة الآن ({dueMistakes.length})
+                مستحق للمراجعة اليوم ({dueMistakes.length})
               </button>
               <button
                 type="button"
@@ -250,11 +268,23 @@ export function MistakeNotebookPage() {
                 className={[
                   'min-h-[44px] rounded-xl px-4 text-xs font-bold transition-colors sm:text-sm',
                   filter === 'active'
-                    ? 'bg-teal-700 text-white shadow-sm'
+                    ? 'bg-[var(--brand-primary)] text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
                 ].join(' ')}
               >
-                جميع الأخطاء النشطة ({activeMistakes.length})
+                كل الأخطاء النشطة ({activeMistakes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('mastered')}
+                className={[
+                  'min-h-[44px] rounded-xl px-4 text-xs font-bold transition-colors sm:text-sm',
+                  filter === 'mastered'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+                ].join(' ')}
+              >
+                تم إتقانها ✅ ({masteredCount})
               </button>
             </div>
 
@@ -270,8 +300,10 @@ export function MistakeNotebookPage() {
                 <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
                 <h3 className="text-base font-bold text-slate-900">
                   {filter === 'due'
-                    ? 'رائع! لا توجد أخطاء مستحقة للمراجعة الآن'
-                    : 'دفتر أخطائك نظيف تماماً'}
+                    ? 'رائع! لا توجد أخطاء مستحقة للمراجعة اليوم'
+                    : filter === 'mastered'
+                      ? 'لم تُغلق أخطاء كمتقَنة بعد'
+                      : 'دفتر أخطائك نظيف تماماً'}
                 </h3>
                 <p className="text-xs text-slate-600 sm:text-sm">
                   {filter === 'due' && activeMistakes.length > 0

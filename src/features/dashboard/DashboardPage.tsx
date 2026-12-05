@@ -10,6 +10,7 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { AccessCodeRedemptionCard, useAuth } from '../auth';
 import { generateDailyPracticePlan } from './dailyPlanGenerator';
 import { DashboardStatsRow } from './DashboardStatsRow';
+import { PredictedScoreGaugeCard } from './PredictedScoreGaugeCard';
 import { DailyPracticePlanCard } from './DailyPracticePlanCard';
 import { WeakestSkillsCard } from './WeakestSkillsCard';
 import { PracticeModesGrid } from './PracticeModesGrid';
@@ -195,6 +196,13 @@ export function DashboardPage() {
           </div>
         ) : (
           <>
+            <PredictedScoreGaugeCard
+              examTitleAr={activeExam?.title_ar ?? 'الاختبار النشط'}
+              overview={overview}
+              onStartSprint={() => navigate('/practice/sprint')}
+              onStartDiagnostic={() => handleLaunchMode('diagnostic')}
+            />
+
             <DashboardStatsRow
               daysRemaining={dailyPlan.daysRemaining}
               targetExamDate={profile?.target_exam_date ?? null}
