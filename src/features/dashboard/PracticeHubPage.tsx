@@ -10,7 +10,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
-import type { QuizMode, SkillPerformanceMetric } from '../../types/domain';
+import { buildUnifiedStepSections } from '../../lib/stepSections';
+import type { QuizMode, SkillPerformanceMetric, UUID } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
@@ -29,6 +30,7 @@ export function PracticeHubPage() {
   const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
+  const isStepExam = (activeExam?.slug ?? '').toLowerCase() === 'step';
   const examTitleAr = activeExam?.title_ar ?? 'اختبار القدرات العامة';
 
   const sectionsQuery = useQuery({
@@ -72,21 +74,35 @@ export function PracticeHubPage() {
     return map;
   }, [overview?.skill_metrics]);
 
-  function launchPractice(mode: Extract<QuizMode, 'daily_plan' | 'diagnostic'>) {
+  function launchPractice(
+    mode: Extract<QuizMode, 'daily_plan' | 'diagnostic'>,
+    recommendedSkillIds?: UUID[]
+  ) {
     const route = mode === 'diagnostic' ? '/practice/diagnostic' : '/practice/daily-plan';
+    const scopedPlan =
+      mode === 'daily_plan' && recommendedSkillIds && recommendedSkillIds.length > 0
+        ? { ...dailyPlan, recommendedSkillIds }
+        : mode === 'daily_plan'
+          ? dailyPlan
+          : undefined;
+
     navigate(route, {
       state: {
         mode,
         examId: activeExam?.id ?? null,
         examSlug: activeExam?.slug ?? 'gat',
         examTitleAr,
-        dailyPlan: mode === 'daily_plan' ? dailyPlan : undefined,
+        dailyPlan: scopedPlan,
       },
     });
   }
 
   const sections = sectionsQuery.data ?? [];
   const skills = skillsQuery.data ?? [];
+  const unifiedStepSections = useMemo(
+    () => (isStepExam ? buildUnifiedStepSections(sections, skills) : []),
+    [isStepExam, sections, skills]
+  );
   const isLoading = sectionsQuery.isLoading || skillsQuery.isLoading;
 
   return (
@@ -154,6 +170,102 @@ export function PracticeHubPage() {
           <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-primary)]" />
             <span>جارٍ تحميل أقسام ومهارات الاختبار...</span>
+          </div>
+        ) : isStepExam ? (
+          /* Unified 4-Card Weighted STEP Layout (40% Reading / 30% Grammar / 20% Listening / 10% Compositional Analysis) */
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {unifiedStepSections.map((bucket) => {
+              const bucketMetrics = bucket.skillIds
+                .map((id) => metricsBySkillId[id])
+                .filter((m): m is SkillPerformanceMetric => Boolean(m && m.attempts_count > 0));
+              const totalAttemptsInBucket = bucketMetrics.reduce(
+                (sum, m) => sum + m.attempts_count,
+                0
+              );
+              const avgMasteryPct =
+                bucketMetrics.length > 0
+                  ? Math.max(
+                      0,
+                      Math.min(
+                        100,
+                        Math.round(
+                          (bucketMetrics.reduce((sum, m) => sum + (1 - m.wrong_rate), 0) /
+                            bucketMetrics.length) *
+                            100
+                        )
+                      )
+                    )
+                  : 0;
+              const targetBankCount = bucket.weightPct * 20; // 800 / 600 / 400 / 200 out of 2000
+
+              return (
+                <Card
+                  key={bucket.key}
+                  padding="md"
+                  className="flex flex-col justify-between gap-4 border-slate-200/90 bg-white shadow-xs transition-all hover:border-[var(--brand-border)] hover:shadow-sm"
+                >
+                  <div className="space-y-2.5 text-start">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
+                        {bucket.titleAr}
+                      </h3>
+                      <Badge variant="primary" size="md">
+                        الوزن {bucket.weightPct}%
+                      </Badge>
+                    </div>
+
+                    <p className="text-xs leading-relaxed text-slate-600">
+                      {bucket.subtitleAr}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-semibold text-slate-500">
+                      <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-slate-700">
+                        حصة البنك: {targetBankCount} سؤال
+                      </span>
+                      {bucket.skills.length > 1 ? (
+                        <span className="rounded-lg bg-[var(--brand-soft)] px-2 py-0.5 text-[var(--brand-text)]">
+                          {bucket.skills.length} مهارات مدمجة
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-slate-500">
+                          {totalAttemptsInBucket > 0
+                            ? `${totalAttemptsInBucket} محاولة مسجّلة`
+                            : 'ابدأ أول تدريب في هذا القسم'}
+                        </span>
+                        <span className="font-extrabold text-[var(--brand-text)]">
+                          {totalAttemptsInBucket > 0 ? `إتقان ${avgMasteryPct}%` : 'جديد'}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
+                          style={{
+                            width: `${totalAttemptsInBucket > 0 ? Math.max(8, avgMasteryPct) : 0}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      className="min-h-[44px]"
+                      startIcon={<Play className="h-4 w-4" />}
+                      onClick={() => launchPractice('daily_plan', bucket.skillIds)}
+                    >
+                      ابدأ التدريب
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         ) : sections.length > 0 ? (
           <div className="space-y-3">

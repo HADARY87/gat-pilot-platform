@@ -541,7 +541,10 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="primary">
-                    {skillsById[currentQuestion.skill_id]?.title_ar ?? 'مهارة قدرات'}
+                    {skillsById[currentQuestion.skill_id]?.title_ar ??
+                      ((routeState?.examSlug ?? contextExam?.slug ?? '').toLowerCase() === 'step'
+                        ? 'مهارة STEP'
+                        : 'مهارة قدرات')}
                   </Badge>
                   <Badge variant="neutral">
                     {currentQuestion.question_type === 'comparison' ? 'سؤال مقارنة' : 'اختيار من متعدد'}

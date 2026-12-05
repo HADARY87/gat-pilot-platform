@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
   extractQuestionAudioUrl,
@@ -195,12 +196,19 @@ export function CbtSimulatorPage() {
 
     try {
       const presetConfig = getCbtPresetConfig(selectedPreset, exam.slug);
-      const targetSkillIds =
-        selectedSectionId === 'all'
-          ? null
-          : Object.values(skillsById)
-              .filter((sk) => sk.section_id === selectedSectionId)
-              .map((sk) => sk.id);
+      let targetSkillIds: UUID[] | null = null;
+      if (selectedSectionId !== 'all') {
+        if (selectedSectionId.startsWith('step-bucket:')) {
+          const bucketKey = selectedSectionId.replace('step-bucket:', '');
+          const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
+          const matched = unified.find((b) => b.key === bucketKey);
+          targetSkillIds = matched ? matched.skillIds : null;
+        } else {
+          targetSkillIds = Object.values(skillsById)
+            .filter((sk) => sk.section_id === selectedSectionId)
+            .map((sk) => sk.id);
+        }
+      }
 
       const fetchedQuestions = await practiceService.getWeightedCbtQuestions({
         examSlug: exam.slug,
@@ -601,38 +609,89 @@ export function CbtSimulatorPage() {
                 </div>
 
                 {/* Section Picker */}
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <p className="text-sm font-bold text-slate-800">اختر قسم المحاكاة:</p>
-                  <div className="grid gap-2.5 sm:grid-cols-3">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSectionId('all')}
-                      className={[
-                        'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
-                        selectedSectionId === 'all'
-                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
-                      ].join(' ')}
-                    >
-                      قسم شامل (جميع الأقسام)
-                    </button>
-
-                    {sections.map((sec) => (
+                  {(exam?.slug ?? '').toLowerCase() === 'step' ? (
+                    <div className="space-y-2.5">
                       <button
-                        key={sec.id}
                         type="button"
-                        onClick={() => setSelectedSectionId(sec.id)}
+                        onClick={() => setSelectedSectionId('all')}
                         className={[
-                          'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
-                          selectedSectionId === sec.id
+                          'min-h-[48px] w-full rounded-xl border ps-4 pe-4 py-2.5 text-sm font-bold transition-all',
+                          selectedSectionId === 'all'
                             ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
                         ].join(' ')}
                       >
-                        {sec.title_ar}
+                        اختبار STEP شامل وموزون (40% قراءة • 30% قواعد • 20% استماع • 10% تحليل كتابي)
                       </button>
-                    ))}
-                  </div>
+
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {buildUnifiedStepSections(sections, Object.values(skillsById)).map(
+                          (bucket) => {
+                            const bucketId = `step-bucket:${bucket.key}`;
+                            const isSelected = selectedSectionId === bucketId;
+                            return (
+                              <button
+                                key={bucket.key}
+                                type="button"
+                                onClick={() => setSelectedSectionId(bucketId)}
+                                className={[
+                                  'flex min-h-[68px] flex-col items-start justify-between gap-1 rounded-xl border ps-3.5 pe-3.5 py-3 text-start transition-all',
+                                  isSelected
+                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                                ].join(' ')}
+                              >
+                                <div className="flex w-full items-center justify-between gap-2">
+                                  <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
+                                    {bucket.titleAr}
+                                  </span>
+                                  <Badge variant="primary" size="sm">
+                                    {bucket.weightPct}%
+                                  </Badge>
+                                </div>
+                                <span className="text-[11px] text-slate-500">
+                                  {bucket.subtitleAr}
+                                </span>
+                              </button>
+                            );
+                          }
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid gap-2.5 sm:grid-cols-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSectionId('all')}
+                        className={[
+                          'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
+                          selectedSectionId === 'all'
+                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                        ].join(' ')}
+                      >
+                        قسم شامل (جميع الأقسام)
+                      </button>
+
+                      {sections.map((sec) => (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          onClick={() => setSelectedSectionId(sec.id)}
+                          className={[
+                            'min-h-[52px] rounded-xl border ps-3.5 pe-3.5 py-2.5 text-sm font-bold transition-all',
+                            selectedSectionId === sec.id
+                              ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                          ].join(' ')}
+                        >
+                          {sec.title_ar}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Rules Summary */}
@@ -743,7 +802,8 @@ export function CbtSimulatorPage() {
                       السؤال {currentIndex + 1} من {questions.length}
                     </Badge>
                     <Badge variant="primary">
-                      {skillsById[currentQuestion.skill_id]?.title_ar ?? 'مهارة قدرات'}
+                      {skillsById[currentQuestion.skill_id]?.title_ar ??
+                        ((exam?.slug ?? '').toLowerCase() === 'step' ? 'مهارة STEP' : 'مهارة قدرات')}
                     </Badge>
                   </div>
 
