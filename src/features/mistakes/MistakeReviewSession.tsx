@@ -11,7 +11,7 @@ import {
   Lock,
   Sparkles,
 } from 'lucide-react';
-import { practiceService } from '../../services';
+import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
 import type {
@@ -43,6 +43,8 @@ export interface MistakeReviewSessionProps {
   exam: Exam;
   skillsById: Record<UUID, Skill>;
   mistakesByQuestionId: Record<UUID, StudentMistake>;
+  focusQuestionId?: UUID | null;
+  preloadedQuestions?: PublicQuestion[];
   onExitToNotebook: () => void;
 }
 
@@ -84,6 +86,8 @@ export function MistakeReviewSession({
   exam,
   skillsById,
   mistakesByQuestionId,
+  focusQuestionId = null,
+  preloadedQuestions = [],
   onExitToNotebook,
 }: MistakeReviewSessionProps) {
   const queryClient = useQueryClient();
@@ -116,15 +120,58 @@ export function MistakeReviewSession({
       setIsLoading(true);
       setLoadError(null);
       try {
-        const fetched = await practiceService.getQuizQuestions({
-          examSlug: exam.slug,
-          mode: 'mistake_review',
-          limit: 20,
-        });
+        let fetched: PublicQuestion[] = [];
+        try {
+          fetched = await practiceService.getQuizQuestions({
+            examSlug: exam.slug,
+            mode: 'mistake_review',
+            limit: 20,
+          });
+        } catch (err) {
+          // If locked by subscription, surface the subscription error immediately
+          const msg = err instanceof Error ? err.message : '';
+          if (msg.toLowerCase().includes('active subscription required')) {
+            throw err;
+          }
+          fetched = [];
+        }
+
+        // Merge with preloaded active mistake questions so clicking "أعد اختباري فيها" works
+        // even for active mistakes whose next_review_at is scheduled for a future day.
+        const byId = new Map<UUID, PublicQuestion>();
+        for (const q of fetched) {
+          byId.set(q.id, q);
+        }
+        for (const q of preloadedQuestions) {
+          if (!byId.has(q.id)) {
+            byId.set(q.id, q);
+          }
+        }
+
+        // If the specifically clicked question isn't loaded yet, fetch it directly
+        if (focusQuestionId && !byId.has(focusQuestionId)) {
+          try {
+            const direct = await examService.getPublicQuestionsByIds([focusQuestionId]);
+            for (const q of direct) {
+              byId.set(q.id, q);
+            }
+          } catch {
+            // Keep whatever questions we already have
+          }
+        }
+
+        let ordered = Array.from(byId.values());
+        if (focusQuestionId) {
+          const targetIdx = ordered.findIndex((q) => q.id === focusQuestionId);
+          if (targetIdx > 0) {
+            const [targetQ] = ordered.splice(targetIdx, 1);
+            ordered = [targetQ, ...ordered];
+          }
+        }
 
         if (!active) return;
 
-        if (fetched.length === 0) {
+        if (ordered.length === 0) {
           setQuestions([]);
           return;
         }
@@ -132,11 +179,11 @@ export function MistakeReviewSession({
         const created = await practiceService.createQuizSession({
           examId: exam.id,
           mode: 'mistake_review',
-          totalQuestions: fetched.length,
+          totalQuestions: ordered.length,
         });
 
         if (!active) return;
-        setQuestions(fetched);
+        setQuestions(ordered);
         setSession(created);
       } catch (err) {
         if (!active) return;
@@ -157,7 +204,7 @@ export function MistakeReviewSession({
     return () => {
       active = false;
     };
-  }, [exam.id, exam.slug]);
+  }, [exam.id, exam.slug, focusQuestionId]);
 
   const currentQuestion = questions[currentIndex] ?? null;
 

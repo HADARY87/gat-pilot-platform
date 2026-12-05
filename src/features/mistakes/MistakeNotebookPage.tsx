@@ -18,7 +18,7 @@ import {
 import { analyticsService, examService, practiceService } from '../../services';
 import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
-import type { OptionKey, Skill, StudentMistake, UUID } from '../../types/domain';
+import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import {
@@ -67,6 +67,7 @@ export function MistakeNotebookPage() {
 
   const [filter, setFilter] = useState<MistakeFilter>('due');
   const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewFocusQuestionId, setReviewFocusQuestionId] = useState<UUID | null>(null);
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
   const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<UUID>>(() => new Set());
   const [loadingSolutionIds, setLoadingSolutionIds] = useState<Set<UUID>>(() => new Set());
@@ -173,6 +174,37 @@ export function MistakeNotebookPage() {
     return map;
   }, [activeMistakes]);
 
+  const preloadedActiveQuestions: PublicQuestion[] = useMemo(
+    () =>
+      activeMistakes
+        .filter((m) => Boolean(m.stem_ar && m.option_a && m.option_b && m.option_c && m.option_d))
+        .map((m) => ({
+          id: m.question_id,
+          exam_id: m.exam_id || activeExam?.id || '',
+          section_id: m.section_id || '',
+          skill_id: m.skill_id,
+          question_type: 'mcq',
+          stem_ar: m.stem_ar || '',
+          media_rel_path: m.media_rel_path ?? null,
+          option_a: m.option_a || '',
+          option_b: m.option_b || '',
+          option_c: m.option_c || '',
+          option_d: m.option_d || '',
+          target_time_sec: 45,
+          difficulty_level: 2,
+          passage_text: m.passage_text ?? null,
+          audio_url: m.audio_url ?? null,
+          video_url: m.video_url ?? null,
+        })),
+    [activeMistakes, activeExam?.id]
+  );
+
+  function handleStartRetest(focusQuestionId: UUID | null = null) {
+    setReviewFocusQuestionId(focusQuestionId);
+    setIsReviewing(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const isLoading = examsLoading || mistakesQuery.isLoading;
 
   return (
@@ -215,8 +247,11 @@ export function MistakeNotebookPage() {
             exam={activeExam}
             skillsById={skillsById}
             mistakesByQuestionId={mistakesByQuestionId}
+            focusQuestionId={reviewFocusQuestionId}
+            preloadedQuestions={preloadedActiveQuestions}
             onExitToNotebook={() => {
               setIsReviewing(false);
+              setReviewFocusQuestionId(null);
               void mistakesQuery.refetch();
             }}
           />
@@ -262,7 +297,7 @@ export function MistakeNotebookPage() {
                     fullWidth
                     disabled={dueMistakes.length === 0 || !activeExam}
                     startIcon={<Play className="h-4 w-4" />}
-                    onClick={() => setIsReviewing(true)}
+                    onClick={() => handleStartRetest(null)}
                   >
                     {dueMistakes.length > 0
                       ? `ابدأ مراجعة اليوم (${dueMistakes.length} سؤال مستحق)`
@@ -453,7 +488,7 @@ export function MistakeNotebookPage() {
                         {hasActiveSubscription && !mistake.is_mastered && activeExam ? (
                           <button
                             type="button"
-                            onClick={() => setIsReviewing(true)}
+                            onClick={() => handleStartRetest(mistake.question_id)}
                             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
                           >
                             <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -590,7 +625,7 @@ export function MistakeNotebookPage() {
                                           variant="primary"
                                           size="sm"
                                           className="min-h-[44px] shrink-0"
-                                          onClick={() => setIsReviewing(true)}
+                                          onClick={() => handleStartRetest(mistake.question_id)}
                                         >
                                           أعد اختباري فيها
                                         </Button>
@@ -629,11 +664,8 @@ export function MistakeNotebookPage() {
                                 </p>
                               ) : (
                                 <p className="font-semibold text-slate-800">
-                                  لتفعيل العرض الفوري لنص السؤال وخياراته وشرحه هنا، شغّل ملف{' '}
-                                  <code dir="ltr" className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
-                                    FIX_MISTAKES_DETAILS_RPC.sql
-                                  </code>{' '}
-                                  في Supabase أو اضغط «أعد اختباري فيها» الآن.
+                                  جارٍ تجهيز تفاصيل السؤال — اضغط «تحديث» بالأعلى أو «أعد اختباري
+                                  فيها» للمتابعة.
                                 </p>
                               )}
                               {mistake.last_selected_option ? (
@@ -646,7 +678,7 @@ export function MistakeNotebookPage() {
                                   variant="primary"
                                   size="sm"
                                   className="min-h-[44px]"
-                                  onClick={() => setIsReviewing(true)}
+                                  onClick={() => handleStartRetest(mistake.question_id)}
                                 >
                                   أعد اختباري فيها
                                 </Button>
