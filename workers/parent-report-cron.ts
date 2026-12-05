@@ -250,7 +250,27 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    const url = new URL(request.url);
+    const contentType = response.headers.get('content-type') || '';
+    const isHtmlOrSw =
+      contentType.includes('text/html') ||
+      url.pathname === '/' ||
+      url.pathname === '/index.html' ||
+      url.pathname === '/sw.js' ||
+      url.pathname === '/registerSW.js';
+
+    if (!isHtmlOrSw) {
+      return response;
+    }
+
+    const headers = new Headers(response.headers);
+    headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 
   async scheduled(

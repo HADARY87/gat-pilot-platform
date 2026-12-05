@@ -100,7 +100,7 @@ export function DashboardPage() {
   const loadError = analyticsQuery.error;
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
+    <div className="min-h-dvh overflow-x-hidden bg-[#F8FAFC] text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -299,6 +299,12 @@ export function DashboardPage() {
             </div>
           </>
         )}
+
+        <footer className="flex items-center justify-center pb-20 pt-2 md:pb-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-white px-3.5 py-1 text-xs font-bold text-[var(--brand-text)] shadow-xs">
+            الإصدار المشرق 2.0
+          </span>
+        </footer>
       </main>
     </div>
   );

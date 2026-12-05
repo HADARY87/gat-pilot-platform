@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
-const THEME_STORAGE_KEY = 'gat_pilot_theme';
+const THEME_STORAGE_KEY = 'gat_pilot_theme_v2';
 
 export type ThemeMode = 'light' | 'dark';
 

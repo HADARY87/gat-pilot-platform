@@ -25,7 +25,18 @@
       rel="stylesheet"
     />
 
-    <title>منصة القدرات الذكية — تشخيص وتدريب تكيّفي (GAT & STEP)</title>
+    <title>منصة القدرات الذكية — الإصدار المشرق 2.0 (GAT & STEP)</title>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('gat_pilot_theme_v2') === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (_) {}
+      })();
+    </script>
   </head>
   <body class="overflow-x-hidden bg-[#F8FAFC] font-sans text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
     <div id="root"></div>
