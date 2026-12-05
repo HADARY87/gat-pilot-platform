@@ -550,7 +550,8 @@ export function MistakeNotebookPage() {
                                     })}
                                   </div>
 
-                                  {solution?.explanation_ar ? (
+                                  {solution?.explanation_ar &&
+                                  solution.explanation_ar.trim().length > 0 ? (
                                     <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
                                       <Lightbulb
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
@@ -560,16 +561,40 @@ export function MistakeNotebookPage() {
                                         <p className="font-extrabold text-slate-900">الشرح:</p>
                                         <MathText
                                           as="div"
-                                          className="mt-1"
+                                          className="mt-1 text-slate-800"
                                           text={solution.explanation_ar}
                                         />
                                       </div>
                                     </div>
-                                  ) : !solution ? (
-                                    <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-                                      اضغط على «أعد اختباري فيها» لحل السؤال وعرض الشرح الكامل فوراً من الخادم.
-                                    </p>
-                                  ) : null}
+                                  ) : solution?.correct_option ? (
+                                    <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                                      <Lightbulb
+                                        className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
+                                        aria-hidden="true"
+                                      />
+                                      <p className="font-semibold text-slate-800">
+                                        الإجابة الصحيحة هي ({solution.correct_option}) — لم يُضف شرح
+                                        نصي لهذا السؤال بعد.
+                                      </p>
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between sm:text-sm">
+                                      <span>
+                                        اضغط على «أعد اختباري فيها» لإعادة حل السؤال وعرض الإجابة
+                                        الصحيحة والشرح الكامل مباشرة من الخادم.
+                                      </span>
+                                      {hasActiveSubscription && !mistake.is_mastered && activeExam ? (
+                                        <Button
+                                          variant="primary"
+                                          size="sm"
+                                          className="min-h-[44px] shrink-0"
+                                          onClick={() => setIsReviewing(true)}
+                                        >
+                                          أعد اختباري فيها
+                                        </Button>
+                                      ) : null}
+                                    </div>
+                                  )}
 
                                   {videoUrl ? (
                                     <div className="pt-1">
@@ -588,7 +613,39 @@ export function MistakeNotebookPage() {
                                 </>
                               );
                             })()
-                          ) : null}
+                          ) : (
+                            <div className="space-y-2.5 rounded-xl border border-amber-200 bg-white p-3.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                              {solutionsByQuestionId[mistake.question_id]?.correct_option ? (
+                                <p className="font-bold text-emerald-800">
+                                  الإجابة الصحيحة هي (
+                                  {solutionsByQuestionId[mistake.question_id]?.correct_option})
+                                  {solutionsByQuestionId[mistake.question_id]?.explanation_ar
+                                    ? ` — ${solutionsByQuestionId[mistake.question_id]?.explanation_ar}`
+                                    : ' — لم يُضف شرح نصي لهذا السؤال بعد.'}
+                                </p>
+                              ) : (
+                                <p className="font-semibold text-slate-800">
+                                  تعذّر تحميل نص خيارات هذا السؤال حالياً — اضغط «أعد اختباري فيها»
+                                  لفتحه مباشرة مع الخيارات والشرح الكامل.
+                                </p>
+                              )}
+                              {mistake.last_selected_option ? (
+                                <p className="text-xs text-rose-700">
+                                  إجابتك السابقة كانت: ({mistake.last_selected_option})
+                                </p>
+                              ) : null}
+                              {hasActiveSubscription && !mistake.is_mastered && activeExam ? (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  className="min-h-[44px]"
+                                  onClick={() => setIsReviewing(true)}
+                                >
+                                  أعد اختباري فيها
+                                </Button>
+                              ) : null}
+                            </div>
+                          )}
                         </div>
                       ) : null}
                     </Card>

@@ -101,15 +101,27 @@ export const examService = {
     const { data, error } = await supabase
       .from('public_questions_view')
       .select(
+        'id, exam_id, section_id, skill_id, question_type, stem_ar, media_rel_path, option_a, option_b, option_c, option_d, target_time_sec, difficulty_level, passage_text, audio_url, video_url'
+      )
+      .in('id', questionIds);
+
+    if (!error && data) {
+      return data as PublicQuestion[];
+    }
+
+    // Safe fallback if optional Phase 3 columns (passage_text/audio_url/video_url) aren't in view yet
+    const fallback = await supabase
+      .from('public_questions_view')
+      .select(
         'id, exam_id, section_id, skill_id, question_type, stem_ar, media_rel_path, option_a, option_b, option_c, option_d, target_time_sec, difficulty_level'
       )
       .in('id', questionIds);
 
-    if (error) {
-      throw new Error(error.message);
+    if (fallback.error) {
+      throw new Error(fallback.error.message);
     }
 
-    return (data ?? []) as PublicQuestion[];
+    return (fallback.data ?? []) as PublicQuestion[];
   },
 
   // --------------------------------------------------------------------------

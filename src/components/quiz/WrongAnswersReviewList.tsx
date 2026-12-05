@@ -247,44 +247,54 @@ export function WrongAnswersReviewList({
                     })}
                   </div>
 
-                  {/* Explanation Box + Optional Video Explanation Button */}
-                  {(item.explanationAr || item.distractorReason || videoUrl) ? (
-                    <div className="rounded-xl border border-slate-200/90 bg-[#F8FAFC] p-3.5 space-y-2.5">
-                      {item.explanationAr ? (
-                        <div className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 sm:text-sm">
-                          <Lightbulb
-                            className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-extrabold text-slate-900">الشرح المختصر:</p>
-                            <MathText as="div" className="mt-1" text={item.explanationAr} />
-                          </div>
+                  {/* Explanation Box + Optional Video Explanation Button (never blank) */}
+                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 space-y-2.5 text-slate-900">
+                    {item.explanationAr && item.explanationAr.trim().length > 0 ? (
+                      <div className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                        <Lightbulb
+                          className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-extrabold text-slate-900">الشرح المختصر:</p>
+                          <MathText as="div" className="mt-1 text-slate-800" text={item.explanationAr} />
                         </div>
-                      ) : null}
-
-                      {!item.isCorrect && item.distractorReason ? (
-                        <p className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-900">
-                          <strong>لماذا كان اختيارك غير صحيح:</strong> {item.distractorReason}
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                        <Lightbulb
+                          className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
+                          aria-hidden="true"
+                        />
+                        <p className="font-medium text-slate-700">
+                          {item.correctOption
+                            ? `الإجابة الصحيحة هي (${item.correctOption}) — لم يُضف شرح نصي لهذا السؤال بعد.`
+                            : 'لم يُضف شرح نصي لهذا السؤال بعد.'}
                         </p>
-                      ) : null}
+                      </div>
+                    )}
 
-                      {videoUrl ? (
-                        <div className="pt-1">
-                          <WatchVideoButton
-                            onClick={() =>
-                              setActiveVideo({
-                                url: videoUrl,
-                                title: skill?.title_ar
-                                  ? `شرح فيديو: ${skill.title_ar}`
-                                  : 'الشرح بالفيديو',
-                              })
-                            }
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
+                    {!item.isCorrect && item.distractorReason ? (
+                      <p className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-900">
+                        <strong>لماذا كان اختيارك غير صحيح:</strong> {item.distractorReason}
+                      </p>
+                    ) : null}
+
+                    {videoUrl ? (
+                      <div className="pt-1">
+                        <WatchVideoButton
+                          onClick={() =>
+                            setActiveVideo({
+                              url: videoUrl,
+                              title: skill?.title_ar
+                                ? `شرح فيديو: ${skill.title_ar}`
+                                : 'الشرح بالفيديو',
+                            })
+                          }
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               );
             })

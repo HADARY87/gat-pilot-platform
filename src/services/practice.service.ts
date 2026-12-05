@@ -208,6 +208,7 @@ export const practiceService = {
     explanation_ar: string;
     video_url: string | null;
   } | null> {
+    // 1. Primary secure path: SECURITY DEFINER RPC verifying student ownership in `student_mistakes`
     try {
       const { data, error } = await supabase.rpc('get_mistake_question_solution', {
         p_question_id: questionId,
@@ -224,9 +225,10 @@ export const practiceService = {
         }
       }
     } catch {
-      // Fallback to local post-submission cache below
+      // Fall through to local cache and secondary read
     }
 
+    // 2. Instant local post-submission cache (zero latency, works before SQL RPC migration)
     try {
       if (typeof window !== 'undefined') {
         const rawCache = window.localStorage.getItem('gat_pilot_revealed_answers_v1');
@@ -247,6 +249,25 @@ export const practiceService = {
       }
     } catch {
       // Ignore storage read errors
+    }
+
+    // 3. Secondary direct read (succeeds for admin users or policies permitting read on answered questions)
+    try {
+      const { data, error } = await supabase
+        .from('questions')
+        .select('correct_option, explanation_ar, video_url')
+        .eq('id', questionId)
+        .maybeSingle();
+
+      if (!error && data && data.correct_option) {
+        return {
+          correct_option: data.correct_option as OptionKey,
+          explanation_ar: String(data.explanation_ar ?? ''),
+          video_url: data.video_url ? String(data.video_url) : null,
+        };
+      }
+    } catch {
+      // Safe no-op under strict RLS
     }
 
     return null;
