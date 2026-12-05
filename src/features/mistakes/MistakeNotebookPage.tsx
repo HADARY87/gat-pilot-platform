@@ -16,8 +16,9 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { analyticsService, examService, practiceService } from '../../services';
+import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
-import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
+import type { OptionKey, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import {
@@ -115,15 +116,21 @@ export function MistakeNotebookPage() {
     }
   }
 
+  const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
+
   const skillsQuery = useQuery({
     queryKey: ['exam-skills', activeExam?.id],
     queryFn: () => examService.getSkillsByExam(activeExam!.id),
-    enabled: Boolean(activeExam?.id),
+    enabled: hasResolvedExamId,
   });
 
   const mistakesQuery = useQuery({
-    queryKey: ['student-mistakes'],
-    queryFn: () => practiceService.getStudentMistakes({ includeMastered: true }),
+    queryKey: ['student-mistakes-detailed', activeExam?.id],
+    queryFn: () =>
+      practiceService.getStudentMistakesWithDetails({
+        examId: hasResolvedExamId ? activeExam!.id : null,
+        includeMastered: true,
+      }),
   });
 
   const attemptsQuery = useQuery({
@@ -131,7 +138,7 @@ export function MistakeNotebookPage() {
     queryFn: () => analyticsService.getUserAttempts({ limit: 300 }),
   });
 
-  const allMistakes = mistakesQuery.data ?? [];
+  const allMistakes: DetailedStudentMistake[] = mistakesQuery.data ?? [];
   const activeMistakes = useMemo(
     () => allMistakes.filter((m) => !m.is_mastered),
     [allMistakes]
@@ -150,25 +157,6 @@ export function MistakeNotebookPage() {
   const displayedMistakes =
     filter === 'due' ? dueMistakes : filter === 'mastered' ? masteredMistakes : activeMistakes;
 
-  const questionIds = useMemo(
-    () => allMistakes.map((m) => m.question_id),
-    [allMistakes]
-  );
-
-  const questionsQuery = useQuery({
-    queryKey: ['mistake-public-questions', questionIds],
-    queryFn: () => examService.getPublicQuestionsByIds(questionIds),
-    enabled: questionIds.length > 0,
-  });
-
-  const questionsById = useMemo(() => {
-    const map: Record<UUID, PublicQuestion> = {};
-    for (const q of questionsQuery.data ?? []) {
-      map[q.id] = q;
-    }
-    return map;
-  }, [questionsQuery.data]);
-
   const skillsById = useMemo(() => {
     const map: Record<UUID, Skill> = {};
     for (const sk of skillsQuery.data ?? []) {
@@ -185,8 +173,7 @@ export function MistakeNotebookPage() {
     return map;
   }, [activeMistakes]);
 
-  const isLoading =
-    examsLoading || mistakesQuery.isLoading || (questionIds.length > 0 && questionsQuery.isLoading);
+  const isLoading = examsLoading || mistakesQuery.isLoading;
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
@@ -370,8 +357,12 @@ export function MistakeNotebookPage() {
             ) : (
               <div className="space-y-3">
                 {displayedMistakes.map((mistake) => {
-                  const question = questionsById[mistake.question_id];
                   const skill = skillsById[mistake.skill_id];
+                  const skillTitle = mistake.skill_title_ar || skill?.title_ar || 'مهارة قدرات';
+                  const hasOptions = Boolean(
+                    mistake.option_a || mistake.option_b || mistake.option_c || mistake.option_d
+                  );
+                  const isEnglish = isEnglishContent(mistake.stem_ar ?? undefined, activeExam?.slug);
                   const reviewInfo = formatReviewDate(mistake.next_review_at);
                   const stageBadge = getSrsStageBadge(mistake.srs_stage);
 
@@ -379,29 +370,37 @@ export function MistakeNotebookPage() {
                     <Card key={mistake.id} padding="md">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="primary">{skill?.title_ar ?? 'مهارة قدرات'}</Badge>
+                          <Badge variant="primary">{skillTitle}</Badge>
+                          {mistake.section_title_ar ? (
+                            <Badge variant="neutral">{mistake.section_title_ar}</Badge>
+                          ) : null}
                           <Badge variant={stageBadge.variant}>{stageBadge.label}</Badge>
                         </div>
 
                         <button
                           type="button"
                           onClick={() => setReportingQuestionId(mistake.question_id)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-700"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-700"
                         >
                           <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>تبليغ عن خطأ</span>
                         </button>
                       </div>
 
-                      <div className="mt-3">
-                        {question ? (
+                      <div
+                        dir={isEnglish ? 'ltr' : 'rtl'}
+                        className={`mt-3 ${isEnglish ? 'font-en text-left' : 'text-start'}`}
+                      >
+                        {mistake.stem_ar ? (
                           <MathText
                             as="div"
-                            className="text-sm font-medium leading-relaxed text-slate-900 sm:text-base"
-                            text={question.stem_ar}
+                            className="text-sm font-semibold leading-relaxed text-slate-900 sm:text-base"
+                            text={mistake.stem_ar}
                           />
                         ) : (
-                          <p className="text-sm text-slate-500">سؤال قيد المراجعة...</p>
+                          <p className="text-sm font-medium text-slate-700">
+                            سؤال محفوظ في دفتر أخطائك (اضغط «أعد اختباري فيها» لعرضه فوراً)
+                          </p>
                         )}
                       </div>
 
@@ -466,37 +465,41 @@ export function MistakeNotebookPage() {
                       {/* Expandable Answer & Explanation Panel */}
                       {expandedQuestionIds.has(mistake.question_id) ? (
                         <div className="mt-4 space-y-3 rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-4 text-start">
-                          {loadingSolutionIds.has(mistake.question_id) ? (
+                          {loadingSolutionIds.has(mistake.question_id) && !mistake.correct_option ? (
                             <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-slate-600">
                               <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />
                               <span>جارٍ تحميل الإجابة الصحيحة والشرح...</span>
                             </div>
-                          ) : question ? (
+                          ) : hasOptions ? (
                             (() => {
-                              const solution = solutionsByQuestionId[mistake.question_id];
-                              const isEnglish = isEnglishContent(question.stem_ar, activeExam?.slug);
+                              const fetchedSolution = solutionsByQuestionId[mistake.question_id];
+                              const correctOpt =
+                                mistake.correct_option ?? fetchedSolution?.correct_option ?? null;
+                              const explanationText =
+                                mistake.explanation_ar || fetchedSolution?.explanation_ar || '';
                               const videoUrl =
-                                solution?.video_url ||
-                                question.video_url ||
+                                mistake.video_url ||
+                                fetchedSolution?.video_url ||
+                                mistake.skill_video_url ||
                                 skill?.video_url ||
                                 null;
                               const optionKeys: OptionKey[] = ['A', 'B', 'C', 'D'];
                               const optionTexts: Record<OptionKey, string> = {
-                                A: question.option_a,
-                                B: question.option_b,
-                                C: question.option_c,
-                                D: question.option_d,
+                                A: mistake.option_a ?? '',
+                                B: mistake.option_b ?? '',
+                                C: mistake.option_c ?? '',
+                                D: mistake.option_d ?? '',
                               };
 
                               return (
                                 <>
                                   <div className="space-y-2">
                                     {optionKeys.map((key) => {
-                                      const isCorrectOpt = solution?.correct_option === key;
+                                      const isCorrectOpt = correctOpt === key;
                                       const isPrevWrongOpt =
                                         mistake.last_selected_option === key && !isCorrectOpt;
 
-                                      let rowClass = 'border-slate-200 bg-white text-slate-700';
+                                      let rowClass = 'border-slate-200 bg-white text-slate-800';
                                       let letterClass = 'border-slate-300 bg-slate-50 text-slate-700';
 
                                       if (isCorrectOpt) {
@@ -550,8 +553,7 @@ export function MistakeNotebookPage() {
                                     })}
                                   </div>
 
-                                  {solution?.explanation_ar &&
-                                  solution.explanation_ar.trim().length > 0 ? (
+                                  {explanationText.trim().length > 0 ? (
                                     <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
                                       <Lightbulb
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
@@ -562,19 +564,19 @@ export function MistakeNotebookPage() {
                                         <MathText
                                           as="div"
                                           className="mt-1 text-slate-800"
-                                          text={solution.explanation_ar}
+                                          text={explanationText}
                                         />
                                       </div>
                                     </div>
-                                  ) : solution?.correct_option ? (
+                                  ) : correctOpt ? (
                                     <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
                                       <Lightbulb
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
                                         aria-hidden="true"
                                       />
                                       <p className="font-semibold text-slate-800">
-                                        الإجابة الصحيحة هي ({solution.correct_option}) — لم يُضف شرح
-                                        نصي لهذا السؤال بعد.
+                                        الإجابة الصحيحة هي ({correctOpt}) — لم يُضف شرح نصي لهذا
+                                        السؤال بعد.
                                       </p>
                                     </div>
                                   ) : (
@@ -602,9 +604,7 @@ export function MistakeNotebookPage() {
                                         onClick={() =>
                                           setActiveVideo({
                                             url: videoUrl,
-                                            title: skill?.title_ar
-                                              ? `شرح فيديو: ${skill.title_ar}`
-                                              : 'الشرح بالفيديو',
+                                            title: `شرح فيديو: ${skillTitle}`,
                                           })
                                         }
                                       />
@@ -615,18 +615,25 @@ export function MistakeNotebookPage() {
                             })()
                           ) : (
                             <div className="space-y-2.5 rounded-xl border border-amber-200 bg-white p-3.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
-                              {solutionsByQuestionId[mistake.question_id]?.correct_option ? (
+                              {mistake.correct_option ||
+                              solutionsByQuestionId[mistake.question_id]?.correct_option ? (
                                 <p className="font-bold text-emerald-800">
                                   الإجابة الصحيحة هي (
-                                  {solutionsByQuestionId[mistake.question_id]?.correct_option})
-                                  {solutionsByQuestionId[mistake.question_id]?.explanation_ar
-                                    ? ` — ${solutionsByQuestionId[mistake.question_id]?.explanation_ar}`
+                                  {mistake.correct_option ??
+                                    solutionsByQuestionId[mistake.question_id]?.correct_option}
+                                  )
+                                  {mistake.explanation_ar ||
+                                  solutionsByQuestionId[mistake.question_id]?.explanation_ar
+                                    ? ` — ${mistake.explanation_ar || solutionsByQuestionId[mistake.question_id]?.explanation_ar}`
                                     : ' — لم يُضف شرح نصي لهذا السؤال بعد.'}
                                 </p>
                               ) : (
                                 <p className="font-semibold text-slate-800">
-                                  تعذّر تحميل نص خيارات هذا السؤال حالياً — اضغط «أعد اختباري فيها»
-                                  لفتحه مباشرة مع الخيارات والشرح الكامل.
+                                  لتفعيل العرض الفوري لنص السؤال وخياراته وشرحه هنا، شغّل ملف{' '}
+                                  <code dir="ltr" className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px]">
+                                    FIX_MISTAKES_DETAILS_RPC.sql
+                                  </code>{' '}
+                                  في Supabase أو اضغط «أعد اختباري فيها» الآن.
                                 </p>
                               )}
                               {mistake.last_selected_option ? (
