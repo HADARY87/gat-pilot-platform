@@ -23,6 +23,7 @@ import {
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
+import { StepSectionCardsGrid } from '../../components/quiz/StepSectionCardsGrid';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
   extractQuestionAudioUrl,
@@ -187,8 +188,9 @@ export function CbtSimulatorPage() {
     };
   }, [contextExam, profile?.target_exam_id]);
 
-  const startCbtSection = useCallback(async () => {
+  const startCbtSection = useCallback(async (overrideSelectionId?: string) => {
     if (!exam) return;
+    const effectiveSectionId = overrideSelectionId ?? selectedSectionId;
 
     setErrorState(null);
     setIsLoadingCatalog(true);
@@ -197,15 +199,21 @@ export function CbtSimulatorPage() {
     try {
       const presetConfig = getCbtPresetConfig(selectedPreset, exam.slug);
       let targetSkillIds: UUID[] | null = null;
-      if (selectedSectionId !== 'all') {
-        if (selectedSectionId.startsWith('step-bucket:')) {
-          const bucketKey = selectedSectionId.replace('step-bucket:', '');
+      if (effectiveSectionId !== 'all') {
+        if (effectiveSectionId.startsWith('step-bucket:')) {
+          const bucketKey = effectiveSectionId.replace('step-bucket:', '');
           const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
           const matched = unified.find((b) => b.key === bucketKey);
           targetSkillIds = matched ? matched.skillIds : null;
+        } else if (effectiveSectionId.startsWith('step-sub:')) {
+          const subKey = effectiveSectionId.replace('step-sub:', '');
+          const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
+          const compBucket = unified.find((b) => b.key === 'compositional');
+          const matchedSub = compBucket?.subSkills.find((s) => s.key === subKey);
+          targetSkillIds = matchedSub ? matchedSub.skillIds : compBucket?.skillIds ?? null;
         } else {
           targetSkillIds = Object.values(skillsById)
-            .filter((sk) => sk.section_id === selectedSectionId)
+            .filter((sk) => sk.section_id === effectiveSectionId)
             .map((sk) => sk.id);
         }
       }
@@ -609,57 +617,32 @@ export function CbtSimulatorPage() {
                 </div>
 
                 {/* Section Picker */}
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <p className="text-sm font-bold text-slate-800">اختر قسم المحاكاة:</p>
                   {(exam?.slug ?? '').toLowerCase() === 'step' ? (
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSectionId('all')}
-                        className={[
-                          'min-h-[48px] w-full rounded-xl border ps-4 pe-4 py-2.5 text-sm font-bold transition-all',
-                          selectedSectionId === 'all'
-                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
-                        ].join(' ')}
-                      >
-                        اختبار STEP شامل وموزون (40% قراءة • 30% قواعد • 20% استماع • 10% تحليل كتابي)
-                      </button>
-
-                      <div className="grid gap-2.5 sm:grid-cols-2">
-                        {buildUnifiedStepSections(sections, Object.values(skillsById)).map(
-                          (bucket) => {
-                            const bucketId = `step-bucket:${bucket.key}`;
-                            const isSelected = selectedSectionId === bucketId;
-                            return (
-                              <button
-                                key={bucket.key}
-                                type="button"
-                                onClick={() => setSelectedSectionId(bucketId)}
-                                className={[
-                                  'flex min-h-[68px] flex-col items-start justify-between gap-1 rounded-xl border ps-3.5 pe-3.5 py-3 text-start transition-all',
-                                  isSelected
-                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-slate-950 ring-1 ring-[var(--brand-primary)]'
-                                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
-                                ].join(' ')}
-                              >
-                                <div className="flex w-full items-center justify-between gap-2">
-                                  <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
-                                    {bucket.titleAr}
-                                  </span>
-                                  <Badge variant="primary" size="sm">
-                                    {bucket.weightPct}%
-                                  </Badge>
-                                </div>
-                                <span className="text-[11px] text-slate-500">
-                                  {bucket.subtitleAr}
-                                </span>
-                              </button>
-                            );
-                          }
-                        )}
-                      </div>
-                    </div>
+                    <StepSectionCardsGrid
+                      unifiedSections={buildUnifiedStepSections(
+                        sections,
+                        Object.values(skillsById)
+                      )}
+                      selectedId={selectedSectionId}
+                      fullExamCtaLabel="ابدأ الاختبار الشامل"
+                      sectionCtaLabel="ابدأ القسم"
+                      onStartFullExam={() => {
+                        setSelectedSectionId('all');
+                        void startCbtSection('all');
+                      }}
+                      onSelectSection={(bucket) => {
+                        const nextId = `step-bucket:${bucket.key}`;
+                        setSelectedSectionId(nextId);
+                        void startCbtSection(nextId);
+                      }}
+                      onSelectSubSkill={(subSkill) => {
+                        const nextId = `step-sub:${subSkill.key}`;
+                        setSelectedSectionId(nextId);
+                        void startCbtSection(nextId);
+                      }}
+                    />
                   ) : (
                     <div className="grid gap-2.5 sm:grid-cols-3">
                       <button
