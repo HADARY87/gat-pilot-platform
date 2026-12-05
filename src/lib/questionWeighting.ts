@@ -82,6 +82,83 @@ export function selectWeightedDifficultyQuestions(
 }
 
 /**
+ * Classifies a Listening question's difficulty using `target_time_sec` (<=45 easy, 46-60 medium, >60 hard)
+ * with fallback to `difficulty_level` (1 easy, 2 medium, >=3 hard).
+ */
+function resolveListeningDifficultyTier(q: PublicQuestion): 'easy' | 'medium' | 'hard' {
+  const sec = Number(q.target_time_sec);
+  if (Number.isFinite(sec) && sec > 0) {
+    if (sec <= 45) return 'easy';
+    if (sec <= 60) return 'medium';
+    return 'hard';
+  }
+  if (q.difficulty_level <= 1) return 'easy';
+  if (q.difficulty_level === 2) return 'medium';
+  return 'hard';
+}
+
+/**
+ * Selects a randomized, mixed-difficulty set of STEP Listening questions (never ascending easy -> hard).
+ * Mixes Easy (target_time_sec <= 45), Medium (46–60), and Hard (> 60) and shuffles the final order.
+ */
+export function selectBalancedListeningQuestions(
+  pool: PublicQuestion[],
+  targetCount: number
+): PublicQuestion[] {
+  const activePool = pool.filter((q) => q.lifecycle_status !== 'retired');
+  if (activePool.length === 0 || targetCount <= 0) {
+    return [];
+  }
+
+  const uniqueMap = new Map<string, PublicQuestion>();
+  for (const q of activePool) {
+    if (!uniqueMap.has(q.id)) {
+      uniqueMap.set(q.id, q);
+    }
+  }
+  const uniquePool = Array.from(uniqueMap.values());
+
+  if (uniquePool.length <= targetCount) {
+    return shuffleArray(uniquePool);
+  }
+
+  const easy = shuffleArray(uniquePool.filter((q) => resolveListeningDifficultyTier(q) === 'easy'));
+  const medium = shuffleArray(
+    uniquePool.filter((q) => resolveListeningDifficultyTier(q) === 'medium')
+  );
+  const hard = shuffleArray(uniquePool.filter((q) => resolveListeningDifficultyTier(q) === 'hard'));
+
+  const easyQuota = Math.round(targetCount * 0.3);
+  const hardQuota = Math.round(targetCount * 0.3);
+  const mediumQuota = Math.max(0, targetCount - easyQuota - hardQuota);
+
+  const selected: PublicQuestion[] = [
+    ...easy.slice(0, easyQuota),
+    ...medium.slice(0, mediumQuota),
+    ...hard.slice(0, hardQuota),
+  ];
+
+  const selectedIds = new Set(selected.map((q) => q.id));
+
+  if (selected.length < targetCount) {
+    const leftovers = shuffleArray([
+      ...medium.slice(mediumQuota),
+      ...easy.slice(easyQuota),
+      ...hard.slice(hardQuota),
+    ]);
+    for (const q of leftovers) {
+      if (!selectedIds.has(q.id)) {
+        selected.push(q);
+        selectedIds.add(q.id);
+        if (selected.length >= targetCount) break;
+      }
+    }
+  }
+
+  return shuffleArray(selected);
+}
+
+/**
  * Selects up to `targetCount` active STEP questions strictly respecting official STEP weights:
  * - 40% Reading Comprehension (`step-reading`)
  * - 30% Grammar & Structure (`step-grammar`)
@@ -101,9 +178,11 @@ export function selectProportionalStepQuestions(
     return [];
   }
 
+  const sectionSlugById = new Map<string, string>();
   const sectionWeightById = new Map<string, number>();
   for (const sec of sections) {
     const slug = sec.slug.toLowerCase();
+    sectionSlugById.set(sec.id, slug);
     const weight =
       typeof sec.weight === 'number' && sec.weight > 0
         ? sec.weight
@@ -123,7 +202,10 @@ export function selectProportionalStepQuestions(
   for (const [sectionId, weight] of sectionWeightById.entries()) {
     const quota = Math.max(1, Math.round(targetCount * weight));
     const bucket = activePool.filter((q) => q.section_id === sectionId);
-    const picked = selectWeightedDifficultyQuestions(bucket, quota);
+    const isListeningBucket = (sectionSlugById.get(sectionId) ?? '').includes('listen');
+    const picked = isListeningBucket
+      ? selectBalancedListeningQuestions(bucket, quota)
+      : selectWeightedDifficultyQuestions(bucket, quota);
     for (const q of picked) {
       if (!selectedIds.has(q.id) && selected.length < targetCount) {
         selected.push(q);

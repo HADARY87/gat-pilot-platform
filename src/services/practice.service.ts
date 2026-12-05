@@ -5,6 +5,7 @@
 
 import { supabase } from '../lib/supabaseClient';
 import {
+  selectBalancedListeningQuestions,
   selectProportionalStepQuestions,
   selectWeightedDifficultyQuestions,
 } from '../lib/questionWeighting';
@@ -182,6 +183,22 @@ export const practiceService = {
       }
     }
 
+    // For STEP Listening practice sessions, guarantee a shuffled mixed-difficulty set (never ascending)
+    const isStepListeningBatch =
+      examSlug.trim().toLowerCase() === 'step' &&
+      mode !== 'mistake_review' &&
+      questions.length > 1 &&
+      questions.some(
+        (q) =>
+          Boolean(q.listening_script) ||
+          Boolean(q.audio_url) ||
+          /audio\s+transcript\s*:/i.test(q.stem_ar ?? '')
+      );
+
+    if (isStepListeningBatch) {
+      questions = selectBalancedListeningQuestions(questions, questions.length);
+    }
+
     saveQuestionSnapshots(questions);
     return questions;
   },
@@ -252,6 +269,19 @@ export const practiceService = {
       } catch {
         // Fallback to standard difficulty weighting below
       }
+    }
+
+    const isListeningPool =
+      examSlug.trim().toLowerCase() === 'step' &&
+      pool.some(
+        (q) =>
+          Boolean(q.listening_script) ||
+          Boolean(q.audio_url) ||
+          /audio\s+transcript\s*:/i.test(q.stem_ar ?? '')
+      );
+
+    if (isListeningPool) {
+      return selectBalancedListeningQuestions(pool, targetCount);
     }
 
     return selectWeightedDifficultyQuestions(pool, targetCount);
