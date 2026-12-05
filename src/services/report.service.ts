@@ -156,4 +156,160 @@ export const reportService = {
 
     return data as QuestionReport;
   },
+
+  // --------------------------------------------------------------------------
+  // Phase 6: Automated Daily Parent Report (9:00 AM KSA — Last 24h)
+  // --------------------------------------------------------------------------
+
+  async getParentReportSubscription(userId?: UUID): Promise<{
+    parentName: string;
+    parentWhatsapp: string;
+    parentEmail: string;
+    isLockedByParent: boolean;
+    dailySendHourKsa: number;
+    lastSentAt: string | null;
+  } | null> {
+    try {
+      let targetUserId = userId;
+      if (!targetUserId) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        targetUserId = user?.id;
+      }
+      if (!targetUserId) return null;
+
+      const { data, error } = await supabase
+        .from('parent_report_subscriptions')
+        .select(
+          'parent_name, parent_whatsapp, parent_email, is_locked_by_parent, daily_send_hour_ksa, last_sent_at'
+        )
+        .eq('user_id', targetUserId)
+        .maybeSingle();
+
+      if (error || !data) return null;
+
+      return {
+        parentName: String(data.parent_name ?? ''),
+        parentWhatsapp: String(data.parent_whatsapp ?? ''),
+        parentEmail: String(data.parent_email ?? ''),
+        isLockedByParent: Boolean(data.is_locked_by_parent ?? true),
+        dailySendHourKsa: Number(data.daily_send_hour_ksa ?? 9),
+        lastSentAt: data.last_sent_at ? String(data.last_sent_at) : null,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async saveParentReportSubscription(
+    input: {
+      parentName: string;
+      parentWhatsapp: string;
+      parentEmail: string;
+    },
+    userId?: UUID
+  ): Promise<void> {
+    try {
+      let targetUserId = userId;
+      if (!targetUserId) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        targetUserId = user?.id;
+      }
+      if (!targetUserId) return;
+
+      await supabase.from('parent_report_subscriptions').upsert(
+        {
+          user_id: targetUserId,
+          parent_name: input.parentName.trim(),
+          parent_whatsapp: input.parentWhatsapp.trim() || null,
+          parent_email: input.parentEmail.trim() || null,
+          is_locked_by_parent: true,
+          daily_send_hour_ksa: 9,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+    } catch {
+      // Safe no-op if migration hasn't been applied yet; localStorage fallback stays active
+    }
+  },
+
+  async getLast24hActivitySummary(userId?: UUID): Promise<{
+    questionsSolved: number;
+    accuracyPct: number;
+    studyMinutes: number;
+  }> {
+    try {
+      let targetUserId = userId;
+      if (!targetUserId) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        targetUserId = user?.id;
+      }
+      if (!targetUserId) {
+        return { questionsSolved: 0, accuracyPct: 0, studyMinutes: 0 };
+      }
+
+      const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from('attempts')
+        .select('is_correct, time_spent_sec')
+        .eq('user_id', targetUserId)
+        .gte('created_at', sinceIso);
+
+      if (error || !data) {
+        return { questionsSolved: 0, accuracyPct: 0, studyMinutes: 0 };
+      }
+
+      const questionsSolved = data.length;
+      const correctCount = data.filter((row) => Boolean(row.is_correct)).length;
+      const accuracyPct =
+        questionsSolved > 0 ? Math.round((correctCount / questionsSolved) * 100) : 0;
+      const totalSec = data.reduce((sum, row) => sum + Number(row.time_spent_sec ?? 45), 0);
+      const studyMinutes = Math.max(0, Math.round(totalSec / 60));
+
+      return { questionsSolved, accuracyPct, studyMinutes };
+    } catch {
+      return { questionsSolved: 0, accuracyPct: 0, studyMinutes: 0 };
+    }
+  },
+
+  buildLast24hWhatsAppShareUrl(params: {
+    studentName: string;
+    examTitleAr: string;
+    questionsSolved: number;
+    accuracyPct: number;
+    studyMinutes: number;
+    predictedScore: number;
+    shareUrl: string;
+    parentPhone?: string | null;
+  }): string {
+    const lines =
+      params.questionsSolved === 0
+        ? [
+            `ملخص آخر 24 ساعة — ${params.examTitleAr} (${params.studentName}):`,
+            `• لم يُسجَّل نشاط تدريبي خلال آخر 24 ساعة.`,
+            `• تذكير لطيف: جلسة إنقاذ 5 دقائق اليوم تحافظ على الحماس والاستمرارية.`,
+            `• التقدير التدريبي الحالي: ${params.predictedScore} / 100`,
+            params.shareUrl ? `رابط المتابعة المباشر: ${params.shareUrl}` : null,
+          ]
+        : [
+            `ملخص إنجاز آخر 24 ساعة — ${params.examTitleAr} (${params.studentName}):`,
+            `• الأسئلة المحلولة: ${params.questionsSolved} سؤالاً`,
+            `• نسبة الدقة: ${params.accuracyPct}%`,
+            `• وقت التدريب: ${params.studyMinutes} دقيقة`,
+            `• الدرجة المتوقعة: ${params.predictedScore} / 100`,
+            params.shareUrl ? `رابط المتابعة المباشر: ${params.shareUrl}` : null,
+          ];
+
+    const message = lines.filter((l): l is string => l !== null).join('\n');
+    const digitsOnly = params.parentPhone ? params.parentPhone.replace(/\D/g, '') : '';
+    const phoneSegment = digitsOnly.length >= 9 ? digitsOnly : '';
+
+    return `https://wa.me/${phoneSegment}?text=${encodeURIComponent(message)}`;
+  },
 };

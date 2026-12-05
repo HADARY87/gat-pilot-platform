@@ -6,7 +6,8 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import './index.css';
 import { envValidation } from './config/env';
-import { Button, Card, ErrorBoundary } from './components/ui';
+import { Button, Card } from './components/ui';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import App from './App';
 
 function EnvConfigErrorScreen({ issues }: { issues: readonly string[] }) {
@@ -94,7 +95,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <ErrorBoundary>
+    <AppErrorBoundary>
       {!envValidation.isValid ? (
         <EnvConfigErrorScreen issues={envValidation.issues} />
       ) : (
@@ -104,6 +105,6 @@ createRoot(rootElement).render(
           </BrowserRouter>
         </QueryClientProvider>
       )}
-    </ErrorBoundary>
+    </AppErrorBoundary>
   </StrictMode>
 );

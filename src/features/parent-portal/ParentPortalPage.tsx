@@ -13,7 +13,7 @@ import { ParentReportViewCard } from './ParentReportViewCard';
  */
 export function ParentPortalPage() {
   const navigate = useNavigate();
-  const { profile, subscription, hasActiveSubscription } = useAuth();
+  const { user, profile, subscription, hasActiveSubscription } = useAuth();
   const shareToken = profile?.parent_share_token ?? '';
 
   const reportQuery = useQuery({
@@ -108,6 +108,8 @@ export function ParentPortalPage() {
             report={reportQuery.data}
             shareUrl={shareUrl}
             whatsappUrl={whatsappUrl}
+            userId={user?.id}
+            defaultParentPhone={profile?.parent_phone}
             dueMistakesCount={dueMistakesQuery.data ?? 0}
             hasActiveSubscription={hasActiveSubscription}
             subscription={subscription}
