@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Gauge, Sparkles } from 'lucide-react';
-import { Card } from '../../components/ui';
+import { Gauge } from 'lucide-react';
+import { Card, ComplianceFooter } from '../../components/ui';
 
 export interface AuthLayoutProps {
   title: string;
@@ -40,12 +40,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
         {footer ? <div className="text-center text-sm text-slate-600">{footer}</div> : null}
       </div>
 
-      <footer className="mt-8 flex items-center justify-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-white/90 px-3.5 py-1 text-xs font-bold text-emerald-700 shadow-xs">
-          <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-          الإصدار المشرق 2.0
-        </span>
-      </footer>
+      <ComplianceFooter className="mt-8 rounded-2xl border border-slate-200/80" />
     </div>
   );
 }

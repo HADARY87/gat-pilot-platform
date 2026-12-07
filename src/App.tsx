@@ -16,6 +16,7 @@ import { DashboardPage, PracticeHubPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
 import { MicroSprintPage } from './features/sprint';
 import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
+import { GuaranteeTermsPage, PricingPage, PrivacyPolicyPage } from './features/legal';
 import { AdminRoute } from './features/admin';
 
 // Phase 6: Lazy-load heavy routes (/admin, /cbt, /mistakes) for instant mobile startup
@@ -55,6 +56,11 @@ function AppRoutesWithActiveExam() {
         <Routes>
           {/* Smart root entry: delegates to ProtectedRoute -> /login, /onboarding, or /dashboard */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+          {/* Public Trust, Pricing & Legal Compliance Routes */}
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/guarantee" element={<GuaranteeTermsPage />} />
 
           {/* Public read-only Parent Report (no login required — accessible in incognito) */}
           <Route path="/report/:share_token" element={<PublicParentReportPage />} />

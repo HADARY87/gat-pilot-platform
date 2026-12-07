@@ -24,3 +24,5 @@ export type { ThemeMode } from './ThemeToggle';
 
 export { AppTopNav, UNIFIED_NAV_ITEMS } from './AppTopNav';
 export { MobileBottomNav } from './MobileBottomNav';
+export { ComplianceFooter } from './ComplianceFooter';
+export type { ComplianceFooterProps } from './ComplianceFooter';

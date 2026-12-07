@@ -8,6 +8,7 @@ import {
   Gauge,
   Home,
   LogOut,
+  Sparkles,
 } from 'lucide-react';
 import { ExamSwitcher } from '../ExamSwitcher';
 import { useActiveExam } from '../../context/ActiveExamContext';
@@ -122,6 +123,22 @@ export function AppTopNav() {
             selectedExamSlug={activeExam?.slug}
             onSelectExam={setActiveExam}
           />
+
+          <button
+            type="button"
+            onClick={() => navigate('/pricing')}
+            aria-label="الباقات والأسعار"
+            title="الباقات والأسعار"
+            className={[
+              'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors sm:px-3',
+              pathname.startsWith('/pricing')
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+            ].join(' ')}
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+            <span className="hidden sm:inline">الباقات</span>
+          </button>
 
           <button
             type="button"
