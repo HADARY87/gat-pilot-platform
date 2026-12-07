@@ -269,37 +269,24 @@ export function QuickQuestionImporter({
           />
         </div>
 
-        {/* Draft vs Published Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 ps-4 pe-4 py-3">
-          <span className="text-xs font-bold text-slate-800 sm:text-sm">
-            حالة الأسئلة بعد الاستيراد:
-          </span>
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setPublishImmediately(false)}
-              className={[
-                'min-h-[40px] rounded-lg px-3 text-xs font-bold transition-colors',
-                !publishImmediately
-                  ? 'bg-amber-500 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100',
-              ].join(' ')}
-            >
-              مسودة (Draft)
-            </button>
-            <button
-              type="button"
-              onClick={() => setPublishImmediately(true)}
-              className={[
-                'min-h-[40px] rounded-lg px-3 text-xs font-bold transition-colors',
-                publishImmediately
-                  ? 'bg-[var(--brand-primary)] text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100',
-              ].join(' ')}
-            >
-              منشور فوراً (Published)
-            </button>
-          </div>
+        {/* Staging & Deduplication Gate (Default ON: Draft Staging + Dedup) */}
+        <div className="space-y-3 rounded-xl border border-amber-200/90 bg-amber-50/70 ps-4 pe-4 py-3.5 text-start">
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={!publishImmediately}
+              onChange={(e) => setPublishImmediately(!e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
+            />
+            <div className="space-y-0.5">
+              <span className="block text-xs font-extrabold text-amber-950 sm:text-sm">
+                إدخال كمسودة بانتظار التجهيز (<code>is_published = false</code>) مع فحص التكرار قبل الحفظ
+              </span>
+              <span className="block text-[11px] leading-relaxed text-amber-900/90">
+                موصى به: يمنع ظهور أي سؤال جديد للطلاب قبل إكمال شرحه وتريكّته وربطه بمهارته عبر تبويب «مصنع المحتوى والشروحات الذكية».
+              </span>
+            </div>
+          </label>
         </div>
 
         {/* Status Feedback */}

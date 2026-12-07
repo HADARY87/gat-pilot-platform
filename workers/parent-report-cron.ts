@@ -255,6 +255,13 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
   }
 }
 
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+};
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const response = await env.ASSETS.fetch(request);
@@ -267,12 +274,15 @@ export default {
       url.pathname === '/sw.js' ||
       url.pathname === '/registerSW.js';
 
-    if (!isHtmlOrSw) {
-      return response;
+    const headers = new Headers(response.headers);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      headers.set(key, value);
     }
 
-    const headers = new Headers(response.headers);
-    headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    if (isHtmlOrSw) {
+      headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

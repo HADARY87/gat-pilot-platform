@@ -1,0 +1,784 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertCircle,
+  CalendarClock,
+  CheckCircle2,
+  Clapperboard,
+  Eye,
+  EyeOff,
+  FileWarning,
+  Rocket,
+  Save,
+  Sparkles,
+  Trash2,
+  Volume2,
+} from 'lucide-react';
+import { aiMediaService } from '../../services';
+import type { Exam, UUID } from '../../types/domain';
+import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+
+export interface AiContentStudioTabProps {
+  exam: Exam;
+}
+
+/**
+ * Returns default local datetime-local string for 16:00 (4:00 PM KSA) today.
+ */
+function getDefaultKsa4PmLocalInput(): string {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T16:00`;
+}
+
+export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
+  const queryClient = useQueryClient();
+  const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // 1. Live Completeness Stats
+  const statsQuery = useQuery({
+    queryKey: ['exam-completeness-stats', exam.id],
+    queryFn: () => aiMediaService.getCompletenessStats(exam.id),
+    staleTime: 60_000,
+  });
+
+  // 2. Questions needing quick_trick or audio_url
+  const incompleteQuery = useQuery({
+    queryKey: ['admin-studio-incomplete', exam.id],
+    queryFn: () => aiMediaService.listQuestionsNeedingMedia(exam.id, 25),
+    staleTime: 30_000,
+  });
+
+  // 3. Skills for Video Binder
+  const skillsQuery = useQuery({
+    queryKey: ['admin-studio-skills-video', exam.id],
+    queryFn: () => aiMediaService.listSkillsForVideoBinder(exam.id),
+    staleTime: 60_000,
+  });
+
+  // 4. Daily Lessons List
+  const lessonsQuery = useQuery({
+    queryKey: ['admin-studio-daily-lessons', exam.id],
+    queryFn: () => aiMediaService.listDailyLessonsAdmin(exam.id),
+    staleTime: 30_000,
+  });
+
+  // Inline edit drafts for incomplete questions
+  const [qDrafts, setQDrafts] = useState<
+    Record<UUID, { quick_trick: string; audio_url: string }>
+  >({});
+  const [savingQuestionId, setSavingQuestionId] = useState<UUID | null>(null);
+  const [isAutoPublishing, setIsAutoPublishing] = useState(false);
+
+  // Inline edit drafts for skill videos
+  const [skillDrafts, setSkillDrafts] = useState<
+    Record<UUID, { video_url: string; video_start_sec: string; video_end_sec: string }>
+  >({});
+  const [savingSkillId, setSavingSkillId] = useState<UUID | null>(null);
+
+  // Daily Drip Scheduler Form
+  const [selectedSkillId, setSelectedSkillId] = useState<string>('');
+  const [lessonTitle, setLessonTitle] = useState('');
+  const [lessonSummary, setLessonSummary] = useState('');
+  const [scheduledLocal, setScheduledLocal] = useState<string>(() => getDefaultKsa4PmLocalInput());
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState<UUID[]>([]);
+  const [isCreatingLesson, setIsCreatingLesson] = useState(false);
+
+  const skillQuestionsQuery = useQuery({
+    queryKey: ['admin-studio-skill-questions', exam.id, selectedSkillId],
+    queryFn: () => aiMediaService.listSkillQuestionSummaries(exam.id, selectedSkillId),
+    enabled: Boolean(selectedSkillId),
+    staleTime: 60_000,
+  });
+
+  // Auto-select first 3 questions whenever skill changes and questions load
+  useEffect(() => {
+    const rows = skillQuestionsQuery.data ?? [];
+    if (rows.length > 0) {
+      setSelectedQuestionIds(rows.slice(0, 3).map((r) => r.id));
+    } else {
+      setSelectedQuestionIds([]);
+    }
+  }, [skillQuestionsQuery.data, selectedSkillId]);
+
+  async function refreshStudioData() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['exam-completeness-stats', exam.id] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-studio-incomplete', exam.id] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-studio-skills-video', exam.id] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-studio-daily-lessons', exam.id] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-questions', exam.id] }),
+    ]);
+  }
+
+  async function handleSaveQuestionMedia(questionId: UUID, currentQuick: string | null, currentAudio: string | null) {
+    const draft = qDrafts[questionId] ?? {
+      quick_trick: currentQuick ?? '',
+      audio_url: currentAudio ?? '',
+    };
+
+    setSavingQuestionId(questionId);
+    setBanner(null);
+    try {
+      await aiMediaService.updateQuestionAiMedia(questionId, {
+        quick_trick: draft.quick_trick,
+        audio_url: draft.audio_url,
+        audio_lang: exam.slug === 'step' ? 'en-US' : 'ar-SA',
+      });
+      setBanner({ type: 'success', text: 'تم حفظ التريكّة والملف الصوتي للسؤال بنجاح ✓' });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر حفظ بيانات السؤال.',
+      });
+    } finally {
+      setSavingQuestionId(null);
+    }
+  }
+
+  async function handleAutoPublishReady() {
+    setIsAutoPublishing(true);
+    setBanner(null);
+    try {
+      const count = await aiMediaService.autoPublishReadyQuestions(exam.id);
+      setBanner({
+        type: 'success',
+        text:
+          count > 0
+            ? `تم النشر التلقائي لـ ${count} سؤال مكتمل (شرح + تريكّة + مهارة) بنجاح ✓`
+            : 'لا توجد أسئلة مسودة مكتملة 100% حالياً جاهزة للنشر التلقائي.',
+      });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر تنفيذ النشر التلقائي.',
+      });
+    } finally {
+      setIsAutoPublishing(false);
+    }
+  }
+
+  async function handleSaveSkillVideo(
+    skillId: UUID,
+    fallback: { video_url: string | null; video_start_sec: number | null; video_end_sec: number | null }
+  ) {
+    const draft = skillDrafts[skillId] ?? {
+      video_url: fallback.video_url ?? '',
+      video_start_sec: String(fallback.video_start_sec ?? 0),
+      video_end_sec: fallback.video_end_sec ? String(fallback.video_end_sec) : '',
+    };
+
+    setSavingSkillId(skillId);
+    setBanner(null);
+    try {
+      await aiMediaService.updateSkillVideoMetadata(skillId, {
+        video_url: draft.video_url.trim() || null,
+        video_start_sec: Number(draft.video_start_sec) || 0,
+        video_end_sec: draft.video_end_sec.trim() ? Number(draft.video_end_sec) : null,
+      });
+      setBanner({
+        type: 'success',
+        text: 'تم ربط فيديو المهارة وتحديث is_video_ready بنجاح — جميع أسئلة المهارة سترثه تلقائياً ✓',
+      });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر حفظ فيديو المهارة.',
+      });
+    } finally {
+      setSavingSkillId(null);
+    }
+  }
+
+  async function handleCreateLesson(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!lessonTitle.trim()) {
+      setBanner({ type: 'error', text: 'يرجى إدخال عنوان للجرعة اليومية.' });
+      return;
+    }
+
+    setIsCreatingLesson(true);
+    setBanner(null);
+    try {
+      // Interpret scheduledLocal as KSA (+03:00)
+      const scheduledIso = scheduledLocal
+        ? new Date(`${scheduledLocal}:00+03:00`).toISOString()
+        : new Date().toISOString();
+
+      await aiMediaService.createDailyLesson({
+        exam_id: exam.id,
+        skill_id: selectedSkillId || null,
+        title_ar: lessonTitle.trim(),
+        summary_ar: lessonSummary.trim() || null,
+        question_ids: selectedQuestionIds,
+        scheduled_at: scheduledIso,
+        is_published: true,
+      });
+
+      setLessonTitle('');
+      setLessonSummary('');
+      setBanner({ type: 'success', text: 'تمت جدولة الجرعة اليومية بنجاح ✓' });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر جدولة الجرعة اليومية.',
+      });
+    } finally {
+      setIsCreatingLesson(false);
+    }
+  }
+
+  async function handleToggleLesson(lessonId: UUID, nextPublished: boolean) {
+    try {
+      await aiMediaService.toggleDailyLessonPublish(lessonId, nextPublished);
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر تحديث حالة الدرس.',
+      });
+    }
+  }
+
+  async function handleDeleteLesson(lessonId: UUID) {
+    try {
+      await aiMediaService.deleteDailyLesson(lessonId);
+      setBanner({ type: 'success', text: 'تم حذف الدرس المجدول.' });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر حذف الدرس.',
+      });
+    }
+  }
+
+  const stats = statsQuery.data;
+  const incompleteQuestions = incompleteQuery.data ?? [];
+  const skills = skillsQuery.data ?? [];
+  const lessons = lessonsQuery.data ?? [];
+
+  return (
+    <div className="space-y-6">
+      {banner ? (
+        <div
+          role="status"
+          className={[
+            'flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold sm:text-sm',
+            banner.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-rose-200 bg-rose-50 text-rose-800',
+          ].join(' ')}
+        >
+          {banner.type === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+          )}
+          <span>{banner.text}</span>
+        </div>
+      ) : null}
+
+      {/* =====================================================================
+          CARD 1: Automated Onboarding & Publish Gate
+         ===================================================================== */}
+      <Card padding="md" className="space-y-4">
+        <CardHeader>
+          <div className="space-y-1 text-start">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-[var(--brand-primary,#059669)]" aria-hidden="true" />
+              <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                1. مؤشر الاكتمال وبوابة النشر الذكي — {exam.title_ar}
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              متابعة فورية لجاهزية الشروحات والتريكّات والصوتيات، مع بوابة نشر تلقائي للأسئلة المكتملة 100% فقط.
+            </p>
+          </div>
+
+          <Button
+            variant="primary"
+            size="sm"
+            className="min-h-[42px]"
+            isLoading={isAutoPublishing}
+            startIcon={<Rocket className="h-4 w-4" />}
+            onClick={() => void handleAutoPublishReady()}
+          >
+            نشر تلقائي للمكتمل 100%
+          </Button>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          {/* 4 Instant KPI Cards */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-start">
+              <p className="text-[11px] font-bold text-emerald-900">اكتمال الشروحات والتريكّات</p>
+              <p className="mt-1 font-en text-2xl font-extrabold text-emerald-700">
+                {stats?.explanation_pct ?? 0}%
+              </p>
+              <p className="text-[11px] text-slate-600">
+                {stats?.complete_explanations ?? 0} / {stats?.total_questions ?? 0} سؤال
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-start">
+              <p className="flex items-center gap-1 text-[11px] font-bold text-blue-900">
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                اكتمال الصوتيات (R2)
+              </p>
+              <p className="mt-1 font-en text-2xl font-extrabold text-blue-700">
+                {stats?.audio_pct ?? 0}%
+              </p>
+              <p className="text-[11px] text-slate-600">
+                {stats?.with_audio ?? 0} / {stats?.total_questions ?? 0} سؤال
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-3 text-start">
+              <p className="flex items-center gap-1 text-[11px] font-bold text-purple-900">
+                <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
+                فيديوهات المهارات
+              </p>
+              <p className="mt-1 font-en text-2xl font-extrabold text-purple-700">
+                {stats?.video_pct ?? 0}%
+              </p>
+              <p className="text-[11px] text-slate-600">
+                {stats?.skills_with_video ?? 0} / {stats?.skills_total ?? 0} مهارة
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-start">
+              <p className="flex items-center gap-1 text-[11px] font-bold text-amber-900">
+                <FileWarning className="h-3.5 w-3.5" aria-hidden="true" />
+                مسودات بانتظار التجهيز
+              </p>
+              <p className="mt-1 font-en text-2xl font-extrabold text-amber-700">
+                {stats?.draft_questions ?? 0}
+              </p>
+              <p className="text-[11px] text-slate-600">is_published = false</p>
+            </div>
+          </div>
+
+          {/* Mini Editable Table for Incomplete Questions */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-extrabold text-slate-700 sm:text-sm">
+              أسئلة ينقصها «تريكّة الحل السريع» أو «رابط الصوت» (أول {incompleteQuestions.length} سؤال):
+            </h3>
+
+            {incompleteQuestions.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/50 px-4 py-5 text-center text-xs font-bold text-emerald-800">
+                رائع! جميع أسئلة هذا الاختبار تحتوي على تريكّة الحل السريع والملف الصوتي.
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="w-full min-w-[720px] text-start text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2.5 text-start font-bold">السؤال</th>
+                      <th className="px-3 py-2.5 text-start font-bold">تريكّة الحل السريع (quick_trick)</th>
+                      <th className="px-3 py-2.5 text-start font-bold">رابط الصوت R2 (audio_url)</th>
+                      <th className="px-3 py-2.5 text-start font-bold">حفظ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {incompleteQuestions.map((q) => {
+                      const draft = qDrafts[q.id] ?? {
+                        quick_trick: q.quick_trick ?? '',
+                        audio_url: q.audio_url ?? '',
+                      };
+                      return (
+                        <tr key={q.id} className="align-top">
+                          <td className="max-w-[210px] px-3 py-2.5">
+                            <p className="line-clamp-2 font-semibold text-slate-900">{q.stem_ar}</p>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <Badge variant={q.is_published ? 'success' : 'warning'} size="sm">
+                                {q.is_published ? 'منشور' : 'مسودة'}
+                              </Badge>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="text"
+                              value={draft.quick_trick}
+                              onChange={(e) =>
+                                setQDrafts((prev) => ({
+                                  ...prev,
+                                  [q.id]: { ...draft, quick_trick: e.target.value },
+                                }))
+                              }
+                              placeholder="خلاصة الحل في سطر واحد..."
+                              className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <input
+                              type="url"
+                              dir="ltr"
+                              value={draft.audio_url}
+                              onChange={(e) =>
+                                setQDrafts((prev) => ({
+                                  ...prev,
+                                  [q.id]: { ...draft, audio_url: e.target.value },
+                                }))
+                              }
+                              placeholder="https://.../audio.mp3"
+                              className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                            />
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              isLoading={savingQuestionId === q.id}
+                              startIcon={<Save className="h-3.5 w-3.5" />}
+                              onClick={() =>
+                                void handleSaveQuestionMedia(q.id, q.quick_trick, q.audio_url)
+                              }
+                            >
+                              حفظ
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* =====================================================================
+          CARD 2: Skill Video Binder (YouTube Unlisted)
+         ===================================================================== */}
+      <Card padding="md" className="space-y-4">
+        <CardHeader>
+          <div className="space-y-1 text-start">
+            <div className="flex items-center gap-2">
+              <Clapperboard className="h-5 w-5 text-purple-600" aria-hidden="true" />
+              <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                2. مدير فيديوهات المهارات (Skill Video Binder — YouTube Unlisted)
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              ربط فيديو واحد بالمهارة يفعّل <code>is_video_ready = true</code> وتورّثه جميع الأسئلة المرتبطة بهذه المهارة تلقائياً.
+            </p>
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="w-full min-w-[700px] text-start text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-3 py-2.5 text-start font-bold">المهارة</th>
+                  <th className="px-3 py-2.5 text-start font-bold">رابط يوتيوب غير مدرج (video_url)</th>
+                  <th className="px-3 py-2.5 text-start font-bold">البداية (ث)</th>
+                  <th className="px-3 py-2.5 text-start font-bold">النهاية (ث)</th>
+                  <th className="px-3 py-2.5 text-start font-bold">حفظ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {skills.map((sk) => {
+                  const draft = skillDrafts[sk.id] ?? {
+                    video_url: sk.video_url ?? '',
+                    video_start_sec: String(sk.video_start_sec ?? 0),
+                    video_end_sec: sk.video_end_sec ? String(sk.video_end_sec) : '',
+                  };
+                  return (
+                    <tr key={sk.id}>
+                      <td className="px-3 py-2.5">
+                        <p className="font-bold text-slate-900">{sk.title_ar}</p>
+                        <Badge variant={sk.is_video_ready ? 'success' : 'neutral'} size="sm">
+                          {sk.is_video_ready ? 'جاهز ✓' : 'بدون فيديو'}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <input
+                          type="url"
+                          dir="ltr"
+                          value={draft.video_url}
+                          onChange={(e) =>
+                            setSkillDrafts((prev) => ({
+                              ...prev,
+                              [sk.id]: { ...draft, video_url: e.target.value },
+                            }))
+                          }
+                          placeholder="https://youtu.be/..."
+                          className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                        />
+                      </td>
+                      <td className="w-24 px-3 py-2.5">
+                        <input
+                          type="number"
+                          min={0}
+                          dir="ltr"
+                          value={draft.video_start_sec}
+                          onChange={(e) =>
+                            setSkillDrafts((prev) => ({
+                              ...prev,
+                              [sk.id]: { ...draft, video_start_sec: e.target.value },
+                            }))
+                          }
+                          className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2 font-mono text-xs text-slate-900"
+                        />
+                      </td>
+                      <td className="w-24 px-3 py-2.5">
+                        <input
+                          type="number"
+                          min={0}
+                          dir="ltr"
+                          value={draft.video_end_sec}
+                          onChange={(e) =>
+                            setSkillDrafts((prev) => ({
+                              ...prev,
+                              [sk.id]: { ...draft, video_end_sec: e.target.value },
+                            }))
+                          }
+                          placeholder="اختياري"
+                          className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2 font-mono text-xs text-slate-900"
+                        />
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          isLoading={savingSkillId === sk.id}
+                          startIcon={<Save className="h-3.5 w-3.5" />}
+                          onClick={() => void handleSaveSkillVideo(sk.id, sk)}
+                        >
+                          حفظ
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* =====================================================================
+          CARD 3: Daily Drip Lesson Scheduler
+         ===================================================================== */}
+      <Card padding="md" className="space-y-5">
+        <CardHeader>
+          <div className="space-y-1 text-start">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="h-5 w-5 text-teal-700" aria-hidden="true" />
+              <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                3. مُجدوِل الجرعة اليومية (Daily Drip Lesson Scheduler)
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              جدولة جرعة يومية جديدة تظهر للطلاب في لوحة الطالب تلقائياً في الموعد المحدد (الافتراضي 4:00 عصراً بتوقيت السعودية).
+            </p>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <form onSubmit={handleCreateLesson} className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1 text-start">
+                <label htmlFor="drip-skill" className="block text-xs font-bold text-slate-700">
+                  المهارة المرتبطة
+                </label>
+                <select
+                  id="drip-skill"
+                  value={selectedSkillId}
+                  onChange={(e) => setSelectedSkillId(e.target.value)}
+                  className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900"
+                >
+                  <option value="">-- اختر مهارة لجلب 3 أسئلة تلقائياً --</option>
+                  {skills.map((sk) => (
+                    <option key={sk.id} value={sk.id}>
+                      {sk.title_ar}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1 text-start">
+                <label htmlFor="drip-schedule" className="block text-xs font-bold text-slate-700">
+                  موعد النشر (توقيت السعودية)
+                </label>
+                <input
+                  id="drip-schedule"
+                  type="datetime-local"
+                  dir="ltr"
+                  value={scheduledLocal}
+                  onChange={(e) => setScheduledLocal(e.target.value)}
+                  className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-xs text-slate-900"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1 text-start">
+                <label htmlFor="drip-title" className="block text-xs font-bold text-slate-700">
+                  عنوان الجرعة اليومية
+                </label>
+                <input
+                  id="drip-title"
+                  type="text"
+                  required
+                  value={lessonTitle}
+                  onChange={(e) => setLessonTitle(e.target.value)}
+                  placeholder="مثال: أسرار النسب المئوية السريعة في 3 دقائق"
+                  className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1 text-start">
+                <label htmlFor="drip-summary" className="block text-xs font-bold text-slate-700">
+                  ملخص قصير (اختياري)
+                </label>
+                <input
+                  id="drip-summary"
+                  type="text"
+                  value={lessonSummary}
+                  onChange={(e) => setLessonSummary(e.target.value)}
+                  placeholder="فكرة سريعة + 3 أسئلة تطبيقية لرفع سرعتك"
+                  className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900"
+                />
+              </div>
+            </div>
+
+            {/* Auto-picked 3 skill questions with swap capability */}
+            {selectedSkillId && (skillQuestionsQuery.data?.length ?? 0) > 0 ? (
+              <div className="space-y-2 text-start">
+                <p className="text-xs font-bold text-slate-700">
+                  الأسئلة المرتبطة بالجرعة (محدد: {selectedQuestionIds.length} أسئلة):
+                </p>
+                <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2.5">
+                  {(skillQuestionsQuery.data ?? []).map((q) => {
+                    const checked = selectedQuestionIds.includes(q.id);
+                    return (
+                      <label
+                        key={q.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-slate-50"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setSelectedQuestionIds((prev) =>
+                              checked ? prev.filter((id) => id !== q.id) : [...prev, q.id]
+                            )
+                          }
+                          className="h-4 w-4 accent-emerald-600"
+                        />
+                        <span className="line-clamp-1 flex-1 text-slate-800">{q.stem_ar}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                isLoading={isCreatingLesson}
+                startIcon={<CalendarClock className="h-4 w-4" />}
+              >
+                جدولة الجرعة اليومية
+              </Button>
+            </div>
+          </form>
+
+          {/* Upcoming / Scheduled Lessons Table */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-extrabold text-slate-700 sm:text-sm">
+              الدروس اليومية المجدولة ({lessons.length}):
+            </h3>
+
+            {lessons.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-xs text-slate-500">
+                لا توجد جرعات يومية مجدولة لهذا الاختبار بعد.
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="w-full min-w-[620px] text-start text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2.5 text-start font-bold">العنوان</th>
+                      <th className="px-3 py-2.5 text-start font-bold">موعد النشر</th>
+                      <th className="px-3 py-2.5 text-start font-bold">الأسئلة</th>
+                      <th className="px-3 py-2.5 text-start font-bold">الحالة</th>
+                      <th className="px-3 py-2.5 text-start font-bold">إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {lessons.map((l) => (
+                      <tr key={l.id}>
+                        <td className="px-3 py-2.5">
+                          <p className="font-bold text-slate-900">{l.title_ar}</p>
+                          {l.summary_ar ? (
+                            <p className="line-clamp-1 text-[11px] text-slate-500">{l.summary_ar}</p>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700" dir="ltr">
+                          {new Date(l.scheduled_at).toLocaleString('ar-SA')}
+                        </td>
+                        <td className="px-3 py-2.5 font-bold text-slate-800">
+                          {l.question_ids?.length ?? 0}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <Badge variant={l.is_published ? 'success' : 'neutral'} size="sm">
+                            {l.is_published ? 'مفعّل' : 'موقوف'}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-label={l.is_published ? 'إلغاء النشر' : 'تفعيل النشر'}
+                              onClick={() => void handleToggleLesson(l.id, !l.is_published)}
+                              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                            >
+                              {l.is_published ? (
+                                <>
+                                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>إيقاف</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>تفعيل</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label="حذف الجرعة المجدولة"
+                              onClick={() => void handleDeleteLesson(l.id)}
+                              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>حذف</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -27,8 +27,9 @@ import { ExamSwitcher } from '../../components/ExamSwitcher';
 import { MathText } from '../../components/math/MathText';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { QuickQuestionImporter } from './QuickQuestionImporter';
+import { AiContentStudioTab } from './AiContentStudioTab';
 
-type AdminTab = 'questions' | 'import' | 'codes';
+type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes';
 type PublishFilter = 'all' | 'published' | 'draft';
 
 function generateRandomPilotCode(): string {
@@ -320,6 +321,19 @@ export function AdminPanelPage() {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('ai_studio')}
+              className={[
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                activeTab === 'ai_studio'
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+              ].join(' ')}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>مصنع المحتوى والشروحات الذكية</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('codes')}
               className={[
                 'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
@@ -336,7 +350,9 @@ export function AdminPanelPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {activeTab === 'import' && activeExam ? (
+        {activeTab === 'ai_studio' && activeExam ? (
+          <AiContentStudioTab exam={activeExam} />
+        ) : activeTab === 'import' && activeExam ? (
           <QuickQuestionImporter
             exam={activeExam}
             sections={catalogQuery.data?.sections ?? []}

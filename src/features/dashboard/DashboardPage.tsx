@@ -29,6 +29,7 @@ import { generateDailyPracticePlan } from './dailyPlanGenerator';
 import { PredictedScoreGaugeCard } from './PredictedScoreGaugeCard';
 import { TargetScoreGpsCard } from './TargetScoreGpsCard';
 import { StudentDailyReminderPanel } from './StudentDailyReminderPanel';
+import { DailyLessonCard } from '../../components/dashboard/DailyLessonCard';
 import type { GpsRouteStep } from './targetScoreGps';
 
 const MODE_ROUTES: Record<QuizMode, string> = {
@@ -295,6 +296,27 @@ export function DashboardPage() {
             )}
           </div>
         </Card>
+      ) : null}
+
+      {/* 1.6 Daily Drip Lesson Card ("جرعة اليوم") */}
+      {!isLoading ? (
+        <DailyLessonCard
+          activeExamId={hasResolvedExamId ? activeExam?.id : undefined}
+          examTitleAr={examTitleAr}
+          onStartLesson={({ skillId, titleAr }) => {
+            navigate('/practice/daily-plan', {
+              state: {
+                mode: 'daily_plan',
+                examId: activeExam?.id ?? null,
+                examSlug: activeExam?.slug ?? 'gat',
+                examTitleAr,
+                focusSkillIds: skillId ? [skillId] : undefined,
+                focusSectionTitleAr: titleAr,
+              },
+            });
+          }}
+          onStartQuickPractice={() => navigate('/practice/sprint')}
+        />
       ) : null}
 
       {/* 2. Today's Target-Score Compass (GPS + Predicted Score) */}

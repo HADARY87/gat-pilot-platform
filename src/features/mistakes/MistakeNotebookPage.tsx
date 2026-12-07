@@ -26,6 +26,7 @@ import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
+import { SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
@@ -705,6 +706,13 @@ export function MistakeNotebookPage() {
                                       ) : null}
                                     </div>
                                   )}
+
+                                  <SmartSolutionMediaBox
+                                    questionId={mistake.question_id}
+                                    fallbackExplanationAr={explanationText}
+                                    fallbackVideoUrl={videoUrl}
+                                    defaultAudioLang={isEnglish ? 'en-US' : 'ar-SA'}
+                                  />
 
                                   {videoUrl ? (
                                     <div className="pt-1">

@@ -7,6 +7,7 @@ import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
+import { SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
 import { MistakeAutopsyBar } from '../mistakes/MistakeAutopsyBar';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from './speedQuadrantMeta';
 
@@ -112,6 +113,13 @@ export function AnswerFeedbackPanel({
             className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
             text={result.explanation_ar}
           />
+          <div className="mt-3">
+            <SmartSolutionMediaBox
+              questionId={questionId}
+              fallbackExplanationAr={result.explanation_ar}
+              fallbackVideoUrl={cleanVideoUrl}
+            />
+          </div>
         </div>
       </CardContent>
 

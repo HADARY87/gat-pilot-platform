@@ -70,6 +70,10 @@ export interface Skill {
   title_ar: string;
   target_time_sec: number;
   video_url?: string | null;
+  video_start_sec?: number | null;
+  video_end_sec?: number | null;
+  video_duration_sec?: number | null;
+  is_video_ready?: boolean;
   created_at: string;
 }
 
@@ -106,6 +110,7 @@ export interface PublicQuestion {
   reading_passage?: string | null;
   context?: string | null;
   audio_url?: string | null;
+  audio_lang?: 'ar-SA' | 'en-US' | string | null;
   video_url?: string | null;
   listening_script?: string | null;
   lifecycle_status?: 'active' | 'retired' | null;
@@ -119,6 +124,8 @@ export interface PublicQuestion {
 export interface AdminQuestion extends PublicQuestion {
   correct_option: OptionKey;
   explanation_ar: string;
+  quick_trick?: string | null;
+  is_explanation_complete?: boolean;
   distractor_explanations: DistractorExplanations;
   is_diagnostic_eligible: boolean;
   is_published: boolean;
@@ -140,9 +147,11 @@ export interface CreateQuestionInput {
   target_time_sec?: number;
   difficulty_level?: DifficultyLevel;
   explanation_ar: string;
+  quick_trick?: string | null;
   distractor_explanations?: DistractorExplanations;
   passage_text?: string | null;
   audio_url?: string | null;
+  audio_lang?: 'ar-SA' | 'en-US' | string | null;
   video_url?: string | null;
   listening_script?: string | null;
   lifecycle_status?: 'active' | 'retired';
@@ -150,6 +159,62 @@ export interface CreateQuestionInput {
   batch_label?: string | null;
   is_diagnostic_eligible?: boolean;
   is_published?: boolean;
+}
+
+// ----------------------------------------------------------------------------
+// 2.5 Phase 7.1: AI Media Explanations & Daily Drip Entities
+// ----------------------------------------------------------------------------
+
+export interface DailyLesson {
+  id: UUID;
+  exam_id: UUID;
+  skill_id: UUID | null;
+  title_ar: string;
+  summary_ar: string | null;
+  question_ids: UUID[];
+  scheduled_at: string;
+  is_published: boolean;
+  created_at: string;
+  is_completed?: boolean;
+  score_percent?: number | null;
+}
+
+export interface StudentDailyProgress {
+  id: UUID;
+  user_id: UUID;
+  lesson_id: UUID;
+  completed_at: string;
+  score_percent: number;
+}
+
+export interface QuestionSolutionPayload {
+  question_id: UUID;
+  correct_answer: OptionKey;
+  explanation_ar: string;
+  quick_trick: string | null;
+  audio_url: string | null;
+  audio_lang: string;
+  skill_id: UUID | null;
+  skill_title_ar: string | null;
+  video_url: string | null;
+  video_start_sec: number;
+  video_end_sec: number | null;
+  video_duration_sec: number | null;
+  is_video_ready: boolean;
+}
+
+export interface ExamCompletenessStats {
+  exam_id: UUID;
+  total_questions: number;
+  published_questions: number;
+  draft_questions: number;
+  complete_explanations: number;
+  with_audio: number;
+  skills_total: number;
+  skills_with_video: number;
+  explanation_pct: number;
+  audio_pct: number;
+  video_pct: number;
 }
 
 export type UpdateQuestionInput = Partial<CreateQuestionInput>;
