@@ -62,7 +62,7 @@ function getSrsStageBadge(stage: number): { label: string; variant: 'danger' | '
 
 export function MistakeNotebookPage() {
   const navigate = useNavigate();
-  const { hasActiveSubscription } = useAuth();
+  const { user, hasActiveSubscription } = useAuth();
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
   const [filter, setFilter] = useState<MistakeFilter>('due');
@@ -136,7 +136,13 @@ export function MistakeNotebookPage() {
 
   const attemptsQuery = useQuery({
     queryKey: ['student-attempts-radar', activeExam?.id],
-    queryFn: () => analyticsService.getUserAttempts({ limit: 300 }),
+    queryFn: () => analyticsService.getUserAttempts({ limit: 500 }),
+  });
+
+  const analyticsQuery = useQuery({
+    queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
+    queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
+    enabled: Boolean(hasResolvedExamId && user?.id),
   });
 
   const allMistakes: DetailedStudentMistake[] = mistakesQuery.data ?? [];
@@ -324,6 +330,7 @@ export function MistakeNotebookPage() {
               examTitleAr={activeExam?.title_ar ?? 'الاختبار النشط'}
               attempts={attemptsQuery.data ?? []}
               skillsById={skillsById}
+              overview={analyticsQuery.data}
             />
 
             {/* 3-Tab Filter: Due Today | All Active | Mastered */}

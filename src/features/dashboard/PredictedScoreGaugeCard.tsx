@@ -1,7 +1,7 @@
 import { Sparkles, TrendingUp, Zap, Compass } from 'lucide-react';
 import type { StudentAnalyticsOverview } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
-import { computePredictedScoreSummary } from './predictedScore';
+import { computePredictedScoreSummary, PRELIMINARY_BADGE_LABEL_AR } from './predictedScore';
 
 export interface PredictedScoreGaugeCardProps {
   examTitleAr: string;
@@ -111,8 +111,11 @@ export function PredictedScoreGaugeCard({
           <div className="space-y-1.5 text-start">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="primary">الدرجة المتوقعة الحية</Badge>
+              {summary.isPreliminary ? (
+                <Badge variant="warning">{PRELIMINARY_BADGE_LABEL_AR}</Badge>
+              ) : null}
               {summary.potentialGainPoints > 0 ? (
-                <Badge variant="warning" icon={<TrendingUp className="h-3.5 w-3.5" />}>
+                <Badge variant="info" icon={<TrendingUp className="h-3.5 w-3.5" />}>
                   فرصة ارتفاع +{summary.potentialGainPoints} درجة
                 </Badge>
               ) : null}
@@ -122,6 +125,10 @@ export function PredictedScoreGaugeCard({
               {summary.mentorInsight}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-500">
+              <span>
+                بناءً على <strong className="text-slate-800">{summary.totalAttempts}</strong> محاولة
+              </span>
+              <span>•</span>
               <span>
                 الدقة: <strong className="text-slate-800">{summary.accuracyPct}%</strong>
               </span>

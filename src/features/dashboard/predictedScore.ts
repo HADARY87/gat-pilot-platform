@@ -1,13 +1,40 @@
 import type { StudentAnalyticsOverview } from '../../types/domain';
 
+export const PRELIMINARY_OVERALL_THRESHOLD = 30;
+export const PRELIMINARY_SKILL_THRESHOLD = 5;
+export const PRELIMINARY_BADGE_LABEL_AR = 'تقدير مبدئي — يحتاج مزيداً من التدريب لدقة أعلى';
+
 export interface PredictedScoreSummary {
   hasData: boolean;
   predictedScore: number;
   accuracyPct: number;
   speedIndexPct: number;
+  totalAttempts: number;
+  isPreliminary: boolean;
   potentialGainPoints: number;
   weakestTwoNames: string[];
   mentorInsight: string;
+}
+
+/**
+ * Single Source of Truth formula for Estimated / Predicted Score (40–99, or 0 when no attempts).
+ * Shared identically across Dashboard, Target-Score GPS, Analytics Overview, and Parent Portal.
+ */
+export function computeUnifiedEstimatedScore(params: {
+  totalAttempts: number;
+  correctAttempts: number;
+  fastCorrectCount: number;
+  slowCorrectCount: number;
+}): number {
+  const { totalAttempts, correctAttempts, fastCorrectCount, slowCorrectCount } = params;
+  if (totalAttempts <= 0) {
+    return 0;
+  }
+  const accuracyRate = correctAttempts / totalAttempts;
+  const fastCorrectRate = fastCorrectCount / totalAttempts;
+  const slowCorrectRate = slowCorrectCount / totalAttempts;
+  const rawScore = accuracyRate * 96 + fastCorrectRate * 6 - slowCorrectRate * 7;
+  return Math.min(99, Math.max(40, Math.round(rawScore)));
 }
 
 /**
@@ -26,6 +53,8 @@ export function computePredictedScoreSummary(
       predictedScore: 0,
       accuracyPct: 0,
       speedIndexPct: 0,
+      totalAttempts: 0,
+      isPreliminary: false,
       potentialGainPoints: 0,
       weakestTwoNames: [],
       mentorInsight:
@@ -34,13 +63,12 @@ export function computePredictedScoreSummary(
   }
 
   const total = overview.total_attempts;
-  const accuracyRate = overview.correct_attempts / total;
-  const fastCorrectRate = overview.quadrant_counts.fast_correct / total;
-  const slowCorrectRate = overview.quadrant_counts.slow_correct / total;
-
-  // Weighted formula: base accuracy + small speed-mastery bonus - slow-correct time penalty
-  const rawScore = accuracyRate * 96 + fastCorrectRate * 6 - slowCorrectRate * 7;
-  const predictedScore = Math.min(99, Math.max(40, Math.round(rawScore)));
+  const predictedScore = computeUnifiedEstimatedScore({
+    totalAttempts: total,
+    correctAttempts: overview.correct_attempts,
+    fastCorrectCount: overview.quadrant_counts.fast_correct,
+    slowCorrectCount: overview.quadrant_counts.slow_correct,
+  });
 
   const speedIndexPct =
     overview.correct_attempts > 0
@@ -73,6 +101,8 @@ export function computePredictedScoreSummary(
     predictedScore,
     accuracyPct: overview.accuracy_pct,
     speedIndexPct,
+    totalAttempts: total,
+    isPreliminary: total > 0 && total < PRELIMINARY_OVERALL_THRESHOLD,
     potentialGainPoints,
     weakestTwoNames,
     mentorInsight,

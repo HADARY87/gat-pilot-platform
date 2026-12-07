@@ -204,13 +204,13 @@ export const analyticsService = {
     const [
       { data: skillsData, error: skillsError },
       { data: attemptsData, error: attemptsError },
-      { count: dueMistakesCount, error: mistakesError },
+      { data: dueMistakesData, error: mistakesError },
     ] = await Promise.all([
       supabase.from('skills').select('*').eq('exam_id', examId),
       supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
       supabase
         .from('student_mistakes')
-        .select('id', { count: 'exact', head: true })
+        .select('id, skill_id')
         .eq('user_id', targetUserId)
         .eq('is_mastered', false)
         .lte('next_review_at', nowIso),
@@ -231,6 +231,9 @@ export const analyticsService = {
     const attempts = ((attemptsData ?? []) as QuestionAttempt[]).filter((a) =>
       skillIdSet.has(a.skill_id)
     );
+    const examDueMistakesCount = ((dueMistakesData ?? []) as Array<{ id: UUID; skill_id: UUID }>).filter(
+      (m) => skillIdSet.has(m.skill_id)
+    ).length;
 
     const quadrantCounts: Record<SpeedQuadrant, number> = {
       fast_correct: 0,
@@ -253,17 +256,17 @@ export const analyticsService = {
     const totalAttempts = attempts.length;
     let accuracyPct = 0;
     let avgTimeSec = 0;
-    let estimatedScore = 50;
+    let estimatedScore = 0;
 
     if (totalAttempts > 0) {
       const accuracyRate = correctAttempts / totalAttempts;
-      const slowPenalty = (quadrantCounts.slow_correct / totalAttempts) * 8.0;
+      const fastCorrectRate = quadrantCounts.fast_correct / totalAttempts;
+      const slowCorrectRate = quadrantCounts.slow_correct / totalAttempts;
       accuracyPct = Number((accuracyRate * 100).toFixed(1));
       avgTimeSec = Number((totalTimeSec / totalAttempts).toFixed(1));
-      estimatedScore = Math.min(
-        99,
-        Math.max(40, Math.round(accuracyRate * 100 - slowPenalty))
-      );
+      // Exact Single Source of Truth formula matching computeUnifiedEstimatedScore
+      const rawScore = accuracyRate * 96 + fastCorrectRate * 6 - slowCorrectRate * 7;
+      estimatedScore = Math.min(99, Math.max(40, Math.round(rawScore)));
     }
 
     const skillMetrics = await this.getSkillPerformance(examId, targetUserId);
@@ -274,7 +277,7 @@ export const analyticsService = {
       accuracy_pct: accuracyPct,
       avg_time_sec: avgTimeSec,
       estimated_score: estimatedScore,
-      due_mistakes_count: dueMistakesCount ?? 0,
+      due_mistakes_count: examDueMistakesCount,
       quadrant_counts: quadrantCounts,
       skill_metrics: skillMetrics,
     };

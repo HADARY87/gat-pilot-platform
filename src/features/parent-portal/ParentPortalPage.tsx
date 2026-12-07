@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ExternalLink, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
-import { practiceService, reportService } from '../../services';
+import { analyticsService, examService, reportService } from '../../services';
+import { buildExamScopedParentReport } from '../../services/report.service';
+import { aggregateStepSkillMetrics } from '../../lib/stepSections';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { Button, Card } from '../../components/ui';
 import { useAuth } from '../auth';
@@ -11,6 +14,8 @@ export function ParentPortalPage() {
   const navigate = useNavigate();
   const { user, profile, subscription, hasActiveSubscription, refreshProfile } = useAuth();
   const { activeExam } = useActiveExam();
+  const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
+  const isStepExam = activeExam?.slug === 'step';
   const examTitleAr = activeExam?.title_ar ?? 'الاختبار التدريبي';
   const shareToken = profile?.parent_share_token ?? '';
 
@@ -20,10 +25,53 @@ export function ParentPortalPage() {
     enabled: Boolean(shareToken),
   });
 
-  const dueMistakesQuery = useQuery({
-    queryKey: ['parent-portal-due-mistakes'],
-    queryFn: () => practiceService.getDueMistakesCount(),
+  const analyticsQuery = useQuery({
+    queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
+    queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
+    enabled: Boolean(hasResolvedExamId && user?.id),
   });
+
+  const sectionsQuery = useQuery({
+    queryKey: ['exam-sections', activeExam?.id],
+    queryFn: () => examService.getSectionsByExam(activeExam!.id),
+    enabled: Boolean(hasResolvedExamId && isStepExam),
+  });
+
+  const skillsQuery = useQuery({
+    queryKey: ['exam-skills', activeExam?.id],
+    queryFn: () => examService.getSkillsByExam(activeExam!.id),
+    enabled: Boolean(hasResolvedExamId && isStepExam),
+  });
+
+  const unifiedReport = useMemo(() => {
+    const overview = analyticsQuery.data;
+    const stepSkillMetrics =
+      isStepExam && overview
+        ? aggregateStepSkillMetrics(
+            sectionsQuery.data ?? [],
+            skillsQuery.data ?? [],
+            overview.skill_metrics
+          )
+        : undefined;
+
+    return buildExamScopedParentReport({
+      baseReport: reportQuery.data,
+      overview,
+      studentName: profile?.full_name,
+      targetExamDate: profile?.target_exam_date,
+      overrideSkillMetrics: stepSkillMetrics,
+    });
+  }, [
+    analyticsQuery.data,
+    isStepExam,
+    profile?.full_name,
+    profile?.target_exam_date,
+    reportQuery.data,
+    sectionsQuery.data,
+    skillsQuery.data,
+  ]);
+
+  const dueMistakesCount = analyticsQuery.data?.due_mistakes_count ?? 0;
 
   const shareUrl = shareToken ? reportService.buildParentReportUrl(shareToken) : '';
   const whatsappUrl = shareToken
@@ -70,11 +118,11 @@ export function ParentPortalPage() {
               aria-label="تحديث التقرير"
               onClick={() => {
                 void reportQuery.refetch();
-                void dueMistakesQuery.refetch();
+                void analyticsQuery.refetch();
               }}
               startIcon={
                 <RefreshCw
-                  className={`h-4 w-4 ${reportQuery.isFetching ? 'animate-spin' : ''}`}
+                  className={`h-4 w-4 ${reportQuery.isFetching || analyticsQuery.isFetching ? 'animate-spin' : ''}`}
                 />
               }
             >
@@ -85,12 +133,12 @@ export function ParentPortalPage() {
       </header>
 
       <main className="mx-auto max-w-4xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {reportQuery.isLoading ? (
+        {reportQuery.isLoading || analyticsQuery.isLoading ? (
           <Card padding="lg" className="py-14 text-center space-y-3">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-teal-700" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-700">جارٍ تجهيز تقرير ولي الأمر...</p>
           </Card>
-        ) : reportQuery.error || !reportQuery.data ? (
+        ) : (reportQuery.error && !unifiedReport) || !unifiedReport ? (
           <Card padding="lg" className="text-center space-y-3">
             <AlertCircle className="mx-auto h-9 w-9 text-rose-600" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-800">
@@ -98,18 +146,24 @@ export function ParentPortalPage() {
                 ? reportQuery.error.message
                 : 'تعذّر تحميل بيانات تقرير ولي الأمر.'}
             </p>
-            <Button variant="outline" onClick={() => void reportQuery.refetch()}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void reportQuery.refetch();
+                void analyticsQuery.refetch();
+              }}
+            >
               إعادة المحاولة
             </Button>
           </Card>
         ) : (
           <ParentReportViewCard
-            report={reportQuery.data}
+            report={unifiedReport}
             shareUrl={shareUrl}
             whatsappUrl={whatsappUrl}
             userId={user?.id}
             defaultParentPhone={profile?.parent_phone}
-            dueMistakesCount={dueMistakesQuery.data ?? 0}
+            dueMistakesCount={dueMistakesCount}
             hasActiveSubscription={hasActiveSubscription}
             subscription={subscription}
             showSubscriptionAndDue

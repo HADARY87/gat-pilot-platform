@@ -1,6 +1,11 @@
 import { TrendingDown, Clock, CheckCircle2, Compass } from 'lucide-react';
 import type { SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+import {
+  PRELIMINARY_BADGE_LABEL_AR,
+  PRELIMINARY_OVERALL_THRESHOLD,
+  PRELIMINARY_SKILL_THRESHOLD,
+} from './predictedScore';
 
 export interface WeakestSkillsCardProps {
   skills: SkillPerformanceMetric[];
@@ -26,15 +31,28 @@ export function WeakestSkillsCard({
   totalAttempts,
   onStartDiagnostic,
 }: WeakestSkillsCardProps) {
+  const isOverallPreliminary =
+    totalAttempts > 0 && totalAttempts < PRELIMINARY_OVERALL_THRESHOLD;
+
   return (
     <Card padding="md">
       <CardHeader>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <TrendingDown className="h-5 w-5 text-teal-700" aria-hidden="true" />
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
               ترتيب المهارات الأضعف (السرعة × الدقة)
             </h2>
+            {totalAttempts > 0 ? (
+              <Badge variant="neutral" size="sm">
+                بناءً على {totalAttempts} محاولة
+              </Badge>
+            ) : null}
+            {isOverallPreliminary ? (
+              <Badge variant="warning" size="sm">
+                {PRELIMINARY_BADGE_LABEL_AR}
+              </Badge>
+            ) : null}
           </div>
           <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">
             تُرتّب المهارات تلقائياً حسب وزن الضعف (70% نسبة الخطأ + 30% الإجابات الصحيحة البطيئة).
@@ -89,7 +107,15 @@ export function WeakestSkillsCard({
                       </div>
                     </div>
 
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {skill.attempts_count > 0 &&
+                      skill.attempts_count < PRELIMINARY_SKILL_THRESHOLD ? (
+                        <Badge variant="warning" size="sm">
+                          تقدير مبدئي
+                        </Badge>
+                      ) : null}
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                    </div>
                   </div>
 
                   {skill.attempts_count > 0 ? (

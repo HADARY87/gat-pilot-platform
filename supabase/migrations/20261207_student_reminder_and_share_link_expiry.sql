@@ -13,8 +13,19 @@ ALTER TABLE public.parent_report_subscriptions
   ADD COLUMN IF NOT EXISTS pdpl_consent_accepted BOOLEAN NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS pdpl_consent_at TIMESTAMPTZ;
 
-ALTER TABLE public.parent_report_subscriptions
-  ALTER COLUMN is_locked_by_parent SET DEFAULT false;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'parent_report_subscriptions'
+      AND column_name = 'is_locked_by_parent'
+  ) THEN
+    ALTER TABLE public.parent_report_subscriptions
+      ALTER COLUMN is_locked_by_parent SET DEFAULT false;
+  END IF;
+END $$;
 
 -- Replace restrictive lock policies with student-controlled opt-in/opt-out policies
 DROP POLICY IF EXISTS "Students can create own parent subscription" ON public.parent_report_subscriptions;

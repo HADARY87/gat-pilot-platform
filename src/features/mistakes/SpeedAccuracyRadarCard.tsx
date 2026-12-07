@@ -1,11 +1,23 @@
 import { Gauge, CheckCircle2, Clock, Zap, AlertTriangle } from 'lucide-react';
-import type { QuestionAttempt, Skill, SpeedQuadrant, UUID } from '../../types/domain';
+import type {
+  QuestionAttempt,
+  Skill,
+  SpeedQuadrant,
+  StudentAnalyticsOverview,
+  UUID,
+} from '../../types/domain';
 import { Badge, Card, CardContent, CardHeader } from '../../components/ui';
+import {
+  PRELIMINARY_BADGE_LABEL_AR,
+  PRELIMINARY_OVERALL_THRESHOLD,
+} from '../dashboard/predictedScore';
 
 export interface SpeedAccuracyRadarCardProps {
   examTitleAr: string;
   attempts: QuestionAttempt[];
   skillsById: Record<UUID, Skill>;
+  /** Single Source of Truth overview from analyticsService for the active exam */
+  overview?: StudentAnalyticsOverview;
 }
 
 interface QuadrantCardConfig {
@@ -56,26 +68,33 @@ export function SpeedAccuracyRadarCard({
   examTitleAr,
   attempts,
   skillsById,
+  overview,
 }: SpeedAccuracyRadarCardProps) {
-  // Filter attempts to the active exam's skills
+  // Filter attempts strictly to the active exam's skills
   const examAttempts = attempts.filter((a) => Boolean(skillsById[a.skill_id]));
-  const total = examAttempts.length;
+  const total = overview ? overview.total_attempts : examAttempts.length;
+  const isPreliminary = total > 0 && total < PRELIMINARY_OVERALL_THRESHOLD;
 
   return (
     <Card padding="md">
       <CardHeader>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Gauge className="h-5 w-5 text-[var(--brand-primary)]" aria-hidden="true" />
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
               رادار السرعة والدقة — {examTitleAr}
             </h2>
+            {isPreliminary ? (
+              <Badge variant="warning" size="sm">
+                {PRELIMINARY_BADGE_LABEL_AR}
+              </Badge>
+            ) : null}
           </div>
           <p className="text-xs text-slate-500 sm:text-sm">
             تصنيف أدائك ومهاراتك ضمن المربعات الأربعة بناءً على الدقة وزمن الحل الفعلي.
           </p>
         </div>
-        <Badge variant="neutral">{total} محاولة</Badge>
+        <Badge variant="neutral">بناءً على {total} محاولة</Badge>
       </CardHeader>
 
       <CardContent>
@@ -83,7 +102,8 @@ export function SpeedAccuracyRadarCard({
           {RADAR_QUADRANTS.map((cfg) => {
             const Icon = cfg.icon;
             const matching = examAttempts.filter((a) => a.speed_quadrant === cfg.key);
-            const pct = total > 0 ? Math.round((matching.length / total) * 100) : 0;
+            const count = overview ? overview.quadrant_counts[cfg.key] : matching.length;
+            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
 
             // Find top 2 skills in this quadrant
             const skillCounts = new Map<UUID, number>();
@@ -109,7 +129,7 @@ export function SpeedAccuracyRadarCard({
                     {cfg.titleAr}
                   </span>
                   <span className="font-en text-lg font-extrabold text-slate-900">
-                    {matching.length}{' '}
+                    {count}{' '}
                     <span className="text-xs font-semibold text-slate-600">({pct}%)</span>
                   </span>
                 </div>

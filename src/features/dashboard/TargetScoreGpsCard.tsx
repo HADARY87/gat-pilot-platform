@@ -15,6 +15,7 @@ import {
 import { analyticsService } from '../../services';
 import type { Exam, StudentAnalyticsOverview, UUID } from '../../types/domain';
 import { Badge, Button, Card, Modal } from '../../components/ui';
+import { PRELIMINARY_OVERALL_THRESHOLD } from './predictedScore';
 import {
   buildTargetScoreGpsPlan,
   DAILY_MINUTES_PRESETS,
@@ -220,7 +221,16 @@ export function TargetScoreGpsCard({
                 <Target className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">الهدف مقابل المتوقعة</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="text-xs font-medium text-slate-500">الهدف مقابل المتوقعة</p>
+                  {overview &&
+                  overview.total_attempts > 0 &&
+                  overview.total_attempts < PRELIMINARY_OVERALL_THRESHOLD ? (
+                    <Badge variant="warning" size="sm">
+                      تقدير مبدئي
+                    </Badge>
+                  ) : null}
+                </div>
                 <p className="mt-0.5 flex items-baseline gap-1.5 text-lg font-extrabold text-slate-900">
                   <span className="text-[var(--brand-primary)]">{plan.settings.targetScore}</span>
                   <span className="text-xs font-medium text-slate-400">/</span>
@@ -228,6 +238,11 @@ export function TargetScoreGpsCard({
                     {plan.hasScoreData ? `الحالية ${plan.predictedScore}` : 'بانتظار أول جولة'}
                   </span>
                 </p>
+                {overview && overview.total_attempts > 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    بناءً على {overview.total_attempts} محاولة
+                  </p>
+                ) : null}
               </div>
             </div>
 

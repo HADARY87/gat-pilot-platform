@@ -1,4 +1,4 @@
-import type { Section, Skill, UUID } from '../types/domain';
+import type { Section, Skill, SkillPerformanceMetric, UUID } from '../types/domain';
 
 export type StepBucketKey = 'reading' | 'grammar' | 'listening' | 'compositional';
 
@@ -182,4 +182,65 @@ export function buildUnifiedStepSections(
       subSkills: def.key === 'compositional' ? buildCompositionalSubSkills(bucket.skills) : [],
     };
   });
+}
+
+/**
+ * Aggregates raw STEP `skill_metrics` strictly into the 4 official weighted STEP sections
+ * (eliminating any duplicate Arabic + English skill rows and blocking any non-STEP skills).
+ */
+export function aggregateStepSkillMetrics(
+  sections: Section[],
+  skills: Skill[],
+  rawMetrics: SkillPerformanceMetric[]
+): SkillPerformanceMetric[] {
+  const unified = buildUnifiedStepSections(sections, skills);
+  const metricBySkillId = new Map<UUID, SkillPerformanceMetric>();
+  for (const m of rawMetrics) {
+    metricBySkillId.set(m.skill_id, m);
+  }
+
+  return unified
+    .map((bucket) => {
+      const matched = bucket.skillIds
+        .map((id) => metricBySkillId.get(id))
+        .filter((m): m is SkillPerformanceMetric => Boolean(m));
+
+      const attemptsCount = matched.reduce((sum, m) => sum + m.attempts_count, 0);
+      const correctCount = matched.reduce((sum, m) => sum + m.correct_count, 0);
+      const wrongCount = Math.max(0, attemptsCount - correctCount);
+      const slowCount = matched.reduce(
+        (sum, m) => sum + Math.round(m.slow_correct_rate * m.attempts_count),
+        0
+      );
+      const weightedTimeSum = matched.reduce(
+        (sum, m) => sum + m.avg_time_sec * m.attempts_count,
+        0
+      );
+
+      const wrongRate = attemptsCount > 0 ? wrongCount / attemptsCount : 0;
+      const slowRate = attemptsCount > 0 ? slowCount / attemptsCount : 0;
+      const weaknessWeight = wrongRate * 0.7 + slowRate * 0.3;
+      const avgTimeSec = attemptsCount > 0 ? Number((weightedTimeSum / attemptsCount).toFixed(1)) : 0;
+      const targetTimeSec =
+        matched[0]?.target_time_sec ??
+        (bucket.key === 'reading' ? 75 : bucket.key === 'listening' ? 55 : 45);
+
+      return {
+        skill_id: bucket.skillIds[0] ?? bucket.slug,
+        section_id: bucket.sectionIds[0] ?? bucket.slug,
+        skill_slug: bucket.slug,
+        skill_title_ar: `${bucket.titleAr} (${bucket.titleEn} - ${bucket.weightPct}%)`,
+        target_time_sec: targetTimeSec,
+        attempts_count: attemptsCount,
+        correct_count: correctCount,
+        wrong_rate: Number(wrongRate.toFixed(4)),
+        slow_correct_rate: Number(slowRate.toFixed(4)),
+        weakness_weight: Number(weaknessWeight.toFixed(4)),
+        avg_time_sec: avgTimeSec,
+      };
+    })
+    .sort((a, b) => {
+      if (b.weakness_weight !== a.weakness_weight) return b.weakness_weight - a.weakness_weight;
+      return b.attempts_count - a.attempts_count;
+    });
 }

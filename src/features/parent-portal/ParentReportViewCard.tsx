@@ -25,6 +25,11 @@ import {
 import { useActiveExam } from '../../context/ActiveExamContext';
 import type { ParentReportSummary, Subscription, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+import {
+  PRELIMINARY_BADGE_LABEL_AR,
+  PRELIMINARY_OVERALL_THRESHOLD,
+  PRELIMINARY_SKILL_THRESHOLD,
+} from '../dashboard/predictedScore';
 
 export interface ParentReportViewCardProps {
   report: ParentReportSummary;
@@ -219,8 +224,14 @@ export function ParentReportViewCard({
               <span className="text-sm font-semibold text-slate-400"> / 100</span>
             </p>
             <span className="mt-0.5 text-[10px] font-medium text-slate-500">
-              تقدير تدريبي مبني على الأداء الحالي
+              بناءً على {report.total_attempts} محاولة
             </span>
+            {report.total_attempts > 0 &&
+            report.total_attempts < PRELIMINARY_OVERALL_THRESHOLD ? (
+              <Badge variant="warning" size="sm" className="mt-1.5">
+                {PRELIMINARY_BADGE_LABEL_AR}
+              </Badge>
+            ) : null}
           </div>
         </CardHeader>
 
@@ -329,9 +340,17 @@ export function ParentReportViewCard({
                       </div>
                     </div>
 
-                    <Badge variant={sk.wrong_pct >= 50 ? 'danger' : 'warning'}>
-                      نسبة الخطأ {sk.wrong_pct}%
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {sk.attempts_count > 0 &&
+                      sk.attempts_count < PRELIMINARY_SKILL_THRESHOLD ? (
+                        <Badge variant="warning" size="sm">
+                          تقدير مبدئي
+                        </Badge>
+                      ) : null}
+                      <Badge variant={sk.wrong_pct >= 50 ? 'danger' : 'warning'}>
+                        نسبة الخطأ {sk.wrong_pct}% (من {sk.attempts_count} محاولة)
+                      </Badge>
+                    </div>
                   </div>
 
                   <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">

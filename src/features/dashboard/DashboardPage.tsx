@@ -12,7 +12,9 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
-import { analyticsService, reportService } from '../../services';
+import { analyticsService, examService, reportService } from '../../services';
+import { buildExamScopedParentReport } from '../../services/report.service';
+import { aggregateStepSkillMetrics } from '../../lib/stepSections';
 import type { QuizMode } from '../../types/domain';
 import { Button, Card, SmartHubModal } from '../../components/ui';
 import { useActiveExam } from '../../context/ActiveExamContext';
@@ -59,6 +61,7 @@ export function DashboardPage() {
     staleTime: 30_000,
   });
 
+  const isStepExam = activeExam?.slug === 'step';
   const shareToken = profile?.parent_share_token ?? '';
   const parentReportQuery = useQuery({
     queryKey: ['dashboard-parent-report', shareToken],
@@ -67,7 +70,46 @@ export function DashboardPage() {
     staleTime: 60_000,
   });
 
+  const sectionsQuery = useQuery({
+    queryKey: ['exam-sections', activeExam?.id],
+    queryFn: () => examService.getSectionsByExam(activeExam!.id),
+    enabled: Boolean(hasResolvedExamId && isStepExam),
+  });
+
+  const skillsQuery = useQuery({
+    queryKey: ['exam-skills', activeExam?.id],
+    queryFn: () => examService.getSkillsByExam(activeExam!.id),
+    enabled: Boolean(hasResolvedExamId && isStepExam),
+  });
+
   const overview = analyticsQuery.data;
+
+  const unifiedParentReport = useMemo(() => {
+    const stepSkillMetrics =
+      isStepExam && overview
+        ? aggregateStepSkillMetrics(
+            sectionsQuery.data ?? [],
+            skillsQuery.data ?? [],
+            overview.skill_metrics
+          )
+        : undefined;
+
+    return buildExamScopedParentReport({
+      baseReport: parentReportQuery.data,
+      overview,
+      studentName: profile?.full_name,
+      targetExamDate: profile?.target_exam_date,
+      overrideSkillMetrics: stepSkillMetrics,
+    });
+  }, [
+    isStepExam,
+    overview,
+    parentReportQuery.data,
+    profile?.full_name,
+    profile?.target_exam_date,
+    sectionsQuery.data,
+    skillsQuery.data,
+  ]);
 
   const dailyPlan = useMemo(
     () =>
@@ -317,14 +359,14 @@ export function DashboardPage() {
             </Button>
           </div>
 
-          {parentReportQuery.isLoading ? (
+          {parentReportQuery.isLoading && !unifiedParentReport ? (
             <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-10 text-sm text-slate-600">
               <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-primary)]" />
               <span>جارٍ تجهيز تقرير ولي الأمر...</span>
             </div>
-          ) : parentReportQuery.data ? (
+          ) : unifiedParentReport ? (
             <ParentReportViewCard
-              report={parentReportQuery.data}
+              report={unifiedParentReport}
               shareUrl={shareUrl}
               whatsappUrl={whatsappUrl}
               userId={user?.id}

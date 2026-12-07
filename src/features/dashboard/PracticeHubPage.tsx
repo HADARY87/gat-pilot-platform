@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
-import { buildUnifiedStepSections } from '../../lib/stepSections';
+import { aggregateStepSkillMetrics, buildUnifiedStepSections } from '../../lib/stepSections';
 import type { QuizMode, SkillPerformanceMetric, UUID } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
 import { StepSectionCardsGrid } from '../../components/quiz/StepSectionCardsGrid';
@@ -77,15 +77,11 @@ export function PracticeHubPage() {
 
   function launchPractice(
     mode: Extract<QuizMode, 'daily_plan' | 'diagnostic'>,
-    recommendedSkillIds?: UUID[]
+    focusSkillIds?: UUID[],
+    focusSectionTitleAr?: string
   ) {
     const route = mode === 'diagnostic' ? '/practice/diagnostic' : '/practice/daily-plan';
-    const scopedPlan =
-      mode === 'daily_plan' && recommendedSkillIds && recommendedSkillIds.length > 0
-        ? { ...dailyPlan, recommendedSkillIds }
-        : mode === 'daily_plan'
-          ? dailyPlan
-          : undefined;
+    const isSectionFocused = Boolean(focusSkillIds && focusSkillIds.length > 0);
 
     navigate(route, {
       state: {
@@ -93,7 +89,9 @@ export function PracticeHubPage() {
         examId: activeExam?.id ?? null,
         examSlug: activeExam?.slug ?? 'gat',
         examTitleAr,
-        dailyPlan: scopedPlan,
+        dailyPlan: mode === 'daily_plan' && !isSectionFocused ? dailyPlan : undefined,
+        focusSkillIds: isSectionFocused ? focusSkillIds : undefined,
+        focusSectionTitleAr: isSectionFocused ? focusSectionTitleAr : undefined,
       },
     });
   }
@@ -103,6 +101,13 @@ export function PracticeHubPage() {
   const unifiedStepSections = useMemo(
     () => (isStepExam ? buildUnifiedStepSections(sections, skills) : []),
     [isStepExam, sections, skills]
+  );
+  const displayedSkillMetrics = useMemo(
+    () =>
+      isStepExam
+        ? aggregateStepSkillMetrics(sections, skills, overview?.skill_metrics ?? [])
+        : overview?.skill_metrics ?? [],
+    [isStepExam, sections, skills, overview?.skill_metrics]
   );
   const isLoading = sectionsQuery.isLoading || skillsQuery.isLoading;
 
@@ -179,8 +184,16 @@ export function PracticeHubPage() {
             fullExamCtaLabel="ابدأ الاختبار الشامل"
             sectionCtaLabel="ابدأ القسم"
             onStartFullExam={() => navigate('/practice/cbt')}
-            onSelectSection={(bucket) => launchPractice('daily_plan', bucket.skillIds)}
-            onSelectSubSkill={(subSkill) => launchPractice('daily_plan', subSkill.skillIds)}
+            onSelectSection={(bucket) =>
+              launchPractice('daily_plan', bucket.skillIds, bucket.fullTitleAr)
+            }
+            onSelectSubSkill={(subSkill, bucket) =>
+              launchPractice(
+                'daily_plan',
+                subSkill.skillIds,
+                `${bucket.titleAr} — ${subSkill.titleAr}`
+              )
+            }
           />
         ) : sections.length > 0 ? (
           <div className="space-y-3">
@@ -279,9 +292,9 @@ export function PracticeHubPage() {
         ) : null}
       </section>
 
-      {/* Weakest Skills Ranked by Speed × Accuracy */}
+      {/* Weakest Skills Ranked by Speed × Accuracy (4 unified sections for STEP, zero GAT leak) */}
       <WeakestSkillsCard
-        skills={overview?.skill_metrics ?? []}
+        skills={displayedSkillMetrics}
         totalAttempts={overview?.total_attempts ?? 0}
         onStartDiagnostic={() => launchPractice('diagnostic')}
       />

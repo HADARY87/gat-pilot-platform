@@ -9,11 +9,55 @@ import type {
   ParentReportSummary,
   QuestionReport,
   QuestionReportStatus,
+  SkillPerformanceMetric,
+  StudentAnalyticsOverview,
   UUID,
   WeakSkillSummary,
 } from '../types/domain';
 
 export const BRAND_NAME_AR = 'منصة الصفوة التعليمية';
+
+/**
+ * Single Source of Truth adapter: aligns a ParentReportSummary strictly with the active exam's
+ * StudentAnalyticsOverview so Dashboard, Mistake Notebook, and Parent Portal show identical metrics.
+ */
+export function buildExamScopedParentReport(params: {
+  baseReport: ParentReportSummary | null | undefined;
+  overview: StudentAnalyticsOverview | undefined;
+  studentName?: string | null;
+  targetExamDate?: string | null;
+  overrideSkillMetrics?: SkillPerformanceMetric[];
+}): ParentReportSummary | null {
+  const { baseReport, overview, studentName, targetExamDate, overrideSkillMetrics } = params;
+
+  if (!overview && !baseReport) {
+    return null;
+  }
+
+  if (!overview) {
+    return baseReport ?? null;
+  }
+
+  const sourceSkills = overrideSkillMetrics ?? overview.skill_metrics;
+  const weakestSkills: WeakSkillSummary[] = sourceSkills
+    .filter((s) => s.attempts_count > 0)
+    .slice(0, 3)
+    .map((s) => ({
+      skill_title: s.skill_title_ar,
+      attempts_count: s.attempts_count,
+      wrong_pct: Math.round(s.wrong_rate * 100),
+    }));
+
+  return {
+    student_name: baseReport?.student_name || studentName || 'الطالب',
+    target_exam_date: baseReport?.target_exam_date ?? targetExamDate ?? null,
+    total_attempts: overview.total_attempts,
+    accuracy_pct: overview.accuracy_pct,
+    avg_time_sec: overview.avg_time_sec,
+    estimated_score: overview.estimated_score,
+    weakest_skills: weakestSkills,
+  };
+}
 
 /**
  * Normalizes a Saudi or international phone number for `https://wa.me/<digits>`:

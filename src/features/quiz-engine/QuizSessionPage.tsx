@@ -54,6 +54,9 @@ interface QuizLocationState {
   examId?: UUID | null;
   examSlug?: string;
   dailyPlan?: DailyPracticePlan;
+  /** When set, fetches ONLY questions belonging to these skill IDs (dedicated section practice) */
+  focusSkillIds?: UUID[];
+  focusSectionTitleAr?: string;
 }
 
 export interface QuizSessionPageProps {
@@ -190,6 +193,14 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
           examSlug: catalog.exam.slug,
           mode: 'diagnostic',
           limit: 24,
+        });
+      } else if (routeState?.focusSkillIds && routeState.focusSkillIds.length > 0) {
+        // Dedicated section-focused practice: fetch ONLY questions from the selected section's skills
+        fetchedQuestions = await practiceService.getQuizQuestions({
+          examSlug: catalog.exam.slug,
+          mode: 'daily_plan',
+          limit: 15,
+          skillIds: routeState.focusSkillIds,
         });
       } else {
         const plan = routeState?.dailyPlan;
