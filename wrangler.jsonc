@@ -1,5 +1,5 @@
 ﻿{
-  "name": "gat-pilot-platform",
+  "name": "alsafwa-platform",
   "main": "workers/parent-report-cron.ts",
   "compatibility_date": "2026-12-04",
   "triggers": {

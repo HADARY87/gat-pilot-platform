@@ -96,7 +96,7 @@ function validateSupabaseKey(rawValue: unknown): { value: string; issue: string 
 const defaultOrigin =
   typeof window !== 'undefined' && window.location?.origin
     ? window.location.origin
-    : 'https://gat-pilot-platform.em-karem87.workers.dev';
+    : 'https://alsafwa-platform.alsafwa-platform.workers.dev';
 
 const rawMediaUrl =
   typeof import.meta.env.VITE_MEDIA_BASE_URL === 'string' &&
