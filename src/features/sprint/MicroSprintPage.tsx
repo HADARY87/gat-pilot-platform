@@ -11,10 +11,10 @@ import {
   RotateCcw,
   MessageCircle,
   Copy,
-  ImageOff,
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
   extractAudioTranscript,
@@ -113,7 +113,6 @@ export function MicroSprintPage() {
   const [correctCount, setCorrectCount] = useState(0);
   const [reviewItems, setReviewItems] = useState<ReviewQuestionItem[]>([]);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
-  const [mediaError, setMediaError] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [runKey, setRunKey] = useState(0);
 
@@ -130,7 +129,6 @@ export function MicroSprintPage() {
     setQuestionElapsedSec(0);
     setCorrectCount(0);
     setReviewItems([]);
-    setMediaError(false);
     setCopiedShare(false);
 
     try {
@@ -222,7 +220,6 @@ export function MicroSprintPage() {
   }, [phase, remainingSec, finishSprint]);
 
   useEffect(() => {
-    setMediaError(false);
     setStruckOptions(new Set());
   }, [currentQuestion?.id]);
 
@@ -314,23 +311,25 @@ export function MicroSprintPage() {
   return (
     <div className="min-h-dvh overflow-x-hidden bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
-          <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
+              aria-label="العودة إلى لوحة الطالب"
               startIcon={<ArrowRight className="h-4 w-4" />}
               onClick={() => navigate('/dashboard')}
             >
               لوحة الطالب
             </Button>
             <Badge variant="warning" size="md" icon={<Zap className="h-3.5 w-3.5" />}>
-              سبرنت الـ 3 دقائق
+              <span className="hidden sm:inline">سبرنت الـ 3 دقائق</span>
+              <span className="sm:hidden">سبرنت</span>
             </Badge>
           </div>
 
           {phase === 'running' && currentQuestion ? (
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Badge variant="neutral" size="md">
                 {currentIndex + 1} / {questions.length}
               </Badge>
@@ -497,21 +496,11 @@ export function MicroSprintPage() {
                   </div>
 
                   {mediaUrl ? (
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                      {mediaError ? (
-                        <div className="flex flex-col items-center justify-center gap-1 py-6 text-xs text-slate-500">
-                          <ImageOff className="h-6 w-6 text-slate-400" />
-                          <span>تعذّر تحميل الشكل المرفق</span>
-                        </div>
-                      ) : (
-                        <img
-                          src={mediaUrl}
-                          alt="شكل توضيحي للسؤال"
-                          onError={() => setMediaError(true)}
-                          className="mx-auto max-h-60 w-auto rounded-lg object-contain"
-                        />
-                      )}
-                    </div>
+                    <ResilientMediaImage
+                      src={mediaUrl}
+                      alt="شكل توضيحي للسؤال"
+                      className="mx-auto max-h-60 w-auto rounded-lg object-contain"
+                    />
                   ) : null}
 
                   <div className="space-y-2.5" role="radiogroup" aria-label="خيارات السبرنت">

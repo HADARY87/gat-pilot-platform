@@ -96,11 +96,22 @@ function validateSupabaseKey(rawValue: unknown): { value: string; issue: string 
 const defaultOrigin =
   typeof window !== 'undefined' && window.location?.origin
     ? window.location.origin
-    : 'http://localhost:5173';
+    : 'https://gat-pilot-platform.em-karem87.workers.dev';
+
+const rawMediaUrl =
+  typeof import.meta.env.VITE_MEDIA_BASE_URL === 'string' &&
+  !import.meta.env.VITE_MEDIA_BASE_URL.includes('pub-placeholder') &&
+  !import.meta.env.VITE_MEDIA_BASE_URL.includes('placeholder.invalid')
+    ? import.meta.env.VITE_MEDIA_BASE_URL
+    : '';
 
 const supabaseUrlCheck = validateUrl('VITE_SUPABASE_URL', import.meta.env.VITE_SUPABASE_URL);
 const supabaseKeyCheck = validateSupabaseKey(import.meta.env.VITE_SUPABASE_ANON_KEY);
-const mediaUrlCheck = validateUrl('VITE_MEDIA_BASE_URL', import.meta.env.VITE_MEDIA_BASE_URL);
+const mediaUrlCheck = validateUrl(
+  'VITE_MEDIA_BASE_URL',
+  rawMediaUrl,
+  `${defaultOrigin}/media`
+);
 const appUrlCheck = validateUrl(
   'VITE_APP_BASE_URL',
   import.meta.env.VITE_APP_BASE_URL,

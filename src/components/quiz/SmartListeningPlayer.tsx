@@ -44,11 +44,16 @@ export function SmartListeningPlayer({
 
   const [speed, setSpeed] = useState<PlaybackSpeed>(0.95);
   const [audioFailed, setAudioFailed] = useState(false);
+  const [audioRetryCount, setAudioRetryCount] = useState(0);
   const [playbackState, setPlaybackState] = useState<PlaybackState>('stopped');
   const [progressPct, setProgressPct] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const cleanAudioUrl = audioUrl?.trim() || '';
+  const effectiveAudioUrl =
+    cleanAudioUrl && audioRetryCount > 0
+      ? `${cleanAudioUrl}${cleanAudioUrl.includes('?') ? '&' : '?'}retry=${audioRetryCount}`
+      : cleanAudioUrl;
   const cleanScript = listeningScript?.trim() || '';
   const hasAudioUrl = Boolean(cleanAudioUrl);
   const useAudioElement = hasAudioUrl && !audioFailed;
@@ -280,6 +285,7 @@ export function SmartListeningPlayer({
                 <button
                   key={rate}
                   type="button"
+                  aria-label={`سرعة التشغيل ${rate === 1 ? '1.0x' : `${rate}x`}`}
                   onClick={() => handleSpeedChange(rate)}
                   className={[
                     'min-h-[34px] rounded-lg px-2 font-mono text-xs font-bold transition-colors',
@@ -311,10 +317,10 @@ export function SmartListeningPlayer({
         <div className="space-y-2 rounded-xl border border-[var(--brand-border)]/70 bg-white p-3">
           <audio
             ref={audioRef}
-            key={cleanAudioUrl}
+            key={`${cleanAudioUrl}-${audioRetryCount}`}
             controls
             preload="metadata"
-            src={cleanAudioUrl}
+            src={effectiveAudioUrl}
             onPlay={() => setPlaybackState('playing')}
             onPause={() => setPlaybackState('paused')}
             onEnded={() => setPlaybackState('stopped')}
@@ -335,6 +341,7 @@ export function SmartListeningPlayer({
               <button
                 type="button"
                 disabled={!supportsSpeech}
+                aria-label={isPlaying ? 'إيقاف مؤقت للصوت' : isPaused ? 'استئناف تشغيل الصوت' : 'تشغيل المقطع الصوتي'}
                 onClick={handlePlayPauseClick}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 sm:text-sm"
               >
@@ -359,6 +366,7 @@ export function SmartListeningPlayer({
               {isPlaying || isPaused ? (
                 <button
                   type="button"
+                  aria-label="إيقاف المقطع الصوتي"
                   onClick={stopSpeech}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100"
                 >
@@ -370,6 +378,7 @@ export function SmartListeningPlayer({
               <button
                 type="button"
                 disabled={!supportsSpeech}
+                aria-label="إعادة تشغيل المقطع الصوتي"
                 onClick={handleReplay}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
               >
@@ -408,6 +417,29 @@ export function SmartListeningPlayer({
               style={{ width: `${progressPct}%` }}
             />
           </div>
+        </div>
+      ) : hasAudioUrl && audioFailed ? (
+        /* Graceful fallback when hosted audio fails to load and no fallback script is available */
+        <div
+          role="alert"
+          className="flex flex-col items-start justify-between gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold text-amber-950 sm:flex-row sm:items-center sm:text-sm"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <span>تعذّر تحميل الملف الصوتي حالياً. يمكنك إعادة المحاولة أو متابعة التدريب.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAudioFailed(false);
+              setAudioRetryCount((prev) => prev + 1);
+            }}
+            aria-label="إعادة محاولة تحميل الصوت"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>إعادة المحاولة</span>
+          </button>
         </div>
       ) : (
         /* Clear user alert when both audio_url and listening_script are empty */

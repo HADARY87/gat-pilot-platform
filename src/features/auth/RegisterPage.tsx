@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus, Mail, Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Mail, Lock, AlertCircle, CheckCircle2, RefreshCw, MailCheck } from 'lucide-react';
 import { authService } from '../../services';
 import { Button } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
 import { mapAuthErrorToArabic } from './authErrors';
+
+const RESEND_COOLDOWN_SEC = 60;
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -14,11 +16,48 @@ export function RegisterPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resendCooldownSec, setResendCooldownSec] = useState(0);
+  const [isResending, setIsResending] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (resendCooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldownSec]);
+
+  async function handleResendConfirmation() {
+    if (isResending || resendCooldownSec > 0 || !email.trim()) return;
+    setIsResending(true);
+    setResendFeedback(null);
+    try {
+      await authService.resendConfirmationEmail(email.trim());
+      setResendCooldownSec(RESEND_COOLDOWN_SEC);
+      setResendFeedback({
+        type: 'success',
+        text: 'تم إعادة إرسال رابط التأكيد بنجاح — تفقد بريدك الوارد ومجلد الرسائل غير المرغوب فيها (Spam).',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setResendFeedback({
+        type: 'error',
+        text: mapAuthErrorToArabic(msg),
+      });
+    } finally {
+      setIsResending(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
     setNeedsEmailConfirm(false);
+    setResendFeedback(null);
 
     if (!email.trim()) {
       setErrorMessage('يرجى إدخال بريد إلكتروني صحيح.');
@@ -47,6 +86,7 @@ export function RegisterPage() {
         navigate('/onboarding', { replace: true });
       } else {
         setNeedsEmailConfirm(true);
+        setResendCooldownSec(RESEND_COOLDOWN_SEC);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -71,22 +111,70 @@ export function RegisterPage() {
     >
       {needsEmailConfirm ? (
         <div className="space-y-4 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <MailCheck className="h-7 w-7" aria-hidden="true" />
           </div>
-          <div className="space-y-1.5">
-            <h2 className="text-base font-bold text-slate-900">تم إنشاء حسابك بنجاح</h2>
+          <div className="space-y-2">
+            <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+              خطوة أخيرة: افتح بريدك الإلكتروني لتأكيد حسابك
+            </h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              أرسلنا رابط تفعيل إلى بريدك الإلكتروني{' '}
-              <span dir="ltr" className="font-semibold text-slate-800">
-                {email}
-              </span>
-              . بعد التأكيد يمكنك تسجيل الدخول وإكمال ملفك الشخصي.
+              أرسلنا رابط التفعيل إلى بريدك الإلكتروني:
+            </p>
+            <p
+              dir="ltr"
+              className="mx-auto inline-block rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-mono text-sm font-bold text-slate-900"
+            >
+              {email.trim()}
             </p>
           </div>
-          <Button variant="primary" fullWidth onClick={() => navigate('/login')}>
-            الانتقال لتسجيل الدخول
-          </Button>
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-3 text-start text-xs leading-relaxed text-amber-950">
+            <p className="font-bold">لم تجد الرسالة في البريد الوارد؟</p>
+            <p className="mt-1">
+              يرجى مراجعة مجلد <strong>الرسائل غير المرغوب فيها (Spam / Junk)</strong> أو تبويب
+              الترويجيات، ثم الضغط على رابط التأكيد لتفعيل حسابك مباشرة.
+            </p>
+          </div>
+
+          {resendFeedback ? (
+            <div
+              role="status"
+              className={[
+                'flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-start text-xs font-semibold',
+                resendFeedback.type === 'success'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-rose-200 bg-rose-50 text-rose-800',
+              ].join(' ')}
+            >
+              {resendFeedback.type === 'success' ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+              )}
+              <span>{resendFeedback.text}</span>
+            </div>
+          ) : null}
+
+          <div className="space-y-2.5 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              fullWidth
+              isLoading={isResending}
+              disabled={resendCooldownSec > 0}
+              startIcon={<RefreshCw className="h-4 w-4" />}
+              onClick={() => void handleResendConfirmation()}
+            >
+              {resendCooldownSec > 0
+                ? `إعادة إرسال رابط التأكيد (${resendCooldownSec} ث)`
+                : 'إعادة إرسال رابط التأكيد'}
+            </Button>
+
+            <Button variant="primary" fullWidth onClick={() => navigate('/login')}>
+              الانتقال لتسجيل الدخول
+            </Button>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>

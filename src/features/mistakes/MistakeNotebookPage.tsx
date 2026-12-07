@@ -422,10 +422,11 @@ export function MistakeNotebookPage() {
                         <button
                           type="button"
                           onClick={() => setReportingQuestionId(mistake.question_id)}
-                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-rose-700"
+                          aria-label="أبلغ عن خطأ في هذا السؤال"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-rose-50 hover:text-rose-700"
                         >
                           <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>تبليغ عن خطأ</span>
+                          <span>أبلغ عن خطأ</span>
                         </button>
                       </div>
 

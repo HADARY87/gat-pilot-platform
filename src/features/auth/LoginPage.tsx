@@ -1,21 +1,62 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, Mail, Lock, AlertCircle } from 'lucide-react';
+import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { authService } from '../../services';
 import { Button } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
-import { mapAuthErrorToArabic } from './authErrors';
+import { isEmailNotConfirmedError, mapAuthErrorToArabic } from './authErrors';
+
+const RESEND_COOLDOWN_SEC = 60;
 
 export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resendCooldownSec, setResendCooldownSec] = useState(0);
+  const [isResending, setIsResending] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (resendCooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldownSec]);
+
+  async function handleResendConfirmation() {
+    if (isResending || resendCooldownSec > 0 || !email.trim()) return;
+    setIsResending(true);
+    setResendFeedback(null);
+    try {
+      await authService.resendConfirmationEmail(email.trim());
+      setResendCooldownSec(RESEND_COOLDOWN_SEC);
+      setResendFeedback({
+        type: 'success',
+        text: 'تم إعادة إرسال رابط التأكيد إلى بريدك الإلكتروني. تفقد البريد الوارد ومجلد الرسائل غير المرغوب فيها (Spam).',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setResendFeedback({
+        type: 'error',
+        text: mapAuthErrorToArabic(msg),
+      });
+    } finally {
+      setIsResending(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    setNeedsEmailConfirm(false);
+    setResendFeedback(null);
 
     if (!email.trim() || !password) {
       setErrorMessage('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
@@ -31,7 +72,14 @@ export function LoginPage() {
       navigate('/dashboard', { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setErrorMessage(mapAuthErrorToArabic(msg));
+      if (isEmailNotConfirmedError(msg)) {
+        setNeedsEmailConfirm(true);
+        setErrorMessage(
+          'حسابك بانتظار تأكيد البريد الإلكتروني. افتح رسالة التفعيل في بريدك (أو مجلد الرسائل غير المرغوب فيها Spam) ثم حاول الدخول مجدداً.'
+        );
+      } else {
+        setErrorMessage(mapAuthErrorToArabic(msg));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -57,10 +105,54 @@ export function LoginPage() {
         {errorMessage ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 ps-3.5 pe-3.5 py-3 text-xs font-medium text-rose-800 sm:text-sm"
+            className={[
+              'space-y-3 rounded-xl border ps-3.5 pe-3.5 py-3 text-xs font-medium sm:text-sm',
+              needsEmailConfirm
+                ? 'border-amber-300 bg-amber-50 text-amber-950'
+                : 'border-rose-200 bg-rose-50 text-rose-800',
+            ].join(' ')}
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-            <span>{errorMessage}</span>
+            <div className="flex items-start gap-2.5">
+              <AlertCircle
+                className={`mt-0.5 h-4 w-4 shrink-0 ${
+                  needsEmailConfirm ? 'text-amber-600' : 'text-rose-600'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{errorMessage}</span>
+            </div>
+
+            {needsEmailConfirm ? (
+              <div className="space-y-2 pt-0.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  isLoading={isResending}
+                  disabled={resendCooldownSec > 0 || !email.trim()}
+                  startIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                  onClick={() => void handleResendConfirmation()}
+                >
+                  {resendCooldownSec > 0
+                    ? `إعادة إرسال رابط التأكيد (${resendCooldownSec} ث)`
+                    : 'إعادة إرسال رابط التأكيد الآن'}
+                </Button>
+
+                {resendFeedback ? (
+                  <p
+                    className={`flex items-start gap-1.5 text-xs font-semibold ${
+                      resendFeedback.type === 'success' ? 'text-emerald-800' : 'text-rose-700'
+                    }`}
+                  >
+                    {resendFeedback.type === 'success' ? (
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                    ) : null}
+                    <span>{resendFeedback.text}</span>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 

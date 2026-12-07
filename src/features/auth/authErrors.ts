@@ -1,4 +1,16 @@
 /**
+ * Detects whether a Supabase Auth error indicates the user's email has not been confirmed yet.
+ */
+export function isEmailNotConfirmedError(rawMessage: string): boolean {
+  const lower = rawMessage.toLowerCase();
+  return (
+    lower.includes('email not confirmed') ||
+    lower.includes('not confirmed') ||
+    lower.includes('confirm your email')
+  );
+}
+
+/**
  * Maps common backend/RPC English error strings into friendly Arabic user messages.
  */
 export function mapAuthErrorToArabic(rawMessage: string): string {

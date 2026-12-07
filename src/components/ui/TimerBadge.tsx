@@ -56,8 +56,9 @@ export function TimerBadge({
     <div
       role="timer"
       aria-live="off"
+      aria-label={mode === 'countdown' ? 'الوقت المتبقي' : 'الزمن المستغرق'}
       className={[
-        'inline-flex min-h-[38px] items-center gap-2 rounded-xl border ps-3 pe-3 py-1.5 text-xs font-bold sm:text-sm transition-colors',
+        'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border ps-2.5 pe-2.5 py-1 text-xs font-bold sm:min-h-[38px] sm:gap-2 sm:ps-3 sm:pe-3 sm:py-1.5 sm:text-sm transition-colors',
         toneClasses[tone],
         isCriticalCountdown ? 'animate-pulse' : '',
         className,
@@ -67,17 +68,17 @@ export function TimerBadge({
       {...rest}
     >
       {tone === 'danger' ? (
-        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
       ) : (
-        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Clock className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
       )}
 
-      {label ? <span className="font-medium opacity-85">{label}</span> : null}
+      {label ? <span className="hidden font-medium opacity-85 sm:inline">{label}</span> : null}
 
       <span
         dir="ltr"
         style={{ unicodeBidi: 'isolate' }}
-        className="font-mono text-sm font-bold tabular-nums tracking-tight"
+        className="font-mono text-xs font-bold tabular-nums tracking-tight sm:text-sm"
       >
         {formatClock(seconds)}
       </span>
@@ -86,7 +87,7 @@ export function TimerBadge({
         <span
           dir="ltr"
           style={{ unicodeBidi: 'isolate' }}
-          className="text-[11px] font-medium opacity-70 tabular-nums"
+          className="text-[10px] font-medium opacity-70 tabular-nums sm:text-[11px]"
         >
           / {formatClock(targetSeconds)}
         </span>

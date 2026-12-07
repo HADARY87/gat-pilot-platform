@@ -6,7 +6,6 @@ import {
   Check,
   ChevronLeft,
   Flag,
-  ImageOff,
   Loader2,
   Lock,
   Sparkles,
@@ -37,6 +36,7 @@ import {
 } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import { AnswerFeedbackPanel } from '../quiz-engine';
+import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { ReportQuestionModal } from './ReportQuestionModal';
 
 export interface MistakeReviewSessionProps {
@@ -105,7 +105,6 @@ export function MistakeReviewSession({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<SubmitAnswerResult | null>(null);
   const [srsOutcomeMessage, setSrsOutcomeMessage] = useState<string | null>(null);
-  const [mediaError, setMediaError] = useState(false);
 
   const [correctCount, setCorrectCount] = useState(0);
   const [masteredInSession, setMasteredInSession] = useState(0);
@@ -250,7 +249,6 @@ export function MistakeReviewSession({
   }, [currentQuestion, feedback, isCompleted, isLoading]);
 
   useEffect(() => {
-    setMediaError(false);
     setStruckOptions(new Set());
   }, [currentQuestion?.id]);
 
@@ -486,23 +484,7 @@ export function MistakeReviewSession({
             />
           </div>
 
-          {mediaUrl ? (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-              {mediaError ? (
-                <div className="flex flex-col items-center justify-center gap-1 py-6 text-xs text-slate-500">
-                  <ImageOff className="h-6 w-6 text-slate-400" />
-                  <span>تعذّر تحميل الشكل المرفق</span>
-                </div>
-              ) : (
-                <img
-                  src={mediaUrl}
-                  alt="شكل توضيحي للسؤال"
-                  onError={() => setMediaError(true)}
-                  className="mx-auto max-h-64 w-auto rounded-lg object-contain"
-                />
-              )}
-            </div>
-          ) : null}
+          {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
 
           <div className="space-y-2.5" role="radiogroup" aria-label="خيارات المراجعة">
             {OPTION_KEYS.map((key) => (

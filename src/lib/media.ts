@@ -29,7 +29,11 @@ export function buildMediaUrl(mediaRelPath: string | null | undefined): string |
   }
 
   const cleanRelPath = trimmed.replace(/^\/+/, '');
-  return `${env.mediaBaseUrl}/${cleanRelPath}`;
+  const baseUrl = env.mediaBaseUrl.replace(/\/+$/, '');
+  if (!baseUrl || baseUrl.includes('pub-placeholder') || baseUrl.includes('placeholder.invalid')) {
+    return null;
+  }
+  return `${baseUrl}/${cleanRelPath}`;
 }
 
 /**

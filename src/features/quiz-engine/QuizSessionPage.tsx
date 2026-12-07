@@ -9,10 +9,10 @@ import {
   Flag,
   Loader2,
   Lock,
-  ImageOff,
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
   extractAudioTranscript,
@@ -142,7 +142,6 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [currentFeedback, setCurrentFeedback] = useState<SubmitAnswerResult | null>(null);
-  const [mediaLoadError, setMediaLoadError] = useState(false);
 
   // Completed session state
   const [attempts, setAttempts] = useState<SessionAttemptRecord[]>([]);
@@ -163,7 +162,6 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     setCurrentFeedback(null);
     setSubmitError(null);
     setElapsedSec(0);
-    setMediaLoadError(false);
 
     try {
       // 1. Resolve exam dynamically (Guardrail 5: no hardcoded GAT ID)
@@ -288,7 +286,6 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
 
   // Reset image error & eliminated strikethrough options whenever question changes
   useEffect(() => {
-    setMediaLoadError(false);
     setStruckOptions(new Set());
   }, [currentQuestion?.id]);
 
@@ -411,21 +408,22 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
-          <div className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
+              aria-label="العودة إلى لوحة الطالب"
               startIcon={<ArrowRight className="h-4 w-4" />}
               onClick={() => navigate('/dashboard')}
             >
               لوحة الطالب
             </Button>
-            <span className="hidden text-sm font-bold text-slate-800 sm:inline">{modeHeading}</span>
+            <span className="hidden truncate text-sm font-bold text-slate-800 sm:inline">{modeHeading}</span>
           </div>
 
           {currentQuestion && !completedSession ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2">
               <Badge variant="neutral" size="md">
                 {currentIndex + 1} / {questions.length}
               </Badge>
@@ -570,9 +568,20 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     {currentQuestion.question_type === 'comparison' ? 'سؤال مقارنة' : 'اختيار من متعدد'}
                   </Badge>
                 </div>
-                <span className="text-xs font-medium text-slate-500">
-                  الزمن المعياري: {currentQuestion.target_time_sec} ث
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-slate-500">
+                    الزمن المعياري: {currentQuestion.target_time_sec} ث
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsReportModalOpen(true)}
+                    aria-label="أبلغ عن خطأ في هذا السؤال"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>أبلغ عن خطأ</span>
+                  </button>
+                </div>
               </CardHeader>
 
               <CardContent className="space-y-5">
@@ -591,24 +600,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                 </div>
 
                 {/* Optional Geometry / Question Diagram from Cloudflare R2 */}
-                {mediaUrl ? (
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                    {mediaLoadError ? (
-                      <div className="flex flex-col items-center justify-center gap-1.5 py-6 text-xs text-slate-500">
-                        <ImageOff className="h-6 w-6 text-slate-400" aria-hidden="true" />
-                        <span>تعذّر تحميل الشكل الهندسي المرفق</span>
-                      </div>
-                    ) : (
-                      <img
-                        src={mediaUrl}
-                        alt="شكل توضيحي للسؤال"
-                        loading="eager"
-                        onError={() => setMediaLoadError(true)}
-                        className="mx-auto max-h-64 w-auto rounded-lg object-contain"
-                      />
-                    )}
-                  </div>
-                ) : null}
+                {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
 
                 {/* 4 Options with >= 52px Mobile Touch Targets */}
                 <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
@@ -686,10 +678,11 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   <button
                     type="button"
                     onClick={() => setIsReportModalOpen(true)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-rose-700"
+                    aria-label="أبلغ عن خطأ في هذا السؤال"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-700"
                   >
                     <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>تبليغ عن خطأ في السؤال</span>
+                    <span>أبلغ عن خطأ في السؤال</span>
                   </button>
                 </div>
               </div>

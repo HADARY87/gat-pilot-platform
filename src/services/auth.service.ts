@@ -87,6 +87,22 @@ export const authService = {
     return mapSession(data.session);
   },
 
+  async resendConfirmationEmail(email: string): Promise<void> {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      throw new Error('يرجى إدخال البريد الإلكتروني أولاً.');
+    }
+
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: cleanEmail,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  },
+
   async signOut(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) {

@@ -12,7 +12,6 @@ import {
   Loader2,
   Lock,
   Send,
-  ImageOff,
   Clock,
   ShieldAlert,
   Maximize2,
@@ -22,6 +21,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { StepSectionCardsGrid } from '../../components/quiz/StepSectionCardsGrid';
 import { isEnglishContent } from '../../lib/textDirection';
@@ -128,7 +128,6 @@ export function CbtSimulatorPage() {
   const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [timeSpentByQuestionId, setTimeSpentByQuestionId] = useState<Record<UUID, number>>({});
   const [remainingSec, setRemainingSec] = useState(12 * 60);
-  const [mediaLoadError, setMediaLoadError] = useState(false);
 
   // Modals
   const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
@@ -373,7 +372,6 @@ export function CbtSimulatorPage() {
   }, [phase, remainingSec, finalizeAndGradeCbt]);
 
   useEffect(() => {
-    setMediaLoadError(false);
     setStruckOptions(new Set());
   }, [currentQuestion?.id]);
 
@@ -452,6 +450,7 @@ export function CbtSimulatorPage() {
             <Button
               variant="outline"
               size="sm"
+              aria-label="إنهاء وضع التركيز"
               startIcon={<Minimize2 className="h-4 w-4" />}
               onClick={() => setIsZenMode(false)}
             >
@@ -480,12 +479,13 @@ export function CbtSimulatorPage() {
             </div>
 
             {phase === 'running' ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
 
                 <Button
                   variant="outline"
                   size="sm"
+                  aria-label="تفعيل وضع التركيز"
                   startIcon={<Maximize2 className="h-4 w-4" />}
                   onClick={() => setIsZenMode(true)}
                 >
@@ -496,6 +496,7 @@ export function CbtSimulatorPage() {
                 <Button
                   variant="outline"
                   size="sm"
+                  aria-label="فتح خريطة الأسئلة"
                   className="lg:hidden"
                   startIcon={<LayoutGrid className="h-4 w-4" />}
                   onClick={() => setIsNavigatorOpen(true)}
@@ -506,6 +507,7 @@ export function CbtSimulatorPage() {
                 <Button
                   variant="danger"
                   size="sm"
+                  aria-label="تسليم الاختبار"
                   startIcon={<Send className="h-4 w-4" />}
                   onClick={() => setIsConfirmSubmitOpen(true)}
                 >
@@ -834,23 +836,7 @@ export function CbtSimulatorPage() {
                     />
                   </div>
 
-                  {mediaUrl ? (
-                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                      {mediaLoadError ? (
-                        <div className="flex flex-col items-center justify-center gap-1 py-6 text-xs text-slate-500">
-                          <ImageOff className="h-6 w-6 text-slate-400" />
-                          <span>تعذّر تحميل الشكل المرفق</span>
-                        </div>
-                      ) : (
-                        <img
-                          src={mediaUrl}
-                          alt="شكل توضيحي للسؤال"
-                          onError={() => setMediaLoadError(true)}
-                          className="mx-auto max-h-64 w-auto rounded-lg object-contain"
-                        />
-                      )}
-                    </div>
-                  ) : null}
+                  {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
 
                   <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
                     {OPTION_KEYS.map((key) => {
