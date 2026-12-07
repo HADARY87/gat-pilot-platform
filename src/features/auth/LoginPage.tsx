@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass } from 'lucide-react';
 import { authService } from '../../services';
 import { Button } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
@@ -202,7 +202,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <div className="pt-2">
+        <div className="space-y-2.5 pt-2">
           <Button
             type="submit"
             variant="primary"
@@ -213,6 +213,14 @@ export function LoginPage() {
           >
             دخول إلى المنصة
           </Button>
+
+          <Link
+            to="/diagnostic"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 text-xs font-extrabold text-emerald-900 transition-colors hover:bg-emerald-100 sm:text-sm"
+          >
+            <Compass className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span>اعرف درجتك المتوقعة مجاناً (بدون تسجيل)</span>
+          </Link>
         </div>
       </form>
     </AuthLayout>

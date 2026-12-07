@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Compass,
   CreditCard,
   Gauge,
   MessageCircle,
@@ -152,6 +153,16 @@ export function PricingPage() {
               <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--brand-primary,#059669)]" aria-hidden="true" />
               جميع الأسعار نهائية وشاملة ضريبة القيمة المضافة 15%
             </span>
+          </div>
+
+          <div className="pt-2">
+            <Link
+              to="/diagnostic"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary,#059669)] px-6 text-sm font-extrabold text-white shadow-sm transition-opacity hover:opacity-95"
+            >
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>اعرف درجتك المتوقعة مجاناً (بدون تسجيل)</span>
+            </Link>
           </div>
         </section>
 

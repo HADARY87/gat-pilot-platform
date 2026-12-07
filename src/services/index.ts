@@ -4,3 +4,4 @@ export { practiceService } from './practice.service';
 export { analyticsService } from './analytics.service';
 export { subscriptionService } from './subscription.service';
 export { reportService } from './report.service';
+export { diagnosticService } from './diagnostic.service';

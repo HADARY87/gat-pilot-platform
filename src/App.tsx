@@ -17,6 +17,7 @@ import { QuizSessionPage } from './features/quiz-engine';
 import { MicroSprintPage } from './features/sprint';
 import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
 import { GuaranteeTermsPage, PricingPage, PrivacyPolicyPage } from './features/legal';
+import { PublicDiagnosticPage } from './features/diagnostic';
 import { AdminRoute } from './features/admin';
 
 // Phase 6: Lazy-load heavy routes (/admin, /cbt, /mistakes) for instant mobile startup
@@ -56,6 +57,9 @@ function AppRoutesWithActiveExam() {
         <Routes>
           {/* Smart root entry: delegates to ProtectedRoute -> /login, /onboarding, or /dashboard */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+          {/* Public Free Diagnostic Exam (No Login Required) */}
+          <Route path="/diagnostic" element={<PublicDiagnosticPage />} />
 
           {/* Public Trust, Pricing & Legal Compliance Routes */}
           <Route path="/pricing" element={<PricingPage />} />

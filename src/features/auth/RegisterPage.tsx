@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus, Mail, Lock, AlertCircle, CheckCircle2, RefreshCw, MailCheck } from 'lucide-react';
+import { UserPlus, Mail, Lock, AlertCircle, CheckCircle2, RefreshCw, MailCheck, Compass, Award } from 'lucide-react';
 import { authService } from '../../services';
+import { readGuestDiagnosticResult } from '../../services/diagnostic.service';
 import { Button } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
 import { mapAuthErrorToArabic } from './authErrors';
@@ -22,6 +23,7 @@ export function RegisterPage() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [guestDiagnostic] = useState(() => readGuestDiagnosticResult());
 
   useEffect(() => {
     if (resendCooldownSec <= 0) return;
@@ -178,6 +180,20 @@ export function RegisterPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {guestDiagnostic ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 ps-3.5 pe-3.5 py-3 text-start text-xs font-medium text-emerald-950">
+              <Award className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+              <span>
+                نتيجتك التشخيصية محفوظة مؤقتاً (نطاق{' '}
+                <strong className="font-en">
+                  {guestDiagnostic.scoreRangeMin}–{guestDiagnostic.scoreRangeMax}
+                </strong>{' '}
+                في {guestDiagnostic.examTitleAr}) — أكمل إنشاء حسابك المجاني لحفظها وتفعيل خطتك
+                اليومية.
+              </span>
+            </div>
+          ) : null}
+
           {errorMessage ? (
             <div
               role="alert"
@@ -262,7 +278,7 @@ export function RegisterPage() {
             </div>
           </div>
 
-          <div className="pt-2">
+          <div className="space-y-2.5 pt-2">
             <Button
               type="submit"
               variant="primary"
@@ -273,6 +289,16 @@ export function RegisterPage() {
             >
               إنشاء الحساب والمتابعة
             </Button>
+
+            {!guestDiagnostic ? (
+              <Link
+                to="/diagnostic"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 text-xs font-extrabold text-emerald-900 transition-colors hover:bg-emerald-100 sm:text-sm"
+              >
+                <Compass className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span>اعرف درجتك المتوقعة مجاناً (بدون تسجيل)</span>
+              </Link>
+            ) : null}
           </div>
         </form>
       )}
