@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Award, CheckCircle2, Gauge, Info, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
 import { useAuth } from '../auth';
 
 export function GuaranteeTermsPage() {
@@ -110,8 +111,16 @@ export function GuaranteeTermsPage() {
           <h2 className="text-base font-extrabold text-slate-900">سياسة الاسترداد العامة</h2>
           <p className="text-sm leading-relaxed text-slate-600">
             جميع الباقات تعمل بنظام <strong>الدفع لمرة واحدة بدون تجديد تلقائي</strong>، ولا يتم
-            خصم أي مبالغ مستقبلية تلقائياً. عند قبول طلب الاسترداد المستوفي للشروط، يُعاد المبلغ إلى
-            نفس وسيلة الدفع خلال 5 إلى 10 أيام عمل.
+            خصم أي مبالغ مستقبلية تلقائياً. لتقديم طلب استرداد مستوفي للشروط أو الاستفسار، يرجى
+            مراسلتنا عبر البريد الرسمي:{' '}
+            <a
+              href={`mailto:${OFFICIAL_SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب ضمان / استرداد — منصة الصفوة التعليمية')}`}
+              dir="ltr"
+              className="font-mono font-bold text-emerald-700 underline"
+            >
+              {OFFICIAL_SUPPORT_EMAIL}
+            </a>{' '}
+            ، وعند قبول الطلب يُعاد المبلغ إلى نفس وسيلة الدفع خلال 5 إلى 10 أيام عمل.
           </p>
           <div className="pt-2">
             <Button variant="outline" size="sm" onClick={() => navigate('/pricing')}>

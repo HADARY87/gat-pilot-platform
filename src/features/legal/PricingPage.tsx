@@ -6,12 +6,14 @@ import {
   Compass,
   CreditCard,
   Gauge,
+  Mail,
   MessageCircle,
   ShieldCheck,
   Sparkles,
   Star,
 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
 import { useAuth } from '../auth';
 
 interface PricingTier {
@@ -89,6 +91,12 @@ const PRICING_TIERS: PricingTier[] = [
     ctaType: 'paid',
   },
 ];
+
+function buildUpgradeMailtoLink(planName: string): string {
+  const subject = `طلب تفعيل باقة: ${planName} — منصة الصفوة التعليمية`;
+  const body = `السلام عليكم،\nأرغب في الاستفسار عن تفعيل باقة «${planName}» في منصة الصفوة التعليمية.\n\nالبريد المسجل في المنصة:\nرقم الجوال (اختياري):`;
+  return `mailto:${OFFICIAL_SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 function buildUpgradeWhatsAppLink(planName: string): string {
   const message = `السلام عليكم، أرغب في الاستفسار عن تفعيل باقة «${planName}» في منصة الصفوة التعليمية.`;
@@ -230,20 +238,29 @@ export function PricingPage() {
                     {tier.ctaLabelAr}
                   </Button>
                 ) : (
-                  <a
-                    href={buildUpgradeWhatsAppLink(tier.nameAr)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={[
-                      'inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors',
-                      tier.popular
-                        ? 'bg-[var(--brand-primary,#059669)] text-white shadow-sm hover:opacity-95'
-                        : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
-                    ].join(' ')}
-                  >
-                    <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{tier.ctaLabelAr}</span>
-                  </a>
+                  <div className="space-y-1.5">
+                    <a
+                      href={buildUpgradeMailtoLink(tier.nameAr)}
+                      className={[
+                        'inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors',
+                        tier.popular
+                          ? 'bg-[var(--brand-primary,#059669)] text-white shadow-sm hover:opacity-95'
+                          : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
+                      ].join(' ')}
+                    >
+                      <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{tier.ctaLabelAr}</span>
+                    </a>
+                    <a
+                      href={buildUpgradeWhatsAppLink(tier.nameAr)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>أو عبر واتساب</span>
+                    </a>
+                  </div>
                 )}
 
                 {tier.id === 'full-season' ? (
@@ -283,15 +300,25 @@ export function PricingPage() {
               </div>
             </div>
 
-            <a
-              href={buildUpgradeWhatsAppLink('المدارس والمعلمون (تجربة لوحة المعلم)')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 sm:w-auto"
-            >
-              <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>تواصل مباشر للمدارس والمعلمين</span>
-            </a>
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+              <a
+                href={buildUpgradeMailtoLink('المدارس والمعلمون (تجربة لوحة المعلم وفصول بكود)')}
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 sm:w-auto"
+              >
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>تواصل المدارس والمعلمين</span>
+              </a>
+              <p className="text-center text-[11px] font-medium text-slate-500">
+                البريد الرسمي:{' '}
+                <a
+                  href={`mailto:${OFFICIAL_SUPPORT_EMAIL}`}
+                  dir="ltr"
+                  className="font-mono font-bold text-emerald-700 hover:underline"
+                >
+                  {OFFICIAL_SUPPORT_EMAIL}
+                </a>
+              </p>
+            </div>
           </div>
         </Card>
 

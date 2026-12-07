@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Gauge, Lock, ShieldCheck, UserCheck, BellOff, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
 import { useAuth } from '../auth';
 
 export function PrivacyPolicyPage() {
@@ -102,7 +103,15 @@ export function PrivacyPolicyPage() {
             <p className="text-sm leading-relaxed text-slate-600">
               يحق للطالب وولي الأمر في أي وقت طلب الاطلاع على بياناته المسجّلة أو تصحيحها أو طلب
               حذف الحساب والبيانات المرتبطة به نهائياً وفق أحكام نظام حماية البيانات الشخصية السعودي
-              (PDPL).
+              (PDPL) عبر التواصل على البريد الرسمي للدعم وحماية البيانات:{' '}
+              <a
+                href={`mailto:${OFFICIAL_SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب خصوصية / حذف بيانات — منصة الصفوة التعليمية')}`}
+                dir="ltr"
+                className="font-mono font-bold text-emerald-700 underline"
+              >
+                {OFFICIAL_SUPPORT_EMAIL}
+              </a>
+              .
             </p>
           </Card>
         </div>

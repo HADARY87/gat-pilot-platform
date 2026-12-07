@@ -16,6 +16,7 @@ import type {
 } from '../types/domain';
 
 export const BRAND_NAME_AR = 'منصة الصفوة التعليمية';
+export const OFFICIAL_SUPPORT_EMAIL = 'alsafwa.platform87@gmail.com';
 
 /**
  * Single Source of Truth adapter: aligns a ParentReportSummary strictly with the active exam's

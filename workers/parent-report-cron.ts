@@ -130,7 +130,8 @@ async function sendResendEmail(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM_EMAIL || 'reminders@alsafwa-edu.sa',
+      from: env.RESEND_FROM_EMAIL || 'منصة الصفوة التعليمية <alsafwa.platform87@gmail.com>',
+      reply_to: 'alsafwa.platform87@gmail.com',
       to: [toEmail],
       subject: `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
       text: body,

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { Mail, ShieldCheck } from 'lucide-react';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
 
 export interface ComplianceFooterProps {
   className?: string;
@@ -57,6 +58,19 @@ export function ComplianceFooter({ className = '' }: ComplianceFooterProps) {
           >
             شروط الضمان والاسترداد
           </Link>
+          <span className="text-slate-300" aria-hidden="true">
+            •
+          </span>
+          <a
+            href={`mailto:${OFFICIAL_SUPPORT_EMAIL}`}
+            aria-label="التواصل عبر البريد الرسمي للمنصة"
+            className="inline-flex items-center gap-1 transition-colors hover:text-[var(--brand-primary,#059669)] hover:underline"
+          >
+            <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span dir="ltr" className="font-mono text-[11px] font-semibold">
+              {OFFICIAL_SUPPORT_EMAIL}
+            </span>
+          </a>
         </nav>
 
         <p className="text-[11px] text-slate-400">
