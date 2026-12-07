@@ -13,6 +13,52 @@ import type {
   WeakSkillSummary,
 } from '../types/domain';
 
+export const BRAND_NAME_AR = 'منصة الصفوة التعليمية';
+
+/**
+ * Normalizes a Saudi or international phone number for `https://wa.me/<digits>`:
+ * - Strips spaces, dashes, parentheses, and leading `+` or `00`.
+ * - Converts local Saudi `05XXXXXXXX` (10 digits) or `5XXXXXXXX` (9 digits) -> `9665XXXXXXXX`.
+ * - Fixes `96605XXXXXXXX` -> `9665XXXXXXXX`.
+ * - Returns `''` when empty or invalid so `https://wa.me/?text=...` opens the contact picker.
+ */
+export function normalizeSaudiPhoneForWhatsApp(rawPhone?: string | null): string {
+  if (!rawPhone) return '';
+  let digits = rawPhone.replace(/\D/g, '');
+  if (!digits) return '';
+
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith('96605') && digits.length === 13) {
+    digits = `966${digits.slice(4)}`;
+  } else if (digits.startsWith('05') && digits.length === 10) {
+    digits = `966${digits.slice(1)}`;
+  } else if (digits.startsWith('5') && digits.length === 9) {
+    digits = `966${digits}`;
+  }
+
+  return digits.length >= 10 ? digits : '';
+}
+
+/**
+ * Privacy helper: extracts ONLY the student's first name for public read-only views.
+ */
+export function extractFirstName(fullName?: string | null): string {
+  const cleaned = (fullName ?? '').trim();
+  if (!cleaned) return 'الطالب';
+  return cleaned.split(/\s+/)[0] || 'الطالب';
+}
+
+export interface StudentDailyReminderSettings {
+  isEnabled: boolean;
+  pdplConsentAccepted: boolean;
+  studentWhatsapp: string;
+  studentEmail: string;
+  dailySendHourKsa: number;
+  lastSentAt: string | null;
+}
+
 export const reportService = {
   /**
    * Fetches read-only Parent Report summary via `get_parent_report` SECURITY DEFINER RPC.
@@ -70,20 +116,21 @@ export const reportService = {
   },
 
   /**
-   * Builds a 1-click WhatsApp share deep link (`https://wa.me/...`) for the Parent Report.
+   * Builds a 1-click WhatsApp share deep link (`https://wa.me/...`) dynamically
+   * from the user-entered phone number (normalized to 9665XXXXXXXX) and active exam title.
    */
   buildWhatsAppShareUrl(params: {
     shareToken: UUID;
     studentName?: string;
+    examTitleAr?: string;
     parentPhone?: string | null;
   }): string {
     const reportUrl = this.buildParentReportUrl(params.shareToken);
-    const displayName = params.studentName?.trim() || 'الطالب';
-    const message = `تقرير متابعة الأداء والتقدير التدريبي لاختبار القدرات (${displayName}):\n${reportUrl}`;
+    const displayName = extractFirstName(params.studentName);
+    const examLabel = params.examTitleAr?.trim() || 'الاختبار التدريبي';
+    const message = `${BRAND_NAME_AR}\nتقرير متابعة الأداء والتقدير التدريبي — ${examLabel} (${displayName}):\n${reportUrl}`;
 
-    const digitsOnly = params.parentPhone ? params.parentPhone.replace(/\D/g, '') : '';
-    const phoneSegment = digitsOnly.length >= 9 ? digitsOnly : '';
-
+    const phoneSegment = normalizeSaudiPhoneForWhatsApp(params.parentPhone);
     return `https://wa.me/${phoneSegment}?text=${encodeURIComponent(message)}`;
   },
 
@@ -158,17 +205,10 @@ export const reportService = {
   },
 
   // --------------------------------------------------------------------------
-  // Phase 6: Automated Daily Parent Report (9:00 AM KSA — Last 24h)
+  // Opt-In PDPL Student Daily Reminder (9:00 AM KSA) & Share Link Privacy
   // --------------------------------------------------------------------------
 
-  async getParentReportSubscription(userId?: UUID): Promise<{
-    parentName: string;
-    parentWhatsapp: string;
-    parentEmail: string;
-    isLockedByParent: boolean;
-    dailySendHourKsa: number;
-    lastSentAt: string | null;
-  } | null> {
+  async getStudentDailyReminder(userId?: UUID): Promise<StudentDailyReminderSettings | null> {
     try {
       let targetUserId = userId;
       if (!targetUserId) {
@@ -182,7 +222,7 @@ export const reportService = {
       const { data, error } = await supabase
         .from('parent_report_subscriptions')
         .select(
-          'parent_name, parent_whatsapp, parent_email, is_locked_by_parent, daily_send_hour_ksa, last_sent_at'
+          'is_enabled, pdpl_consent_accepted, parent_whatsapp, parent_email, daily_send_hour_ksa, last_sent_at'
         )
         .eq('user_id', targetUserId)
         .maybeSingle();
@@ -190,10 +230,10 @@ export const reportService = {
       if (error || !data) return null;
 
       return {
-        parentName: String(data.parent_name ?? ''),
-        parentWhatsapp: String(data.parent_whatsapp ?? ''),
-        parentEmail: String(data.parent_email ?? ''),
-        isLockedByParent: Boolean(data.is_locked_by_parent ?? true),
+        isEnabled: Boolean(data.is_enabled),
+        pdplConsentAccepted: Boolean(data.pdpl_consent_accepted),
+        studentWhatsapp: String(data.parent_whatsapp ?? ''),
+        studentEmail: String(data.parent_email ?? ''),
         dailySendHourKsa: Number(data.daily_send_hour_ksa ?? 9),
         lastSentAt: data.last_sent_at ? String(data.last_sent_at) : null,
       };
@@ -202,11 +242,12 @@ export const reportService = {
     }
   },
 
-  async saveParentReportSubscription(
+  async saveStudentDailyReminder(
     input: {
-      parentName: string;
-      parentWhatsapp: string;
-      parentEmail: string;
+      isEnabled: boolean;
+      pdplConsentAccepted: boolean;
+      studentWhatsapp: string;
+      studentEmail: string;
     },
     userId?: UUID
   ): Promise<void> {
@@ -220,13 +261,17 @@ export const reportService = {
       }
       if (!targetUserId) return;
 
+      const normalizedPhone = normalizeSaudiPhoneForWhatsApp(input.studentWhatsapp);
       await supabase.from('parent_report_subscriptions').upsert(
         {
           user_id: targetUserId,
-          parent_name: input.parentName.trim(),
-          parent_whatsapp: input.parentWhatsapp.trim() || null,
-          parent_email: input.parentEmail.trim() || null,
-          is_locked_by_parent: true,
+          parent_name: 'تذكير الطالب اليومي',
+          parent_whatsapp: normalizedPhone || input.studentWhatsapp.trim() || null,
+          parent_email: input.studentEmail.trim() || null,
+          is_enabled: input.isEnabled && input.pdplConsentAccepted,
+          is_locked_by_parent: false,
+          pdpl_consent_accepted: input.pdplConsentAccepted,
+          pdpl_consent_at: input.pdplConsentAccepted ? new Date().toISOString() : null,
           daily_send_hour_ksa: 9,
           updated_at: new Date().toISOString(),
         },
@@ -235,6 +280,68 @@ export const reportService = {
     } catch {
       // Safe no-op if migration hasn't been applied yet; localStorage fallback stays active
     }
+  },
+
+  /**
+   * Invalidates the current public read-only share link by regenerating `parent_share_token`
+   * and setting a fresh 30-day expiration date.
+   */
+  async revokeAndRegenerateShareLink(userId?: UUID): Promise<{
+    newToken: UUID;
+    expiresAt: string;
+  }> {
+    const newExpiryIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+    // 1. Primary secure RPC
+    try {
+      const { data, error } = await supabase.rpc('revoke_parent_share_token');
+      if (!error && data) {
+        const raw = data as Record<string, unknown>;
+        if (raw.parent_share_token) {
+          return {
+            newToken: String(raw.parent_share_token),
+            expiresAt: raw.parent_share_expires_at
+              ? String(raw.parent_share_expires_at)
+              : newExpiryIso,
+          };
+        }
+      }
+    } catch {
+      // Fall through to direct profile update
+    }
+
+    // 2. Fallback: direct authenticated profile update (allowed by "Users update own profile" RLS)
+    let targetUserId = userId;
+    if (!targetUserId) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      targetUserId = user?.id;
+    }
+    if (!targetUserId) {
+      throw new Error('يرجى تسجيل الدخول لإلغاء الرابط العام.');
+    }
+
+    const generatedToken =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+    const { error: updateErr } = await supabase
+      .from('profiles')
+      .update({
+        parent_share_token: generatedToken,
+      })
+      .eq('id', targetUserId);
+
+    if (updateErr) {
+      throw new Error(updateErr.message || 'تعذّر إلغاء وتحديث الرابط العام.');
+    }
+
+    return {
+      newToken: generatedToken,
+      expiresAt: newExpiryIso,
+    };
   },
 
   async getLast24hActivitySummary(userId?: UUID): Promise<{
@@ -256,7 +363,7 @@ export const reportService = {
 
       const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
-        .from('attempts')
+        .from('question_attempts')
         .select('is_correct, time_spent_sec')
         .eq('user_id', targetUserId)
         .gte('created_at', sinceIso);
@@ -288,27 +395,30 @@ export const reportService = {
     shareUrl: string;
     parentPhone?: string | null;
   }): string {
+    const firstName = extractFirstName(params.studentName);
+    const examLabel = params.examTitleAr?.trim() || 'الاختبار التدريبي';
     const lines =
       params.questionsSolved === 0
         ? [
-            `ملخص آخر 24 ساعة — ${params.examTitleAr} (${params.studentName}):`,
+            `${BRAND_NAME_AR}`,
+            `ملخص آخر 24 ساعة — ${examLabel} (${firstName}):`,
             `• لم يُسجَّل نشاط تدريبي خلال آخر 24 ساعة.`,
             `• تذكير لطيف: جلسة إنقاذ 5 دقائق اليوم تحافظ على الحماس والاستمرارية.`,
             `• التقدير التدريبي الحالي: ${params.predictedScore} / 100`,
-            params.shareUrl ? `رابط المتابعة المباشر: ${params.shareUrl}` : null,
+            params.shareUrl ? `رابط المتابعة (للعرض فقط): ${params.shareUrl}` : null,
           ]
         : [
-            `ملخص إنجاز آخر 24 ساعة — ${params.examTitleAr} (${params.studentName}):`,
+            `${BRAND_NAME_AR}`,
+            `ملخص إنجاز آخر 24 ساعة — ${examLabel} (${firstName}):`,
             `• الأسئلة المحلولة: ${params.questionsSolved} سؤالاً`,
             `• نسبة الدقة: ${params.accuracyPct}%`,
             `• وقت التدريب: ${params.studyMinutes} دقيقة`,
             `• الدرجة المتوقعة: ${params.predictedScore} / 100`,
-            params.shareUrl ? `رابط المتابعة المباشر: ${params.shareUrl}` : null,
+            params.shareUrl ? `رابط المتابعة (للعرض فقط): ${params.shareUrl}` : null,
           ];
 
     const message = lines.filter((l): l is string => l !== null).join('\n');
-    const digitsOnly = params.parentPhone ? params.parentPhone.replace(/\D/g, '') : '';
-    const phoneSegment = digitsOnly.length >= 9 ? digitsOnly : '';
+    const phoneSegment = normalizeSaudiPhoneForWhatsApp(params.parentPhone);
 
     return `https://wa.me/${phoneSegment}?text=${encodeURIComponent(message)}`;
   },

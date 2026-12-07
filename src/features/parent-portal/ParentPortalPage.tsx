@@ -2,18 +2,16 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ExternalLink, RefreshCw, AlertCircle, Loader2 } from 'lucide-react';
 import { practiceService, reportService } from '../../services';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { Button, Card } from '../../components/ui';
 import { useAuth } from '../auth';
 import { ParentReportViewCard } from './ParentReportViewCard';
 
-/**
- * Authenticated Parent Portal hub (`/parent`).
- * Uses the student's `parent_share_token` to preview the exact report via `get_parent_report` RPC
- * alongside live due mistakes count, subscription status, and 1-click WhatsApp / Link sharing.
- */
 export function ParentPortalPage() {
   const navigate = useNavigate();
-  const { user, profile, subscription, hasActiveSubscription } = useAuth();
+  const { user, profile, subscription, hasActiveSubscription, refreshProfile } = useAuth();
+  const { activeExam } = useActiveExam();
+  const examTitleAr = activeExam?.title_ar ?? 'الاختبار التدريبي';
   const shareToken = profile?.parent_share_token ?? '';
 
   const reportQuery = useQuery({
@@ -32,6 +30,7 @@ export function ParentPortalPage() {
     ? reportService.buildWhatsAppShareUrl({
         shareToken,
         studentName: profile?.full_name || reportQuery.data?.student_name,
+        examTitleAr,
         parentPhone: profile?.parent_phone,
       })
     : '';
@@ -114,6 +113,9 @@ export function ParentPortalPage() {
             hasActiveSubscription={hasActiveSubscription}
             subscription={subscription}
             showSubscriptionAndDue
+            onShareLinkRevoked={() => {
+              void refreshProfile();
+            }}
           />
         )}
       </main>

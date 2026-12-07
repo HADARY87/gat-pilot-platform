@@ -86,7 +86,7 @@ export function AppTopNav() {
             <Gauge className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="hidden text-sm font-extrabold text-slate-900 lg:inline">
-            منصة القدرات الذكية
+            منصة الصفوة التعليمية
           </span>
         </button>
 

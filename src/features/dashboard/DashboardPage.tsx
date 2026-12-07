@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
+  Bell,
   BellRing,
   ChevronLeft,
   ExternalLink,
@@ -20,6 +21,7 @@ import { ParentReportViewCard } from '../parent-portal';
 import { generateDailyPracticePlan } from './dailyPlanGenerator';
 import { PredictedScoreGaugeCard } from './PredictedScoreGaugeCard';
 import { TargetScoreGpsCard } from './TargetScoreGpsCard';
+import { StudentDailyReminderPanel } from './StudentDailyReminderPanel';
 import type { GpsRouteStep } from './targetScoreGps';
 
 const MODE_ROUTES: Record<QuizMode, string> = {
@@ -36,8 +38,8 @@ const MODE_ROUTES: Record<QuizMode, string> = {
  */
 export function DashboardPage() {
   const navigate = useNavigate();
-  const { user, profile, subscription, hasActiveSubscription } = useAuth();
-  const [activeModal, setActiveModal] = useState<'parent' | 'redeem' | null>(null);
+  const { user, profile, subscription, hasActiveSubscription, refreshProfile } = useAuth();
+  const [activeModal, setActiveModal] = useState<'reminder' | 'parent' | 'redeem' | null>(null);
 
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
@@ -119,6 +121,7 @@ export function DashboardPage() {
     ? reportService.buildWhatsAppShareUrl({
         shareToken,
         studentName: profile?.full_name || parentReportQuery.data?.student_name,
+        examTitleAr,
         parentPhone: profile?.parent_phone,
       })
     : '';
@@ -195,8 +198,33 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 3. Subtle Secondary Strip: Parent Follow-up (9:00 AM KSA Report) */}
+      {/* 3. Secondary Strips: Opt-In Student Daily Reminder (9:00 AM KSA) + Parent Portal */}
       <section className="space-y-3 pt-1">
+        <button
+          type="button"
+          onClick={() => setActiveModal('reminder')}
+          className="group flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 text-start shadow-xs transition-all hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]/30"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-primary)] ring-1 ring-[var(--brand-border)]">
+              <Bell className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                تذكير الطالب اليومي (9:00 صباحاً بتوقيت السعودية)
+              </p>
+              <p className="text-xs text-slate-500">
+                خطة اليوم، الأخطاء المستحقة، وسلسلة التزامك — اختياري وقابل للإيقاف في أي وقت (PDPL)
+              </p>
+            </div>
+          </div>
+
+          <ChevronLeft
+            className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-hover:-translate-x-1 group-hover:text-[var(--brand-primary)]"
+            aria-hidden="true"
+          />
+        </button>
+
         <button
           type="button"
           onClick={() => setActiveModal('parent')}
@@ -208,10 +236,10 @@ export function DashboardPage() {
             </div>
             <div>
               <p className="text-sm font-bold text-slate-900">
-                متابعة ولي الأمر (تقرير يومي 9:00 صباحاً)
+                بوابة متابعة ولي الأمر (رابط عرض فقط)
               </p>
               <p className="text-xs text-slate-500">
-                تفعيل الإرسال التلقائي أو مشاركة ملخص آخر 24 ساعة عبر واتساب
+                مشاركة ملخص {examTitleAr} عبر واتساب أو التحكم في إلغاء الرابط العام
               </p>
             </div>
           </div>
@@ -248,12 +276,29 @@ export function DashboardPage() {
         </span>
       </footer>
 
+      {/* Student Daily Reminder Sheet (Opt-in PDPL — 9:00 AM KSA) */}
+      <SmartHubModal
+        isOpen={activeModal === 'reminder'}
+        onClose={() => setActiveModal(null)}
+        title="تذكير الطالب اليومي (9:00 صباحاً)"
+        subtitle="خطة اليوم، الأخطاء المستحقة، وأيام الالتزام — تحكّم كامل بالتفعيل والإيقاف"
+        icon={<Bell className="h-5 w-5" />}
+      >
+        <StudentDailyReminderPanel
+          userId={user?.id}
+          examTitleAr={examTitleAr}
+          dueMistakesCount={overview?.due_mistakes_count ?? 0}
+          commitmentDaysCount={commitmentDaysCount}
+          todayTargetQuestions={dailyPlan.totalQuestions}
+        />
+      </SmartHubModal>
+
       {/* Parent Follow-up Sheet */}
       <SmartHubModal
         isOpen={activeModal === 'parent'}
         onClose={() => setActiveModal(null)}
-        title="متابعة ولي الأمر"
-        subtitle="التقرير التلقائي اليومي الساعة 9:00 صباحاً ومشاركة واتساب"
+        title="بوابة متابعة ولي الأمر"
+        subtitle={`تقرير متابعة (للعرض فقط) — ${examTitleAr}`}
         icon={<BellRing className="h-5 w-5" />}
       >
         <div className="space-y-4">
@@ -288,6 +333,9 @@ export function DashboardPage() {
               hasActiveSubscription={hasActiveSubscription}
               subscription={subscription}
               showSubscriptionAndDue
+              onShareLinkRevoked={() => {
+                void refreshProfile();
+              }}
             />
           ) : (
             <Card padding="md" className="text-center space-y-3">

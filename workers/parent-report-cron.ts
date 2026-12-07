@@ -45,34 +45,41 @@ interface ProfileRow {
   full_name: string | null;
 }
 
+function normalizeSaudiPhone(rawPhone: string): string {
+  let digits = rawPhone.replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('96605') && digits.length === 13) digits = `966${digits.slice(4)}`;
+  else if (digits.startsWith('05') && digits.length === 10) digits = `966${digits.slice(1)}`;
+  else if (digits.startsWith('5') && digits.length === 9) digits = `966${digits}`;
+  return digits.length >= 10 ? digits : '';
+}
+
 function buildDailyReportMessage(params: {
-  parentName: string;
   studentName: string;
   questionsSolved: number;
   accuracyPct: number;
   studyMinutes: number;
   predictedScore: number;
 }): string {
-  const greeting = params.parentName ? `السلام عليكم ${params.parentName}،` : 'السلام عليكم ولي الأمر الفاضل،';
+  const firstName = (params.studentName || 'طالبنا').trim().split(/\s+/)[0] || 'طالبنا';
 
   if (params.questionsSolved === 0) {
     return [
-      greeting,
-      `ملخص آخر 24 ساعة للطالب (${params.studentName}):`,
-      `• لم يُسجَّل نشاط تدريبي خلال آخر 24 ساعة.`,
-      `• تذكير لطيف: جلسة إنقاذ سريعة لمدة 5 دقائق اليوم تحافظ على استمرارية الطالب وحماسه بإذن الله.`,
-      `— التقرير التلقائي اليومي (9:00 صباحاً بتوقيت السعودية)`,
+      `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
+      `صباح الخير ${firstName} 👋`,
+      `• خطتك اليوم بانتظارك: ابدأ بجلسة إنقاذ سريعة لمدة 5 دقائق لتحافظ على حماسك والتزامك.`,
+      `• يمكنك إيقاف هذا التذكير في أي وقت من لوحة الطالب.`,
     ].join('\n');
   }
 
   return [
-    greeting,
-    `ملخص إنجاز آخر 24 ساعة للطالب (${params.studentName}):`,
+    `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
+    `صباح الخير ${firstName} 👋 إليك ملخص إنجازك في آخر 24 ساعة:`,
     `• الأسئلة المحلولة: ${params.questionsSolved} سؤالاً`,
     `• نسبة الدقة: ${params.accuracyPct}%`,
     `• وقت التدريب: ${params.studyMinutes} دقيقة`,
     `• التقدير التدريبي المتوقع: ${params.predictedScore} / 100`,
-    `— التقرير التلقائي اليومي (9:00 صباحاً بتوقيت السعودية)`,
+    `• واصل خطتك اليومية ومراجعة أخطائك المستحقة — يمكنك إيقاف التذكير في أي وقت.`,
   ].join('\n');
 }
 
@@ -84,8 +91,8 @@ async function sendWhatsAppMessage(
   if (!env.WHATSAPP_API_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
     return false;
   }
-  const cleanPhone = toPhone.replace(/\D/g, '');
-  if (cleanPhone.length < 9) return false;
+  const cleanPhone = normalizeSaudiPhone(toPhone);
+  if (!cleanPhone) return false;
 
   const res = await fetch(
     `https://graph.facebook.com/v20.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
@@ -123,9 +130,9 @@ async function sendResendEmail(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM_EMAIL || 'reports@gat-pilot.sa',
+      from: env.RESEND_FROM_EMAIL || 'reminders@alsafwa-edu.sa',
       to: [toEmail],
-      subject: `التقرير اليومي لولي الأمر (آخر 24 ساعة) — ${studentName}`,
+      subject: `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
       text: body,
     }),
   });
@@ -147,7 +154,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
   };
 
   const subsRes = await fetch(
-    `${env.SUPABASE_URL}/rest/v1/parent_report_subscriptions?is_locked_by_parent=eq.true&select=*`,
+    `${env.SUPABASE_URL}/rest/v1/parent_report_subscriptions?is_enabled=eq.true&pdpl_consent_accepted=eq.true&select=*`,
     { headers }
   );
 
@@ -163,7 +170,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
     try {
       const [attemptsRes, profileRes] = await Promise.all([
         fetch(
-          `${env.SUPABASE_URL}/rest/v1/attempts?user_id=eq.${sub.user_id}&created_at=gte.${encodeURIComponent(sinceIso)}&select=is_correct,time_spent_sec`,
+          `${env.SUPABASE_URL}/rest/v1/question_attempts?user_id=eq.${sub.user_id}&created_at=gte.${encodeURIComponent(sinceIso)}&select=is_correct,time_spent_sec`,
           { headers }
         ),
         fetch(
@@ -174,7 +181,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
 
       const attempts = attemptsRes.ok ? ((await attemptsRes.json()) as AttemptRow[]) : [];
       const profiles = profileRes.ok ? ((await profileRes.json()) as ProfileRow[]) : [];
-      const studentName = profiles[0]?.full_name?.trim() || 'الطالب';
+      const studentName = profiles[0]?.full_name?.trim() || 'طالبنا';
 
       const questionsSolved = attempts.length;
       const correctCount = attempts.filter((a) => a.is_correct).length;
@@ -186,7 +193,6 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
         questionsSolved > 0 ? Math.min(99, Math.max(40, Math.round(accuracyPct * 0.96))) : 0;
 
       const messageBody = buildDailyReportMessage({
-        parentName: sub.parent_name,
         studentName,
         questionsSolved,
         accuracyPct,

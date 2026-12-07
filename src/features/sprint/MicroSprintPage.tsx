@@ -298,7 +298,7 @@ export function MicroSprintPage() {
 
   const timeSpentTotal = SPRINT_DURATION_SEC - remainingSec;
   const mentor = getMentorMessage(correctCount, questions.length);
-  const shareText = `أكملت سبرنت الـ 3 دقائق ⚡ في ${exam?.title_ar ?? 'منصة القدرات الذكية'}!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatElapsedClock(timeSpentTotal)} دقيقة.`;
+  const shareText = `أكملت سبرنت الـ 3 دقائق ⚡ في ${exam?.title_ar ?? 'الاختبار التدريبي'} عبر منصة الصفوة التعليمية!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatElapsedClock(timeSpentTotal)} دقيقة.`;
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   async function handleCopyShare() {

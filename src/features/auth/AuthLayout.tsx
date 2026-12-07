@@ -18,6 +18,8 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
             <Gauge className="h-7 w-7" aria-hidden="true" />
           </div>
 
+          <p className="mt-2.5 text-sm font-extrabold text-emerald-800">منصة الصفوة التعليمية</p>
+
           <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
               القدرات العامة GAT

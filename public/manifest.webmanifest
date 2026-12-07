@@ -1,7 +1,7 @@
 {
-  "name": "منصة القدرات الذكية — تدريب تكيّفي (GAT)",
-  "short_name": "قدرات الذكية",
-  "description": "محرك تشخيص وتدريب تكيّفي لاختبار القدرات العامة مع مصفوفة السرعة والدقة",
+  "name": "منصة الصفوة التعليمية — تدريب تكيّفي (GAT & STEP)",
+  "short_name": "الصفوة التعليمية",
+  "description": "منصة الصفوة التعليمية للتشخيص والتدريب التكيّفي لاختباري القدرات العامة (GAT) وستيب (STEP)",
   "lang": "ar-SA",
   "dir": "rtl",
   "start_url": "/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f8fafc",
-  "theme_color": "#0f766e",
+  "theme_color": "#059669",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
@@ -26,8 +26,7 @@
     {
       "src": "/icons/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "type": "image/svg+xml"
     }
   ]
 }
