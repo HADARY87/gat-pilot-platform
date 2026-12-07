@@ -37,6 +37,7 @@ import {
 import { MathText } from '../../components/math/MathText';
 import { AnswerFeedbackPanel } from '../quiz-engine';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { ReportQuestionModal } from './ReportQuestionModal';
 
 export interface MistakeReviewSessionProps {
@@ -45,6 +46,8 @@ export interface MistakeReviewSessionProps {
   mistakesByQuestionId: Record<UUID, StudentMistake>;
   focusQuestionId?: UUID | null;
   preloadedQuestions?: PublicQuestion[];
+  /** Optional cap for short daily habit sessions (e.g., Morning 5-question SRS review) */
+  maxQuestions?: number;
   onExitToNotebook: () => void;
 }
 
@@ -88,6 +91,7 @@ export function MistakeReviewSession({
   mistakesByQuestionId,
   focusQuestionId = null,
   preloadedQuestions = [],
+  maxQuestions = 20,
   onExitToNotebook,
 }: MistakeReviewSessionProps) {
   const queryClient = useQueryClient();
@@ -124,7 +128,7 @@ export function MistakeReviewSession({
           fetched = await practiceService.getQuizQuestions({
             examSlug: exam.slug,
             mode: 'mistake_review',
-            limit: 20,
+            limit: maxQuestions,
           });
         } catch (err) {
           // If locked by subscription, surface the subscription error immediately
@@ -199,6 +203,9 @@ export function MistakeReviewSession({
             const [targetQ] = ordered.splice(targetIdx, 1);
             ordered = [targetQ, ...ordered];
           }
+        }
+        if (maxQuestions > 0 && ordered.length > maxQuestions) {
+          ordered = ordered.slice(0, maxQuestions);
         }
 
         if (!active) return;
@@ -557,6 +564,12 @@ export function MistakeReviewSession({
               null
             }
           />
+          {!feedback.is_correct ? (
+            <ErrorReasonQuickCard
+              questionId={currentQuestion.id}
+              examSlug={exam.slug}
+            />
+          ) : null}
         </>
       ) : null}
 

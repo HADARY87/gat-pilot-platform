@@ -13,6 +13,7 @@ import {
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
   extractAudioTranscript,
@@ -674,7 +675,16 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     null
                   }
                 />
-                <div className="flex justify-end">
+                {!currentFeedback.is_correct ? (
+                  <ErrorReasonQuickCard
+                    questionId={currentQuestion.id}
+                    examSlug={routeState?.examSlug ?? contextExam?.slug}
+                  />
+                ) : null}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                    برنامج صياد الأخطاء • أسئلة مدققة باستمرار
+                  </span>
                   <button
                     type="button"
                     onClick={() => setIsReportModalOpen(true)}

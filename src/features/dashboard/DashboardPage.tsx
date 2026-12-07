@@ -5,12 +5,17 @@ import {
   AlertCircle,
   Bell,
   BellRing,
+  BookOpenCheck,
+  CheckCircle2,
   ChevronLeft,
   ExternalLink,
   Flame,
   KeyRound,
   Loader2,
+  Play,
+  ShieldCheck,
   Sparkles,
+  Sun,
 } from 'lucide-react';
 import { analyticsService, examService, reportService } from '../../services';
 import { buildExamScopedParentReport } from '../../services/report.service';
@@ -214,6 +219,84 @@ export function DashboardPage() {
         </div>
       </section>
 
+      {/* 1.5 Morning Habit Card: Start Your Day with 5 SRS Mistakes */}
+      {!isLoading ? (
+        <Card
+          padding="md"
+          className={
+            (overview?.due_mistakes_count ?? 0) > 0
+              ? 'border-amber-200 bg-gradient-to-l from-amber-50/75 via-white to-white shadow-sm'
+              : 'border-emerald-200 bg-gradient-to-l from-emerald-50/60 via-white to-white shadow-sm'
+          }
+        >
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3.5 text-start">
+              <div
+                className={[
+                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-xs',
+                  (overview?.due_mistakes_count ?? 0) > 0
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-emerald-600 text-white',
+                ].join(' ')}
+              >
+                {(overview?.due_mistakes_count ?? 0) > 0 ? (
+                  <Sun className="h-6 w-6" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+                )}
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    ابدأ يومك بـ 5 أسئلة من دفتر أخطائك
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                    <BookOpenCheck className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+                    تكرار متباعد SRS
+                  </span>
+                </div>
+                {(overview?.due_mistakes_count ?? 0) > 0 ? (
+                  <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+                    لديك{' '}
+                    <strong className="text-amber-800">
+                      {overview?.due_mistakes_count} سؤال مستحق
+                    </strong>{' '}
+                    للمراجعة اليوم — جولة سريعة من 5 أسئلة تثبّت حفظك وتبني سلسلة التزامك اليومية.
+                  </p>
+                ) : (
+                  <p className="text-xs leading-relaxed text-emerald-900 sm:text-sm">
+                    <strong>دفتر أخطائك نظيف اليوم! 👏</strong> رائع — استمر في بناء سلسلتك اليومية
+                    ببدء جلسة تدريب اليوم.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {(overview?.due_mistakes_count ?? 0) > 0 ? (
+              <Button
+                variant="primary"
+                size="md"
+                className="min-h-[46px] w-full shrink-0 sm:w-auto"
+                startIcon={<Play className="h-4 w-4" />}
+                onClick={() => navigate('/mistakes?morning=5')}
+              >
+                ابدأ جولة الصباح (5 أسئلة)
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="md"
+                className="min-h-[46px] w-full shrink-0 border-emerald-300 text-emerald-900 hover:bg-emerald-50 sm:w-auto"
+                startIcon={<Sparkles className="h-4 w-4" />}
+                onClick={() => handleLaunchMode('daily_plan')}
+              >
+                ابدأ تدريب اليوم
+              </Button>
+            )}
+          </div>
+        </Card>
+      ) : null}
+
       {/* 2. Today's Target-Score Compass (GPS + Predicted Score) */}
       {isLoading ? (
         <div className="space-y-4 animate-pulse" aria-label="جارٍ تحميل بوصلة اليوم">
@@ -310,8 +393,12 @@ export function DashboardPage() {
         ) : null}
       </section>
 
-      {/* Version Badge Footer */}
-      <footer className="flex items-center justify-center pt-2 pb-4">
+      {/* Trust & Version Badge Footer */}
+      <footer className="flex flex-wrap items-center justify-center gap-2 pt-2 pb-4">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-1 text-xs font-bold text-emerald-800 shadow-xs">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+          برنامج صياد الأخطاء — أسئلة مدققة باستمرار
+        </span>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-white px-3.5 py-1 text-xs font-bold text-[var(--brand-text)] shadow-xs">
           <Sparkles className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
           الإصدار المشرق 2.0

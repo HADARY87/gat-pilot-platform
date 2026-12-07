@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   BookOpenCheck,
+  Brain,
   CheckCircle2,
   Clock,
   Eye,
@@ -15,7 +16,7 @@ import {
   Play,
   RefreshCw,
 } from 'lucide-react';
-import { analyticsService, examService, practiceService } from '../../services';
+import { analyticsService, errorReasonService, examService, practiceService } from '../../services';
 import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
@@ -62,11 +63,13 @@ function getSrsStageBadge(stage: number): { label: string; variant: 'danger' | '
 
 export function MistakeNotebookPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, hasActiveSubscription } = useAuth();
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
   const [filter, setFilter] = useState<MistakeFilter>('due');
   const [isReviewing, setIsReviewing] = useState(false);
+  const [reviewLimit, setReviewLimit] = useState<number>(20);
   const [reviewFocusQuestionId, setReviewFocusQuestionId] = useState<UUID | null>(null);
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
   const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<UUID>>(() => new Set());
@@ -161,6 +164,37 @@ export function MistakeNotebookPage() {
     return activeMistakes.filter((m) => new Date(m.next_review_at).getTime() <= nowMs);
   }, [activeMistakes]);
 
+  // Auto-launch 5-question Morning SRS Review when arriving from Dashboard ("ابدأ جولة الصباح")
+  useEffect(() => {
+    const morningParam = searchParams.get('morning');
+    if (
+      morningParam === '5' &&
+      !isReviewing &&
+      hasActiveSubscription &&
+      activeExam &&
+      !mistakesQuery.isLoading &&
+      dueMistakes.length > 0
+    ) {
+      setReviewLimit(5);
+      setReviewFocusQuestionId(null);
+      setIsReviewing(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [
+    activeExam,
+    dueMistakes.length,
+    hasActiveSubscription,
+    isReviewing,
+    mistakesQuery.isLoading,
+    searchParams,
+    setSearchParams,
+  ]);
+
+  const topErrorReason = useMemo(
+    () => errorReasonService.getTopErrorReasonSummary(activeExam?.slug),
+    [activeExam?.slug, isReviewing]
+  );
+
   const displayedMistakes =
     filter === 'due' ? dueMistakes : filter === 'mastered' ? masteredMistakes : activeMistakes;
 
@@ -205,7 +239,8 @@ export function MistakeNotebookPage() {
     [activeMistakes, activeExam?.id]
   );
 
-  function handleStartRetest(focusQuestionId: UUID | null = null) {
+  function handleStartRetest(focusQuestionId: UUID | null = null, limit = 20) {
+    setReviewLimit(limit);
     setReviewFocusQuestionId(focusQuestionId);
     setIsReviewing(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -255,9 +290,11 @@ export function MistakeNotebookPage() {
             mistakesByQuestionId={mistakesByQuestionId}
             focusQuestionId={reviewFocusQuestionId}
             preloadedQuestions={preloadedActiveQuestions}
+            maxQuestions={reviewLimit}
             onExitToNotebook={() => {
               setIsReviewing(false);
               setReviewFocusQuestionId(null);
+              setReviewLimit(20);
               void mistakesQuery.refetch();
             }}
           />
@@ -322,6 +359,34 @@ export function MistakeNotebookPage() {
                 )}
               </CardContent>
             </Card>
+
+            {/* Self-Diagnosed Top Error Reason Insight */}
+            {topErrorReason ? (
+              <Card
+                padding="md"
+                className="border-amber-200 bg-gradient-to-l from-amber-50/80 via-white to-white"
+              >
+                <div className="flex items-start gap-3 text-start">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <Brain className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">
+                        تشخيص نمط أخطائك
+                      </h2>
+                      <Badge variant="warning" size="sm">
+                        {topErrorReason.topReason.labelAr} ({topErrorReason.topPct}% من{' '}
+                        {topErrorReason.totalTagged} خطأ)
+                      </Badge>
+                    </div>
+                    <p className="text-xs leading-relaxed text-slate-700 sm:text-sm">
+                      {topErrorReason.topReason.tipAr}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ) : null}
 
             {/* Phase 4 Analytical Radars: Trap Radar & Speed vs. Accuracy Radar */}
             <TrapRadarCard mistakes={allMistakes} />

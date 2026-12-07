@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Flag, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Flag, CheckCircle2, AlertCircle, Award, Gift } from 'lucide-react';
 import { practiceService } from '../../services';
 import type { QuestionReportReason, UUID } from '../../types/domain';
 import { Button, Modal } from '../../components/ui';
@@ -59,8 +59,8 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="تبليغ عن خطأ في السؤال"
-      description="تساعدنا بلاغاتك في مراجعة الأسئلة وضمان دقة المعادلات والإجابات 100%."
+      title="برنامج صياد الأخطاء — نكافئك لأنك تكتشف أخطاءنا"
+      description="نلتزم بالتدقيق المستمر لجميع الأسئلة؛ وكل بلاغ صحيح يتم التحقق منه يمنحك أياماً مجانية إضافية على حسابك."
       size="sm"
     >
       {isSubmitted ? (
@@ -68,10 +68,13 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-900">تم استلام بلاغك بنجاح</h3>
+          <div className="space-y-1.5">
+            <h3 className="text-base font-extrabold text-slate-900">
+              شكراً يا صياد الأخطاء! تم استلام بلاغك بنجاح
+            </h3>
             <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-              شكراً لمساهمتك! سيقوم فريق مراجعة المحتوى بفحص هذا السؤال وتحديثه في أقرب وقت.
+              سيقوم فريق المراجعة الأكاديمية بفحص هذا السؤال قريباً، وعند تأكيد الملاحظة ستُضاف{' '}
+              <strong>أيام مجانية مكافأةً لك</strong> على اشتراكك في منصة الصفوة التعليمية.
             </p>
           </div>
           <Button variant="primary" fullWidth onClick={onClose}>
@@ -80,6 +83,19 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-3 text-start text-xs leading-relaxed text-emerald-950">
+            <Gift className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <div>
+              <p className="inline-flex items-center gap-1 font-extrabold text-emerald-900">
+                <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                مكافأة صياد الأخطاء
+              </p>
+              <p className="mt-0.5">
+                كل بلاغ صحيح يتم التحقق منه يمنحك <strong>أياماً مجانية إضافية</strong> على حسابك
+                تقديراً لمساهمتك في رفع جودة الأسئلة للجميع.
+              </p>
+            </div>
+          </div>
           {errorMessage ? (
             <div
               role="alert"
