@@ -44,14 +44,12 @@ import type {
   UUID,
 } from '../../types/domain';
 import {
-  AppTopNav,
   Badge,
   Button,
   Card,
   CardContent,
   CardFooter,
   CardHeader,
-  MobileBottomNav,
   Modal,
   OptionCard,
   TimerBadge,
@@ -454,10 +452,8 @@ export function CbtSimulatorPage() {
   }, [phase, isZenMode]);
 
   return (
-    <div className="min-h-dvh pb-24 md:pb-10">
-      {phase === 'setup' ? (
-        <AppTopNav />
-      ) : phase === 'running' && isZenMode ? (
+    <div className="min-h-dvh pb-8">
+      {phase === 'setup' ? null : phase === 'running' && isZenMode ? (
         <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6">
             <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
@@ -1047,7 +1043,6 @@ export function CbtSimulatorPage() {
           ) : null}
         </div>
       </Modal>
-      {phase === 'setup' ? <MobileBottomNav /> : null}
     </div>
   );
 }

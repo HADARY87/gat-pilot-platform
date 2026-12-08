@@ -11,10 +11,11 @@ dev-dist
 
 # Local environment secrets (Keep .env.example committed)
 .env
+.env.*
 .env.local
 .env.r2
 scripts/.env.r2
-.env.*.local
+video-factory/.env
 !.env.example
 
 # Logs
@@ -31,15 +32,3 @@ pnpm-debug.log*
 .idea
 .DS_Store
 Thumbs.db
-
-dist
-.env.local
-
-dist
-.env.local
-
-dist
-.env.local
-
-dist
-.env.local

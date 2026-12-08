@@ -255,11 +255,27 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
   }
 }
 
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https://*.r2.dev https://i.ytimg.com https://*.supabase.co",
+  "media-src 'self' blob: https://*.r2.dev",
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.dev",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
 };
 
 export default {

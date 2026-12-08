@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
 import type { Skill, SkillPerformanceMetric } from '../../types/domain';
-import { AppTopNav, Badge, Button, Card, MobileBottomNav, SmartHubModal } from '../../components/ui';
+import { Badge, Button, Card, SmartHubModal } from '../../components/ui';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { AccessCodeRedemptionCard, useAuth } from '../auth';
 import { SkillCapsuleJourney } from './SkillCapsuleJourney';
@@ -82,9 +82,7 @@ export function DashboardPage() {
   const watermarkText = user?.email || profile?.full_name || null;
 
   return (
-    <div className="min-h-dvh pb-24 md:pb-10">
-      <AppTopNav />
-
+    <div className="min-h-dvh pb-8">
       <main className="mx-auto max-w-3xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
         {selectedSkill && hasResolvedExamId ? (
           <SkillCapsuleJourney
@@ -241,8 +239,6 @@ export function DashboardPage() {
           </div>
         )}
       </main>
-
-      <MobileBottomNav />
 
       <SmartHubModal
         isOpen={isRedeemOpen}
