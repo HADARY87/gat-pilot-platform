@@ -116,7 +116,6 @@ export function AnswerFeedbackPanel({
           <div className="mt-3">
             <SmartSolutionMediaBox
               questionId={questionId}
-              fallbackExplanationAr={result.explanation_ar}
               fallbackVideoUrl={cleanVideoUrl}
             />
           </div>

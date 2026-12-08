@@ -110,7 +110,12 @@ export const analyticsService = {
 
     const [{ data: skillsData, error: skillsError }, { data: attemptsData, error: attemptsError }] =
       await Promise.all([
-        supabase.from('skills').select('*').eq('exam_id', examId),
+        supabase
+        .from('skills')
+        .select(
+          'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, is_video_ready, created_at'
+        )
+        .eq('exam_id', examId),
         supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
       ]);
 
@@ -206,7 +211,12 @@ export const analyticsService = {
       { data: attemptsData, error: attemptsError },
       { data: dueMistakesData, error: mistakesError },
     ] = await Promise.all([
-      supabase.from('skills').select('*').eq('exam_id', examId),
+      supabase
+        .from('skills')
+        .select(
+          'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, is_video_ready, created_at'
+        )
+        .eq('exam_id', examId),
       supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
       supabase
         .from('student_mistakes')

@@ -12,6 +12,8 @@ dev-dist
 # Local environment secrets (Keep .env.example committed)
 .env
 .env.local
+.env.r2
+scripts/.env.r2
 .env.*.local
 !.env.example
 

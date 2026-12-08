@@ -64,7 +64,9 @@ export const examService = {
   async getSkillsByExam(examId: UUID): Promise<Skill[]> {
     const { data, error } = await supabase
       .from('skills')
-      .select('*')
+      .select(
+        'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, video_start_sec, video_end_sec, video_duration_sec, is_video_ready, created_at'
+      )
       .eq('exam_id', examId)
       .order('created_at', { ascending: true });
 

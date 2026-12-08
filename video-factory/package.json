@@ -1,0 +1,29 @@
+{
+  "name": "alsafwa-video-factory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alsafwa Visual Mastery Engine — Data-driven Remotion educational video factory",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "generate:audio": "node scripts/generate-voiceover.mjs",
+    "generate:audio:gemini": "node scripts/generate-voiceover.mjs --provider=gemini",
+    "generate:audio:edge": "node scripts/generate-voiceover.mjs --provider=edge",
+    "render:optimized": "node scripts/render-optimized.mjs",
+    "build:video:gemini": "npm run generate:audio:gemini && npm run render:optimized",
+    "upload:r2": "node scripts/upload-to-r2.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "@remotion/cli": "^4.0.250",
+    "@remotion/google-fonts": "^4.0.250",
+    "msedge-tts": "^2.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.250"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "typescript": "^5.6.3"
+  }
+}

@@ -709,9 +709,7 @@ export function MistakeNotebookPage() {
 
                                   <SmartSolutionMediaBox
                                     questionId={mistake.question_id}
-                                    fallbackExplanationAr={explanationText}
                                     fallbackVideoUrl={videoUrl}
-                                    defaultAudioLang={isEnglish ? 'en-US' : 'ar-SA'}
                                   />
 
                                   {videoUrl ? (

@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Check,
   ChevronLeft,
+  Clapperboard,
   Flag,
   Loader2,
   Lock,
@@ -44,6 +45,7 @@ import {
   type OptionCardState,
 } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
@@ -122,7 +124,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { activeExam: contextExam } = useActiveExam();
 
   const routeState = (location.state as QuizLocationState | null) ?? null;
@@ -143,6 +145,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [currentFeedback, setCurrentFeedback] = useState<SubmitAnswerResult | null>(null);
+  const [isSkillVideoOpen, setIsSkillVideoOpen] = useState(false);
 
   // Completed session state
   const [attempts, setAttempts] = useState<SessionAttemptRecord[]>([]);
@@ -285,9 +288,10 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     };
   }, [currentQuestion, currentFeedback, completedSession, isInitializing]);
 
-  // Reset image error & eliminated strikethrough options whenever question changes
+  // Reset image error, skill video toggle & eliminated strikethrough options whenever question changes
   useEffect(() => {
     setStruckOptions(new Set());
+    setIsSkillVideoOpen(false);
   }, [currentQuestion?.id]);
 
   function toggleStrikeOption(key: OptionKey) {
@@ -570,6 +574,18 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   </Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {skillsById[currentQuestion.skill_id]?.video_url?.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsSkillVideoOpen((prev) => !prev)}
+                      aria-expanded={isSkillVideoOpen}
+                      aria-label="شاهد شرح المهارة في دقيقة"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-100"
+                    >
+                      <Clapperboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>شاهد شرح المهارة في دقيقة</span>
+                    </button>
+                  ) : null}
                   <span className="text-xs font-medium text-slate-500">
                     الزمن المعياري: {currentQuestion.target_time_sec} ث
                   </span>
@@ -586,6 +602,15 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               </CardHeader>
 
               <CardContent className="space-y-5">
+                {isSkillVideoOpen && skillsById[currentQuestion.skill_id]?.video_url?.trim() ? (
+                  <LiteSkillVideoPlayer
+                    videoUrl={skillsById[currentQuestion.skill_id].video_url!.trim()}
+                    startSec={skillsById[currentQuestion.skill_id].video_start_sec ?? 0}
+                    endSec={skillsById[currentQuestion.skill_id].video_end_sec ?? null}
+                    title={`شرح مهارة: ${skillsById[currentQuestion.skill_id].title_ar}`}
+                    watermarkText={user?.email || profile?.parent_phone || profile?.full_name || null}
+                  />
+                ) : null}
                 {/* Question Stem (RTL/LTR + Inter/IBM Plex + KaTeX) */}
                 <div
                   dir={isEnglishQuestion ? 'ltr' : 'rtl'}

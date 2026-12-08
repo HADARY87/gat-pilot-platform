@@ -43,6 +43,20 @@ export function extractYouTubeVideoId(rawUrl: string): string | null {
   return null;
 }
 
+/**
+ * Detects direct progressive video files (e.g. Cloudflare R2 `.../videos/skills/quant-powers.mp4`),
+ * ignoring any query string or hash.
+ */
+export function isDirectMp4Url(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    return new URL(trimmed).pathname.toLowerCase().endsWith('.mp4');
+  } catch {
+    return /\.mp4(?:[?#].*)?$/i.test(trimmed);
+  }
+}
+
 function buildYouTubeEmbedUrl(videoId: string, startSec?: number | null, endSec?: number | null): string {
   const params = new URLSearchParams({
     autoplay: '1',
@@ -69,11 +83,13 @@ const WATERMARK_POSITIONS = [
 ] as const;
 
 /**
- * Lite YouTube Facade Video Player:
- * - Renders only a lightweight `hqdefault.jpg` thumbnail until the student clicks Play
- *   (saves ~1.1MB of YouTube player scripts on initial load).
- * - Supports `startSec` / `endSec` segment playback (`rel=0&modestbranding=1`).
- * - Includes a floating translucent `pointer-events-none` watermark overlay.
+ * Skill Video Player (auto-detects source type from `videoUrl`):
+ * - Direct `.mp4` (Cloudflare R2 from video-factory): native HTML5 `<video>` inside a square
+ *   container with `controls playsInline preload="metadata" controlsList="nodownload"`
+ *   for clean iOS Safari / Android Chrome / Desktop playback.
+ * - YouTube: Lite Facade — only a lightweight `hqdefault.jpg` thumbnail until the student
+ *   clicks Play (saves ~1.1MB of YouTube player scripts), with `startSec` / `endSec` segments.
+ * - Both modes keep the floating translucent `pointer-events-none` student watermark.
  */
 export function LiteSkillVideoPlayer({
   videoUrl,
@@ -86,23 +102,69 @@ export function LiteSkillVideoPlayer({
   const [wmIndex, setWmIndex] = useState(0);
 
   const ytId = useMemo(() => extractYouTubeVideoId(videoUrl), [videoUrl]);
+  const isMp4 = useMemo(() => !ytId && isDirectMp4Url(videoUrl), [ytId, videoUrl]);
   const cleanWatermark = watermarkText?.trim() || '';
 
   useEffect(() => {
     setIsActivated(false);
   }, [videoUrl, startSec, endSec]);
 
-  // Gently shift watermark corner every 9 seconds while active
+  // Gently shift watermark corner every 9 seconds while active (MP4 player is always active)
+  const watermarkActive = (isActivated || isMp4) && Boolean(cleanWatermark);
   useEffect(() => {
-    if (!isActivated || !cleanWatermark) return;
+    if (!watermarkActive) return;
     const id = window.setInterval(() => {
       setWmIndex((prev) => (prev + 1) % WATERMARK_POSITIONS.length);
     }, 9000);
     return () => window.clearInterval(id);
-  }, [isActivated, cleanWatermark]);
+  }, [watermarkActive]);
 
   if (!videoUrl.trim()) {
     return null;
+  }
+
+  const watermarkOverlay = cleanWatermark ? (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-20 select-none rounded-md bg-slate-950/35 px-2 py-0.5 font-mono text-[10px] font-semibold text-white/45 transition-all duration-700 ${WATERMARK_POSITIONS[wmIndex]}`}
+    >
+      {cleanWatermark}
+    </div>
+  ) : null;
+
+  // ── Direct MP4 (Cloudflare R2) → native HTML5 player in a square frame ──
+  if (isMp4) {
+    const hasStart = typeof startSec === 'number' && startSec > 0;
+    const hasEnd = typeof endSec === 'number' && endSec > 0 && (!hasStart || endSec > (startSec ?? 0));
+
+    return (
+      <div className="relative mx-auto aspect-square w-full max-w-[420px] overflow-hidden rounded-2xl bg-slate-900 shadow-md">
+        <video
+          key={videoUrl}
+          src={videoUrl}
+          title={title}
+          aria-label={title}
+          controls
+          playsInline
+          preload="metadata"
+          controlsList="nodownload"
+          disablePictureInPicture
+          onContextMenu={(e) => e.preventDefault()}
+          onLoadedMetadata={(e) => {
+            if (hasStart) e.currentTarget.currentTime = startSec as number;
+          }}
+          onTimeUpdate={(e) => {
+            if (hasEnd && e.currentTarget.currentTime >= (endSec as number)) {
+              e.currentTarget.pause();
+            }
+          }}
+          className="h-full w-full bg-slate-900 object-contain"
+        >
+          متصفحك لا يدعم تشغيل الفيديو.
+        </video>
+        {watermarkOverlay}
+      </div>
+    );
   }
 
   const embedUrl = ytId ? buildYouTubeEmbedUrl(ytId, startSec, endSec) : null;
@@ -180,14 +242,7 @@ export function LiteSkillVideoPlayer({
       )}
 
       {/* Subtle Floating Anti-Leak Watermark Overlay */}
-      {cleanWatermark ? (
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute z-20 select-none rounded-md bg-slate-950/35 px-2 py-0.5 font-mono text-[10px] font-semibold text-white/45 transition-all duration-700 ${WATERMARK_POSITIONS[wmIndex]}`}
-        >
-          {cleanWatermark}
-        </div>
-      ) : null}
+      {watermarkOverlay}
     </div>
   );
 }
