@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Award, CheckCircle2, Gauge, Info, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
-import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
 import { useAuth } from '../auth';
 
 export function GuaranteeTermsPage() {
@@ -45,7 +45,7 @@ export function GuaranteeTermsPage() {
             شروط الضمان الذهبي والاسترداد
           </h1>
           <p className="text-sm leading-relaxed text-slate-600">
-            نؤمن في «منصة الصفوة التعليمية» بالصدق الأكاديمي الكامل مع الطالب وولي الأمر؛ لذلك نضع
+            نؤمن في «منصة الصفوة التعليمية» بالصدق الأكاديمي الكامل مع طلابنا؛ لذلك نضع
             توضيحاً صريحاً حول طبيعة المؤشرات التدريبية وشروط ضمان الاسترداد.
           </p>
         </div>

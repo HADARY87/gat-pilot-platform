@@ -13,7 +13,7 @@ import {
   Star,
 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
-import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
 import { useAuth } from '../auth';
 
 interface PricingTier {
@@ -70,7 +70,7 @@ const PRICING_TIERS: PricingTier[] = [
       'وصول كامل لجميع الميزات لمدة 90 يوماً',
       'خطة GPS اليومية المخصصة حسب موعد اختبارك',
       'اختبارات ستيب الشاملة الموزونة ومشغّل الاستماع الذكي',
-      'تقرير ولي الأمر القابل للمشاركة والتحكم بالخصوصية',
+      'تقرير الأداء الشخصي وبطاقة الفخر للإنجازات',
     ],
     ctaLabelAr: 'طلب تفعيل حتى الاختبار',
     ctaType: 'paid',
@@ -83,7 +83,7 @@ const PRICING_TIERS: PricingTier[] = [
     descriptionAr: 'تغطية شاملة طوال العام الدراسي مع ضمان التحسن المشروط.',
     features: [
       'وصول كامل لجميع الميزات لمدة سنة كاملة (365 يوماً)',
-      'تقرير ولي الأمر والتذكير اليومي الاختياري (PDPL)',
+      'خطة تطويرية متكاملة والتذكير اليومي الاختياري (PDPL)',
       'ضمان التحسن المشروط وفق الشروط المكتوبة',
       'أولوية في التحديثات والأسئلة الجديدة طوال الموسم',
     ],

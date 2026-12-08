@@ -1,35 +1,27 @@
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
-  BellRing,
-  BookOpen,
-  BookOpenCheck,
   Clock,
+  Compass,
+  Flame,
   Gauge,
-  Home,
   LogOut,
-  Sparkles,
+  ShieldCheck,
+  TrendingUp,
 } from 'lucide-react';
+import { analyticsService } from '../../services';
 import { ExamSwitcher } from '../ExamSwitcher';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../../features/auth';
-import { ThemeToggle } from './ThemeToggle';
 
 export const UNIFIED_NAV_ITEMS = [
   {
     to: '/dashboard',
-    label: 'الرئيسية',
-    icon: Home,
-    match: (path: string) => path === '/' || path === '/dashboard',
-  },
-  {
-    to: '/practice',
-    label: 'التدريب',
-    icon: BookOpen,
+    label: 'مساري',
+    icon: Compass,
     match: (path: string) =>
-      path === '/practice' ||
-      path.startsWith('/practice/daily-plan') ||
-      path.startsWith('/practice/diagnostic'),
+      path === '/' || path === '/dashboard' || path.startsWith('/practice/daily-plan'),
   },
   {
     to: '/practice/cbt',
@@ -42,25 +34,55 @@ export const UNIFIED_NAV_ITEMS = [
   },
   {
     to: '/mistakes',
-    label: 'أخطائي',
-    icon: BookOpenCheck,
-    match: (path: string) => path.startsWith('/mistakes'),
+    label: 'تطويري',
+    icon: TrendingUp,
+    match: (path: string) =>
+      path.startsWith('/mistakes') ||
+      path === '/practice' ||
+      path.startsWith('/practice/diagnostic'),
   },
 ] as const;
 
 /**
- * Unified Sticky Top Navigation Bar (Daytime-First 2.0):
- * - Desktop/Tablet (`md:`+): Brand on start, 4 primary tabs centered, ExamSwitcher + Parent + Theme + Logout on end.
- * - Mobile (`< md`): Clean minimal top bar (Brand + ExamSwitcher + Theme + Logout) with NO duplicate 4-tab links
- *   since MobileBottomNav renders the exact 4 tabs at the bottom.
- * - Automatically hidden in Zen Mode (`data-zen="true"`).
+ * Smart Compact Top Bar (Bright iPad Studio):
+ * - 3 Core Header Items:
+ *   1) Active Exam Switcher pill (قدرات / تحصيلي / STEP)
+ *   2) Live Readiness Counter ("جاهزيتك الآن")
+ *   3) Streak badge + Admin button (shown ONLY if user is admin)
+ * - Centered 3 unified tabs on desktop; MobileBottomNav handles mobile.
  */
 export function AppTopNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { activeExam, setActiveExam } = useActiveExam();
-  const { signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
+  const analyticsQuery = useQuery({
+    queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
+    queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
+    enabled: Boolean(hasResolvedExamId && user?.id),
+    staleTime: 5 * 60_000,
+  });
+
+  const activityQuery = useQuery({
+    queryKey: ['student-recent-activity', user?.id],
+    queryFn: () => analyticsService.getRecentActivitySummary(user?.id),
+    enabled: Boolean(user?.id),
+    staleTime: 5 * 60_000,
+  });
+
+  const liveReadinessPct =
+    analyticsQuery.data && analyticsQuery.data.total_attempts > 0
+      ? analyticsQuery.data.estimated_score
+      : null;
+
+  const streakDays = activityQuery.data?.todayAttempts
+    ? activityQuery.data.yesterdayAttempts
+      ? 2
+      : 1
+    : 0;
 
   async function handleSignOut() {
     setIsSigningOut(true);
@@ -74,27 +96,22 @@ export function AppTopNav() {
   return (
     <header
       data-app-nav="true"
-      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md"
+      className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 ps-3 pe-3 py-2.5 sm:ps-6 sm:pe-6">
-        {/* Start: Brand Emblem */}
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard')}
-          className="flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl px-1.5 text-start transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
-        >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-white shadow-xs transition-colors">
-            <Gauge className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <span className="hidden text-sm font-extrabold text-slate-900 lg:inline">
-            منصة الصفوة التعليمية
-          </span>
-        </button>
+        {/* 1) Active Exam Switcher Pill */}
+        <div className="flex items-center gap-2">
+          <ExamSwitcher
+            selectedExamId={activeExam?.id}
+            selectedExamSlug={activeExam?.slug}
+            onSelectExam={setActiveExam}
+          />
+        </div>
 
-        {/* Center: Unified 4 Tabs (Desktop & Tablet only — hidden on mobile) */}
+        {/* Center: Unified 3 Tabs (Desktop & Tablet) */}
         <nav
           aria-label="التنقل الرئيسي"
-          className="hidden items-center gap-1 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-1 md:flex"
+          className="hidden items-center gap-1 rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5] p-1 md:flex"
         >
           {UNIFIED_NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
             const isActive = match(pathname);
@@ -103,10 +120,10 @@ export function AppTopNav() {
                 key={to}
                 to={to}
                 className={[
-                  'inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all lg:px-4 lg:text-sm',
+                  'inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all lg:px-5 lg:text-sm',
                   isActive
                     ? 'bg-[var(--brand-primary)] text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-white hover:text-slate-900',
+                    : 'text-slate-600 hover:bg-white hover:text-[#090D16]',
                 ].join(' ')}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -116,47 +133,49 @@ export function AppTopNav() {
           })}
         </nav>
 
-        {/* End: ExamSwitcher + Parent shortcut + ThemeToggle + Logout */}
+        {/* 2) Live Readiness Pulse + 3) Streak (+ Admin if admin) */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <ExamSwitcher
-            selectedExamId={activeExam?.id}
-            selectedExamSlug={activeExam?.slug}
-            onSelectExam={setActiveExam}
-          />
-
-          <button
-            type="button"
-            onClick={() => navigate('/pricing')}
-            aria-label="الباقات والأسعار"
-            title="الباقات والأسعار"
-            className={[
-              'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors sm:px-3',
-              pathname.startsWith('/pricing')
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
-            ].join(' ')}
+          {/* Live Score Pulse */}
+          <div
+            title="جاهزيتك التقديرية الآن"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-2.5 py-1.5 sm:px-3"
           >
-            <Sparkles className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
-            <span className="hidden sm:inline">الباقات</span>
-          </button>
+            <Gauge className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+            <span className="hidden text-[11px] font-semibold text-slate-600 sm:inline">
+              جاهزيتك
+            </span>
+            <span
+              dir="ltr"
+              className="font-en text-xs font-extrabold text-[#090D16] sm:text-sm"
+            >
+              {liveReadinessPct !== null ? `${liveReadinessPct}%` : '—'}
+            </span>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => navigate('/parent')}
-            aria-label="بوابة ولي الأمر"
-            title="متابعة ولي الأمر"
-            className={[
-              'hidden min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors md:inline-flex',
-              pathname.startsWith('/parent')
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
-            ].join(' ')}
+          {/* Streak Badge */}
+          <div
+            title="سلسلة الأيام المتتالية"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-extrabold text-amber-800"
           >
-            <BellRing className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
-            <span className="hidden lg:inline">ولي الأمر</span>
-          </button>
+            <Flame className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+            <span dir="ltr" className="font-en">
+              {streakDays}
+            </span>
+          </div>
 
-          <ThemeToggle />
+          {/* Admin shortcut (ONLY if user is admin) */}
+          {profile?.role === 'admin' ? (
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              aria-label="لوحة المشرف"
+              title="لوحة المشرف"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              <ShieldCheck className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+              <span className="hidden lg:inline">المشرف</span>
+            </button>
+          ) : null}
 
           <button
             type="button"
@@ -164,7 +183,7 @@ export function AppTopNav() {
             onClick={() => void handleSignOut()}
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-50"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>

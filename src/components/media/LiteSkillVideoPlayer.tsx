@@ -138,7 +138,7 @@ export function LiteSkillVideoPlayer({
     const hasEnd = typeof endSec === 'number' && endSec > 0 && (!hasStart || endSec > (startSec ?? 0));
 
     return (
-      <div className="relative mx-auto aspect-square w-full max-w-[420px] overflow-hidden rounded-2xl bg-slate-900 shadow-md">
+      <div className="relative mx-auto aspect-square w-full max-w-[420px] overflow-hidden rounded-2xl bg-[#F8FAFC] shadow-sm ring-1 ring-slate-200/80">
         <video
           key={videoUrl}
           src={videoUrl}
@@ -158,7 +158,7 @@ export function LiteSkillVideoPlayer({
               e.currentTarget.pause();
             }
           }}
-          className="h-full w-full bg-slate-900 object-contain"
+          className="h-full w-full bg-[#F8FAFC] object-contain"
         >
           متصفحك لا يدعم تشغيل الفيديو.
         </video>

@@ -13,7 +13,7 @@ import {
   markDailyLessonComplete,
   useTodayLessonQuery,
 } from '../../services/aiMediaService';
-import { BRAND_NAME_AR } from '../../services/report.service';
+import { BRAND_NAME_AR } from '../../config/brand';
 import { Badge, Button, Card } from '../ui';
 
 export interface DailyLessonCardProps {

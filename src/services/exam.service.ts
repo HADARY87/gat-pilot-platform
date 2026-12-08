@@ -17,11 +17,16 @@ import type {
   UpdateQuestionInput,
 } from '../types/domain';
 
+const EXAM_COLUMNS = 'id, slug, title_ar, is_active, created_at';
+const SECTION_COLUMNS = 'id, exam_id, slug, title_ar, default_question_sec, sort_order, created_at';
+const ADMIN_QUESTION_COLUMNS =
+  'id, exam_id, section_id, skill_id, question_type, stem_ar, media_rel_path, option_a, option_b, option_c, option_d, correct_option, explanation_ar, distractor_explanations, target_time_sec, difficulty_level, is_diagnostic_eligible, is_published, passage_text, audio_url, video_url, listening_script, quick_trick, audio_lang, is_explanation_complete, created_at';
+
 export const examService = {
   async getActiveExams(): Promise<Exam[]> {
     const { data, error } = await supabase
       .from('exams')
-      .select('*')
+      .select(EXAM_COLUMNS)
       .eq('is_active', true)
       .order('created_at', { ascending: true });
 
@@ -35,7 +40,7 @@ export const examService = {
   async getExamBySlug(slug: string): Promise<Exam> {
     const { data, error } = await supabase
       .from('exams')
-      .select('*')
+      .select(EXAM_COLUMNS)
       .eq('slug', slug.trim().toLowerCase())
       .eq('is_active', true)
       .single();
@@ -50,7 +55,7 @@ export const examService = {
   async getSectionsByExam(examId: UUID): Promise<Section[]> {
     const { data, error } = await supabase
       .from('sections')
-      .select('*')
+      .select(SECTION_COLUMNS)
       .eq('exam_id', examId)
       .order('sort_order', { ascending: true });
 
@@ -133,7 +138,7 @@ export const examService = {
   async listAdminQuestions(examId: UUID): Promise<AdminQuestion[]> {
     const { data, error } = await supabase
       .from('questions')
-      .select('*')
+      .select(ADMIN_QUESTION_COLUMNS)
       .eq('exam_id', examId)
       .order('created_at', { ascending: false });
 
@@ -172,7 +177,7 @@ export const examService = {
     const { data, error } = await supabase
       .from('questions')
       .insert(payload)
-      .select('*')
+      .select(ADMIN_QUESTION_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -225,7 +230,7 @@ export const examService = {
       const { data, error } = await supabase
         .from('questions')
         .insert(chunk)
-        .select('*');
+        .select(ADMIN_QUESTION_COLUMNS);
 
       if (error) {
         throw new Error(error.message);
@@ -299,7 +304,7 @@ export const examService = {
       .from('questions')
       .update({ is_published: true })
       .eq('id', questionId)
-      .select('*')
+      .select(ADMIN_QUESTION_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -323,7 +328,7 @@ export const examService = {
       .from('questions')
       .update(payload)
       .eq('id', questionId)
-      .select('*')
+      .select(ADMIN_QUESTION_COLUMNS)
       .single();
 
     if (error || !data) {

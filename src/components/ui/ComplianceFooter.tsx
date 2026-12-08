@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Mail, ShieldCheck } from 'lucide-react';
-import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
 
 export interface ComplianceFooterProps {
   className?: string;

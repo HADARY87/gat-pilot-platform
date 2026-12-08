@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Gauge, Lock, ShieldCheck, UserCheck, BellOff, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
-import { OFFICIAL_SUPPORT_EMAIL } from '../../services/report.service';
+import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
 import { useAuth } from '../auth';
 
 export function PrivacyPolicyPage() {
@@ -58,9 +58,7 @@ export function PrivacyPolicyPage() {
             </div>
             <p className="text-sm leading-relaxed text-slate-600">
               نجمع فقط البيانات الضرورية لعمل الحساب (البريد الإلكتروني، الاسم الأول/المعرّف، سجل
-              التدريب والأخطاء). وفي رابط المتابعة العام المخصص لولي الأمر، يُعرض{' '}
-              <strong>الاسم الأول فقط</strong> وملخص الأداء التدريبي دون كشف البريد الإلكتروني أو
-              رقم الجوال أو أي معلومات حساسة عن الطالب.
+              التدريب والأخطاء) دون كشف أي معلومات حساسة لطرف خارجي.
             </p>
           </Card>
 
@@ -70,7 +68,7 @@ export function PrivacyPolicyPage() {
               <h2>2. عدم بيع أو مشاركة البيانات مع أي طرف ثالث</h2>
             </div>
             <p className="text-sm leading-relaxed text-slate-600">
-              لا تقوم منصة الصفوة التعليمية ببيع أو تأجير أو مشاركة بيانات الطلاب أو أولياء الأمور مع
+              لا تقوم منصة الصفوة التعليمية ببيع أو تأجير أو مشاركة بيانات الطلاب مع
               أي جهة إعلانية أو تسويقية أو طرف ثالث. تُحفظ البيانات ضمن بيئة مشفّرة ومحميّة بسياسات
               عزل صارمة على مستوى الصفوف (Row Level Security).
             </p>
@@ -87,11 +85,6 @@ export function PrivacyPolicyPage() {
                 <strong>اختياري بالكامل</strong> ولا يُفعّل إلا بعد موافقة صريحة (PDPL)، ويمكن
                 إيقافه في أي لحظة من لوحة الطالب.
               </li>
-              <li>
-                روابط متابعة ولي الأمر (للعرض فقط) تحمل <strong>صلاحية افتراضية 30 يوماً</strong>،
-                ويحق للطالب أو ولي الأمر <strong>إلغاء / تعطيل الرابط فوراً</strong> من بوابة ولي
-                الأمر لإيقاف الوصول القديم وإصدار رابط جديد.
-              </li>
             </ul>
           </Card>
 
@@ -101,7 +94,7 @@ export function PrivacyPolicyPage() {
               <h2>4. حقوق الوصول والتصحيح وحذف البيانات</h2>
             </div>
             <p className="text-sm leading-relaxed text-slate-600">
-              يحق للطالب وولي الأمر في أي وقت طلب الاطلاع على بياناته المسجّلة أو تصحيحها أو طلب
+              يحق للطالب في أي وقت طلب الاطلاع على بياناته المسجّلة أو تصحيحها أو طلب
               حذف الحساب والبيانات المرتبطة به نهائياً وفق أحكام نظام حماية البيانات الشخصية السعودي
               (PDPL) عبر التواصل على البريد الرسمي للدعم وحماية البيانات:{' '}
               <a

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ArrowRight,
   BookOpenCheck,
   Brain,
   CheckCircle2,
@@ -20,7 +19,7 @@ import { analyticsService, errorReasonService, examService, practiceService } fr
 import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
-import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+import { AppTopNav, Badge, Button, Card, CardContent, CardHeader, MobileBottomNav } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import {
   VideoExplanationModal,
@@ -248,40 +247,12 @@ export function MistakeNotebookPage() {
   }
 
   const isLoading = examsLoading || mistakesQuery.isLoading;
+  const recoverableCount = dueMistakes.length + activeMistakes.length;
+  const estimatedGain = Math.max(1, Math.round(recoverableCount * 0.5));
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate('/dashboard')}
-            >
-              لوحة الطالب
-            </Button>
-            <h1 className="text-sm font-bold text-slate-900 sm:text-base">
-              دفتر الأخطاء الذكي (SRS)
-            </h1>
-          </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="تحديث دفتر الأخطاء"
-            onClick={() => void mistakesQuery.refetch()}
-            startIcon={
-              <RefreshCw
-                className={`h-4 w-4 ${mistakesQuery.isFetching ? 'animate-spin' : ''}`}
-              />
-            }
-          >
-            <span className="hidden sm:inline">تحديث</span>
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-dvh pb-24 md:pb-10">
+      <AppTopNav />
 
       <main className="mx-auto max-w-4xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
         {isReviewing && activeExam ? (
@@ -301,21 +272,35 @@ export function MistakeNotebookPage() {
           />
         ) : (
           <>
-            {/* SRS Summary & Action Banner */}
-            <Card padding="md" className="border-teal-200 bg-gradient-to-b from-teal-50/40 to-white">
+            {/* Score Recovery Hero Card */}
+            <Card padding="md" className="border-emerald-200 bg-gradient-to-b from-emerald-50/55 to-white">
               <CardHeader>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <BookOpenCheck className="h-5 w-5 text-teal-700" aria-hidden="true" />
-                    <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                      نظام التكرار المتباعد لإتقان أخطائك
-                    </h2>
+                    <BookOpenCheck className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+                    <h1 className="text-base font-extrabold text-[#090D16] sm:text-lg">
+                      درجات جاهزة للاستعادة
+                    </h1>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    كل سؤال تخطئ فيه يُجدول تلقائياً بدورة التكرار المتباعد (يوم واحد ← 3 أيام ← 7
-                    أيام)، ويُغلَق كـ «متقَن ✅» بعد إجابتين صحيحتين متتاليتين تحت الزمن المستهدف.
+                    {recoverableCount > 0
+                      ? `استرجع +${estimatedGain} درجات متوقعة من ${recoverableCount} أسئلة — بمجرد حلها بشكل صحيح تتحول للزمردي وتختفي تلقائياً.`
+                      : 'ممتاز! رصيدك خالٍ من الدرجات الضائعة حالياً.'}
                   </p>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="تحديث"
+                  onClick={() => void mistakesQuery.refetch()}
+                  startIcon={
+                    <RefreshCw
+                      className={`h-4 w-4 ${mistakesQuery.isFetching ? 'animate-spin' : ''}`}
+                    />
+                  }
+                >
+                  <span className="hidden sm:inline">تحديث</span>
+                </Button>
               </CardHeader>
 
               <CardContent className="space-y-4">
@@ -771,9 +756,53 @@ export function MistakeNotebookPage() {
                 })}
               </div>
             )}
+
+            {/* Free Skill Library (فهرس المهارات الحر) */}
+            {skillsQuery.data && skillsQuery.data.length > 0 ? (
+              <Card padding="md" className="space-y-4 border-[#E2E8F0] bg-white">
+                <div className="space-y-1 text-start">
+                  <h2 className="text-base font-extrabold text-[#090D16] sm:text-lg">
+                    فهرس المهارات الحر
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    اختر أي مهارة للتدريب المباشر والحر في أي وقت
+                  </p>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {skillsQuery.data.map((skill) => (
+                    <button
+                      key={skill.id}
+                      type="button"
+                      onClick={() =>
+                        navigate('/practice/daily-plan', {
+                          state: {
+                            mode: 'daily_plan',
+                            examId: activeExam?.id ?? null,
+                            examSlug: activeExam?.slug ?? 'gat',
+                            examTitleAr: activeExam?.title_ar ?? 'التدريب الحر',
+                            focusSkillIds: [skill.id],
+                            focusSectionTitleAr: skill.title_ar,
+                          },
+                        })
+                      }
+                      className="flex min-h-[56px] items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-4 py-3 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]"
+                    >
+                      <span className="text-sm font-bold text-[#090D16]">{skill.title_ar}</span>
+                      <Play
+                        className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            ) : null}
           </>
         )}
       </main>
+
+      <MobileBottomNav />
 
       <ReportQuestionModal
         questionId={reportingQuestionId}

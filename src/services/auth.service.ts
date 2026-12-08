@@ -45,6 +45,9 @@ async function resolveCurrentUserId(explicitUserId?: UUID): Promise<UUID> {
   return data.user.id;
 }
 
+const PROFILE_COLUMNS =
+  'id, full_name, role, target_exam_id, target_exam_date, parent_phone, parent_share_token, referral_code, referred_by_profile_id, created_at, updated_at';
+
 export const authService = {
   async signUp({
     email,
@@ -147,7 +150,7 @@ export const authService = {
 
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select(PROFILE_COLUMNS)
       .eq('id', targetId)
       .maybeSingle();
 
@@ -182,7 +185,7 @@ export const authService = {
       .from('profiles')
       .update(payload)
       .eq('id', targetId)
-      .select('*')
+      .select(PROFILE_COLUMNS)
       .single();
 
     if (error || !data) {

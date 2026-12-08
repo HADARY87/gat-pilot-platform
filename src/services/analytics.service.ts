@@ -31,6 +31,11 @@ async function resolveUserId(explicitUserId?: UUID): Promise<UUID> {
   return user.id;
 }
 
+const QUESTION_ATTEMPT_COLUMNS =
+  'id, user_id, session_id, question_id, skill_id, selected_option, is_correct, time_spent_sec, speed_quadrant, created_at';
+const QUIZ_SESSION_COLUMNS =
+  'id, user_id, exam_id, mode, total_questions, correct_count, accuracy_pct, duration_limit_sec, started_at, completed_at';
+
 export const analyticsService = {
   async getUserAttempts(options?: {
     userId?: UUID;
@@ -41,7 +46,7 @@ export const analyticsService = {
 
     let query = supabase
       .from('question_attempts')
-      .select('*')
+      .select(QUESTION_ATTEMPT_COLUMNS)
       .eq('user_id', targetUserId)
       .order('created_at', { ascending: false });
 
@@ -71,7 +76,7 @@ export const analyticsService = {
 
     let query = supabase
       .from('quiz_sessions')
-      .select('*')
+      .select(QUIZ_SESSION_COLUMNS)
       .eq('user_id', targetUserId)
       .order('started_at', { ascending: false });
 
@@ -116,7 +121,10 @@ export const analyticsService = {
           'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, is_video_ready, created_at'
         )
         .eq('exam_id', examId),
-        supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
+        supabase
+        .from('question_attempts')
+        .select(QUESTION_ATTEMPT_COLUMNS)
+        .eq('user_id', targetUserId),
       ]);
 
     if (skillsError) {
@@ -217,7 +225,10 @@ export const analyticsService = {
           'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, is_video_ready, created_at'
         )
         .eq('exam_id', examId),
-      supabase.from('question_attempts').select('*').eq('user_id', targetUserId),
+      supabase
+        .from('question_attempts')
+        .select(QUESTION_ATTEMPT_COLUMNS)
+        .eq('user_id', targetUserId),
       supabase
         .from('student_mistakes')
         .select('id, skill_id')

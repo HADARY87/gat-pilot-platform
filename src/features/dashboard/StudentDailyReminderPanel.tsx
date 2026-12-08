@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -11,7 +10,6 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { reportService } from '../../services';
 import type { UUID } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
 
@@ -74,7 +72,7 @@ function readLocalReminder(): LocalReminderState {
  * Can be enabled or disabled freely at any time with explicit PDPL consent.
  */
 export function StudentDailyReminderPanel({
-  userId,
+  userId: _userId,
   examTitleAr,
   dueMistakesCount,
   commitmentDaysCount,
@@ -83,30 +81,6 @@ export function StudentDailyReminderPanel({
   const [state, setState] = useState<LocalReminderState>(() => readLocalReminder());
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-
-  const dbQuery = useQuery({
-    queryKey: ['student-daily-reminder', userId],
-    queryFn: () => reportService.getStudentDailyReminder(userId),
-    enabled: Boolean(userId),
-    staleTime: 60_000,
-  });
-
-  useEffect(() => {
-    if (dbQuery.data) {
-      const merged: LocalReminderState = {
-        isEnabled: dbQuery.data.isEnabled,
-        pdplConsentAccepted: dbQuery.data.pdplConsentAccepted,
-        studentWhatsapp: dbQuery.data.studentWhatsapp,
-        studentEmail: dbQuery.data.studentEmail,
-      };
-      setState(merged);
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      } catch {
-        // ignore storage errors
-      }
-    }
-  }, [dbQuery.data]);
 
   async function persistSettings(next: LocalReminderState, notice: string) {
     setIsSaving(true);
@@ -117,7 +91,6 @@ export function StudentDailyReminderPanel({
       // ignore storage errors
     }
 
-    await reportService.saveStudentDailyReminder(next, userId);
     setIsSaving(false);
     setSavedNotice(notice);
     window.setTimeout(() => setSavedNotice(null), 3000);

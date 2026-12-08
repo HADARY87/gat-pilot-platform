@@ -15,7 +15,6 @@ import {
 import { DashboardPage, PracticeHubPage } from './features/dashboard';
 import { QuizSessionPage } from './features/quiz-engine';
 import { MicroSprintPage } from './features/sprint';
-import { ParentPortalPage, PublicParentReportPage } from './features/parent-portal';
 import { GuaranteeTermsPage, PricingPage, PrivacyPolicyPage } from './features/legal';
 import { PublicDiagnosticPage } from './features/diagnostic';
 import { AdminRoute } from './features/admin';
@@ -66,10 +65,6 @@ function AppRoutesWithActiveExam() {
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/guarantee" element={<GuaranteeTermsPage />} />
 
-          {/* Public read-only Parent Report (no login required — accessible in incognito) */}
-          <Route path="/report/:share_token" element={<PublicParentReportPage />} />
-          <Route path="/parent/:share_token" element={<PublicParentReportPage />} />
-
           {/* Unauthenticated-only routes */}
           <Route element={<PublicOnlyRoute />}>
             <Route path="/login" element={<LoginPage />} />
@@ -98,7 +93,6 @@ function AppRoutesWithActiveExam() {
             <Route path="/practice/cbt" element={<CbtSimulatorPage />} />
             <Route path="/cbt" element={<Navigate to="/practice/cbt" replace />} />
             <Route path="/practice/sprint" element={<MicroSprintPage />} />
-            <Route path="/parent" element={<ParentPortalPage />} />
           </Route>
 
           {/* Admin-only route (verified server-side via `is_admin` RPC) */}

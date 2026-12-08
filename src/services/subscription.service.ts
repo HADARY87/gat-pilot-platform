@@ -36,11 +36,17 @@ function mapPlan(row: Record<string, unknown>): Plan {
   };
 }
 
+const PLAN_COLUMNS = 'id, exam_id, code, title_ar, duration_days, price_sar, is_active, created_at';
+const SUBSCRIPTION_COLUMNS =
+  'id, user_id, exam_id, plan_id, status, access_code_used, starts_at, expires_at, created_at';
+const ACCESS_CODE_COLUMNS =
+  'id, code, plan_id, max_uses, used_count, expires_at, created_at';
+
 export const subscriptionService = {
   async getActivePlans(examId?: UUID): Promise<Plan[]> {
     let query = supabase
       .from('plans')
-      .select('*')
+      .select(PLAN_COLUMNS)
       .eq('is_active', true)
       .order('price_sar', { ascending: true });
 
@@ -77,7 +83,7 @@ export const subscriptionService = {
 
     const { data, error } = await supabase
       .from('subscriptions')
-      .select('*')
+      .select(SUBSCRIPTION_COLUMNS)
       .eq('user_id', targetUserId)
       .eq('status', 'active')
       .lte('starts_at', nowIso)
@@ -125,7 +131,7 @@ export const subscriptionService = {
   async listAccessCodes(): Promise<AccessCode[]> {
     const { data, error } = await supabase
       .from('access_codes')
-      .select('*')
+      .select(ACCESS_CODE_COLUMNS)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -146,7 +152,7 @@ export const subscriptionService = {
     const { data, error } = await supabase
       .from('access_codes')
       .insert(payload)
-      .select('*')
+      .select(ACCESS_CODE_COLUMNS)
       .single();
 
     if (error || !data) {

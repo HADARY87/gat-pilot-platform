@@ -44,12 +44,14 @@ import type {
   UUID,
 } from '../../types/domain';
 import {
+  AppTopNav,
   Badge,
   Button,
   Card,
   CardContent,
   CardFooter,
   CardHeader,
+  MobileBottomNav,
   Modal,
   OptionCard,
   TimerBadge,
@@ -440,10 +442,22 @@ export function CbtSimulatorPage() {
   const unansweredCount = Math.max(0, questions.length - answeredCount);
   const flaggedCount = flaggedIds.size;
 
+  useEffect(() => {
+    if (phase === 'running' && isZenMode) {
+      document.documentElement.dataset.zen = 'true';
+    } else {
+      delete document.documentElement.dataset.zen;
+    }
+    return () => {
+      delete document.documentElement.dataset.zen;
+    };
+  }, [phase, isZenMode]);
+
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
-      {/* Sticky CBT Header (hidden in Zen Exam Mode) */}
-      {phase === 'running' && isZenMode ? (
+    <div className="min-h-dvh pb-24 md:pb-10">
+      {phase === 'setup' ? (
+        <AppTopNav />
+      ) : phase === 'running' && isZenMode ? (
         <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6">
             <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
@@ -469,7 +483,7 @@ export function CbtSimulatorPage() {
                   startIcon={<ArrowRight className="h-4 w-4" />}
                   onClick={() => navigate('/dashboard')}
                 >
-                  لوحة الطالب
+                  مساري
                 </Button>
               ) : (
                 <Badge variant="primary" size="md">
@@ -520,110 +534,116 @@ export function CbtSimulatorPage() {
       )}
 
       <main className="mx-auto max-w-6xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {/* Phase 1: Setup / Section Selection */}
+        {/* Phase 1: Setup — 2 Clear Options Only (60s Sprint | Official Qiyas Hall) */}
         {phase === 'setup' ? (
-          <div className="mx-auto max-w-xl">
-            <Card padding="lg">
-              <CardHeader>
-                <div className="space-y-1">
-                  <Badge variant="primary" size="md">
-                    بيئة محاكاة قياس الحقيقية
-                  </Badge>
-                  <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
-                    محاكي اختبار قياس المحوسب (CBT)
+          <div className="mx-auto max-w-3xl space-y-5">
+            {errorState ? (
+              <div
+                role="alert"
+                className={[
+                  'flex items-start gap-2.5 rounded-2xl border ps-4 pe-4 py-3 text-xs font-medium sm:text-sm',
+                  errorState.isLocked
+                    ? 'border-amber-200 bg-amber-50 text-amber-950'
+                    : 'border-rose-200 bg-rose-50 text-rose-900',
+                ].join(' ')}
+              >
+                {errorState.isLocked ? (
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                ) : (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                )}
+                <span>{errorState.text}</span>
+              </div>
+            ) : null}
+
+            <div className="grid gap-5 md:grid-cols-5">
+              {/* Card 1: 60-Second Sprint */}
+              <Card
+                padding="lg"
+                className="flex flex-col justify-between border-amber-200 bg-gradient-to-b from-amber-50/70 to-white md:col-span-2"
+              >
+                <div className="space-y-3 text-start">
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-xs">
+                      <Zap className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <Badge variant="warning">60 ثانية</Badge>
+                  </div>
+                  <h1 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
+                    معك 60 ثانية؟
                   </h1>
                   <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    لا تظهر الإجابات أو الشروح أثناء الاختبار. يمكنك التنقل بحرية بين الأسئلة
-                    وتمييز ما تريد مراجعته قبل انتهاء المؤقت التنازلي.
+                    سبرنت خاطف من 3 أسئلة بمؤقت تنازلي حي لمدة 60 ثانية لكسر حاجز التردد وبدء
+                    الإنجاز فوراً.
                   </p>
                 </div>
-              </CardHeader>
 
-              <CardContent className="space-y-5">
-                {errorState ? (
-                  <div
-                    role="alert"
+                <div className="pt-5">
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    startIcon={<Zap className="h-4 w-4" />}
+                    onClick={() => navigate('/practice/sprint')}
+                  >
+                    ابدأ سبرنت 60 ثانية
+                  </Button>
+                </div>
+              </Card>
+
+              {/* Card 2: Official Qiyas Simulator Hall */}
+              <Card padding="lg" className="space-y-5 border-[#E2E8F0] bg-white md:col-span-3">
+                <div className="space-y-1 text-start">
+                  <Badge variant="primary" size="sm">
+                    محاكاة رسمية + وضع التركيز الصامت
+                  </Badge>
+                  <h2 className="pt-1 text-lg font-extrabold text-[#090D16] sm:text-xl">
+                    قاعة قياس (محاكاة رسمية)
+                  </h2>
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    اختبار حقيقي بدون إجابات فورية، مع مؤقت تنازلي وخريطة أسئلة ووضع التركيز الصامت.
+                  </p>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPreset('quick')}
                     className={[
-                      'flex items-start gap-2.5 rounded-xl border ps-4 pe-4 py-3 text-xs font-medium sm:text-sm',
-                      errorState.isLocked
-                        ? 'border-amber-200 bg-amber-50 text-amber-950'
-                        : 'border-rose-200 bg-rose-50 text-rose-900',
+                      'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3 text-start transition-all',
+                      selectedPreset === 'quick'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
+                        : 'border-[#E2E8F0] bg-white hover:border-slate-300',
                     ].join(' ')}
                   >
-                    {errorState.isLocked ? (
-                      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                    ) : (
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                    )}
-                    <span>{errorState.text}</span>
-                  </div>
-                ) : null}
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#090D16]">
+                        <Clock className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+                        الاختبار السريع
+                      </span>
+                      <Badge variant="primary">12د</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">12 سؤالاً في 12 دقيقة</p>
+                  </button>
 
-                {/* 3 Clear Exam Modes: 3-Min Sprint | Quick 12q Sim | Official Full Sim */}
-                <div className="space-y-2.5">
-                  <p className="text-sm font-bold text-slate-800">اختر نمط الاختبار:</p>
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <button
-                      type="button"
-                      onClick={() => navigate('/practice/sprint')}
-                      className="flex min-h-[96px] flex-col items-start justify-between rounded-xl border border-amber-200 bg-gradient-to-b from-amber-50/70 to-white ps-4 pe-4 py-3.5 text-start transition-all hover:border-amber-300 hover:shadow-xs"
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                          <Zap className="h-4 w-4 text-amber-500" aria-hidden="true" />
-                          سبرنت الـ 3 دقائق ⚡
-                        </span>
-                        <Badge variant="warning">3د</Badge>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                        5 أسئلة سريعة لتنشيط التركيز وسرعة البديهة فوراً.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedPreset('quick')}
-                      className={[
-                        'flex min-h-[96px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
-                        selectedPreset === 'quick'
-                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
-                          : 'border-slate-200 bg-white hover:border-slate-300',
-                      ].join(' ')}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                          <Clock className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
-                          {quickPreset.labelAr}
-                        </span>
-                        <Badge variant="primary">12د</Badge>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                        {quickPreset.subtitleAr}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedPreset('official')}
-                      className={[
-                        'flex min-h-[96px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3.5 text-start transition-all',
-                        selectedPreset === 'official'
-                          ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
-                          : 'border-slate-200 bg-white hover:border-slate-300',
-                      ].join(' ')}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                          <Award className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
-                          {officialPreset.labelAr}
-                        </span>
-                        <Badge variant="info">{officialPreset.durationMin}د</Badge>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                        {officialPreset.subtitleAr}
-                      </p>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPreset('official')}
+                    className={[
+                      'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3 text-start transition-all',
+                      selectedPreset === 'official'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--brand-primary)]'
+                        : 'border-[#E2E8F0] bg-white hover:border-slate-300',
+                    ].join(' ')}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#090D16]">
+                        <Award className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
+                        المحاكاة الكاملة
+                      </span>
+                      <Badge variant="info">{officialPreset.durationMin}د</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">{officialPreset.subtitleAr}</p>
+                  </button>
                 </div>
 
                 {/* Section Picker */}
@@ -702,26 +722,26 @@ export function CbtSimulatorPage() {
                     <li>يدعم وضع التركيز (Zen) لإخفاء جميع المشتتات أثناء الحل.</li>
                   </ul>
                 </div>
-              </CardContent>
 
-              <CardFooter className="flex-col items-stretch gap-2.5 sm:flex-row sm:justify-between">
-                <Button
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  isLoading={isLoadingCatalog}
-                  disabled={!exam}
-                  onClick={() => void startCbtSection()}
-                >
-                  ابدأ المحاكاة الآن
-                </Button>
-                {errorState?.isLocked ? (
-                  <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
-                    العودة لتفعيل الكود
+                <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:justify-between">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    isLoading={isLoadingCatalog}
+                    disabled={!exam}
+                    onClick={() => void startCbtSection()}
+                  >
+                    ابدأ المحاكاة الآن
                   </Button>
-                ) : null}
-              </CardFooter>
-            </Card>
+                  {errorState?.isLocked ? (
+                    <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
+                      العودة لتفعيل الكود
+                    </Button>
+                  ) : null}
+                </div>
+              </Card>
+            </div>
           </div>
         ) : null}
 
@@ -1027,6 +1047,7 @@ export function CbtSimulatorPage() {
           ) : null}
         </div>
       </Modal>
+      {phase === 'setup' ? <MobileBottomNav /> : null}
     </div>
   );
 }

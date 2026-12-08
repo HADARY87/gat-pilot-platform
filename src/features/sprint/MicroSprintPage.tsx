@@ -11,7 +11,9 @@ import {
   RotateCcw,
   MessageCircle,
   Copy,
+  Award,
 } from 'lucide-react';
+import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
@@ -47,8 +49,8 @@ import {
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 
-const SPRINT_QUESTIONS_COUNT = 5;
-const SPRINT_DURATION_SEC = 180; // 3 minutes
+const SPRINT_QUESTIONS_COUNT = 3;
+const SPRINT_DURATION_SEC = 60; // 60-second sprint
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
 
 function getOptionText(q: PublicQuestion, key: OptionKey): string {
@@ -114,6 +116,7 @@ export function MicroSprintPage() {
   const [reviewItems, setReviewItems] = useState<ReviewQuestionItem[]>([]);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [isFlexCardOpen, setIsFlexCardOpen] = useState(false);
   const [runKey, setRunKey] = useState(0);
 
   const hasFinishedRef = useRef(false);
@@ -295,7 +298,7 @@ export function MicroSprintPage() {
 
   const timeSpentTotal = SPRINT_DURATION_SEC - remainingSec;
   const mentor = getMentorMessage(correctCount, questions.length);
-  const shareText = `أكملت سبرنت الـ 3 دقائق ⚡ في ${exam?.title_ar ?? 'الاختبار التدريبي'} عبر منصة الصفوة التعليمية!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatElapsedClock(timeSpentTotal)} دقيقة.`;
+  const shareText = `أكملت سبرنت الـ 60 ثانية ⚡ في ${exam?.title_ar ?? 'الاختبار التدريبي'} عبر منصة الصفوة التعليمية!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatElapsedClock(timeSpentTotal)} دقيقة.`;
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   async function handleCopyShare() {
@@ -323,8 +326,8 @@ export function MicroSprintPage() {
               لوحة الطالب
             </Button>
             <Badge variant="warning" size="md" icon={<Zap className="h-3.5 w-3.5" />}>
-              <span className="hidden sm:inline">سبرنت الـ 3 دقائق</span>
-              <span className="sm:hidden">سبرنت</span>
+              <span className="hidden sm:inline">سبرنت الـ 60 ثانية</span>
+              <span className="sm:hidden">60 ثانية</span>
             </Badge>
           </div>
 
@@ -378,7 +381,7 @@ export function MicroSprintPage() {
 
                 <div className="space-y-1.5">
                   <Badge variant="warning" size="md">
-                    أتممت سبرنت الـ 3 دقائق ⚡
+                    أتممت سبرنت الـ 60 ثانية ⚡
                   </Badge>
                   <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
                     {mentor.title}
@@ -428,17 +431,35 @@ export function MicroSprintPage() {
                   <Button
                     variant="primary"
                     fullWidth
+                    startIcon={<Award className="h-4 w-4" />}
+                    onClick={() => setIsFlexCardOpen(true)}
+                  >
+                    بطاقة الفخر الشخصية
+                  </Button>
+                  <Button
+                    variant="outline"
+                    fullWidth
                     startIcon={<RotateCcw className="h-4 w-4" />}
                     onClick={() => setRunKey((k) => k + 1)}
                   >
                     سبرنت جديد ⚡
                   </Button>
-                  <Button variant="outline" fullWidth onClick={() => navigate('/dashboard')}>
-                    العودة إلى لوحة الطالب
+                  <Button variant="ghost" fullWidth onClick={() => navigate('/dashboard')}>
+                    العودة إلى مساري
                   </Button>
                 </div>
               </CardContent>
             </Card>
+
+            <StudentFlexCard
+              isOpen={isFlexCardOpen}
+              onClose={() => setIsFlexCardOpen(false)}
+              achievementTitleAr="سبرنت الـ 60 ثانية ⚡"
+              examTitleAr={exam?.title_ar ?? 'منصة الصفوة التعليمية'}
+              accuracyPct={questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0}
+              avgSpeedSec={questions.length > 0 ? Math.round(timeSpentTotal / questions.length) : null}
+              studentName={profile?.full_name ?? null}
+            />
 
             {reviewItems.length > 0 ? (
               <WrongAnswersReviewList items={reviewItems} examSlug={exam?.slug} />

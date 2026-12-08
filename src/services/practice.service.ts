@@ -117,6 +117,12 @@ function normalizeOptionFields(row: Record<string, unknown> | undefined): {
   return { option_a, option_b, option_c, option_d };
 }
 
+const QUIZ_SESSION_COLUMNS =
+  'id, user_id, exam_id, mode, total_questions, correct_count, accuracy_pct, duration_limit_sec, started_at, completed_at';
+const MISTAKE_COLUMNS =
+  'id, user_id, question_id, skill_id, srs_stage, wrong_count, last_selected_option, next_review_at, is_mastered, updated_at';
+const REPORT_COLUMNS = 'id, question_id, user_id, reason, notes, status, created_at';
+
 export const practiceService = {
   /**
    * Fetches sanitized quiz questions via `get_quiz_questions` RPC.
@@ -259,7 +265,7 @@ export const practiceService = {
         if (examRow?.id) {
           const { data: sectionRows } = await supabase
             .from('sections')
-            .select('*')
+            .select('id, exam_id, slug, title_ar, sort_order')
             .eq('exam_id', examRow.id);
 
           if (sectionRows && sectionRows.length > 0) {
@@ -315,7 +321,7 @@ export const practiceService = {
         total_questions: totalQuestions,
         duration_limit_sec: durationLimitSec,
       })
-      .select('*')
+      .select(QUIZ_SESSION_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -502,7 +508,7 @@ export const practiceService = {
       .from('quiz_sessions')
       .update(updatePayload)
       .eq('id', sessionId)
-      .select('*')
+      .select(QUIZ_SESSION_COLUMNS)
       .single();
 
     if (error || !data) {
@@ -524,7 +530,7 @@ export const practiceService = {
   }): Promise<StudentMistake[]> {
     let query = supabase
       .from('student_mistakes')
-      .select('*')
+      .select(MISTAKE_COLUMNS)
       .order('next_review_at', { ascending: true });
 
     if (!options?.includeMastered) {
@@ -748,7 +754,7 @@ export const practiceService = {
         reason,
         notes: notes?.trim() ? notes.trim() : null,
       })
-      .select('*')
+      .select(REPORT_COLUMNS)
       .single();
 
     if (error || !data) {

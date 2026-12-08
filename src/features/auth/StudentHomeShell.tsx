@@ -3,7 +3,6 @@ import {
   Gauge,
   LogOut,
   Calendar,
-  Phone,
   Lock,
   CheckCircle2,
   Compass,
@@ -105,23 +104,13 @@ export function StudentHomeShell() {
             </Badge>
           </CardHeader>
 
-          <CardContent className="grid gap-3 sm:grid-cols-2">
+          <CardContent className="grid gap-3">
             <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 ps-4 pe-4 py-3">
               <Calendar className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
               <div>
                 <p className="text-xs text-slate-500">موعد الاختبار المستهدف</p>
                 <p className="text-sm font-bold text-slate-900" dir="ltr">
                   {profile?.target_exam_date || 'غير محدد'}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 ps-4 pe-4 py-3">
-              <Phone className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
-              <div>
-                <p className="text-xs text-slate-500">واتساب ولي الأمر</p>
-                <p className="text-sm font-bold text-slate-900" dir="ltr">
-                  {profile?.parent_phone || 'غير مضاف بعد'}
                 </p>
               </div>
             </div>
