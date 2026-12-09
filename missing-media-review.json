@@ -1137,5 +1137,337 @@
         "notes": "listening_script present and strictly hidden before submit; ready for Web Speech API TTS."
       }
     ]
+  },
+  "listeningScriptAdded54": {
+    "completedAt": "2026-12-09T10:46:04.378Z",
+    "totalUpdated": 54,
+    "ttsReadyCount": 54,
+    "hiddenBeforeSubmitCount": 54,
+    "items": [
+      {
+        "id": "35c3bbe7-cfd9-470c-b39d-567199f2ed93",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 116
+      },
+      {
+        "id": "ee0d52e8-a363-43f0-91cb-a8364ea4f311",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 140
+      },
+      {
+        "id": "4ffc6525-87e1-49df-a13a-86b9f0f3da26",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 132
+      },
+      {
+        "id": "53e41840-fdf5-4e31-9953-3dda1a7f5f23",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 142
+      },
+      {
+        "id": "1f442f06-1101-491a-913e-ea5c979f61cb",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 319
+      },
+      {
+        "id": "5bb2fe1c-9770-4dd6-95c5-ef401940a422",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 189
+      },
+      {
+        "id": "a3c8b27a-f109-4cc1-a91d-0608b51c3092",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 121
+      },
+      {
+        "id": "9767918f-ae34-4beb-9eb9-eabf13824813",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 82
+      },
+      {
+        "id": "9dcbe21d-036f-4ecf-ab33-6f85a730d309",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 275
+      },
+      {
+        "id": "1229f59d-7fbb-4c6f-8306-644f5ffdbf13",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 135
+      },
+      {
+        "id": "a5984c3e-2c34-45e0-a51a-42d5f933abaf",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 170
+      },
+      {
+        "id": "fa434baf-4616-4dec-89a6-1eb0700d4310",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 203
+      },
+      {
+        "id": "d4fad0cd-c12d-45a4-af1a-9a3e84bcce64",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 159
+      },
+      {
+        "id": "ec457c43-377e-41b3-9dc1-8427be1d57e7",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 169
+      },
+      {
+        "id": "9a472640-6ea3-4a28-ba35-8a45ca0beb31",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 192
+      },
+      {
+        "id": "3b5505f5-507b-4116-8f29-92cf2a1a6db2",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 194
+      },
+      {
+        "id": "51f1644a-6345-4be9-8ec7-7be4cc3562e5",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 120
+      },
+      {
+        "id": "bbb1d57f-a39f-4f87-9e30-134ceee06335",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 142
+      },
+      {
+        "id": "da3b6697-936d-4ca7-8a8f-0e72a070eca4",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 113
+      },
+      {
+        "id": "35935040-7eae-46c5-94fd-306a53632908",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 96
+      },
+      {
+        "id": "6a84db3b-878e-48d0-8515-701114f9b6a7",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 122
+      },
+      {
+        "id": "3fddfd14-ba8b-4ff3-a386-dd31c6dc89f4",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 283
+      },
+      {
+        "id": "13c94496-23d4-4f2b-8f31-0c13b928ed74",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 114
+      },
+      {
+        "id": "2dcb8661-d1a5-4fa7-8870-62e05af6a714",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 121
+      },
+      {
+        "id": "7a439a6a-4c04-4fd9-bfdd-b6caee647671",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 147
+      },
+      {
+        "id": "2601de62-11f1-4fa9-b624-2c9dd6a000f1",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 186
+      },
+      {
+        "id": "694091af-4810-409a-b089-76b5090ed719",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 221
+      },
+      {
+        "id": "488f7c51-6539-43dd-9798-308c9fc0b15c",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 193
+      },
+      {
+        "id": "c3b6e869-e849-4bc2-8ce0-ceacb370ae50",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 170
+      },
+      {
+        "id": "aab85362-7c0c-454e-9a4e-a0a54e41239e",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 173
+      },
+      {
+        "id": "cdbaaef8-d839-4789-a586-623c32447dea",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 129
+      },
+      {
+        "id": "c1b3901c-053d-415c-a819-279fa1377e00",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 119
+      },
+      {
+        "id": "68ea00ae-ace2-4407-8c52-f663c15e5b68",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 193
+      },
+      {
+        "id": "5cb0e857-89e3-412d-a19a-66409792f0e0",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 117
+      },
+      {
+        "id": "6ad5eebe-b9ae-4843-b70d-2fa19e87aaf0",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 126
+      },
+      {
+        "id": "18d40080-0040-4e17-84d0-3fc3640d4209",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 115
+      },
+      {
+        "id": "e694a9f6-484e-408a-a679-98b4e96eb368",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 102
+      },
+      {
+        "id": "3f724153-a632-4f98-9570-648b2f011666",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 291
+      },
+      {
+        "id": "73ff790c-e85d-4160-b502-5878f705466d",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 146
+      },
+      {
+        "id": "ed798139-90de-4638-9f22-0675796466ac",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 171
+      },
+      {
+        "id": "eca9b668-74a2-47e9-a71c-4cb09085b5bb",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 217
+      },
+      {
+        "id": "8ae756fb-9a2d-494e-8b2f-af1367e5d1ee",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 180
+      },
+      {
+        "id": "b0cf69b4-ffb3-4407-94f8-194304fea723",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 257
+      },
+      {
+        "id": "b9b2dcc3-be54-48cf-9d12-0f76b7ae86d6",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 87
+      },
+      {
+        "id": "99404132-fab1-47a3-8737-303f06557691",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 236
+      },
+      {
+        "id": "2b5912e1-59d6-40cb-8359-05ddacdf9a73",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 189
+      },
+      {
+        "id": "6de26716-b444-4d30-bfbf-96aaea312a0f",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 223
+      },
+      {
+        "id": "85a860c3-244a-4f78-8d15-e46a33881b55",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 178
+      },
+      {
+        "id": "7fab739c-ed34-4c6b-a9d7-a9e89b359096",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 190
+      },
+      {
+        "id": "5327d849-ee29-4006-b958-5933f2a864cb",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 118
+      },
+      {
+        "id": "701c82df-3b07-4136-af72-d373fe7a1e3b",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 189
+      },
+      {
+        "id": "17609720-ab0f-4652-a35a-ea8505b89386",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 256
+      },
+      {
+        "id": "088cb702-f108-447a-8165-6f1bed98a1c5",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 143
+      },
+      {
+        "id": "0398acb6-612d-47ff-a62f-37aa2165a625",
+        "tts_ready": true,
+        "hidden_before_submit": true,
+        "listening_script_chars": 136
+      }
+    ]
   }
 }
