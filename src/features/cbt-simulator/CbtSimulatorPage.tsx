@@ -125,7 +125,6 @@ export function CbtSimulatorPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<UUID, OptionKey>>({});
   const [flaggedIds, setFlaggedIds] = useState<Set<UUID>>(() => new Set());
-  const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [timeSpentByQuestionId, setTimeSpentByQuestionId] = useState<Record<UUID, number>>({});
   const [remainingSec, setRemainingSec] = useState(12 * 60);
 
@@ -249,7 +248,6 @@ export function CbtSimulatorPage() {
       setCurrentIndex(0);
       setAnswersByQuestionId({});
       setFlaggedIds(new Set());
-      setStruckOptions(new Set());
       setTimeSpentByQuestionId({});
       setRemainingSec(durationLimitSec);
       setGradedItems([]);
@@ -370,22 +368,6 @@ export function CbtSimulatorPage() {
       void finalizeAndGradeCbt(true);
     }
   }, [phase, remainingSec, finalizeAndGradeCbt]);
-
-  useEffect(() => {
-    setStruckOptions(new Set());
-  }, [currentQuestion?.id]);
-
-  function toggleStrikeOption(key: OptionKey) {
-    setStruckOptions((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  }
 
   // Sync Zen Exam Mode attribute to hide global mobile bottom nav cleanly
   useEffect(() => {
@@ -862,8 +844,6 @@ export function CbtSimulatorPage() {
                           key={key}
                           optionKey={key}
                           contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
-                          isStruck={struckOptions.has(key)}
-                          onToggleStrike={() => toggleStrikeOption(key)}
                           state={isSelected ? 'selected' : 'default'}
                           onClick={() =>
                             setAnswersByQuestionId((prev) => ({

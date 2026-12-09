@@ -4,12 +4,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   AlertCircle,
-  Check,
+  BookOpen,
   ChevronLeft,
   Clapperboard,
   Flag,
   Loader2,
   Lock,
+  Quote,
+  Sparkles,
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
@@ -25,6 +27,7 @@ import {
   SmartListeningPlayer,
 } from '../../components/quiz/QuestionStimulusPanel';
 import type {
+  DistractorExplanations,
   OptionKey,
   PublicQuestion,
   QuizMode,
@@ -40,6 +43,7 @@ import {
   CardContent,
   CardFooter,
   CardHeader,
+  Modal,
   OptionCard,
   TimerBadge,
   type OptionCardState,
@@ -60,7 +64,21 @@ interface QuizLocationState {
   /** When set, fetches ONLY questions belonging to these skill IDs (dedicated section practice) */
   focusSkillIds?: UUID[];
   focusSectionTitleAr?: string;
+  /** Optional quick diagnostic limit (e.g., 10 questions from StudyPlanCard) */
+  quickDiagnosticLimit?: number;
+  /** Optional skill ID for Reverse Bridge return to Foundation Card */
+  returnToFoundationSkillId?: UUID;
 }
+
+type ExtendedSubmitAnswerResult = SubmitAnswerResult & {
+  evidence_quote?: string | null;
+  distractor_explanations?: DistractorExplanations | null;
+};
+
+type ExtendedPublicQuestion = PublicQuestion & {
+  evidence_quote?: string | null;
+  distractor_explanations?: DistractorExplanations | null;
+};
 
 export interface QuizSessionPageProps {
   mode: Extract<QuizMode, 'diagnostic' | 'daily_plan'>;
@@ -140,7 +158,6 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   // Current question state
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
-  const [struckOptions, setStruckOptions] = useState<Set<OptionKey>>(() => new Set());
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -194,7 +211,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
         fetchedQuestions = await practiceService.getQuizQuestions({
           examSlug: catalog.exam.slug,
           mode: 'diagnostic',
-          limit: 24,
+          limit: routeState?.quickDiagnosticLimit ?? 24,
         });
       } else if (routeState?.focusSkillIds && routeState.focusSkillIds.length > 0) {
         // Dedicated section-focused practice: fetch ONLY questions from the selected section's skills
@@ -265,7 +282,15 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     } finally {
       setIsInitializing(false);
     }
-  }, [contextExam?.slug, mode, profile?.target_exam_id, routeState?.dailyPlan, routeState?.examSlug]);
+  }, [
+    contextExam?.slug,
+    mode,
+    profile?.target_exam_id,
+    routeState?.dailyPlan,
+    routeState?.examSlug,
+    routeState?.focusSkillIds,
+    routeState?.quickDiagnosticLimit,
+  ]);
 
   useEffect(() => {
     void initializeSession();
@@ -288,23 +313,10 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     };
   }, [currentQuestion, currentFeedback, completedSession, isInitializing]);
 
-  // Reset image error, skill video toggle & eliminated strikethrough options whenever question changes
+  // Reset skill video toggle whenever question changes
   useEffect(() => {
-    setStruckOptions(new Set());
     setIsSkillVideoOpen(false);
   }, [currentQuestion?.id]);
-
-  function toggleStrikeOption(key: OptionKey) {
-    setStruckOptions((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  }
 
   const isEnglishQuestion = isEnglishContent(
     currentQuestion?.stem_ar,
@@ -332,18 +344,19 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     }
   }, [currentQuestion?.media_rel_path]);
 
-  async function handleConfirmAnswer() {
-    if (!session || !currentQuestion || !selectedOption || isSubmitting || currentFeedback) {
+  async function handleSelectAndSubmitOption(option: OptionKey) {
+    if (!session || !currentQuestion || isSubmitting || currentFeedback) {
       return;
     }
 
+    setSelectedOption(option);
     setSubmitError(null);
     setIsSubmitting(true);
     try {
       const feedback = await practiceService.submitQuestionAnswer({
         sessionId: session.id,
         questionId: currentQuestion.id,
-        selectedOption,
+        selectedOption: option,
         timeSpentSec: elapsedSec,
       });
 
@@ -354,11 +367,12 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
           questionId: currentQuestion.id,
           skillId: currentQuestion.skill_id,
           question: currentQuestion,
-          selectedOption,
+          selectedOption: option,
           result: feedback,
         },
       ]);
     } catch (err) {
+      setSelectedOption(null);
       setSubmitError(
         err instanceof Error ? err.message : 'تعذّر التحقق من الإجابة؛ يرجى المحاولة مجدداً.'
       );
@@ -401,11 +415,32 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     if (key === currentFeedback.correct_option) {
       return 'correct';
     }
-    if (selectedOption === key && !currentFeedback.is_correct) {
-      return 'wrong';
+    // Keep student's chosen option calm without aggressive red error highlight
+    if (selectedOption === key) {
+      return 'selected';
     }
     return 'default';
   }
+
+  const extendedFeedback = currentFeedback as ExtendedSubmitAnswerResult | null;
+  const extendedQuestion = currentQuestion as ExtendedPublicQuestion | null;
+
+  const evidenceQuote =
+    extendedFeedback?.evidence_quote?.trim() ||
+    extendedQuestion?.evidence_quote?.trim() ||
+    null;
+
+  const distractorEntries = useMemo(() => {
+    const map =
+      extendedFeedback?.distractor_explanations ??
+      extendedQuestion?.distractor_explanations ??
+      null;
+    if (!map || typeof map !== 'object') return [];
+    return OPTION_KEYS.map((key) => ({
+      key,
+      reason: typeof map[key] === 'string' ? map[key]!.trim() : '',
+    })).filter((entry) => entry.reason.length > 0);
+  }, [extendedFeedback?.distractor_explanations, extendedQuestion?.distractor_explanations]);
 
   const modeHeading =
     mode === 'diagnostic' ? 'الاختبار التشخيصي (GAT)' : 'جلسة التدريب اليومي التكيّفي';
@@ -577,13 +612,13 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   {skillsById[currentQuestion.skill_id]?.video_url?.trim() ? (
                     <button
                       type="button"
-                      onClick={() => setIsSkillVideoOpen((prev) => !prev)}
+                      onClick={() => setIsSkillVideoOpen(true)}
                       aria-expanded={isSkillVideoOpen}
-                      aria-label="شاهد شرح المهارة في دقيقة"
+                      aria-label="جسر فيديو المهارة: شاهد الشرح التأسيسي"
                       className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-100"
                     >
                       <Clapperboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>شاهد شرح المهارة في دقيقة</span>
+                      <span>شاهد شرح المهارة</span>
                     </button>
                   ) : null}
                   <span className="text-xs font-medium text-slate-500">
@@ -602,15 +637,6 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               </CardHeader>
 
               <CardContent className="space-y-5">
-                {isSkillVideoOpen && skillsById[currentQuestion.skill_id]?.video_url?.trim() ? (
-                  <LiteSkillVideoPlayer
-                    videoUrl={skillsById[currentQuestion.skill_id].video_url!.trim()}
-                    startSec={skillsById[currentQuestion.skill_id].video_start_sec ?? 0}
-                    endSec={skillsById[currentQuestion.skill_id].video_end_sec ?? null}
-                    title={`شرح مهارة: ${skillsById[currentQuestion.skill_id].title_ar}`}
-                    watermarkText={user?.email || profile?.parent_phone || profile?.full_name || null}
-                  />
-                ) : null}
                 {/* Question Stem (RTL/LTR + Inter/IBM Plex + KaTeX) */}
                 <div
                   dir={isEnglishQuestion ? 'ltr' : 'rtl'}
@@ -628,18 +654,16 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                 {/* Optional Geometry / Question Diagram from Cloudflare R2 */}
                 {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
 
-                {/* 4 Options with >= 52px Mobile Touch Targets */}
+                {/* 4 Options with >= 52px Mobile Touch Targets (Single-Click Immediate Selection) */}
                 <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
                   {OPTION_KEYS.map((key) => (
                     <OptionCard
                       key={key}
                       optionKey={key}
                       contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
-                      isStruck={struckOptions.has(key)}
-                      onToggleStrike={!currentFeedback ? () => toggleStrikeOption(key) : undefined}
                       state={resolveOptionState(key)}
                       disabled={Boolean(currentFeedback) || isSubmitting}
-                      onClick={() => setSelectedOption(key)}
+                      onClick={() => void handleSelectAndSubmitOption(key)}
                     >
                       <MathText text={getOptionText(currentQuestion, key)} />
                     </OptionCard>
@@ -649,45 +673,40 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                 {submitError ? (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 ps-3.5 pe-3.5 py-3 text-xs font-medium text-rose-800 sm:text-sm"
+                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 ps-3.5 pe-3.5 py-3 text-xs font-medium text-amber-900 sm:text-sm"
                   >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                     <span>{submitError}</span>
                   </div>
                 ) : null}
               </CardContent>
 
-              <CardFooter className="justify-between">
-                {!currentFeedback ? (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    fullWidth
-                    disabled={!selectedOption}
-                    isLoading={isSubmitting}
-                    startIcon={<Check className="h-4 w-4" />}
-                    onClick={() => void handleConfirmAnswer()}
-                  >
-                    تأكيد الإجابة
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    fullWidth
-                    isLoading={isCompleting}
-                    endIcon={<ChevronLeft className="h-4 w-4" />}
-                    onClick={() => void handleNextOrFinish()}
-                  >
-                    {currentIndex < questions.length - 1
-                      ? 'السؤال التالي'
-                      : 'إنهاء الجلسة وعرض التقرير التشخيصي'}
-                  </Button>
-                )}
-              </CardFooter>
+              {isSubmitting || currentFeedback ? (
+                <CardFooter className="justify-between">
+                  {isSubmitting ? (
+                    <div className="flex w-full items-center justify-center gap-2 py-2 text-xs font-semibold text-slate-600 sm:text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
+                      <span>جارٍ اعتماد إجابتك...</span>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      isLoading={isCompleting}
+                      endIcon={<ChevronLeft className="h-4 w-4" />}
+                      onClick={() => void handleNextOrFinish()}
+                    >
+                      {currentIndex < questions.length - 1
+                        ? 'السؤال التالي'
+                        : 'إنهاء الجلسة وعرض التقرير التشخيصي'}
+                    </Button>
+                  )}
+                </CardFooter>
+              ) : null}
             </Card>
 
-            {/* Immediate Server-Validated Feedback + Speed Quadrant + Distractor Reason */}
+            {/* Immediate Server-Validated Feedback + Evidence Quote + Distractor Explanations */}
             {currentFeedback && selectedOption ? (
               <div className="space-y-3">
                 <AnswerFeedbackPanel
@@ -700,11 +719,96 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     null
                   }
                 />
+
+                {evidenceQuote ? (
+                  <Card padding="md" className="border-sky-200/80 bg-sky-50/50">
+                    <CardContent className="space-y-1.5">
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
+                        <Quote className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                        <span>الدليل النصي (Evidence Quote)</span>
+                      </div>
+                      <div
+                        dir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                        className={
+                          isEnglishQuestion
+                            ? 'font-en text-left text-xs leading-relaxed text-slate-800 sm:text-sm'
+                            : 'text-start text-xs leading-relaxed text-slate-800 sm:text-sm'
+                        }
+                      >
+                        <MathText text={evidenceQuote} />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : null}
+
+                {distractorEntries.length > 0 ? (
+                  <Card padding="md" className="border-slate-200 bg-white">
+                    <CardContent className="space-y-2.5">
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                        <Sparkles className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+                        <span>تحليل المشتتات (لماذا استُبعدت الخيارات الأخرى)</span>
+                      </div>
+                      <div className="space-y-2">
+                        {distractorEntries.map(({ key, reason }) => {
+                          const isChosen = key === selectedOption;
+                          return (
+                            <div
+                              key={key}
+                              className={[
+                                'rounded-xl border px-3 py-2 text-xs leading-relaxed sm:text-sm',
+                                isChosen
+                                  ? 'border-amber-200 bg-amber-50/60 text-amber-950'
+                                  : 'border-slate-200 bg-slate-50/70 text-slate-700',
+                              ].join(' ')}
+                            >
+                              <span className="font-en font-extrabold text-slate-900" dir="ltr">
+                                ({key})
+                              </span>{' '}
+                              <MathText text={reason} />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : null}
+
                 {!currentFeedback.is_correct ? (
-                  <ErrorReasonQuickCard
-                    questionId={currentQuestion.id}
-                    examSlug={routeState?.examSlug ?? contextExam?.slug}
-                  />
+                  <div className="space-y-2.5">
+                    <ErrorReasonQuickCard
+                      questionId={currentQuestion.id}
+                      examSlug={routeState?.examSlug ?? contextExam?.slug}
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {skillsById[currentQuestion.skill_id]?.video_url?.trim() ? (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          startIcon={<Clapperboard className="h-3.5 w-3.5" />}
+                          onClick={() => setIsSkillVideoOpen(true)}
+                        >
+                          جسر فيديو المهارة التأسيسي
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        startIcon={<BookOpen className="h-3.5 w-3.5" />}
+                        onClick={() =>
+                          navigate('/dashboard', {
+                            state: {
+                              openFoundationSkillId:
+                                routeState?.returnToFoundationSkillId ?? currentQuestion.skill_id,
+                            },
+                          })
+                        }
+                      >
+                        مراجعة بطاقة التأسيس لهذه المهارة
+                      </Button>
+                    </div>
+                  </div>
                 ) : null}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 px-3 py-1 text-[11px] font-bold text-emerald-800">
@@ -728,6 +832,36 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               isOpen={isReportModalOpen}
               onClose={() => setIsReportModalOpen(false)}
             />
+
+            {/* Smart Skill Video Bridge Modal (preserves question & session state) */}
+            {skillsById[currentQuestion.skill_id]?.video_url?.trim() ? (
+              <Modal
+                isOpen={isSkillVideoOpen}
+                onClose={() => setIsSkillVideoOpen(false)}
+                title={`جسر المهارة: ${skillsById[currentQuestion.skill_id].title_ar}`}
+                description="شاهد الشرح التأسيسي للمهارة ثم عُد مباشرة لإكمال نفس السؤال دون فقدان تقدمك."
+                size="lg"
+                footer={
+                  <Button
+                    type="button"
+                    variant="primary"
+                    fullWidth
+                    startIcon={<ArrowRight className="h-4 w-4" />}
+                    onClick={() => setIsSkillVideoOpen(false)}
+                  >
+                    العودة للسؤال
+                  </Button>
+                }
+              >
+                <LiteSkillVideoPlayer
+                  videoUrl={skillsById[currentQuestion.skill_id].video_url!.trim()}
+                  startSec={skillsById[currentQuestion.skill_id].video_start_sec ?? 0}
+                  endSec={skillsById[currentQuestion.skill_id].video_end_sec ?? null}
+                  title={`شرح مهارة: ${skillsById[currentQuestion.skill_id].title_ar}`}
+                  watermarkText={user?.email || profile?.parent_phone || profile?.full_name || null}
+                />
+              </Modal>
+            ) : null}
             </div>
           </div>
         )}

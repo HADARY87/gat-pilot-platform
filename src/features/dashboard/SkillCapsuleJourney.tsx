@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
+  ArrowLeftRight,
   ArrowRight,
   Award,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronLeft,
   Clapperboard,
+  Eye,
+  EyeOff,
+  Layers,
+  Lightbulb,
   Loader2,
   Play,
+  RotateCcw,
   Sparkles,
-  XCircle,
+  Target,
 } from 'lucide-react';
 import { aiMediaService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
@@ -30,6 +39,34 @@ import type {
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
 
+export interface FoundationLesson {
+  title_ar?: string | null;
+  core_rule_ar?: string | null;
+  concept_ar?: string | null;
+  summary_ar?: string | null;
+  shortcut_ar?: string | null;
+  quick_trick_ar?: string | null;
+  worked_example_ar?: string | null;
+  example_ar?: string | null;
+  common_trap_ar?: string | null;
+  trap_ar?: string | null;
+  steps?: string[] | null;
+  diagram_rel_path?: string | null;
+}
+
+export type SmartBridgeSkill = Skill & {
+  axis_order?: number | null;
+  axis_ar?: string | null;
+  foundation_lesson?: FoundationLesson | string | null;
+  diagram_rel_path?: string | null;
+};
+
+interface AxisGroup {
+  axisOrder: number;
+  axisTitleAr: string;
+  skills: SmartBridgeSkill[];
+}
+
 function getOptionText(q: PublicQuestion, key: OptionKey): string {
   switch (key) {
     case 'A':
@@ -43,11 +80,210 @@ function getOptionText(q: PublicQuestion, key: OptionKey): string {
   }
 }
 
+function normalizeFoundationLesson(
+  raw: FoundationLesson | string | null | undefined
+): FoundationLesson | null {
+  if (!raw) return null;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = JSON.parse(trimmed) as FoundationLesson;
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch {
+      return { core_rule_ar: trimmed };
+    }
+    return { core_rule_ar: trimmed };
+  }
+  return raw;
+}
+
+function groupSkillsByAxis(skills: SmartBridgeSkill[]): AxisGroup[] {
+  const map = new Map<string, AxisGroup>();
+
+  for (const sk of skills) {
+    const order = typeof sk.axis_order === 'number' && Number.isFinite(sk.axis_order)
+      ? sk.axis_order
+      : 999;
+    const title = sk.axis_ar?.trim() || 'محور المهارات الأساسية';
+    const key = `${order}::${title}`;
+
+    const existing = map.get(key);
+    if (existing) {
+      existing.skills.push(sk);
+    } else {
+      map.set(key, {
+        axisOrder: order,
+        axisTitleAr: title,
+        skills: [sk],
+      });
+    }
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.axisOrder !== b.axisOrder) return a.axisOrder - b.axisOrder;
+    return a.axisTitleAr.localeCompare(b.axisTitleAr, 'ar');
+  });
+}
+
+function sanitizeSvgMarkup(rawSvg: string): string {
+  return rawSvg
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+}
+
+function R2SvgDiagramCard({
+  diagramRelPath,
+  skillTitleAr,
+}: {
+  diagramRelPath: string;
+  skillTitleAr: string;
+}) {
+  const [svgMarkup, setSvgMarkup] = useState<string | null>(null);
+  const [isLoadingSvg, setIsLoadingSvg] = useState(false);
+  const [fetchFailed, setFetchFailed] = useState(false);
+  const [showHintLayer, setShowHintLayer] = useState(false);
+
+  const diagramUrl = useMemo(() => {
+    try {
+      return buildMediaUrl(diagramRelPath);
+    } catch {
+      return null;
+    }
+  }, [diagramRelPath]);
+
+  const isSvgAsset = useMemo(
+    () => /\.svg(\?.*)?$/i.test(diagramRelPath.trim()),
+    [diagramRelPath]
+  );
+
+  useEffect(() => {
+    if (!diagramUrl || !isSvgAsset) {
+      setSvgMarkup(null);
+      setFetchFailed(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoadingSvg(true);
+    setFetchFailed(false);
+
+    fetch(diagramUrl, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error('SVG fetch failed');
+        return res.text();
+      })
+      .then((text) => {
+        if (!text.includes('<svg')) {
+          throw new Error('Invalid SVG');
+        }
+        setSvgMarkup(sanitizeSvgMarkup(text));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setFetchFailed(true);
+          setSvgMarkup(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingSvg(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [diagramUrl, isSvgAsset]);
+
+  if (!diagramUrl) return null;
+
+  const hasHintLayerInSvg = Boolean(svgMarkup && svgMarkup.includes('hint-layer'));
+
+  return (
+    <div className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5 text-start">
+      <style>{`
+        .r2-svg-stage svg {
+          width: 100%;
+          height: auto;
+          max-height: 280px;
+          display: block;
+          margin: 0 auto;
+        }
+        .r2-svg-stage[data-hint-visible="false"] #hint-layer {
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 200ms ease;
+        }
+        .r2-svg-stage[data-hint-visible="true"] #hint-layer {
+          opacity: 1;
+          transition: opacity 200ms ease;
+        }
+      `}</style>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#090D16]">
+          <Layers className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+          <span>الشكل التوضيحي التفاعلي</span>
+        </span>
+
+        {isSvgAsset && !fetchFailed ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            startIcon={
+              showHintLayer ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )
+            }
+            onClick={() => setShowHintLayer((prev) => !prev)}
+          >
+            {showHintLayer ? 'إخفاء طبقة التلميح' : 'إظهار طبقة التلميح'}
+          </Button>
+        ) : null}
+      </div>
+
+      {isLoadingSvg ? (
+        <div className="flex items-center justify-center py-8 text-xs font-medium text-slate-500">
+          <Loader2 className="me-2 h-4 w-4 animate-spin text-[var(--brand-primary)]" />
+          <span>جارٍ تحميل الرسم التوضيحي...</span>
+        </div>
+      ) : svgMarkup && !fetchFailed ? (
+        <div
+          className="r2-svg-stage overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-3"
+          data-hint-visible={showHintLayer ? 'true' : 'false'}
+          aria-label={`رسم توضيحي لمهارة ${skillTitleAr}`}
+          dangerouslySetInnerHTML={{ __html: svgMarkup }}
+        />
+      ) : (
+        <ResilientMediaImage
+          src={diagramUrl}
+          alt={`رسم توضيحي لمهارة ${skillTitleAr}`}
+          className="mx-auto max-h-64 rounded-xl border border-[#E2E8F0] bg-white object-contain"
+        />
+      )}
+
+      {svgMarkup && !fetchFailed && hasHintLayerInSvg ? (
+        <p className="text-[11px] text-slate-500">
+          {showHintLayer
+            ? 'طبقة التلميح (#hint-layer) ظاهرة الآن لمساعدتك على ربط المعطيات.'
+            : 'يمكنك إظهار طبقة التلميح (#hint-layer) عند الحاجة لكشف خطوة مساعدة.'}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export interface SkillCapsuleJourneyProps {
   examId: string;
   examSlug: string;
   examTitleAr: string;
-  skill: Skill;
+  skill: SmartBridgeSkill;
+  /** Optional full list of active exam skills so the Smart Bridge can group by axis_order & axis_ar */
+  allSkills?: SmartBridgeSkill[];
+  /** Optional handler to switch active skill directly from the axis-grouped navigator */
+  onSelectSkill?: (skill: Skill) => void;
   currentReadinessPct: number;
   studentName?: string | null;
   watermarkText?: string | null;
@@ -59,16 +295,36 @@ export function SkillCapsuleJourney({
   examSlug,
   examTitleAr,
   skill,
+  allSkills,
+  onSelectSkill,
   currentReadinessPct,
   studentName = null,
   watermarkText = null,
   onExit,
 }: SkillCapsuleJourneyProps) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const hasVideo = Boolean(skill.video_url?.trim());
 
-  const [stage, setStage] = useState<'video' | 'questions' | 'done'>(
-    hasVideo ? 'video' : 'questions'
+  const foundationLesson = useMemo(
+    () => normalizeFoundationLesson(skill.foundation_lesson),
+    [skill.foundation_lesson]
+  );
+
+  const diagramRelPath = useMemo(() => {
+    const raw = skill.diagram_rel_path?.trim() || foundationLesson?.diagram_rel_path?.trim() || '';
+    return raw || null;
+  }, [skill.diagram_rel_path, foundationLesson?.diagram_rel_path]);
+
+  const hasVideo = Boolean(skill.video_url?.trim());
+  const hasFoundationContent = Boolean(foundationLesson || diagramRelPath || hasVideo);
+
+  const axisGroups = useMemo(
+    () => groupSkillsByAxis(allSkills && allSkills.length > 0 ? allSkills : [skill]),
+    [allSkills, skill]
+  );
+
+  const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
+    hasFoundationContent ? 'foundation' : 'questions'
   );
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
   const [session, setSession] = useState<QuizSession | null>(null);
@@ -83,9 +339,27 @@ export function SkillCapsuleJourney({
   const [showReplayVideo, setShowReplayVideo] = useState(false);
 
   const [correctCount, setCorrectCount] = useState(0);
+  const [missedCount, setMissedCount] = useState(0);
   const [totalTimeSec, setTotalTimeSec] = useState(0);
   const [questionStartMs, setQuestionStartMs] = useState<number>(() => Date.now());
   const [isFlexCardOpen, setIsFlexCardOpen] = useState(false);
+
+  // Reset journey state cleanly whenever skill switches via the Axis navigator
+  useEffect(() => {
+    setStage(hasFoundationContent ? 'foundation' : 'questions');
+    setQuestions([]);
+    setSession(null);
+    setLoadError(null);
+    setCurrentIdx(0);
+    setSelectedOption(null);
+    setFeedback(null);
+    setQuickTrick(null);
+    setShowReplayVideo(false);
+    setCorrectCount(0);
+    setMissedCount(0);
+    setTotalTimeSec(0);
+    setQuestionStartMs(Date.now());
+  }, [skill.id, hasFoundationContent]);
 
   // Preload 3 skill-focused questions when entering questions stage
   useEffect(() => {
@@ -160,6 +434,8 @@ export function SkillCapsuleJourney({
       setTotalTimeSec((prev) => prev + spentSec);
       if (res.is_correct) {
         setCorrectCount((prev) => prev + 1);
+      } else {
+        setMissedCount((prev) => prev + 1);
       }
       // Securely fetch quick_trick via SECURITY DEFINER RPC only after answering
       try {
@@ -195,8 +471,29 @@ export function SkillCapsuleJourney({
     setStage('done');
   }
 
+  /** Forward Bridge: launch a full skill-scoped drill in QuizSessionPage */
+  function handleLaunchSkillDrill() {
+    navigate('/practice/daily-plan', {
+      state: {
+        examId,
+        examSlug,
+        focusSkillIds: [skill.id],
+        focusSectionTitleAr: skill.title_ar,
+        returnToFoundationSkillId: skill.id,
+      },
+    });
+  }
+
+  /** Reverse Bridge: return from weak/missed skill back to its Foundation Card */
+  function handleReturnToFoundationCard() {
+    setStage('foundation');
+    setShowReplayVideo(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const accuracyPct =
     questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
+  const isWeakOutcome = missedCount > 0 || (questions.length > 0 && accuracyPct < 75);
   const avgSpeedSec =
     questions.length > 0 ? Math.round(totalTimeSec / questions.length) : null;
   const boostedReadiness = Math.min(
@@ -204,10 +501,25 @@ export function SkillCapsuleJourney({
     Math.round(currentReadinessPct + (accuracyPct >= 66 ? 1.5 : 0.5))
   );
 
+  const coreRuleText =
+    foundationLesson?.core_rule_ar?.trim() ||
+    foundationLesson?.concept_ar?.trim() ||
+    foundationLesson?.summary_ar?.trim() ||
+    null;
+  const shortcutText =
+    foundationLesson?.shortcut_ar?.trim() || foundationLesson?.quick_trick_ar?.trim() || null;
+  const workedExampleText =
+    foundationLesson?.worked_example_ar?.trim() || foundationLesson?.example_ar?.trim() || null;
+  const commonTrapText =
+    foundationLesson?.common_trap_ar?.trim() || foundationLesson?.trap_ar?.trim() || null;
+  const lessonSteps = Array.isArray(foundationLesson?.steps)
+    ? foundationLesson.steps.filter((s) => typeof s === 'string' && s.trim().length > 0)
+    : [];
+
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5">
       {/* Focused Journey Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onExit}
@@ -217,30 +529,165 @@ export function SkillCapsuleJourney({
           <span>العودة إلى مساري</span>
         </button>
 
-        <Badge variant="primary" size="md">
-          {skill.title_ar}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          {skill.axis_ar ? (
+            <Badge variant="neutral" size="sm">
+              {typeof skill.axis_order === 'number' ? `المحور ${skill.axis_order}: ` : ''}
+              {skill.axis_ar}
+            </Badge>
+          ) : null}
+          <Badge variant="primary" size="md">
+            {skill.title_ar}
+          </Badge>
+        </div>
       </div>
 
-      {/* Stage A: 1-Minute Skill Video */}
-      {stage === 'video' && hasVideo ? (
-        <Card padding="md" className="space-y-5 border-[#E2E8F0] bg-white text-center shadow-xs">
-          <div className="space-y-1">
-            <p className="text-xs font-bold text-[var(--brand-primary)]">المرحلة 1 من 2 • الفكرة</p>
+      {/* Axis-Grouped Skill Navigator (grouped by axis_order & axis_ar) */}
+      {axisGroups.length > 0 && (allSkills?.length ?? 0) > 1 && onSelectSkill ? (
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+            <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+            <span>خريطة المحاور والمهارات</span>
+          </div>
+          <div className="space-y-2.5">
+            {axisGroups.map((group) => (
+              <div key={`${group.axisOrder}-${group.axisTitleAr}`} className="space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-500">
+                  {group.axisOrder < 999 ? `${group.axisOrder}. ` : ''}
+                  {group.axisTitleAr}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {group.skills.map((item) => {
+                    const isCurrent = item.id === skill.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onSelectSkill(item)}
+                        className={[
+                          'rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors',
+                          isCurrent
+                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-primary)]'
+                            : 'border-[#E2E8F0] bg-[#FAF8F5] text-slate-700 hover:bg-slate-100',
+                        ].join(' ')}
+                      >
+                        {item.title_ar}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Stage A: Foundation Card (foundation_lesson + R2 SVG Diagram + 1-Min Video + Forward Bridge CTA) */}
+      {stage === 'foundation' ? (
+        <Card padding="md" className="space-y-5 border-[#E2E8F0] bg-white shadow-xs">
+          <div className="space-y-1 text-start">
+            <p className="text-xs font-bold text-[var(--brand-primary)]">
+              بطاقة التأسيس • Smart Bridge
+            </p>
             <h2 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
-              شاهد شرح المهارة في دقيقة
+              {foundationLesson?.title_ar?.trim() || skill.title_ar}
             </h2>
           </div>
 
-          <LiteSkillVideoPlayer
-            videoUrl={skill.video_url!.trim()}
-            startSec={skill.video_start_sec ?? 0}
-            endSec={skill.video_end_sec ?? null}
-            title={`شرح مهارة: ${skill.title_ar}`}
-            watermarkText={watermarkText}
-          />
+          {/* Structured foundation_lesson fields */}
+          {foundationLesson ? (
+            <div className="space-y-3 text-start">
+              {coreRuleText ? (
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16]">
+                    <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <span>القاعدة الأساسية</span>
+                  </div>
+                  <MathText
+                    as="div"
+                    className="mt-1.5 text-sm leading-relaxed text-slate-800"
+                    text={coreRuleText}
+                  />
+                </div>
+              ) : null}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+              {shortcutText ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                    <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
+                    <span>اختصار الحل السريع</span>
+                  </div>
+                  <MathText
+                    as="div"
+                    className="mt-1.5 text-sm font-medium leading-relaxed text-emerald-950"
+                    text={shortcutText}
+                  />
+                </div>
+              ) : null}
+
+              {lessonSteps.length > 0 ? (
+                <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 space-y-2">
+                  <div className="text-xs font-extrabold text-[#090D16]">خطوات التطبيق:</div>
+                  <ol className="list-decimal space-y-1.5 ps-5 text-xs sm:text-sm text-slate-700">
+                    {lessonSteps.map((step, i) => (
+                      <li key={i}>
+                        <MathText text={step} />
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ) : null}
+
+              {workedExampleText ? (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
+                    <Lightbulb className="h-3.5 w-3.5 text-sky-700" />
+                    <span>مثال محلول</span>
+                  </div>
+                  <MathText
+                    as="div"
+                    className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-800"
+                    text={workedExampleText}
+                  />
+                </div>
+              ) : null}
+
+              {commonTrapText ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                    <span>انتبه لهذا الفخ الشائع</span>
+                  </div>
+                  <MathText
+                    as="div"
+                    className="mt-1.5 text-xs sm:text-sm leading-relaxed text-amber-950"
+                    text={commonTrapText}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* R2 SVG Diagram with #hint-layer toggle */}
+          {diagramRelPath ? (
+            <R2SvgDiagramCard diagramRelPath={diagramRelPath} skillTitleAr={skill.title_ar} />
+          ) : null}
+
+          {/* Optional 1-Minute Skill Video */}
+          {hasVideo ? (
+            <div className="space-y-2 text-center">
+              <LiteSkillVideoPlayer
+                videoUrl={skill.video_url!.trim()}
+                startSec={skill.video_start_sec ?? 0}
+                endSec={skill.video_end_sec ?? null}
+                title={`شرح مهارة: ${skill.title_ar}`}
+                watermarkText={watermarkText}
+              />
+            </div>
+          ) : null}
+
+          {/* Forward Bridge CTAs */}
+          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:justify-center">
             <Button
               variant="primary"
               size="md"
@@ -249,8 +696,13 @@ export function SkillCapsuleJourney({
             >
               فهمت الفكرة — ابدأ الـ 3 أسئلة
             </Button>
-            <Button variant="ghost" size="md" onClick={() => setStage('questions')}>
-              تخطّي للتطبيق مباشرة
+            <Button
+              variant="outline"
+              size="md"
+              startIcon={<Target className="h-4 w-4" />}
+              onClick={handleLaunchSkillDrill}
+            >
+              جلسة تدريب مركّزة على هذه المهارة
             </Button>
           </div>
         </Card>
@@ -259,18 +711,28 @@ export function SkillCapsuleJourney({
       {/* Stage B: 3 Live Skill Application Questions */}
       {stage === 'questions' ? (
         isLoadingQuestions ? (
-          <Card padding="lg" className="flex flex-col items-center justify-center gap-3 border-[#E2E8F0] bg-white py-14 text-center">
+          <Card
+            padding="lg"
+            className="flex flex-col items-center justify-center gap-3 border-[#E2E8F0] bg-white py-14 text-center"
+          >
             <Loader2 className="h-8 w-8 animate-spin text-[var(--brand-primary)]" />
             <p className="text-sm font-semibold text-slate-700">
               جارٍ تجهيز 3 أسئلة تطبيقية لمهارة «{skill.title_ar}»...
             </p>
           </Card>
         ) : loadError ? (
-          <Card padding="lg" className="space-y-4 border-rose-200 bg-white text-center">
-            <p className="text-sm font-bold text-rose-700">{loadError}</p>
-            <Button variant="outline" onClick={onExit}>
-              العودة إلى مساري
-            </Button>
+          <Card padding="lg" className="space-y-4 border-amber-200 bg-white text-center">
+            <p className="text-sm font-bold text-slate-800">{loadError}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {hasFoundationContent ? (
+                <Button variant="primary" onClick={handleReturnToFoundationCard}>
+                  العودة لبطاقة التأسيس
+                </Button>
+              ) : null}
+              <Button variant="outline" onClick={onExit}>
+                العودة إلى مساري
+              </Button>
+            </div>
           </Card>
         ) : currentQuestion ? (
           <Card padding="md" className="space-y-5 border-[#E2E8F0] bg-white shadow-xs">
@@ -278,16 +740,28 @@ export function SkillCapsuleJourney({
               <span className="text-xs font-extrabold text-[var(--brand-primary)]">
                 السؤال {currentIdx + 1} من {questions.length}
               </span>
-              {hasVideo ? (
-                <button
-                  type="button"
-                  onClick={() => setShowReplayVideo((p) => !p)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
-                >
-                  <Clapperboard className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-                  <span>{showReplayVideo ? 'إخفاء الفيديو' : 'شاهد شرح المهارة في دقيقة'}</span>
-                </button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {hasFoundationContent ? (
+                  <button
+                    type="button"
+                    onClick={handleReturnToFoundationCard}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <span>بطاقة التأسيس</span>
+                  </button>
+                ) : null}
+                {hasVideo ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowReplayVideo((p) => !p)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Clapperboard className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <span>{showReplayVideo ? 'إخفاء الفيديو' : 'شرح في دقيقة'}</span>
+                  </button>
+                ) : null}
+              </div>
             </CardHeader>
 
             <CardContent className="space-y-5">
@@ -328,8 +802,8 @@ export function SkillCapsuleJourney({
                       : 'default'
                     : key === feedback.correct_option
                       ? 'correct'
-                      : selectedOption === key && !feedback.is_correct
-                        ? 'wrong'
+                      : selectedOption === key
+                        ? 'selected'
                         : 'default';
 
                   return (
@@ -350,21 +824,21 @@ export function SkillCapsuleJourney({
                 })}
               </div>
 
-              {/* Post-Answer Secure RPC Feedback */}
+              {/* Post-Answer Secure RPC Feedback + Reverse Bridge on missed question */}
               {feedback ? (
                 <div
                   className={[
                     'space-y-3 rounded-2xl border p-4 text-start',
                     feedback.is_correct
                       ? 'border-emerald-200 bg-emerald-50/70'
-                      : 'border-rose-200 bg-rose-50/70',
+                      : 'border-amber-200 bg-amber-50/70',
                   ].join(' ')}
                 >
                   <div className="flex items-center gap-2 text-sm font-extrabold text-[#090D16]">
                     {feedback.is_correct ? (
                       <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                     ) : (
-                      <XCircle className="h-5 w-5 text-rose-600" />
+                      <Lightbulb className="h-5 w-5 text-amber-600" />
                     )}
                     <span>
                       {feedback.is_correct
@@ -393,16 +867,30 @@ export function SkillCapsuleJourney({
                     text={feedback.explanation_ar}
                   />
 
-                  {hasVideo && !showReplayVideo ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowReplayVideo(true)}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary)] underline"
-                    >
-                      <Clapperboard className="h-3.5 w-3.5" />
-                      <span>إعادة مشاهدة فيديو المهارة</span>
-                    </button>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {!feedback.is_correct && hasFoundationContent ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        startIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                        onClick={handleReturnToFoundationCard}
+                      >
+                        راجع بطاقة التأسيس لهذه المهارة
+                      </Button>
+                    ) : null}
+
+                    {hasVideo && !showReplayVideo ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowReplayVideo(true)}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary)] underline"
+                      >
+                        <Clapperboard className="h-3.5 w-3.5" />
+                        <span>إعادة مشاهدة فيديو المهارة</span>
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 
@@ -434,7 +922,7 @@ export function SkillCapsuleJourney({
         ) : null
       ) : null}
 
-      {/* Stage C: Concise Completion Screen + Optional Student Flex Card */}
+      {/* Stage C: Concise Completion Screen + Reverse Bridge on Weak Outcome + Forward Bridge Drill */}
       {stage === 'done' ? (
         <Card padding="lg" className="space-y-5 border-[#E2E8F0] bg-white text-center shadow-xs">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
@@ -470,15 +958,45 @@ export function SkillCapsuleJourney({
             </div>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+          {/* Reverse Bridge prompt when student missed questions / scored below mastery */}
+          {isWeakOutcome && hasFoundationContent ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-start space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                <ArrowLeftRight className="h-4 w-4 text-amber-700" />
+                <span>جسر المراجعة الذكي (Reverse Bridge)</span>
+              </div>
+              <p className="text-xs text-amber-950">
+                لديك {missedCount > 0 ? `${missedCount} أخطاء` : 'فرصة لرفع دقتك'} في هذه المهارة.
+                ننصحك بمراجعة بطاقة التأسيس سريعاً قبل الانتقال للمهارة التالية.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                startIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                onClick={handleReturnToFoundationCard}
+              >
+                العودة إلى بطاقة التأسيس
+              </Button>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center">
             <Button
               variant="primary"
+              startIcon={<Target className="h-4 w-4" />}
+              onClick={handleLaunchSkillDrill}
+            >
+              تدرّب أكثر على هذه المهارة
+            </Button>
+            <Button
+              variant="outline"
               startIcon={<Award className="h-4 w-4" />}
               onClick={() => setIsFlexCardOpen(true)}
             >
               بطاقة الفخر الشخصية
             </Button>
-            <Button variant="outline" onClick={onExit}>
+            <Button variant="ghost" onClick={onExit}>
               العودة إلى مساري
             </Button>
           </div>

@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
 import { analyticsService, examService } from '../../services';
 import type { Skill, SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, SmartHubModal } from '../../components/ui';
+import { StudyPlanCard } from '../../components/StudyPlanCard';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { AccessCodeRedemptionCard, useAuth } from '../auth';
 import { SkillCapsuleJourney } from './SkillCapsuleJourney';
@@ -22,6 +24,7 @@ import { SkillCapsuleJourney } from './SkillCapsuleJourney';
  * - Clicking any capsule opens the seamless 3-stage journey in place.
  */
 export function DashboardPage() {
+  const location = useLocation();
   const { user, profile, hasActiveSubscription } = useAuth();
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
@@ -59,6 +62,22 @@ export function DashboardPage() {
 
   const skills = skillsQuery.data ?? [];
 
+  // Reverse Bridge support: open a specific skill's foundation card when returning from a drill
+  useEffect(() => {
+    const state = location.state as { openFoundationSkillId?: string } | null;
+    const targetId = state?.openFoundationSkillId;
+    if (!targetId || skills.length === 0) return;
+    const matched = skills.find((sk) => sk.id === targetId);
+    if (matched) {
+      setSelectedSkill(matched);
+    }
+  }, [location.state, skills]);
+
+  // Reset selected skill when switching active exam
+  useEffect(() => {
+    setSelectedSkill(null);
+  }, [activeExam?.id]);
+
   // Determine the first non-completed skill as "Active Now"
   const { activeSkillId, completedIds } = useMemo(() => {
     const done = new Set<string>();
@@ -90,6 +109,8 @@ export function DashboardPage() {
             examSlug={activeExam!.slug}
             examTitleAr={examTitleAr}
             skill={selectedSkill}
+            allSkills={skills}
+            onSelectSkill={(sk) => setSelectedSkill(sk)}
             currentReadinessPct={readinessPct}
             studentName={profile?.full_name ?? null}
             watermarkText={watermarkText}
@@ -119,6 +140,9 @@ export function DashboardPage() {
                 </Button>
               ) : null}
             </div>
+
+            {/* Active-Exam Scoped Student Study Plan Card */}
+            <StudyPlanCard key={activeExam?.id ?? 'default'} />
 
             {/* Vertical Live Path */}
             {examsLoading || skillsQuery.isLoading ? (
