@@ -77,8 +77,8 @@ export function readGuestDiagnosticResult(): PublicDiagnosticResult | null {
 }
 
 function computeScoreRange(accuracyPct: number): { min: number; max: number } {
-  const center = Math.min(95, Math.max(44, Math.round(accuracyPct * 0.94 + 4)));
-  const min = Math.max(40, center - 4);
+  const center = Math.min(95, Math.max(0, Math.round(accuracyPct)));
+  const min = Math.max(0, center - 4);
   const max = Math.min(99, center + 4);
   return { min, max };
 }

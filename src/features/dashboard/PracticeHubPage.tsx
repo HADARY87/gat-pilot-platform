@@ -4,10 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BookOpen,
   ChevronDown,
+  Clock,
   Compass,
   Loader2,
   Play,
   Sparkles,
+  Target,
+  Zap,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
 import { aggregateStepSkillMetrics, buildUnifiedStepSections } from '../../lib/stepSections';
@@ -128,30 +131,32 @@ export function PracticeHubPage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-      {/* Focused Training Header Card */}
-      <Card padding="lg" className="border-[var(--brand-border)] bg-white shadow-xs">
+      {/* Focused Questions Track Header Card */}
+      <Card padding="lg" className="border-blue-200/80 bg-white shadow-xs">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3 text-start">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-primary)] ring-1 ring-[var(--brand-border)]">
-              <BookOpen className="h-6 w-6" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-200">
+              <Target className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="info" size="sm">
+                  مسار الأسئلة والتدريب
+                </Badge>
                 <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-                  التدريب والتأسيس
+                  بنك الأسئلة والاختبارات
                 </h1>
                 <Badge variant="primary" size="sm">
                   {examTitleAr}
                 </Badge>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                تدرّب على أقسام ومهارات الاختبار خطوة بخطوة، أو ابدأ جلسة تكيّفية تركز على أضعف
-                مهاراتك.
+                اختر جلسة تدريب مركّزة على مهارة محددة، أو خُض السبرنت، التشخيصي، أو محاكي قياس.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:shrink-0">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <Button
               variant="primary"
               size="md"
@@ -165,10 +170,37 @@ export function PracticeHubPage() {
               variant="outline"
               size="md"
               className="min-h-[44px]"
+              startIcon={<Zap className="h-4 w-4 text-amber-600" />}
+              onClick={() => navigate('/practice/sprint')}
+            >
+              سبرنت 60ث
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              className="min-h-[44px]"
               startIcon={<Compass className="h-4 w-4" />}
               onClick={() => launchPractice('diagnostic')}
             >
-              التشخيصي المجاني
+              التشخيصي
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              className="min-h-[44px]"
+              startIcon={<Clock className="h-4 w-4" />}
+              onClick={() => navigate('/practice/cbt')}
+            >
+              المحاكي CBT
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
+              className="min-h-[44px]"
+              startIcon={<BookOpen className="h-4 w-4 text-[var(--brand-primary)]" />}
+              onClick={() => navigate('/dashboard')}
+            >
+              مسار الشروحات
             </Button>
           </div>
         </div>
@@ -319,17 +351,32 @@ export function PracticeHubPage() {
                                 </div>
                               </div>
 
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="min-h-[44px] shrink-0"
-                                startIcon={<Play className="h-3.5 w-3.5" />}
-                                onClick={() =>
-                                  launchPractice('daily_plan', [skill.id], skill.title_ar)
-                                }
-                              >
-                                ابدأ التدريب
-                              </Button>
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  className="min-h-[42px]"
+                                  startIcon={<Play className="h-3.5 w-3.5" />}
+                                  onClick={() =>
+                                    launchPractice('daily_plan', [skill.id], skill.title_ar)
+                                  }
+                                >
+                                  تدرب على هذه المهارة
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="min-h-[42px]"
+                                  startIcon={<BookOpen className="h-3.5 w-3.5" />}
+                                  onClick={() =>
+                                    navigate('/dashboard', {
+                                      state: { openFoundationSkillId: skill.id },
+                                    })
+                                  }
+                                >
+                                  راجع الشرح
+                                </Button>
+                              </div>
                             </div>
                           );
                         })

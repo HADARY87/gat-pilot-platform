@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BookOpen,
   Clock,
-  Compass,
   Flame,
   Gauge,
   LogOut,
   ShieldCheck,
+  Target,
   TrendingUp,
 } from 'lucide-react';
 import { analyticsService } from '../../services';
@@ -18,10 +19,18 @@ import { useAuth } from '../../features/auth';
 export const UNIFIED_NAV_ITEMS = [
   {
     to: '/dashboard',
-    label: 'مساري',
-    icon: Compass,
+    label: 'الشروحات',
+    icon: BookOpen,
+    match: (path: string) => path === '/' || path === '/dashboard',
+  },
+  {
+    to: '/practice',
+    label: 'الأسئلة',
+    icon: Target,
     match: (path: string) =>
-      path === '/' || path === '/dashboard' || path.startsWith('/practice/daily-plan'),
+      path === '/practice' ||
+      path.startsWith('/practice/daily-plan') ||
+      path.startsWith('/practice/diagnostic'),
   },
   {
     to: '/practice/cbt',
@@ -36,10 +45,7 @@ export const UNIFIED_NAV_ITEMS = [
     to: '/mistakes',
     label: 'تطويري',
     icon: TrendingUp,
-    match: (path: string) =>
-      path.startsWith('/mistakes') ||
-      path === '/practice' ||
-      path.startsWith('/practice/diagnostic'),
+    match: (path: string) => path.startsWith('/mistakes'),
   },
 ] as const;
 
@@ -108,21 +114,25 @@ export function AppTopNav() {
           />
         </div>
 
-        {/* Center: Unified 3 Tabs (Desktop & Tablet) */}
+        {/* Center: Clear Track & Tab Navigation (الشروحات | الأسئلة | المحاكي | تطويري) */}
         <nav
           aria-label="التنقل الرئيسي"
           className="hidden items-center gap-1 rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5] p-1 md:flex"
         >
           {UNIFIED_NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
             const isActive = match(pathname);
+            const activeClass =
+              to === '/practice'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'bg-[var(--brand-primary)] text-white shadow-xs';
             return (
               <NavLink
                 key={to}
                 to={to}
                 className={[
-                  'inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all lg:px-5 lg:text-sm',
+                  'inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all lg:px-4 lg:text-sm',
                   isActive
-                    ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                    ? activeClass
                     : 'text-slate-600 hover:bg-white hover:text-[#090D16]',
                 ].join(' ')}
               >

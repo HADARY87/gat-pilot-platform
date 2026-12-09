@@ -81,7 +81,11 @@ export function PrivacyPolicyPage() {
             </div>
             <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-slate-600">
               <li>
-                التذكير اليومي للطالب (الساعة 9:00 صباحاً بتوقيت السعودية){' '}
+                التذكير اليومي للطالب (وفق التوقيت المفضّل للطالب، افتراضياً{' '}
+                <span dir="ltr" className="font-en font-semibold">
+                  19:00
+                </span>{' '}
+                بتوقيت السعودية){' '}
                 <strong>اختياري بالكامل</strong> ولا يُفعّل إلا بعد موافقة صريحة (PDPL)، ويمكن
                 إيقافه في أي لحظة من لوحة الطالب.
               </li>

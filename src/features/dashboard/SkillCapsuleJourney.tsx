@@ -730,23 +730,23 @@ export function SkillCapsuleJourney({
             </div>
           ) : null}
 
-          {/* Forward Bridge CTAs */}
+          {/* Forward Bridge CTAs: Primary -> Questions Track for this exact skill */}
           <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:justify-center">
             <Button
               variant="primary"
               size="md"
-              startIcon={<Play className="h-4 w-4 fill-current" />}
-              onClick={() => setStage('questions')}
+              startIcon={<Target className="h-4 w-4" />}
+              onClick={handleLaunchSkillDrill}
             >
-              فهمت الفكرة — ابدأ الـ 3 أسئلة
+              تدرب على هذه المهارة
             </Button>
             <Button
               variant="outline"
               size="md"
-              startIcon={<Target className="h-4 w-4" />}
-              onClick={handleLaunchSkillDrill}
+              startIcon={<Play className="h-4 w-4 fill-current" />}
+              onClick={() => setStage('questions')}
             >
-              جلسة تدريب مركّزة على هذه المهارة
+              تحقق سريع (3 أسئلة هنا)
             </Button>
           </div>
         </Card>

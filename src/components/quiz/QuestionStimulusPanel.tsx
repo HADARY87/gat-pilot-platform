@@ -64,7 +64,24 @@ export function extractAudioTranscript(
     return { transcript: null, cleanedStem: '' };
   }
 
-  const rawStem = question.stem_ar ?? '';
+  let rawStem = question.stem_ar ?? '';
+  const passageCandidate = (question.passage_text ?? question.reading_passage ?? question.context ?? '').trim();
+
+  // Prevent reading passage from rendering twice when stem_ar embeds the same passage
+  if (!isListeningContext && passageCandidate.length > 30) {
+    const normPassage = passageCandidate.replace(/\s+/g, ' ').trim();
+    const normStem = rawStem.replace(/\s+/g, ' ').trim();
+    if (normStem.startsWith(normPassage) && normStem.length > normPassage.length + 5) {
+      const idx = rawStem.indexOf(passageCandidate.slice(0, 30));
+      if (idx !== -1) {
+        const after = rawStem.slice(idx + passageCandidate.length).replace(/^\s*(?:Question|Q)\s*:\s*/i, '').trim();
+        if (after.length > 5) {
+          rawStem = after;
+        }
+      }
+    }
+  }
+
   const fromStem = extractFromText(rawStem);
 
   const directScript = question.listening_script?.trim() || null;

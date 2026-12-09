@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BookOpen,
   BookOpenCheck,
   Brain,
   CheckCircle2,
@@ -572,6 +573,19 @@ export function MistakeNotebookPage() {
                             <span>أعد اختباري فيها</span>
                           </button>
                         ) : null}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate('/dashboard', {
+                              state: { openFoundationSkillId: mistake.skill_id },
+                            })
+                          }
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
+                        >
+                          <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+                          <span>راجع الشرح الكامل</span>
+                        </button>
                       </div>
 
                       {/* Expandable Answer & Explanation Panel */}

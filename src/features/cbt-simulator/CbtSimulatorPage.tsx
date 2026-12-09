@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Loader2,
   Lock,
+  RotateCcw,
   Send,
   Clock,
   ShieldAlert,
@@ -62,6 +63,62 @@ import { QuestionNavigatorGrid } from './QuestionNavigatorGrid';
 import { CbtResultReportView, type CbtGradedItem } from './CbtResultReportView';
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+const CBT_STORAGE_PREFIX = 'alsafwa_cbt_active_session_v1:';
+const GAT_OFFICIAL_SECTION_COUNT = 5;
+
+interface SavedCbtSnapshot {
+  examSlug: string;
+  selectedPreset: CbtPresetMode;
+  session: QuizSession;
+  questions: PublicQuestion[];
+  currentIndex: number;
+  answersByQuestionId: Record<UUID, OptionKey>;
+  flaggedIds: UUID[];
+  timeSpentByQuestionId: Record<UUID, number>;
+  remainingSec: number;
+  savedAt: string;
+}
+
+function getCbtStorageKey(examSlug: string, userId?: string | null): string {
+  return `${CBT_STORAGE_PREFIX}${userId || 'anon'}:${examSlug.toLowerCase()}`;
+}
+
+function readSavedCbtSnapshot(examSlug: string, userId?: string | null): SavedCbtSnapshot | null {
+  if (typeof window === 'undefined' || !examSlug) return null;
+  try {
+    const raw = window.localStorage.getItem(getCbtStorageKey(examSlug, userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedCbtSnapshot;
+    if (!parsed?.session?.id || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+      return null;
+    }
+    if (parsed.remainingSec <= 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedCbtSnapshot(snapshot: SavedCbtSnapshot, userId?: string | null): void {
+  if (typeof window === 'undefined' || !snapshot.examSlug) return;
+  try {
+    window.localStorage.setItem(
+      getCbtStorageKey(snapshot.examSlug, userId),
+      JSON.stringify(snapshot)
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function clearSavedCbtSnapshot(examSlug?: string | null, userId?: string | null): void {
+  if (typeof window === 'undefined' || !examSlug) return;
+  try {
+    window.localStorage.removeItem(getCbtStorageKey(examSlug, userId));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 type CbtPresetMode = 'quick' | 'official';
 
@@ -87,7 +144,7 @@ function getCbtPresetConfig(preset: CbtPresetMode, examSlug?: string | null) {
     questionCount: 120,
     durationMin: 125,
     labelAr: 'محاكاة كاملة رسمية (GAT)',
-    subtitleAr: '120 سؤالاً في 125 دقيقة — مطابقة لزمن اختبار القدرات الرسمي.',
+    subtitleAr: '120 سؤالاً موزعة على 5 أقسام في 125 دقيقة — مطابقة لاختبار القدرات الرسمي.',
   };
 }
 
@@ -107,7 +164,7 @@ function getOptionText(q: PublicQuestion, key: OptionKey): string {
 export function CbtSimulatorPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { activeExam: contextExam } = useActiveExam();
 
   // Catalog & setup phase
@@ -138,6 +195,8 @@ export function CbtSimulatorPage() {
   const [gradedItems, setGradedItems] = useState<CbtGradedItem[]>([]);
   const [completedSession, setCompletedSession] = useState<QuizSession | null>(null);
   const [wasAutoSubmitted, setWasAutoSubmitted] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState<SavedCbtSnapshot | null>(null);
+  const [wasResumedFromReload, setWasResumedFromReload] = useState(false);
 
   // Guard ref against duplicate auto/manual submissions
   const hasTriggeredSubmitRef = useRef(false);
@@ -172,6 +231,24 @@ export function CbtSimulatorPage() {
         setSections(catalog.sections);
         setSkillsById(skillMap);
         setSelectedSectionId('all');
+
+        const restored = readSavedCbtSnapshot(catalog.exam.slug, user?.id);
+        setSavedSnapshot(restored);
+        if (restored) {
+          hasTriggeredSubmitRef.current = false;
+          setSelectedPreset(restored.selectedPreset);
+          setSession(restored.session);
+          setQuestions(restored.questions);
+          setCurrentIndex(
+            Math.max(0, Math.min(restored.questions.length - 1, restored.currentIndex))
+          );
+          setAnswersByQuestionId(restored.answersByQuestionId);
+          setFlaggedIds(new Set(restored.flaggedIds));
+          setTimeSpentByQuestionId(restored.timeSpentByQuestionId);
+          setRemainingSec(restored.remainingSec);
+          setWasResumedFromReload(true);
+          setPhase('running');
+        }
       } catch (err) {
         if (!mounted) return;
         setErrorState({
@@ -261,6 +338,9 @@ export function CbtSimulatorPage() {
       setCompletedSession(null);
       setWasAutoSubmitted(false);
       setIsZenMode(false);
+      clearSavedCbtSnapshot(exam.slug, user?.id);
+      setSavedSnapshot(null);
+      setWasResumedFromReload(false);
       setPhase('running');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -337,6 +417,9 @@ export function CbtSimulatorPage() {
           queryClient.invalidateQueries({ queryKey: ['student-mistakes'] }),
         ]);
 
+        clearSavedCbtSnapshot(exam?.slug, user?.id);
+        setSavedSnapshot(null);
+        setWasResumedFromReload(false);
         setCompletedSession(finalized);
         setGradedItems(graded);
         setPhase('finished');
@@ -433,6 +516,72 @@ export function CbtSimulatorPage() {
     });
   }
 
+  // Persist running CBT session state locally so student can resume automatically after Reload
+  useEffect(() => {
+    if (phase !== 'running' || !exam?.slug || !session || questions.length === 0) return;
+    writeSavedCbtSnapshot(
+      {
+        examSlug: exam.slug,
+        selectedPreset,
+        session,
+        questions,
+        currentIndex,
+        answersByQuestionId,
+        flaggedIds: Array.from(flaggedIds),
+        timeSpentByQuestionId,
+        remainingSec,
+        savedAt: new Date().toISOString(),
+      },
+      user?.id
+    );
+  }, [
+    phase,
+    exam?.slug,
+    user?.id,
+    selectedPreset,
+    session,
+    questions,
+    currentIndex,
+    answersByQuestionId,
+    flaggedIds,
+    timeSpentByQuestionId,
+    remainingSec,
+  ]);
+
+  function handleResumeSavedSession() {
+    if (!savedSnapshot) return;
+    hasTriggeredSubmitRef.current = false;
+    setSelectedPreset(savedSnapshot.selectedPreset);
+    setSession(savedSnapshot.session);
+    setQuestions(savedSnapshot.questions);
+    setCurrentIndex(
+      Math.max(0, Math.min(savedSnapshot.questions.length - 1, savedSnapshot.currentIndex))
+    );
+    setAnswersByQuestionId(savedSnapshot.answersByQuestionId);
+    setFlaggedIds(new Set(savedSnapshot.flaggedIds));
+    setTimeSpentByQuestionId(savedSnapshot.timeSpentByQuestionId);
+    setRemainingSec(savedSnapshot.remainingSec);
+    setGradedItems([]);
+    setCompletedSession(null);
+    setWasAutoSubmitted(false);
+    setIsZenMode(false);
+    setWasResumedFromReload(true);
+    setPhase('running');
+  }
+
+  function handleDiscardSavedSession() {
+    clearSavedCbtSnapshot(exam?.slug, user?.id);
+    setSavedSnapshot(null);
+    setWasResumedFromReload(false);
+    setSession(null);
+    setQuestions([]);
+    setAnswersByQuestionId({});
+    setFlaggedIds(new Set());
+    setTimeSpentByQuestionId({});
+    setIsZenMode(false);
+    setPhase('setup');
+  }
+
   // Warn student before accidental page refresh/close while CBT exam is running
   useEffect(() => {
     if (phase !== 'running') return;
@@ -451,6 +600,24 @@ export function CbtSimulatorPage() {
   const flaggedCount = flaggedIds.size;
   const progressPct =
     questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
+
+  // Organize Official GAT (120 Q / 125 Min) into 5 distinct sections
+  const isFiveSectionGat =
+    (exam?.slug ?? '').toLowerCase() === 'gat' &&
+    selectedPreset === 'official' &&
+    questions.length >= 25;
+  const sectionSize = isFiveSectionGat
+    ? Math.ceil(questions.length / GAT_OFFICIAL_SECTION_COUNT)
+    : questions.length;
+  const currentGatSectionIdx = isFiveSectionGat
+    ? Math.min(GAT_OFFICIAL_SECTION_COUNT - 1, Math.floor(currentIndex / sectionSize))
+    : 0;
+  const indexInsideGatSection = isFiveSectionGat
+    ? currentIndex - currentGatSectionIdx * sectionSize + 1
+    : currentIndex + 1;
+  const currentGatSectionTotal = isFiveSectionGat
+    ? Math.min(sectionSize, questions.length - currentGatSectionIdx * sectionSize)
+    : questions.length;
 
   return (
     <div className="min-h-dvh pb-8">
@@ -504,6 +671,11 @@ export function CbtSimulatorPage() {
 
             {phase === 'running' ? (
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {wasResumedFromReload ? (
+                  <Badge variant="info" size="sm">
+                    تم استكمال الجلسة
+                  </Badge>
+                ) : null}
                 <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
 
                 <Button
@@ -515,6 +687,16 @@ export function CbtSimulatorPage() {
                 >
                   <span className="hidden sm:inline">وضع التركيز (Zen)</span>
                   <span className="sm:hidden">تركيز</span>
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="بدء محاكاة جديدة"
+                  startIcon={<RotateCcw className="h-4 w-4" />}
+                  onClick={handleDiscardSavedSession}
+                >
+                  <span className="hidden sm:inline">محاكاة جديدة</span>
                 </Button>
 
                 <Button
@@ -572,6 +754,31 @@ export function CbtSimulatorPage() {
                 )}
                 <span>{errorState.text}</span>
               </div>
+            ) : null}
+
+            {savedSnapshot ? (
+              <Card
+                padding="md"
+                className="border-blue-200 bg-blue-50/70 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-0.5 text-start">
+                  <p className="text-sm font-extrabold text-blue-950">
+                    لديك جلسة محاكاة محفوظة قيد التقدم
+                  </p>
+                  <p className="text-xs text-blue-900">
+                    السؤال {savedSnapshot.currentIndex + 1} من {savedSnapshot.questions.length} • تم
+                    حل {Object.keys(savedSnapshot.answersByQuestionId).length} إجابة
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button variant="primary" size="sm" onClick={handleResumeSavedSession}>
+                    استكمال الجلسة السابقة
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleDiscardSavedSession}>
+                    بدء جلسة جديدة
+                  </Button>
+                </div>
+              </Card>
             ) : null}
 
             <div className="grid gap-5 md:grid-cols-5">
@@ -825,6 +1032,41 @@ export function CbtSimulatorPage() {
                     isListeningQuestion={isCurrentListening}
                     revealScript={false}
                   />
+                ) : null}
+
+                {isFiveSectionGat ? (
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                      <span>
+                        أقسام المحاكاة الرسمية ({GAT_OFFICIAL_SECTION_COUNT} أقسام — 125 دقيقة)
+                      </span>
+                      <span className="text-[var(--brand-primary)]">
+                        القسم {currentGatSectionIdx + 1} من {GAT_OFFICIAL_SECTION_COUNT} (سؤال{' '}
+                        {indexInsideGatSection} من {currentGatSectionTotal})
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {Array.from({ length: GAT_OFFICIAL_SECTION_COUNT }, (_, secIdx) => {
+                        const startIdx = secIdx * sectionSize;
+                        const active = secIdx === currentGatSectionIdx;
+                        return (
+                          <button
+                            key={secIdx}
+                            type="button"
+                            onClick={() => setCurrentIndex(Math.min(questions.length - 1, startIdx))}
+                            className={[
+                              'rounded-lg border py-1.5 text-xs font-bold transition-colors',
+                              active
+                                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-primary)]'
+                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
+                            ].join(' ')}
+                          >
+                            قسم {secIdx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 ) : null}
 
                 <Card padding="md">

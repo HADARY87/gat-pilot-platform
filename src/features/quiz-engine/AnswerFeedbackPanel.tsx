@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
+import { BookOpen, CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
 import type { OptionKey, SubmitAnswerResult, UUID } from '../../types/domain';
-import { Badge, Card, CardContent } from '../../components/ui';
+import { Badge, Button, Card, CardContent } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import {
   VideoExplanationModal,
@@ -16,6 +16,7 @@ export interface AnswerFeedbackPanelProps {
   selectedOption: OptionKey;
   result: SubmitAnswerResult;
   videoUrl?: string | null;
+  onReviewExplanation?: () => void;
 }
 
 export function AnswerFeedbackPanel({
@@ -23,6 +24,7 @@ export function AnswerFeedbackPanel({
   selectedOption,
   result,
   videoUrl,
+  onReviewExplanation,
 }: AnswerFeedbackPanelProps) {
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const quadrant = SPEED_QUADRANT_META[result.speed_quadrant];
@@ -123,6 +125,20 @@ export function AnswerFeedbackPanel({
               hideQuickTrick
             />
           </div>
+
+          {onReviewExplanation ? (
+            <div className="mt-3 pt-2 border-t border-slate-100 flex justify-start">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                startIcon={<BookOpen className="h-3.5 w-3.5" />}
+                onClick={onReviewExplanation}
+              >
+                راجع الشرح الكامل
+              </Button>
+            </div>
+          ) : null}
         </div>
       </CardContent>
 

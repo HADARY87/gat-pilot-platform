@@ -18,6 +18,7 @@ import { MicroSprintPage } from './features/sprint';
 import { GuaranteeTermsPage, PricingPage, PrivacyPolicyPage } from './features/legal';
 import { PublicDiagnosticPage } from './features/diagnostic';
 import { AdminRoute } from './features/admin';
+import { NotFoundPage } from './components/NotFoundPage';
 
 // Phase 6: Lazy-load heavy routes (/admin, /cbt, /mistakes) for instant mobile startup
 const MistakeNotebookPage = lazy(() =>
@@ -100,8 +101,8 @@ function AppRoutesWithActiveExam() {
             <Route path="/admin" element={<AdminPanelPage />} />
           </Route>
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* 404 Not Found */}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </ActiveExamProvider>

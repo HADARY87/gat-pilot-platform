@@ -9,6 +9,7 @@ import {
   deduplicateQuestionsByStem,
   isPublishedActiveQuestion,
   selectBalancedListeningQuestions,
+  selectProportionalGatQuestions,
   selectProportionalStepQuestions,
   selectWeightedDifficultyQuestions,
 } from '../lib/questionWeighting';
@@ -284,6 +285,30 @@ export const practiceService = {
 
           if (sectionRows && sectionRows.length > 0) {
             return selectProportionalStepQuestions(pool, sectionRows as never, targetCount);
+          }
+        }
+      } catch {
+        // Fallback to standard difficulty weighting below
+      }
+    }
+
+    // Enforce official GAT 50/50 Quant & Verbal balance organized into 5 sections
+    if (examSlug.trim().toLowerCase() === 'gat' && (!skillIds || skillIds.length === 0)) {
+      try {
+        const { data: examRow } = await supabase
+          .from('exams')
+          .select('id')
+          .eq('slug', 'gat')
+          .maybeSingle();
+
+        if (examRow?.id) {
+          const { data: sectionRows } = await supabase
+            .from('sections')
+            .select('id, exam_id, slug, title_ar, sort_order')
+            .eq('exam_id', examRow.id);
+
+          if (sectionRows && sectionRows.length > 0) {
+            return selectProportionalGatQuestions(pool, sectionRows as never, targetCount);
           }
         }
       } catch {

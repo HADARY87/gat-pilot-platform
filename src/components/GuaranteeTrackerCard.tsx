@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Award, CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
+import { Award, CheckCircle2, Circle, Filter, RotateCcw, ShieldCheck } from 'lucide-react';
 import { analyticsService } from '../services';
 import { useActiveExam } from '../context/ActiveExamContext';
 import { useAuth } from '../features/auth';
@@ -10,10 +10,21 @@ import { Badge, Card, CardContent, CardHeader } from './ui';
 const TARGET_ACTIVE_DAYS = 21;
 const TARGET_QUESTIONS = 300;
 const TARGET_CBT_SESSIONS = 2;
+const MIN_GENUINE_TIME_SEC = 3;
 
 export function GuaranteeTrackerCard() {
   const { user } = useAuth();
   const { activeExam } = useActiveExam();
+  const [excludeRushed, setExcludeRushed] = useState(true);
+  const [baselineResetAt, setBaselineResetAt] = useState<string | null>(() => {
+    try {
+      return typeof window !== 'undefined'
+        ? window.localStorage.getItem('alsafwa_guarantee_baseline_at')
+        : null;
+    } catch {
+      return null;
+    }
+  });
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
 
@@ -37,8 +48,18 @@ export function GuaranteeTrackerCard() {
   });
 
   const stats = useMemo(() => {
-    const sessions = sessionsQuery.data ?? [];
-    const attempts = attemptsQuery.data ?? [];
+    const cutoffMs = baselineResetAt ? new Date(baselineResetAt).getTime() : 0;
+    const sessions = (sessionsQuery.data ?? []).filter(
+      (s) => !cutoffMs || new Date(s.started_at).getTime() >= cutoffMs
+    );
+    const allAttempts = (attemptsQuery.data ?? []).filter(
+      (a) => !cutoffMs || new Date(a.created_at).getTime() >= cutoffMs
+    );
+
+    const rushedCount = allAttempts.filter((a) => a.time_spent_sec < MIN_GENUINE_TIME_SEC).length;
+    const countedAttempts = excludeRushed
+      ? allAttempts.filter((a) => a.time_spent_sec >= MIN_GENUINE_TIME_SEC)
+      : allAttempts;
 
     const hasDiagnostic = sessions.some(
       (s) => s.mode === 'diagnostic' && s.completed_at !== null
@@ -48,7 +69,7 @@ export function GuaranteeTrackerCard() {
     ).length;
 
     const activeDaySet = new Set<string>();
-    for (const a of attempts) {
+    for (const a of countedAttempts) {
       if (a.created_at) activeDaySet.add(a.created_at.slice(0, 10));
     }
     for (const s of sessions) {
@@ -56,7 +77,7 @@ export function GuaranteeTrackerCard() {
     }
 
     const activeDays = activeDaySet.size;
-    const totalSolved = attempts.length;
+    const totalSolved = countedAttempts.length;
 
     const metDiagnostic = hasDiagnostic;
     const metDays = activeDays >= TARGET_ACTIVE_DAYS;
@@ -68,6 +89,7 @@ export function GuaranteeTrackerCard() {
       hasDiagnostic,
       activeDays,
       totalSolved,
+      rushedCount,
       cbtCount,
       metDiagnostic,
       metDays,
@@ -75,7 +97,26 @@ export function GuaranteeTrackerCard() {
       metCbt,
       allMet,
     };
-  }, [sessionsQuery.data, attemptsQuery.data]);
+  }, [sessionsQuery.data, attemptsQuery.data, excludeRushed, baselineResetAt]);
+
+  function handleResetTrialBaseline() {
+    const nowIso = new Date().toISOString();
+    setBaselineResetAt(nowIso);
+    try {
+      window.localStorage.setItem('alsafwa_guarantee_baseline_at', nowIso);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleClearBaselineReset() {
+    setBaselineResetAt(null);
+    try {
+      window.localStorage.removeItem('alsafwa_guarantee_baseline_at');
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   const items = [
     {
@@ -91,7 +132,7 @@ export function GuaranteeTrackerCard() {
       done: stats.metDays,
     },
     {
-      label: `حل ${TARGET_QUESTIONS} سؤال تدريبي`,
+      label: `حل ${TARGET_QUESTIONS} سؤالاً فعلياً (≥ ${MIN_GENUINE_TIME_SEC} ثوانٍ/سؤال)`,
       progress: `${Math.min(stats.totalSolved, TARGET_QUESTIONS)} / ${TARGET_QUESTIONS} سؤالاً${
         stats.metQuestions ? ' (مكتمل)' : ` — متبقٍ ${TARGET_QUESTIONS - stats.totalSolved}`
       }`,
@@ -140,6 +181,42 @@ export function GuaranteeTrackerCard() {
               </span>
             </div>
           ))}
+        </div>
+
+        {/* Genuine-effort filter & trial reset controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[11px] text-slate-600">
+          <button
+            type="button"
+            onClick={() => setExcludeRushed((v) => !v)}
+            className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-[#090D16]"
+          >
+            <Filter className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+            <span>
+              {excludeRushed
+                ? `تم استبعاد ${stats.rushedCount} محاولة فائقة السرعة (< ${MIN_GENUINE_TIME_SEC} ث)`
+                : 'تضمين جميع المحاولات'}
+            </span>
+          </button>
+
+          {baselineResetAt ? (
+            <button
+              type="button"
+              onClick={handleClearBaselineReset}
+              className="inline-flex items-center gap-1 font-bold text-[var(--brand-primary)] hover:underline"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <span>استعادة السجل الكامل</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleResetTrialBaseline}
+              className="inline-flex items-center gap-1 font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <span>تصفير عدّاد المحاولات التجريبية</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-slate-600">

@@ -79,24 +79,41 @@ export const subscriptionService = {
 
   async getCurrentSubscription(userId?: UUID): Promise<Subscription | null> {
     const targetUserId = await resolveUserId(userId);
-    const nowIso = new Date().toISOString();
+    const nowMs = Date.now();
 
     const { data, error } = await supabase
       .from('subscriptions')
       .select(SUBSCRIPTION_COLUMNS)
       .eq('user_id', targetUserId)
       .eq('status', 'active')
-      .lte('starts_at', nowIso)
-      .gt('ends_at', nowIso)
-      .order('ends_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(10);
 
     if (error) {
+      // Safe fallback if optional columns like ends_at differ in schema: return null without 400 crash
+      if (/column .* does not exist|schema cache|400/i.test(error.message)) {
+        return null;
+      }
       throw new Error(error.message);
     }
 
-    return (data as Subscription | null) ?? null;
+    const activeRows = ((data ?? []) as unknown as Array<Record<string, unknown>>)
+      .map((raw) => ({
+        ...(raw as unknown as Subscription),
+        ends_at: String(raw.ends_at ?? raw.expires_at ?? ''),
+      }))
+      .filter((sub) => {
+        const startOk = !sub.starts_at || new Date(sub.starts_at).getTime() <= nowMs;
+        const endOk = !sub.ends_at || new Date(sub.ends_at).getTime() > nowMs;
+        return startOk && endOk;
+      });
+
+    activeRows.sort((a, b) => {
+      const aEnd = a.ends_at ? new Date(a.ends_at).getTime() : 0;
+      const bEnd = b.ends_at ? new Date(b.ends_at).getTime() : 0;
+      return bEnd - aEnd;
+    });
+
+    return activeRows[0] ?? null;
   },
 
   /**

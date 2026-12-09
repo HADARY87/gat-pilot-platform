@@ -767,6 +767,14 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     skillsById[currentQuestion.skill_id]?.video_url ||
                     null
                   }
+                  onReviewExplanation={() =>
+                    navigate('/dashboard', {
+                      state: {
+                        openFoundationSkillId:
+                          routeState?.returnToFoundationSkillId ?? currentQuestion.skill_id,
+                      },
+                    })
+                  }
                 />
 
                 {evidenceQuote ? (

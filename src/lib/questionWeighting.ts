@@ -277,3 +277,81 @@ export function selectProportionalStepQuestions(
 
   return selected.slice(0, targetCount);
 }
+
+/**
+ * Selects up to `targetCount` active GAT questions balanced 50% Quantitative / 50% Verbal
+ * across the official exam sections, with 25%/50%/25% difficulty weighting inside each section.
+ */
+export function selectProportionalGatQuestions(
+  pool: PublicQuestion[],
+  sections: Section[],
+  targetCount: number
+): PublicQuestion[] {
+  const activePool = deduplicateQuestionsByStem(
+    pool.filter((q) => isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean }))
+  );
+  if (activePool.length === 0 || targetCount <= 0) {
+    return [];
+  }
+
+  const quantSectionIds = new Set<string>();
+  const verbalSectionIds = new Set<string>();
+
+  for (const sec of sections) {
+    const slug = `${sec.slug ?? ''} ${sec.title_ar ?? ''}`.toLowerCase();
+    if (slug.includes('quant') || slug.includes('كمي')) {
+      quantSectionIds.add(sec.id);
+    } else if (slug.includes('verbal') || slug.includes('لفظي')) {
+      verbalSectionIds.add(sec.id);
+    }
+  }
+
+  if (quantSectionIds.size === 0 || verbalSectionIds.size === 0) {
+    return selectWeightedDifficultyQuestions(activePool, targetCount);
+  }
+
+  const quantQuota = Math.ceil(targetCount / 2);
+  const verbalQuota = targetCount - quantQuota;
+
+  const quantPool = activePool.filter((q) => quantSectionIds.has(q.section_id));
+  const verbalPool = activePool.filter((q) => verbalSectionIds.has(q.section_id));
+
+  // Prioritize official/core questions over marginal/experimental batch labels without deleting DB rows
+  const isMarginal = (q: PublicQuestion) =>
+    /marginal|experimental|trial|غير رسمي|هامشي/i.test(String(q.batch_label ?? ''));
+  const coreQuant = quantPool.filter((q) => !isMarginal(q));
+  const coreVerbal = verbalPool.filter((q) => !isMarginal(q));
+
+  const quantPicked = selectWeightedDifficultyQuestions(
+    coreQuant.length >= quantQuota ? coreQuant : quantPool,
+    quantQuota
+  );
+  const verbalPicked = selectWeightedDifficultyQuestions(
+    coreVerbal.length >= verbalQuota ? coreVerbal : verbalPool,
+    verbalQuota
+  );
+
+  // Interleave into 5 balanced sections (~24 questions each for 120-question official GAT)
+  const combined: PublicQuestion[] = [];
+  const sectionCount = 5;
+  const qPerSec = Math.ceil(quantPicked.length / sectionCount);
+  const vPerSec = Math.ceil(verbalPicked.length / sectionCount);
+
+  for (let secIdx = 0; secIdx < sectionCount; secIdx += 1) {
+    combined.push(
+      ...quantPicked.slice(secIdx * qPerSec, (secIdx + 1) * qPerSec),
+      ...verbalPicked.slice(secIdx * vPerSec, (secIdx + 1) * vPerSec)
+    );
+  }
+
+  const deduped = deduplicateQuestionsByStem(combined, targetCount);
+  if (deduped.length < targetCount) {
+    const usedIds = new Set(deduped.map((q) => q.id));
+    const leftovers = selectWeightedDifficultyQuestions(
+      activePool.filter((q) => !usedIds.has(q.id)),
+      targetCount - deduped.length
+    );
+    return deduplicateQuestionsByStem([...deduped, ...leftovers], targetCount);
+  }
+  return deduped;
+}

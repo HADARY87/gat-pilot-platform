@@ -1,13 +1,15 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BookOpen,
   CheckCircle2,
   Clapperboard,
   KeyRound,
   Loader2,
   Play,
   Sparkles,
+  Target,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
 import type { Skill, SkillPerformanceMetric } from '../../types/domain';
@@ -26,6 +28,7 @@ import { SkillCapsuleJourney } from './SkillCapsuleJourney';
  */
 export function DashboardPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, profile, hasActiveSubscription } = useAuth();
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
@@ -59,7 +62,7 @@ export function DashboardPage() {
 
   const overview = analyticsQuery.data;
   const readinessPct =
-    overview && overview.total_attempts > 0 ? overview.estimated_score : 50;
+    overview && overview.total_attempts > 0 ? overview.estimated_score : 0;
 
   const metricsBySkillId = useMemo(() => {
     const map: Record<string, SkillPerformanceMetric> = {};
@@ -137,27 +140,42 @@ export function DashboardPage() {
           />
         ) : (
           <div className="space-y-6">
-            {/* Calm Path Header */}
+            {/* Calm Explanations Track Header */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1 text-start">
-                <h1 className="text-xl font-extrabold text-[#090D16] sm:text-2xl">
-                  مسارك نحو الـ 100%
-                </h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="primary" size="sm" icon={<BookOpen className="h-3.5 w-3.5" />}>
+                    مسار الشروحات والتأسيس
+                  </Badge>
+                  <h1 className="text-xl font-extrabold text-[#090D16] sm:text-2xl">
+                    شروحات وكبسولات المهارات
+                  </h1>
+                </div>
                 <p className="text-xs font-medium text-slate-600 sm:text-sm">
-                  {examTitleAr} • اضغط على أي كبسولة لتبدأ الشرح والتطبيق في خطوة واحدة
+                  {examTitleAr} • تصفّح القواعد الذهبية ومفاتيح الحل السريع بهدوء، ثم انتقل لجزء الأسئلة للتطبيق
                 </p>
               </div>
 
-              {!hasActiveSubscription ? (
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  startIcon={<KeyRound className="h-4 w-4" />}
-                  onClick={() => setIsRedeemOpen(true)}
+                  startIcon={<Target className="h-4 w-4 text-blue-600" />}
+                  onClick={() => navigate('/practice')}
                 >
-                  تفعيل كود
+                  الانتقال إلى الأسئلة
                 </Button>
-              ) : null}
+                {!hasActiveSubscription ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    startIcon={<KeyRound className="h-4 w-4" />}
+                    onClick={() => setIsRedeemOpen(true)}
+                  >
+                    تفعيل كود
+                  </Button>
+                ) : null}
+              </div>
             </div>
 
             {/* Active-Exam Scoped Student Study Plan Card */}
