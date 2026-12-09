@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, RotateCcw, Volume2 } from 'lucide-react';
 import { buildMediaUrl } from '../../lib/media';
+import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
 import { isEnglishContent } from '../../lib/textDirection';
 import type { PublicQuestion } from '../../types/domain';
 import { Card } from '../ui';
@@ -90,15 +91,17 @@ export function extractAudioTranscript(
   const directScript = question.listening_script?.trim() || null;
   if (directScript) {
     return {
-      transcript: directScript,
-      cleanedStem: fromStem.stripped || rawStem,
+      transcript: sanitizeQuestionText(directScript),
+      cleanedStem: sanitizeQuestionText(fromStem.stripped || rawStem),
     };
   }
 
   if (fromStem.transcript) {
     return {
-      transcript: fromStem.transcript,
-      cleanedStem: fromStem.stripped || 'Listen carefully to the audio and choose the best answer.',
+      transcript: sanitizeQuestionText(fromStem.transcript),
+      cleanedStem: sanitizeQuestionText(
+        fromStem.stripped || 'Listen carefully to the audio and choose the best answer.'
+      ),
     };
   }
 
@@ -106,14 +109,20 @@ export function extractAudioTranscript(
   if (rawPassage) {
     const fromPassage = extractFromText(rawPassage);
     if (fromPassage.transcript) {
-      return { transcript: fromPassage.transcript, cleanedStem: rawStem };
+      return {
+        transcript: sanitizeQuestionText(fromPassage.transcript),
+        cleanedStem: sanitizeQuestionText(rawStem),
+      };
     }
     if (isListeningContext) {
-      return { transcript: rawPassage, cleanedStem: rawStem };
+      return {
+        transcript: sanitizeQuestionText(rawPassage),
+        cleanedStem: sanitizeQuestionText(rawStem),
+      };
     }
   }
 
-  return { transcript: null, cleanedStem: rawStem };
+  return { transcript: null, cleanedStem: sanitizeQuestionText(rawStem) };
 }
 
 export function extractQuestionListeningScript(
@@ -130,7 +139,7 @@ export function extractQuestionPassage(
   if (!question || isListeningContext) return null;
   const candidate = question.passage_text ?? question.reading_passage ?? question.context ?? null;
   if (typeof candidate !== 'string') return null;
-  const trimmed = candidate.trim();
+  const trimmed = sanitizeQuestionText(candidate);
   return trimmed.length > 0 ? trimmed : null;
 }
 

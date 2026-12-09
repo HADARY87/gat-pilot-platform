@@ -94,12 +94,12 @@ export function CbtResultReportView({
         ? Math.round((correctCount / totalCount) * 100)
         : 0;
 
-  // PRD 3.6 Estimated Qiyas Score formula: base_accuracy * 100 - slow_penalty, bounded [40, 99]
+  // Estimated score based on real accuracy with slow-answer penalty, bounded [0, 99]
   const estimatedScore = useMemo(() => {
-    if (totalCount === 0) return 50;
+    if (totalCount === 0) return 0;
     const accuracyRate = correctCount / totalCount;
     const slowPenalty = (slowCorrectCount / totalCount) * 8.0;
-    return Math.min(99, Math.max(40, Math.round(accuracyRate * 100 - slowPenalty)));
+    return Math.min(99, Math.max(0, Math.round(accuracyRate * 100 - slowPenalty)));
   }, [correctCount, slowCorrectCount, totalCount]);
 
   const avgTimeSec = useMemo(() => {

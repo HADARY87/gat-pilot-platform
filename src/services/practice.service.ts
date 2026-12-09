@@ -234,26 +234,117 @@ export const practiceService = {
     targetCount: number;
     skillIds?: UUID[] | null;
   }): Promise<PublicQuestion[]> {
+    const normalizedSlug = examSlug.trim().toLowerCase();
     const uniqueById = new Map<UUID, PublicQuestion>();
-    const maxBatches = targetCount > 60 ? 3 : 2;
-    const batchLimit = 60;
+
+    const mergeIntoUnique = (rows: PublicQuestion[]) => {
+      for (const q of rows) {
+        if (
+          isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean }) &&
+          !uniqueById.has(q.id)
+        ) {
+          uniqueById.set(q.id, q);
+        }
+      }
+    };
+
+    // When no specific skillIds filter is passed, fetch per-section so official
+    // quotas (e.g. STEP 40/30/20/10 with 20 Listening, GAT 50/50 Quant/Verbal up to 120)
+    // are reliably met instead of starving smaller sections under random sampling.
+    if (!skillIds || skillIds.length === 0) {
+      try {
+        const { data: examRow } = await supabase
+          .from('exams')
+          .select('id')
+          .eq('slug', normalizedSlug)
+          .maybeSingle();
+
+        if (examRow?.id) {
+          const [{ data: sectionRows }, { data: skillRows }] = await Promise.all([
+            supabase
+              .from('sections')
+              .select('id, exam_id, slug, title_ar, sort_order')
+              .eq('exam_id', examRow.id)
+              .order('sort_order', { ascending: true }),
+            supabase
+              .from('skills')
+              .select('id, section_id')
+              .eq('exam_id', examRow.id),
+          ]);
+
+          if (sectionRows && sectionRows.length > 0 && skillRows && skillRows.length > 0) {
+            const skillsBySection = new Map<UUID, UUID[]>();
+            for (const sk of skillRows as Array<{ id: UUID; section_id: UUID }>) {
+              const list = skillsBySection.get(sk.section_id) ?? [];
+              list.push(sk.id);
+              skillsBySection.set(sk.section_id, list);
+            }
+
+            const perSectionTarget = Math.max(
+              25,
+              Math.ceil((targetCount / sectionRows.length) * 1.4)
+            );
+
+            await Promise.all(
+              (sectionRows as Array<{ id: UUID; slug: string }>).map(async (sec) => {
+                const secSkillIds = skillsBySection.get(sec.id) ?? [];
+                if (secSkillIds.length === 0) return;
+                const desiredForSec =
+                  normalizedSlug === 'step' && sec.slug.toLowerCase().includes('listening')
+                    ? Math.max(25, Math.ceil(targetCount * 0.25))
+                    : perSectionTarget;
+                const batch = await this.getQuizQuestions({
+                  examSlug: normalizedSlug,
+                  mode: 'cbt_sim',
+                  limit: Math.min(100, desiredForSec),
+                  skillIds: secSkillIds,
+                });
+                mergeIntoUnique(batch);
+              })
+            );
+
+            const sectionPool = deduplicateQuestionsByStem(Array.from(uniqueById.values()));
+            if (normalizedSlug === 'step') {
+              const selected = selectProportionalStepQuestions(
+                sectionPool,
+                sectionRows as never,
+                targetCount
+              );
+              if (selected.length >= Math.min(targetCount, sectionPool.length) && selected.length > 0) {
+                return deduplicateQuestionsByStem(selected, targetCount);
+              }
+            }
+            if (normalizedSlug === 'gat') {
+              const selected = selectProportionalGatQuestions(
+                sectionPool,
+                sectionRows as never,
+                targetCount
+              );
+              if (selected.length >= Math.min(targetCount, sectionPool.length) && selected.length > 0) {
+                return deduplicateQuestionsByStem(selected, targetCount);
+              }
+            }
+          }
+        }
+      } catch {
+        // Fall through to general batching below
+      }
+    }
+
+    const maxBatches = targetCount > 60 ? 6 : 3;
+    const batchLimit = 80;
 
     for (let attempt = 0; attempt < maxBatches; attempt += 1) {
       const batch = await this.getQuizQuestions({
-        examSlug,
+        examSlug: normalizedSlug,
         mode: 'cbt_sim',
         limit: batchLimit,
         skillIds,
       });
 
       const prevSize = uniqueById.size;
-      for (const q of batch) {
-        if (!uniqueById.has(q.id)) {
-          uniqueById.set(q.id, q);
-        }
-      }
+      mergeIntoUnique(batch);
 
-      // Stop early if DB returned fewer than batchLimit or no new unique rows appeared
       if (batch.length < batchLimit || uniqueById.size === prevSize) {
         break;
       }
@@ -262,14 +353,10 @@ export const practiceService = {
       }
     }
 
-    const pool = deduplicateQuestionsByStem(
-      Array.from(uniqueById.values()).filter((q) =>
-        isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean })
-      )
-    );
+    const pool = deduplicateQuestionsByStem(Array.from(uniqueById.values()));
 
     // Enforce official STEP proportional weights (40% Reading / 30% Grammar / 20% Listening / 10% Compositional)
-    if (examSlug.trim().toLowerCase() === 'step' && (!skillIds || skillIds.length === 0)) {
+    if (normalizedSlug === 'step' && (!skillIds || skillIds.length === 0)) {
       try {
         const { data: examRow } = await supabase
           .from('exams')
@@ -284,7 +371,10 @@ export const practiceService = {
             .eq('exam_id', examRow.id);
 
           if (sectionRows && sectionRows.length > 0) {
-            return selectProportionalStepQuestions(pool, sectionRows as never, targetCount);
+            return deduplicateQuestionsByStem(
+              selectProportionalStepQuestions(pool, sectionRows as never, targetCount),
+              targetCount
+            );
           }
         }
       } catch {
@@ -293,7 +383,7 @@ export const practiceService = {
     }
 
     // Enforce official GAT 50/50 Quant & Verbal balance organized into 5 sections
-    if (examSlug.trim().toLowerCase() === 'gat' && (!skillIds || skillIds.length === 0)) {
+    if (normalizedSlug === 'gat' && (!skillIds || skillIds.length === 0)) {
       try {
         const { data: examRow } = await supabase
           .from('exams')
@@ -308,7 +398,10 @@ export const practiceService = {
             .eq('exam_id', examRow.id);
 
           if (sectionRows && sectionRows.length > 0) {
-            return selectProportionalGatQuestions(pool, sectionRows as never, targetCount);
+            return deduplicateQuestionsByStem(
+              selectProportionalGatQuestions(pool, sectionRows as never, targetCount),
+              targetCount
+            );
           }
         }
       } catch {

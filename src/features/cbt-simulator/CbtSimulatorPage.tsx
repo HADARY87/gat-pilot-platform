@@ -200,6 +200,11 @@ export function CbtSimulatorPage() {
 
   // Guard ref against duplicate auto/manual submissions
   const hasTriggeredSubmitRef = useRef(false);
+  // Synchronous refs to guarantee fast clicks & wall-clock accuracy across tab switches
+  const answersRef = useRef<Record<UUID, OptionKey>>({});
+  const timeSpentRef = useRef<Record<UUID, number>>({});
+  const endsAtMsRef = useRef<number | null>(null);
+  const questionEnteredAtMsRef = useRef<number | null>(null);
 
   // Load exam catalog dynamically (Guardrail 5)
   useEffect(() => {
@@ -236,6 +241,10 @@ export function CbtSimulatorPage() {
         setSavedSnapshot(restored);
         if (restored) {
           hasTriggeredSubmitRef.current = false;
+          answersRef.current = { ...restored.answersByQuestionId };
+          timeSpentRef.current = { ...restored.timeSpentByQuestionId };
+          endsAtMsRef.current = Date.now() + restored.remainingSec * 1000;
+          questionEnteredAtMsRef.current = Date.now();
           setSelectedPreset(restored.selectedPreset);
           setSession(restored.session);
           setQuestions(restored.questions);
@@ -273,6 +282,21 @@ export function CbtSimulatorPage() {
     setErrorState(null);
     setIsLoadingCatalog(true);
     hasTriggeredSubmitRef.current = false;
+
+    // Isolate & clear any previous Quick/Official snapshot or stale running state immediately
+    clearSavedCbtSnapshot(exam.slug, user?.id);
+    setSavedSnapshot(null);
+    setWasResumedFromReload(false);
+    setSession(null);
+    setQuestions([]);
+    setCurrentIndex(0);
+    setAnswersByQuestionId({});
+    setFlaggedIds(new Set());
+    setTimeSpentByQuestionId({});
+    answersRef.current = {};
+    timeSpentRef.current = {};
+    endsAtMsRef.current = null;
+    questionEnteredAtMsRef.current = null;
 
     try {
       const presetConfig = getCbtPresetConfig(selectedPreset, exam.slug);
@@ -315,10 +339,13 @@ export function CbtSimulatorPage() {
         return;
       }
 
-      // Proportional anti-hang timer scaling when DB currently holds fewer questions than official count
+      // Proportional anti-hang timer scaling only when DB holds fewer questions than official count
       const fullDurationSec = presetConfig.durationMin * 60;
       const ratio = Math.min(1, fetchedQuestions.length / presetConfig.questionCount);
-      const durationLimitSec = Math.max(60, Math.round(fullDurationSec * ratio));
+      const durationLimitSec =
+        fetchedQuestions.length >= presetConfig.questionCount
+          ? fullDurationSec
+          : Math.max(60, Math.round(fullDurationSec * ratio));
 
       const createdSession = await practiceService.createQuizSession({
         examId: exam.id,
@@ -327,6 +354,8 @@ export function CbtSimulatorPage() {
         durationLimitSec,
       });
 
+      endsAtMsRef.current = Date.now() + durationLimitSec * 1000;
+      questionEnteredAtMsRef.current = Date.now();
       setSession(createdSession);
       setQuestions(fetchedQuestions);
       setCurrentIndex(0);
@@ -338,9 +367,6 @@ export function CbtSimulatorPage() {
       setCompletedSession(null);
       setWasAutoSubmitted(false);
       setIsZenMode(false);
-      clearSavedCbtSnapshot(exam.slug, user?.id);
-      setSavedSnapshot(null);
-      setWasResumedFromReload(false);
       setPhase('running');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -356,12 +382,45 @@ export function CbtSimulatorPage() {
     }
   }, [exam, selectedPreset, selectedSectionId, skillsById]);
 
+  const currentQuestion = questions[currentIndex] ?? null;
+
+  const flushCurrentQuestionElapsed = useCallback(() => {
+    if (!currentQuestion || questionEnteredAtMsRef.current === null) return;
+    const now = Date.now();
+    const deltaSec = Math.max(0, Math.round((now - questionEnteredAtMsRef.current) / 1000));
+    questionEnteredAtMsRef.current = now;
+    if (deltaSec <= 0) return;
+    const prevSpent = timeSpentRef.current[currentQuestion.id] ?? 0;
+    const nextSpent = Math.min(300, prevSpent + deltaSec);
+    timeSpentRef.current = {
+      ...timeSpentRef.current,
+      [currentQuestion.id]: nextSpent,
+    };
+    setTimeSpentByQuestionId((prev) => ({
+      ...prev,
+      [currentQuestion.id]: nextSpent,
+    }));
+  }, [currentQuestion]);
+
+  const navigateToQuestion = useCallback(
+    (targetIndex: number) => {
+      flushCurrentQuestionElapsed();
+      setCurrentIndex(Math.max(0, Math.min(questions.length - 1, targetIndex)));
+      questionEnteredAtMsRef.current = Date.now();
+    },
+    [flushCurrentQuestionElapsed, questions.length]
+  );
+
   const finalizeAndGradeCbt = useCallback(
     async (autoSubmitted: boolean) => {
       if (hasTriggeredSubmitRef.current || !session) {
         return;
       }
       hasTriggeredSubmitRef.current = true;
+      flushCurrentQuestionElapsed();
+
+      const latestAnswers = { ...answersRef.current, ...answersByQuestionId };
+      const latestTimeSpent = { ...timeSpentRef.current, ...timeSpentByQuestionId };
 
       setIsConfirmSubmitOpen(false);
       setIsNavigatorOpen(false);
@@ -373,14 +432,14 @@ export function CbtSimulatorPage() {
         const resultsByQuestionId: Record<UUID, SubmitAnswerResult | null> = {};
 
         // Submit answered questions in controlled concurrent batches of 8 for fast grading
-        const answeredQuestions = questions.filter((q) => Boolean(answersByQuestionId[q.id]));
+        const answeredQuestions = questions.filter((q) => Boolean(latestAnswers[q.id]));
         const SUBMIT_CONCURRENCY = 8;
         for (let i = 0; i < answeredQuestions.length; i += SUBMIT_CONCURRENCY) {
           const chunk = answeredQuestions.slice(i, i + SUBMIT_CONCURRENCY);
           const chunkResults = await Promise.all(
             chunk.map(async (q) => {
-              const selected = answersByQuestionId[q.id]!;
-              const spent = Math.min(300, Math.max(1, timeSpentByQuestionId[q.id] ?? 1));
+              const selected = latestAnswers[q.id]!;
+              const spent = Math.min(300, Math.max(1, latestTimeSpent[q.id] ?? 1));
               const isFlagged = flaggedIds.has(q.id);
               const feedback = await practiceService.submitQuestionAnswer({
                 sessionId: session.id,
@@ -397,7 +456,7 @@ export function CbtSimulatorPage() {
           }
         }
         for (const q of questions) {
-          if (!answersByQuestionId[q.id]) {
+          if (!latestAnswers[q.id]) {
             resultsByQuestionId[q.id] = null;
           }
         }
@@ -406,9 +465,9 @@ export function CbtSimulatorPage() {
 
         const graded: CbtGradedItem[] = questions.map((q) => ({
           question: q,
-          selectedOption: answersByQuestionId[q.id] ?? null,
+          selectedOption: latestAnswers[q.id] ?? null,
           flaggedForReview: flaggedIds.has(q.id),
-          timeSpentSec: timeSpentByQuestionId[q.id] ?? 0,
+          timeSpentSec: latestTimeSpent[q.id] ?? 0,
           result: resultsByQuestionId[q.id] ?? null,
         }));
 
@@ -418,6 +477,8 @@ export function CbtSimulatorPage() {
         ]);
 
         clearSavedCbtSnapshot(exam?.slug, user?.id);
+        endsAtMsRef.current = null;
+        questionEnteredAtMsRef.current = null;
         setSavedSnapshot(null);
         setWasResumedFromReload(false);
         setCompletedSession(finalized);
@@ -435,30 +496,57 @@ export function CbtSimulatorPage() {
         });
       }
     },
-    [answersByQuestionId, flaggedIds, queryClient, questions, session, timeSpentByQuestionId]
+    [
+      answersByQuestionId,
+      exam?.slug,
+      flaggedIds,
+      flushCurrentQuestionElapsed,
+      queryClient,
+      questions,
+      session,
+      timeSpentByQuestionId,
+      user?.id,
+    ]
   );
 
-  const currentQuestion = questions[currentIndex] ?? null;
-
-  // Section countdown timer + per-question active time tracking
+  // Wall-clock section countdown timer + active time sync (resilient to browser tab throttling)
   useEffect(() => {
     if (phase !== 'running' || !currentQuestion) {
       return;
     }
 
-    const activeQId = currentQuestion.id;
-    const intervalId = window.setInterval(() => {
-      setRemainingSec((prev) => Math.max(0, prev - 1));
-      setTimeSpentByQuestionId((prev) => ({
-        ...prev,
-        [activeQId]: Math.min(300, (prev[activeQId] ?? 0) + 1),
-      }));
-    }, 1000);
+    if (endsAtMsRef.current === null) {
+      endsAtMsRef.current = Date.now() + remainingSec * 1000;
+    }
+    if (questionEnteredAtMsRef.current === null) {
+      questionEnteredAtMsRef.current = Date.now();
+    }
+
+    const syncClock = () => {
+      if (endsAtMsRef.current !== null) {
+        const nextRemaining = Math.max(0, Math.ceil((endsAtMsRef.current - Date.now()) / 1000));
+        setRemainingSec(nextRemaining);
+      }
+    };
+
+    syncClock();
+    const intervalId = window.setInterval(syncClock, 500);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncClock();
+      } else {
+        flushCurrentQuestionElapsed();
+      }
+    };
+    window.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncClock);
 
     return () => {
       window.clearInterval(intervalId);
+      window.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncClock);
     };
-  }, [phase, currentQuestion]);
+  }, [phase, currentQuestion, flushCurrentQuestionElapsed]);
 
   // Auto-submit when countdown hits 0
   useEffect(() => {
@@ -1053,7 +1141,7 @@ export function CbtSimulatorPage() {
                           <button
                             key={secIdx}
                             type="button"
-                            onClick={() => setCurrentIndex(Math.min(questions.length - 1, startIdx))}
+                            onClick={() => navigateToQuestion(startIdx)}
                             className={[
                               'rounded-lg border py-1.5 text-xs font-bold transition-colors',
                               active
@@ -1127,12 +1215,14 @@ export function CbtSimulatorPage() {
                           optionKey={key}
                           contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
                           state={isSelected ? 'selected' : 'default'}
-                          onClick={() =>
-                            setAnswersByQuestionId((prev) => ({
-                              ...prev,
+                          onClick={() => {
+                            const updated = {
+                              ...answersRef.current,
                               [currentQuestion.id]: key,
-                            }))
-                          }
+                            };
+                            answersRef.current = updated;
+                            setAnswersByQuestionId(updated);
+                          }}
                         >
                           <MathText text={getOptionText(currentQuestion, key)} />
                         </OptionCard>
@@ -1147,7 +1237,7 @@ export function CbtSimulatorPage() {
                     size="md"
                     disabled={currentIndex === 0}
                     startIcon={<ChevronRight className="h-4 w-4" />}
-                    onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                    onClick={() => navigateToQuestion(currentIndex - 1)}
                   >
                     السابق
                   </Button>
@@ -1157,7 +1247,7 @@ export function CbtSimulatorPage() {
                       variant="primary"
                       size="md"
                       endIcon={<ChevronLeft className="h-4 w-4" />}
-                      onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
+                      onClick={() => navigateToQuestion(currentIndex + 1)}
                     >
                       التالي
                     </Button>

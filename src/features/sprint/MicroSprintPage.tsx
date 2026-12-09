@@ -16,6 +16,7 @@ import {
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
@@ -120,11 +121,19 @@ export function MicroSprintPage() {
   const [runKey, setRunKey] = useState(0);
 
   const hasFinishedRef = useRef(false);
+  const endsAtMsRef = useRef<number | null>(null);
+  const questionEnteredAtMsRef = useRef<number | null>(null);
+  const selectedOptionRef = useRef<OptionKey | null>(null);
 
   const startSprint = useCallback(async () => {
     setPhase('loading');
     setErrorText(null);
     hasFinishedRef.current = false;
+    endsAtMsRef.current = null;
+    questionEnteredAtMsRef.current = null;
+    selectedOptionRef.current = null;
+    setSession(null);
+    setQuestions([]);
     setCurrentIndex(0);
     setSelectedOption(null);
     setStruckOptions(new Set());
@@ -151,11 +160,12 @@ export function MicroSprintPage() {
         throw new Error('لا يوجد اختبار نشط مفعّل حالياً.');
       }
 
-      const fetched = await practiceService.getQuizQuestions({
+      const rawFetched = await practiceService.getQuizQuestions({
         examSlug: targetExam.slug,
         mode: 'diagnostic',
-        limit: SPRINT_QUESTIONS_COUNT,
+        limit: SPRINT_QUESTIONS_COUNT * 3,
       });
+      const fetched = deduplicateQuestionsByStem(rawFetched, SPRINT_QUESTIONS_COUNT);
 
       if (fetched.length === 0) {
         throw new Error('لا توجد أسئلة منشورة كافية لبدء السبرنت لهذا الاختبار حالياً.');
@@ -168,6 +178,8 @@ export function MicroSprintPage() {
         durationLimitSec: SPRINT_DURATION_SEC,
       });
 
+      endsAtMsRef.current = Date.now() + SPRINT_DURATION_SEC * 1000;
+      questionEnteredAtMsRef.current = Date.now();
       setExam(targetExam);
       setSession(created);
       setQuestions(fetched);
@@ -204,16 +216,38 @@ export function MicroSprintPage() {
 
   const currentQuestion = questions[currentIndex] ?? null;
 
-  // 180-second sprint countdown + per-question elapsed counter
+  // Wall-clock sprint countdown + per-question elapsed counter
   useEffect(() => {
     if (phase !== 'running' || !currentQuestion) return;
 
-    const id = window.setInterval(() => {
-      setRemainingSec((prev) => Math.max(0, prev - 1));
-      setQuestionElapsedSec((prev) => Math.min(180, prev + 1));
-    }, 1000);
+    if (endsAtMsRef.current === null) {
+      endsAtMsRef.current = Date.now() + remainingSec * 1000;
+    }
+    if (questionEnteredAtMsRef.current === null) {
+      questionEnteredAtMsRef.current = Date.now();
+    }
 
-    return () => window.clearInterval(id);
+    const syncClock = () => {
+      if (endsAtMsRef.current !== null) {
+        setRemainingSec(Math.max(0, Math.ceil((endsAtMsRef.current - Date.now()) / 1000)));
+      }
+      if (questionEnteredAtMsRef.current !== null) {
+        setQuestionElapsedSec(
+          Math.min(180, Math.max(0, Math.round((Date.now() - questionEnteredAtMsRef.current) / 1000)))
+        );
+      }
+    };
+
+    syncClock();
+    const id = window.setInterval(syncClock, 500);
+    window.addEventListener('visibilitychange', syncClock);
+    window.addEventListener('focus', syncClock);
+
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('visibilitychange', syncClock);
+      window.removeEventListener('focus', syncClock);
+    };
   }, [phase, currentQuestion]);
 
   useEffect(() => {
@@ -236,15 +270,21 @@ export function MicroSprintPage() {
   }
 
   async function handleSubmitAndAdvance() {
-    if (!session || !currentQuestion || !selectedOption || isSubmittingAnswer) return;
+    const activeChoice = selectedOptionRef.current ?? selectedOption;
+    if (!session || !currentQuestion || !activeChoice || isSubmittingAnswer) return;
+
+    const elapsedSec =
+      questionEnteredAtMsRef.current !== null
+        ? Math.max(1, Math.round((Date.now() - questionEnteredAtMsRef.current) / 1000))
+        : Math.max(1, questionElapsedSec);
 
     setIsSubmittingAnswer(true);
     try {
       const res = await practiceService.submitQuestionAnswer({
         sessionId: session.id,
         questionId: currentQuestion.id,
-        selectedOption,
-        timeSpentSec: Math.max(1, questionElapsedSec),
+        selectedOption: activeChoice,
+        timeSpentSec: elapsedSec,
       });
 
       if (res.is_correct) {
@@ -255,7 +295,7 @@ export function MicroSprintPage() {
         ...prev,
         {
           question: currentQuestion,
-          selectedOption,
+          selectedOption: activeChoice,
           correctOption: res.correct_option,
           isCorrect: res.is_correct,
           explanationAr: res.explanation_ar,
@@ -265,6 +305,8 @@ export function MicroSprintPage() {
       ]);
 
       if (currentIndex < questions.length - 1) {
+        selectedOptionRef.current = null;
+        questionEnteredAtMsRef.current = Date.now();
         setCurrentIndex((i) => i + 1);
         setSelectedOption(null);
         setQuestionElapsedSec(0);
@@ -534,7 +576,10 @@ export function MicroSprintPage() {
                         onToggleStrike={() => toggleStrike(key)}
                         state={selectedOption === key ? 'selected' : 'default'}
                         disabled={isSubmittingAnswer}
-                        onClick={() => setSelectedOption(key)}
+                        onClick={() => {
+                          selectedOptionRef.current = key;
+                          setSelectedOption(key);
+                        }}
                       >
                         <MathText text={getOptionText(currentQuestion, key)} />
                       </OptionCard>

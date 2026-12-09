@@ -1,5 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import katex from 'katex';
+import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
 
 export interface MathTextProps {
   text: string;
@@ -122,7 +123,7 @@ function renderLatexSafely(latex: string, displayMode: boolean): string {
  */
 export function MathText({ text, className = '', as: Component = 'span' }: MathTextProps) {
   const renderedSegments = useMemo(() => {
-    const tokens = tokenizeMathText(text);
+    const tokens = tokenizeMathText(sanitizeQuestionText(text));
     return tokens.map((segment) => {
       if (segment.type === 'text') {
         return segment;
