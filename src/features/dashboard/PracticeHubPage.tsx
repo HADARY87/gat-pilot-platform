@@ -29,6 +29,7 @@ export function PracticeHubPage() {
   const { user, profile } = useAuth();
   const { activeExam } = useActiveExam();
   const [expandedSectionId, setExpandedSectionId] = useState<string | null>(null);
+  const [selectedSectionFilter, setSelectedSectionFilter] = useState<string>('all');
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
   const isStepExam = (activeExam?.slug ?? '').toLowerCase() === 'step';
@@ -97,6 +98,13 @@ export function PracticeHubPage() {
   }
 
   const sections = sectionsQuery.data ?? [];
+  const visibleSections = useMemo(
+    () =>
+      selectedSectionFilter === 'all'
+        ? sections
+        : sections.filter((s) => s.id === selectedSectionFilter),
+    [sections, selectedSectionFilter]
+  );
   const skills = skillsQuery.data ?? [];
   const unifiedStepSections = useMemo(
     () => (isStepExam ? buildUnifiedStepSections(sections, skills) : []),
@@ -197,7 +205,41 @@ export function PracticeHubPage() {
           />
         ) : sections.length > 0 ? (
           <div className="space-y-3">
-            {sections.map((section) => {
+            {/* Section Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedSectionFilter('all')}
+                className={[
+                  'min-h-[38px] rounded-xl px-3 text-xs font-bold transition-colors',
+                  selectedSectionFilter === 'all'
+                    ? 'bg-[var(--brand-primary)] text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                ].join(' ')}
+              >
+                جميع الأقسام ({sections.length})
+              </button>
+              {sections.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSectionFilter(sec.id);
+                    setExpandedSectionId(sec.id);
+                  }}
+                  className={[
+                    'min-h-[38px] rounded-xl px-3 text-xs font-bold transition-colors',
+                    selectedSectionFilter === sec.id
+                      ? 'bg-[var(--brand-primary)] text-white'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                  ].join(' ')}
+                >
+                  {sec.title_ar}
+                </button>
+              ))}
+            </div>
+
+            {visibleSections.map((section) => {
               const sectionSkills = skills.filter((sk) => sk.section_id === section.id);
               const isExpanded =
                 expandedSectionId === section.id ||
@@ -275,7 +317,9 @@ export function PracticeHubPage() {
                                 size="sm"
                                 className="min-h-[44px] shrink-0"
                                 startIcon={<Play className="h-3.5 w-3.5" />}
-                                onClick={() => launchPractice('daily_plan')}
+                                onClick={() =>
+                                  launchPractice('daily_plan', [skill.id], skill.title_ar)
+                                }
                               >
                                 ابدأ التدريب
                               </Button>

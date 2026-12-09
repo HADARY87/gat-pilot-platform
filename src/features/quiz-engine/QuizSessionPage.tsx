@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { translateDbErrorToArabic } from '../../lib/dbErrors';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
@@ -119,7 +120,7 @@ function translateQuizError(rawMessage: string): { text: string; isSubscriptionL
     };
   }
   return {
-    text: rawMessage || 'حدث خطأ أثناء تحميل أسئلة الجلسة.',
+    text: translateDbErrorToArabic(rawMessage, 'حدث خطأ أثناء تحميل أسئلة الجلسة؛ يرجى إعادة المحاولة.'),
     isSubscriptionLocked: false,
   };
 }

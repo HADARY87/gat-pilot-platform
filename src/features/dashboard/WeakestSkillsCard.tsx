@@ -101,7 +101,7 @@ export function WeakestSkillsCard({
                         <h3 className="text-sm font-bold text-slate-900">{skill.skill_title_ar}</h3>
                         <p className="text-xs text-slate-500">
                           {skill.attempts_count > 0
-                            ? `${skill.attempts_count} محاولة • خطأ ${wrongPct}% • بطء ${slowPct}%`
+                            ? `إتقان ${Math.round((skill.correct_count / skill.attempts_count) * 100)}% • ${skill.attempts_count} محاولة • خطأ ${wrongPct}% • بطء ${slowPct}%`
                             : 'لم تُحل أسئلة في هذه المهارة بعد'}
                         </p>
                       </div>

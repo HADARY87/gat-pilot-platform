@@ -100,8 +100,13 @@ export function tokenizeMathText(input: string): MathSegment[] {
   return segments;
 }
 
+function normalizeLatexEscapes(latex: string): string {
+  // Collapse double-escaped LaTeX commands coming from JSON/DB strings (e.g. \\frac -> \frac, \\pi -> \pi)
+  return latex.replace(/\\\\([A-Za-z]+)/g, '\\$1');
+}
+
 function renderLatexSafely(latex: string, displayMode: boolean): string {
-  return katex.renderToString(latex, {
+  return katex.renderToString(normalizeLatexEscapes(latex), {
     displayMode,
     throwOnError: false,
     strict: false,

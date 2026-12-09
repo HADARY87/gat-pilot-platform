@@ -93,6 +93,16 @@ if (!rootElement) {
   throw new Error('Root element #root not found in index.html');
 }
 
+// Keep PWA clients on one unified version whenever Service Worker updates
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+}
+
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>

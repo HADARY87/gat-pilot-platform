@@ -13,6 +13,7 @@ import { analyticsService, examService } from '../../services';
 import type { Skill, SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, SmartHubModal } from '../../components/ui';
 import { StudyPlanCard } from '../../components/StudyPlanCard';
+import { formatStudentDisplayName } from '../../lib/privacy';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { AccessCodeRedemptionCard, useAuth } from '../auth';
 import { SkillCapsuleJourney } from './SkillCapsuleJourney';
@@ -29,10 +30,18 @@ export function DashboardPage() {
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+  const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
   const examTitleAr = activeExam?.title_ar ?? 'اختبار القدرات العامة';
+
+  const sectionsQuery = useQuery({
+    queryKey: ['exam-sections', activeExam?.id],
+    queryFn: () => examService.getSectionsByExam(activeExam!.id),
+    enabled: hasResolvedExamId,
+    staleTime: 15 * 60_000,
+  });
 
   const skillsQuery = useQuery({
     queryKey: ['exam-skills', activeExam?.id],
@@ -60,7 +69,15 @@ export function DashboardPage() {
     return map;
   }, [overview?.skill_metrics]);
 
+  const sections = sectionsQuery.data ?? [];
   const skills = skillsQuery.data ?? [];
+  const filteredSkills = useMemo(
+    () =>
+      selectedSectionId === 'all'
+        ? skills
+        : skills.filter((sk) => sk.section_id === selectedSectionId),
+    [skills, selectedSectionId]
+  );
 
   // Reverse Bridge support: open a specific skill's foundation card when returning from a drill
   useEffect(() => {
@@ -73,9 +90,10 @@ export function DashboardPage() {
     }
   }, [location.state, skills]);
 
-  // Reset selected skill when switching active exam
+  // Reset selected skill and section filter when switching active exam
   useEffect(() => {
     setSelectedSkill(null);
+    setSelectedSectionId('all');
   }, [activeExam?.id]);
 
   // Determine the first non-completed skill as "Active Now"
@@ -98,7 +116,8 @@ export function DashboardPage() {
     return { activeSkillId: firstIncomplete, completedIds: done };
   }, [skills, metricsBySkillId]);
 
-  const watermarkText = user?.email || profile?.full_name || null;
+  const watermarkText =
+    formatStudentDisplayName(profile?.full_name) || user?.email || null;
 
   return (
     <div className="min-h-dvh pb-8">
@@ -112,7 +131,7 @@ export function DashboardPage() {
             allSkills={skills}
             onSelectSkill={(sk) => setSelectedSkill(sk)}
             currentReadinessPct={readinessPct}
-            studentName={profile?.full_name ?? null}
+            studentName={formatStudentDisplayName(profile?.full_name)}
             watermarkText={watermarkText}
             onExit={() => setSelectedSkill(null)}
           />
@@ -144,15 +163,51 @@ export function DashboardPage() {
             {/* Active-Exam Scoped Student Study Plan Card */}
             <StudyPlanCard key={activeExam?.id ?? 'default'} />
 
+            {/* Section Filter Bar for Skills Map */}
+            {sections.length > 1 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedSectionId('all')}
+                  className={[
+                    'min-h-[38px] rounded-xl px-3 text-xs font-bold transition-colors',
+                    selectedSectionId === 'all'
+                      ? 'bg-[var(--brand-primary)] text-white'
+                      : 'border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50',
+                  ].join(' ')}
+                >
+                  جميع الأقسام ({skills.length})
+                </button>
+                {sections.map((sec) => {
+                  const secCount = skills.filter((s) => s.section_id === sec.id).length;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => setSelectedSectionId(sec.id)}
+                      className={[
+                        'min-h-[38px] rounded-xl px-3 text-xs font-bold transition-colors',
+                        selectedSectionId === sec.id
+                          ? 'bg-[var(--brand-primary)] text-white'
+                          : 'border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50',
+                      ].join(' ')}
+                    >
+                      {sec.title_ar} ({secCount})
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
             {/* Vertical Live Path */}
             {examsLoading || skillsQuery.isLoading ? (
               <Card padding="lg" className="flex flex-col items-center justify-center gap-3 border-[#E2E8F0] bg-white py-14 text-center">
                 <Loader2 className="h-7 w-7 animate-spin text-[var(--brand-primary)]" />
                 <p className="text-sm font-semibold text-slate-600">جارٍ تحميل خريطة المهارات...</p>
               </Card>
-            ) : skills.length === 0 ? (
+            ) : filteredSkills.length === 0 ? (
               <Card padding="lg" className="border-[#E2E8F0] bg-white text-center text-sm text-slate-600">
-                لا توجد مهارات مضافة لهذا الاختبار حتى الآن.
+                لا توجد مهارات مضافة لهذا القسم حتى الآن.
               </Card>
             ) : (
               <div className="relative space-y-4 ps-6 sm:ps-8">
@@ -162,7 +217,7 @@ export function DashboardPage() {
                   className="absolute bottom-6 start-[15px] top-6 w-0.5 bg-[#E2E8F0] sm:start-[19px]"
                 />
 
-                {skills.map((skill, idx) => {
+                {filteredSkills.map((skill, idx) => {
                   const metric = metricsBySkillId[skill.id];
                   const isCompleted = completedIds.has(skill.id);
                   const isActive = skill.id === activeSkillId;

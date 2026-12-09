@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { translateDbErrorToArabic } from '../../lib/dbErrors';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
@@ -267,7 +268,7 @@ export function CbtSimulatorPage() {
       setErrorState({
         text: isLocked
           ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل كود الاشتراك التجريبي من لوحة الطالب لفتحه.'
-          : msg || 'تعذّر بدء جلسة المحاكي.',
+          : translateDbErrorToArabic(msg, 'تعذّر بدء جلسة المحاكي؛ يرجى إعادة المحاولة.'),
         isLocked,
       });
     } finally {
@@ -343,10 +344,10 @@ export function CbtSimulatorPage() {
         hasTriggeredSubmitRef.current = false;
         setPhase('running');
         setErrorState({
-          text:
-            err instanceof Error
-              ? err.message
-              : 'حدث خطأ أثناء تسليم القسم وتصحيحه؛ يرجى المحاولة مرة أخرى.',
+          text: translateDbErrorToArabic(
+            err instanceof Error ? err.message : '',
+            'حدث خطأ أثناء تسليم القسم وتصحيحه؛ يرجى المحاولة مرة أخرى.'
+          ),
           isLocked: false,
         });
       }

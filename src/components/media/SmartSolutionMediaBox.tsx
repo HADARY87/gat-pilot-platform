@@ -4,6 +4,7 @@ import type { UUID } from '../../types/domain';
 import { useQuestionSolutionQuery } from '../../services/aiMediaService';
 import { useAuth } from '../../features/auth';
 import { MathText } from '../math/MathText';
+import { formatStudentDisplayName } from '../../lib/privacy';
 import { LiteSkillVideoPlayer } from './LiteSkillVideoPlayer';
 
 export interface QuickTrickCardProps {
@@ -66,7 +67,8 @@ export function SmartSolutionMediaBox({
 
   const quickTrick = !hideQuickTrick ? solution?.quick_trick?.trim() || null : null;
   const effectiveVideoUrl = solution?.video_url?.trim() || fallbackVideoUrl?.trim() || null;
-  const watermarkText = user?.email || profile?.parent_phone || profile?.full_name || null;
+  const watermarkText =
+    formatStudentDisplayName(profile?.full_name) || user?.email || null;
 
   if (!quickTrick && !effectiveVideoUrl) {
     return null;

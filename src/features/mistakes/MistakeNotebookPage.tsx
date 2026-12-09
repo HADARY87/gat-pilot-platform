@@ -28,6 +28,7 @@ import {
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
 import { QuickTrickCard, SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
+import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
@@ -820,6 +821,8 @@ export function MistakeNotebookPage() {
                   skillsById={skillsById}
                   overview={analyticsQuery.data}
                 />
+
+                <GuaranteeTrackerCard />
               </div>
             ) : null}
 

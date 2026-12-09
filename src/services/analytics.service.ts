@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { supabase } from '../lib/supabaseClient';
+import { computeSessionScorePct, translateDbErrorToArabic } from '../lib/dbErrors';
 import type {
   QuestionAttempt,
   QuizSession,
@@ -34,7 +35,7 @@ async function resolveUserId(explicitUserId?: UUID): Promise<UUID> {
 const QUESTION_ATTEMPT_COLUMNS =
   'id, user_id, session_id, question_id, skill_id, selected_option, is_correct, time_spent_sec, speed_quadrant, created_at';
 const QUIZ_SESSION_COLUMNS =
-  'id, user_id, exam_id, mode, total_questions, correct_count, accuracy_pct, duration_limit_sec, started_at, completed_at';
+  'id, user_id, exam_id, mode, total_questions, correct_count, score_pct, duration_limit_sec, started_at, completed_at';
 
 export const analyticsService = {
   async getUserAttempts(options?: {
@@ -91,15 +92,14 @@ export const analyticsService = {
     const { data, error } = await query;
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(
+        translateDbErrorToArabic(error.message, 'تعذّر تحميل سجل الجلسات حالياً.')
+      );
     }
 
     return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
       ...(row as unknown as QuizSession),
-      score_pct:
-        row.score_pct !== null && row.score_pct !== undefined
-          ? Number(row.score_pct)
-          : null,
+      score_pct: computeSessionScorePct(row),
     }));
   },
 
@@ -197,10 +197,23 @@ export const analyticsService = {
     });
 
     return metrics.sort((a, b) => {
-      if (b.weakness_weight !== a.weakness_weight) {
-        return b.weakness_weight - a.weakness_weight;
+      const aHasAttempts = a.attempts_count > 0;
+      const bHasAttempts = b.attempts_count > 0;
+      if (aHasAttempts !== bHasAttempts) {
+        return aHasAttempts ? -1 : 1;
       }
-      return b.attempts_count - a.attempts_count;
+      if (aHasAttempts && bHasAttempts) {
+        const aMastery = a.correct_count / a.attempts_count;
+        const bMastery = b.correct_count / b.attempts_count;
+        if (aMastery !== bMastery) {
+          return aMastery - bMastery; // Lowest mastery (e.g. 0%) first
+        }
+        if (b.weakness_weight !== a.weakness_weight) {
+          return b.weakness_weight - a.weakness_weight;
+        }
+        return b.attempts_count - a.attempts_count;
+      }
+      return a.skill_title_ar.localeCompare(b.skill_title_ar, 'ar');
     });
   },
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
 import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
+import { computeTargetDays } from '../../lib/studyPlan';
 import { useAuth } from '../auth';
 
 interface PricingTier {
@@ -28,7 +29,7 @@ interface PricingTier {
   ctaType: 'free' | 'paid';
 }
 
-const PRICING_TIERS: PricingTier[] = [
+const BASE_PRICING_TIERS: PricingTier[] = [
   {
     id: 'free',
     nameAr: 'الباقة المجانية',
@@ -105,7 +106,23 @@ function buildUpgradeWhatsAppLink(planName: string): string {
 
 export function PricingPage() {
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
+
+  const remainingExamDays = profile?.target_exam_date
+    ? computeTargetDays(profile.target_exam_date, 65)
+    : null;
+
+  const tiers = BASE_PRICING_TIERS.map((tier) => {
+    if (tier.id !== 'until-exam' || !remainingExamDays) return tier;
+    return {
+      ...tier,
+      periodAr: `ر.س / ${remainingExamDays} يوماً حتى اختبارك`,
+      features: [
+        `وصول كامل لجميع الميزات حتى موعد اختبارك (${remainingExamDays} يوماً متبقياً)`,
+        ...tier.features.slice(1),
+      ],
+    };
+  });
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
@@ -176,7 +193,7 @@ export function PricingPage() {
 
         {/* 4 Student Pricing Tiers */}
         <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {PRICING_TIERS.map((tier) => (
+          {tiers.map((tier) => (
             <Card
               key={tier.id}
               padding="md"

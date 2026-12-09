@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Award, Check, Download, Share2, Sparkles, X } from 'lucide-react';
+import { formatStudentDisplayName } from '../../lib/privacy';
 import { Button } from '../ui';
 
 export interface StudentFlexCardProps {
@@ -119,10 +120,11 @@ async function renderFlexCardPng(params: {
   ctx.fillText('متوسط السرعة', 355, 1290);
   ctx.fillText('جاهزيتك الآن', 725, 1290);
 
-  if (params.studentName) {
+  const safeStudentName = formatStudentDisplayName(params.studentName, true);
+  if (safeStudentName) {
     ctx.fillStyle = '#334155';
     ctx.font = '700 36px "IBM Plex Sans Arabic", sans-serif';
-    ctx.fillText(`إنجاز: ${params.studentName}`, 540, 1465);
+    ctx.fillText(`إنجاز: ${safeStudentName}`, 540, 1465);
   }
 
   ctx.fillStyle = '#94A3B8';

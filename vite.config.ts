@@ -56,7 +56,15 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/api\//, /supabase/i],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) =>
+              url.hostname.includes('supabase.co') || url.pathname.startsWith('/rest/v1/'),
+            handler: 'NetworkOnly',
+          },
+        ],
       },
     }),
   ],

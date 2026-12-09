@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { supabase } from '../lib/supabaseClient';
+import { computeSessionScorePct, translateDbErrorToArabic } from '../lib/dbErrors';
 import {
   deduplicateQuestionsByStem,
   isPublishedActiveQuestion,
@@ -48,10 +49,7 @@ export interface DetailedStudentMistake extends StudentMistake {
 function mapQuizSession(row: Record<string, unknown>): QuizSession {
   return {
     ...(row as unknown as QuizSession),
-    score_pct:
-      row.score_pct !== null && row.score_pct !== undefined
-        ? Number(row.score_pct)
-        : null,
+    score_pct: computeSessionScorePct(row),
   };
 }
 
@@ -120,7 +118,7 @@ function normalizeOptionFields(row: Record<string, unknown> | undefined): {
 }
 
 const QUIZ_SESSION_COLUMNS =
-  'id, user_id, exam_id, mode, total_questions, correct_count, accuracy_pct, duration_limit_sec, started_at, completed_at';
+  'id, user_id, exam_id, mode, total_questions, correct_count, score_pct, duration_limit_sec, started_at, completed_at';
 const MISTAKE_COLUMNS =
   'id, user_id, question_id, skill_id, srs_stage, wrong_count, last_selected_option, next_review_at, is_mastered, updated_at';
 const REPORT_COLUMNS = 'id, question_id, user_id, reason, notes, status, created_at';
@@ -144,7 +142,9 @@ export const practiceService = {
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(
+        translateDbErrorToArabic(error.message, 'تعذّر تحميل أسئلة الجلسة؛ يرجى المحاولة مجدداً.')
+      );
     }
 
     const rawQuestions = (data ?? []) as PublicQuestion[];
@@ -339,7 +339,9 @@ export const practiceService = {
       .single();
 
     if (error || !data) {
-      throw new Error(error?.message ?? 'تعذّر إنشاء جلسة التدريب.');
+      throw new Error(
+        translateDbErrorToArabic(error?.message, 'تعذّر إنشاء جلسة التدريب؛ يرجى إعادة المحاولة.')
+      );
     }
 
     return mapQuizSession(data as Record<string, unknown>);
@@ -518,15 +520,31 @@ export const practiceService = {
       updatePayload.total_questions = attemptsList.length;
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('quiz_sessions')
       .update(updatePayload)
       .eq('id', sessionId)
       .select(QUIZ_SESSION_COLUMNS)
       .single();
 
+    // Compatibility fallback if score_pct column differs in an older schema snapshot
+    if (error && /column .* does not exist|schema cache/i.test(error.message)) {
+      const safePayload = { ...updatePayload };
+      delete safePayload.score_pct;
+      const fallbackRes = await supabase
+        .from('quiz_sessions')
+        .update(safePayload)
+        .eq('id', sessionId)
+        .select('id, user_id, exam_id, mode, total_questions, correct_count, duration_limit_sec, started_at, completed_at')
+        .single();
+      data = fallbackRes.data ? { ...fallbackRes.data, score_pct: scorePct } : null;
+      error = fallbackRes.error;
+    }
+
     if (error || !data) {
-      throw new Error(error?.message ?? 'تعذّر إنهاء الجلسة وحفظ النتيجة.');
+      throw new Error(
+        translateDbErrorToArabic(error?.message, 'تعذّر إنهاء الجلسة وحفظ النتيجة.')
+      );
     }
 
     return mapQuizSession(data as Record<string, unknown>);
@@ -558,7 +576,9 @@ export const practiceService = {
     const { data, error } = await query;
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(
+        translateDbErrorToArabic(error.message, 'تعذّر تحميل أسئلة الجلسة؛ يرجى المحاولة مجدداً.')
+      );
     }
 
     return (data ?? []) as StudentMistake[];
@@ -738,7 +758,9 @@ export const practiceService = {
       .lte('next_review_at', new Date().toISOString());
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(
+        translateDbErrorToArabic(error.message, 'تعذّر تحميل أسئلة الجلسة؛ يرجى المحاولة مجدداً.')
+      );
     }
 
     return count ?? 0;

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Award, CheckCircle2, Gauge, Info, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
+import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
 import { useAuth } from '../auth';
 
@@ -49,6 +50,8 @@ export function GuaranteeTermsPage() {
             توضيحاً صريحاً حول طبيعة المؤشرات التدريبية وشروط ضمان الاسترداد.
           </p>
         </div>
+
+        {session ? <GuaranteeTrackerCard /> : null}
 
         {/* Mandatory Academic Honesty Clarification */}
         <Card padding="md" className="border-amber-200 bg-amber-50/70 text-start">
