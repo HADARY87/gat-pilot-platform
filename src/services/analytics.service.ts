@@ -299,8 +299,9 @@ export const analyticsService = {
       accuracyPct = Number((accuracyRate * 100).toFixed(1));
       avgTimeSec = Number((totalTimeSec / totalAttempts).toFixed(1));
       // Exact Single Source of Truth formula matching computeUnifiedEstimatedScore
+      // Allow full dynamic range (15..99) so low diagnostic scores (e.g. 3/10 = 30%) reflect accurately
       const rawScore = accuracyRate * 96 + fastCorrectRate * 6 - slowCorrectRate * 7;
-      estimatedScore = Math.min(99, Math.max(40, Math.round(rawScore)));
+      estimatedScore = Math.min(99, Math.max(15, Math.round(rawScore)));
     }
 
     const skillMetrics = await this.getSkillPerformance(examId, targetUserId);

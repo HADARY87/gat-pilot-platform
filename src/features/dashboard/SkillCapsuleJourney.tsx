@@ -22,7 +22,9 @@ import {
   Target,
 } from 'lucide-react';
 import { aiMediaService, practiceService } from '../../services';
+import { translateDbErrorToArabic } from '../../lib/dbErrors';
 import { buildMediaUrl } from '../../lib/media';
+import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { isEnglishContent } from '../../lib/textDirection';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
@@ -318,10 +320,29 @@ export function SkillCapsuleJourney({
   const hasVideo = Boolean(skill.video_url?.trim());
   const hasFoundationContent = Boolean(foundationLesson || diagramRelPath || hasVideo);
 
+  const [showAllSectionSkills, setShowAllSectionSkills] = useState(false);
+
+  // Strictly scope navigator skills to the same section (never mix Quant & Verbal)
+  const sectionSkills = useMemo(() => {
+    const source = allSkills && allSkills.length > 0 ? allSkills : [skill];
+    const sameSection = source.filter((s) => s.section_id === skill.section_id);
+    return sameSection.length > 0 ? sameSection : [skill];
+  }, [allSkills, skill]);
+
+  const axisScopedSkills = useMemo(() => {
+    if (showAllSectionSkills || !skill.axis_ar) {
+      return sectionSkills;
+    }
+    const sameAxis = sectionSkills.filter((s) => s.axis_ar === skill.axis_ar);
+    return sameAxis.length > 0 ? sameAxis : sectionSkills;
+  }, [sectionSkills, skill.axis_ar, showAllSectionSkills]);
+
   const axisGroups = useMemo(
-    () => groupSkillsByAxis(allSkills && allSkills.length > 0 ? allSkills : [skill]),
-    [allSkills, skill]
+    () => groupSkillsByAxis(axisScopedSkills),
+    [axisScopedSkills]
   );
+
+  const hasMoreSectionSkills = sectionSkills.length > axisScopedSkills.length || showAllSectionSkills;
 
   const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
     hasFoundationContent ? 'foundation' : 'questions'
@@ -330,6 +351,7 @@ export function SkillCapsuleJourney({
   const [session, setSession] = useState<QuizSession | null>(null);
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
@@ -347,6 +369,7 @@ export function SkillCapsuleJourney({
   // Reset journey state cleanly whenever skill switches via the Axis navigator
   useEffect(() => {
     setStage(hasFoundationContent ? 'foundation' : 'questions');
+    setShowAllSectionSkills(false);
     setQuestions([]);
     setSession(null);
     setLoadError(null);
@@ -363,19 +386,20 @@ export function SkillCapsuleJourney({
 
   // Preload 3 skill-focused questions when entering questions stage
   useEffect(() => {
-    if (stage !== 'questions' || questions.length > 0 || isLoadingQuestions) return;
+    if (stage !== 'questions' || questions.length > 0) return;
     let cancelled = false;
 
     async function loadSkillQuestions() {
       setIsLoadingQuestions(true);
       setLoadError(null);
       try {
-        const fetched = await practiceService.getQuizQuestions({
+        const rawFetched = await practiceService.getQuizQuestions({
           examSlug,
           mode: 'daily_plan',
           skillIds: [skill.id],
           limit: 3,
         });
+        const fetched = deduplicateQuestionsByStem(rawFetched, 3);
         if (cancelled) return;
         if (fetched.length === 0) {
           setLoadError('لا توجد أسئلة منشورة لهذه المهارة حالياً.');
@@ -393,7 +417,10 @@ export function SkillCapsuleJourney({
       } catch (err) {
         if (!cancelled) {
           setLoadError(
-            err instanceof Error ? err.message : 'تعذّر تحميل أسئلة المهارة؛ حاول مجدداً.'
+            translateDbErrorToArabic(
+              err instanceof Error ? err.message : '',
+              'تعذّر تحميل أسئلة المهارة؛ حاول مجدداً.'
+            )
           );
         }
       } finally {
@@ -405,7 +432,7 @@ export function SkillCapsuleJourney({
     return () => {
       cancelled = true;
     };
-  }, [stage, questions.length, isLoadingQuestions, examSlug, examId, skill.id]);
+  }, [stage, questions.length, retryNonce, examSlug, examId, skill.id]);
 
   const currentQuestion = questions[currentIdx] ?? null;
   const isEnglish = isEnglishContent(currentQuestion?.stem_ar, examSlug);
@@ -542,12 +569,29 @@ export function SkillCapsuleJourney({
         </div>
       </div>
 
-      {/* Axis-Grouped Skill Navigator (grouped by axis_order & axis_ar) */}
-      {axisGroups.length > 0 && (allSkills?.length ?? 0) > 1 && onSelectSkill ? (
+      {/* Axis-Grouped Skill Navigator (strictly scoped to active section/axis) */}
+      {axisGroups.length > 0 && sectionSkills.length > 1 && onSelectSkill ? (
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-            <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-            <span>خريطة المحاور والمهارات</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+              <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+              <span>
+                {showAllSectionSkills
+                  ? 'مهارات القسم الحالي'
+                  : skill.axis_ar
+                    ? `مهارات محور: ${skill.axis_ar}`
+                    : 'خريطة المحاور والمهارات'}
+              </span>
+            </div>
+            {hasMoreSectionSkills ? (
+              <button
+                type="button"
+                onClick={() => setShowAllSectionSkills((prev) => !prev)}
+                className="text-[11px] font-bold text-[var(--brand-primary)] hover:underline"
+              >
+                {showAllSectionSkills ? 'العودة للمحور الحالي' : 'عرض كل مهارات القسم'}
+              </button>
+            ) : null}
           </div>
           <div className="space-y-2.5">
             {axisGroups.map((group) => (
@@ -722,14 +766,27 @@ export function SkillCapsuleJourney({
           </Card>
         ) : loadError ? (
           <Card padding="lg" className="space-y-4 border-amber-200 bg-white text-center">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            </div>
             <p className="text-sm font-bold text-slate-800">{loadError}</p>
             <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                variant="primary"
+                startIcon={<RotateCcw className="h-4 w-4" />}
+                onClick={() => {
+                  setLoadError(null);
+                  setRetryNonce((n) => n + 1);
+                }}
+              >
+                إعادة المحاولة
+              </Button>
               {hasFoundationContent ? (
-                <Button variant="primary" onClick={handleReturnToFoundationCard}>
+                <Button variant="outline" onClick={handleReturnToFoundationCard}>
                   العودة لبطاقة التأسيس
                 </Button>
               ) : null}
-              <Button variant="outline" onClick={onExit}>
+              <Button variant="ghost" onClick={onExit}>
                 العودة إلى مساري
               </Button>
             </div>

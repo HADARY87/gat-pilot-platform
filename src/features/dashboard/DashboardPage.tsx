@@ -128,7 +128,7 @@ export function DashboardPage() {
             examSlug={activeExam!.slug}
             examTitleAr={examTitleAr}
             skill={selectedSkill}
-            allSkills={skills}
+            allSkills={skills.filter((sk) => sk.section_id === selectedSkill.section_id)}
             onSelectSkill={(sk) => setSelectedSkill(sk)}
             currentReadinessPct={readinessPct}
             studentName={formatStudentDisplayName(profile?.full_name)}

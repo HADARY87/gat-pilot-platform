@@ -15,6 +15,15 @@ export function translateDbErrorToArabic(
   if (lower.includes('active subscription required')) {
     return 'هذا الوضع يتطلب اشتراكاً نشطاً. يمكنك تفعيل كود الاشتراك من لوحة الطالب.';
   }
+  if (
+    lower.includes('403') ||
+    lower.includes('forbidden') ||
+    lower.includes('permission denied') ||
+    lower.includes('not allowed') ||
+    lower.includes('row-level security')
+  ) {
+    return 'تعذّر الوصول بسبب قيود الصلاحيات (403)؛ تأكد من تسجيل الدخول أو صلاحية الاشتراك ثم أعد المحاولة.';
+  }
   if (lower.includes('unauthorized') || lower.includes('jwt') || lower.includes('session')) {
     return 'انتهت جلسة تسجيل الدخول؛ يرجى تسجيل الدخول مرة أخرى.';
   }
@@ -24,7 +33,6 @@ export function translateDbErrorToArabic(
     lower.includes('schema cache') ||
     lower.includes('violates') ||
     lower.includes('syntax error') ||
-    lower.includes('permission denied') ||
     lower.includes('postgresql')
   ) {
     return fallback;

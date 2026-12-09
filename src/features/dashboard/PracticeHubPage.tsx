@@ -106,17 +106,24 @@ export function PracticeHubPage() {
     [sections, selectedSectionFilter]
   );
   const skills = skillsQuery.data ?? [];
+  const visibleSkillIds = useMemo(() => {
+    if (selectedSectionFilter === 'all') return null;
+    return new Set(
+      skills.filter((sk) => sk.section_id === selectedSectionFilter).map((sk) => sk.id)
+    );
+  }, [skills, selectedSectionFilter]);
+
   const unifiedStepSections = useMemo(
     () => (isStepExam ? buildUnifiedStepSections(sections, skills) : []),
     [isStepExam, sections, skills]
   );
-  const displayedSkillMetrics = useMemo(
-    () =>
-      isStepExam
-        ? aggregateStepSkillMetrics(sections, skills, overview?.skill_metrics ?? [])
-        : overview?.skill_metrics ?? [],
-    [isStepExam, sections, skills, overview?.skill_metrics]
-  );
+  const displayedSkillMetrics = useMemo(() => {
+    const base = isStepExam
+      ? aggregateStepSkillMetrics(sections, skills, overview?.skill_metrics ?? [])
+      : overview?.skill_metrics ?? [];
+    if (!visibleSkillIds) return base;
+    return base.filter((m) => visibleSkillIds.has(m.skill_id));
+  }, [isStepExam, sections, skills, overview?.skill_metrics, visibleSkillIds]);
   const isLoading = sectionsQuery.isLoading || skillsQuery.isLoading;
 
   return (

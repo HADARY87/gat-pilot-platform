@@ -17,6 +17,13 @@ import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
 import { translateDbErrorToArabic } from '../../lib/dbErrors';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
+import { formatStudentDisplayName } from '../../lib/privacy';
+import {
+  buildStudyPlanFromDiagnostic,
+  createQuickDiagnosticResult,
+  loadStudyPlan,
+  saveStudyPlan,
+} from '../../lib/studyPlan';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { isEnglishContent } from '../../lib/textDirection';
@@ -361,6 +368,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
           result: feedback,
         },
       ]);
+      // Keep live readiness & analytics fresh after every answered question
+      void queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] });
     } catch (err) {
       setSelectedOption(null);
       setSubmitError(
@@ -388,7 +397,37 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     try {
       const finalized = await practiceService.completeQuizSession(session.id, questions.length);
       setCompletedSession(finalized);
-      await queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] });
+
+      // Sync diagnostic accuracy into active-exam StudyPlan so readiness & plan update immediately
+      const activeSlug = routeState?.examSlug ?? contextExam?.slug ?? 'gat';
+      const activeId = routeState?.examId ?? contextExam?.id ?? finalized.exam_id;
+      const activeTitle =
+        contextExam?.title_ar ??
+        (activeSlug.toLowerCase() === 'step' ? 'اختبار ستيب (STEP)' : 'اختبار القدرات العامة (GAT)');
+      if (mode === 'diagnostic' && questions.length > 0) {
+        const correctTotal = attempts.filter((a) => a.result.is_correct).length;
+        const diagResult = createQuickDiagnosticResult(correctTotal, questions.length);
+        const existingPlan = loadStudyPlan(activeSlug);
+        const updatedPlan = buildStudyPlanFromDiagnostic({
+          examId: activeId,
+          examSlug: activeSlug,
+          examTitleAr: activeTitle,
+          accuracyPct: diagResult.accuracyPct,
+          targetExamDate: profile?.target_exam_date ?? null,
+          existingPlan,
+          lastDiagnostic: diagResult,
+          defaultEmail: user?.email ?? '',
+          preserveCustomMinutes: Boolean(existingPlan),
+        });
+        saveStudyPlan(updatedPlan);
+      }
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] }),
+        queryClient.invalidateQueries({ queryKey: ['student-recent-activity'] }),
+        queryClient.invalidateQueries({ queryKey: ['guarantee-sessions'] }),
+        queryClient.invalidateQueries({ queryKey: ['guarantee-attempts'] }),
+      ]);
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : 'تعذّر حفظ ملخص الجلسة؛ يرجى المحاولة مرة أخرى.'
@@ -432,8 +471,13 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     })).filter((entry) => entry.reason.length > 0);
   }, [extendedFeedback?.distractor_explanations, extendedQuestion?.distractor_explanations]);
 
+  const activeExamSlugUpper = (routeState?.examSlug ?? contextExam?.slug ?? 'gat').toUpperCase();
   const modeHeading =
-    mode === 'diagnostic' ? 'الاختبار التشخيصي (GAT)' : 'جلسة التدريب اليومي التكيّفي';
+    mode === 'diagnostic'
+      ? `الاختبار التشخيصي (${activeExamSlugUpper})`
+      : routeState?.focusSectionTitleAr
+        ? `تدريب: ${routeState.focusSectionTitleAr}`
+        : 'جلسة التدريب اليومي التكيّفي';
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
@@ -863,7 +907,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   startSec={skillsById[currentQuestion.skill_id].video_start_sec ?? 0}
                   endSec={skillsById[currentQuestion.skill_id].video_end_sec ?? null}
                   title={`شرح مهارة: ${skillsById[currentQuestion.skill_id].title_ar}`}
-                  watermarkText={user?.email || profile?.parent_phone || profile?.full_name || null}
+                  watermarkText={
+                    formatStudentDisplayName(profile?.full_name) || user?.email || null
+                  }
                 />
               </Modal>
             ) : null}
