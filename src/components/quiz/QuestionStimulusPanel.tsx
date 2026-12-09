@@ -22,6 +22,9 @@ export interface ExtractedAudioResult {
 }
 
 const EMBEDDED_TRANSCRIPT_PATTERNS: RegExp[] = [
+  // e.g. (Audio script: ...) or [Audio script: ...]
+  /\(\s*(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*([\s\S]*?)\)\s*/i,
+  /\[\s*(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*([\s\S]*?)\]\s*/i,
   // e.g. Audio Transcript: (Hello, welcome to...) or [Hello...]
   /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*\(([\s\S]*?)\)\s*/i,
   /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*\[([\s\S]*?)\]\s*/i,
