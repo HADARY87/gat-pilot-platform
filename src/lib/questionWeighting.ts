@@ -7,6 +7,57 @@ export const STEP_SECTION_WEIGHTS: Record<string, number> = {
   'step-compositional': 0.1,
 };
 
+export function normalizeQuestionStem(stem: string | null | undefined): string {
+  return String(stem ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+export function isPublishedActiveQuestion(q: {
+  is_published?: boolean | null;
+  lifecycle_status?: string | null;
+}): boolean {
+  return (
+    q.is_published !== false &&
+    (q.lifecycle_status == null || q.lifecycle_status === 'active')
+  );
+}
+
+/**
+ * Deduplicates questions by both `id` and normalized `stem_ar`
+ * (`trim().replace(/\s+/g, ' ').toLowerCase()`), preserving order.
+ */
+export function deduplicateQuestionsByStem<
+  T extends { id?: string; stem_ar?: string | null },
+>(questions: T[], maxLimit?: number): T[] {
+  const seenIds = new Set<string>();
+  const seenStems = new Set<string>();
+  const result: T[] = [];
+
+  for (const q of questions) {
+    if (q.id && seenIds.has(q.id)) {
+      continue;
+    }
+    const normStem = normalizeQuestionStem(q.stem_ar);
+    if (normStem && seenStems.has(normStem)) {
+      continue;
+    }
+    if (q.id) {
+      seenIds.add(q.id);
+    }
+    if (normStem) {
+      seenStems.add(normStem);
+    }
+    result.push(q);
+    if (typeof maxLimit === 'number' && maxLimit > 0 && result.length >= maxLimit) {
+      break;
+    }
+  }
+
+  return result;
+}
+
 function shuffleArray<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -33,14 +84,10 @@ export function selectWeightedDifficultyQuestions(
     return [];
   }
 
-  // Deduplicate defensively by question id
-  const uniqueMap = new Map<string, PublicQuestion>();
-  for (const q of pool) {
-    if (!uniqueMap.has(q.id)) {
-      uniqueMap.set(q.id, q);
-    }
-  }
-  const uniquePool = Array.from(uniqueMap.values());
+  // Filter published+active and deduplicate by both question id and normalized stem_ar
+  const uniquePool = deduplicateQuestionsByStem(
+    pool.filter((q) => isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean }))
+  );
 
   if (uniquePool.length <= targetCount) {
     return shuffleArray(uniquePool);
@@ -105,18 +152,14 @@ export function selectBalancedListeningQuestions(
   pool: PublicQuestion[],
   targetCount: number
 ): PublicQuestion[] {
-  const activePool = pool.filter((q) => q.lifecycle_status !== 'retired');
+  const activePool = pool.filter((q) =>
+    isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean })
+  );
   if (activePool.length === 0 || targetCount <= 0) {
     return [];
   }
 
-  const uniqueMap = new Map<string, PublicQuestion>();
-  for (const q of activePool) {
-    if (!uniqueMap.has(q.id)) {
-      uniqueMap.set(q.id, q);
-    }
-  }
-  const uniquePool = Array.from(uniqueMap.values());
+  const uniquePool = deduplicateQuestionsByStem(activePool);
 
   if (uniquePool.length <= targetCount) {
     return shuffleArray(uniquePool);
@@ -173,7 +216,9 @@ export function selectProportionalStepQuestions(
   sections: Section[],
   targetCount: number
 ): PublicQuestion[] {
-  const activePool = pool.filter((q) => q.lifecycle_status !== 'retired');
+  const activePool = deduplicateQuestionsByStem(
+    pool.filter((q) => isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean }))
+  );
   if (activePool.length === 0 || targetCount <= 0) {
     return [];
   }
@@ -198,6 +243,7 @@ export function selectProportionalStepQuestions(
 
   const selected: PublicQuestion[] = [];
   const selectedIds = new Set<string>();
+  const selectedStems = new Set<string>();
 
   for (const [sectionId, weight] of sectionWeightById.entries()) {
     const quota = Math.max(1, Math.round(targetCount * weight));
@@ -207,15 +253,24 @@ export function selectProportionalStepQuestions(
       ? selectBalancedListeningQuestions(bucket, quota)
       : selectWeightedDifficultyQuestions(bucket, quota);
     for (const q of picked) {
-      if (!selectedIds.has(q.id) && selected.length < targetCount) {
+      const normStem = normalizeQuestionStem(q.stem_ar);
+      if (
+        !selectedIds.has(q.id) &&
+        (!normStem || !selectedStems.has(normStem)) &&
+        selected.length < targetCount
+      ) {
         selected.push(q);
         selectedIds.add(q.id);
+        if (normStem) selectedStems.add(normStem);
       }
     }
   }
 
   if (selected.length < targetCount) {
-    const remaining = activePool.filter((q) => !selectedIds.has(q.id));
+    const remaining = activePool.filter((q) => {
+      const normStem = normalizeQuestionStem(q.stem_ar);
+      return !selectedIds.has(q.id) && (!normStem || !selectedStems.has(normStem));
+    });
     const filler = selectWeightedDifficultyQuestions(remaining, targetCount - selected.length);
     selected.push(...filler);
   }

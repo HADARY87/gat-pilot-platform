@@ -6,20 +6,57 @@ import { useAuth } from '../../features/auth';
 import { MathText } from '../math/MathText';
 import { LiteSkillVideoPlayer } from './LiteSkillVideoPlayer';
 
+export interface QuickTrickCardProps {
+  questionId?: UUID;
+  className?: string;
+}
+
+/**
+ * Distinct RTL card displaying «مفتاح الحل السريع» (`quick_trick`) with KaTeX support,
+ * intended to appear directly above «الشرح التفصيلي» (`explanation_ar`).
+ */
+export function QuickTrickCard({ questionId, className = '' }: QuickTrickCardProps) {
+  const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
+  const quickTrick = solutionQuery.data?.quick_trick?.trim() || null;
+
+  if (!quickTrick) {
+    return null;
+  }
+
+  return (
+    <div
+      dir="rtl"
+      className={`rounded-xl border border-amber-200/90 bg-gradient-to-l from-amber-50/90 via-amber-50/60 to-emerald-50/60 ps-4 pe-4 py-3 text-start shadow-2xs ${className}`}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-950 sm:text-sm">
+        <Sparkles className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+        <span>مفتاح الحل السريع</span>
+      </div>
+      <MathText
+        as="div"
+        className="mt-1.5 text-xs font-semibold leading-relaxed text-[#090D16] sm:text-sm"
+        text={quickTrick}
+      />
+    </div>
+  );
+}
+
 export interface SmartSolutionMediaBoxProps {
   questionId?: UUID;
   fallbackVideoUrl?: string | null;
+  hideQuickTrick?: boolean;
 }
 
 /**
  * Post-answer smart explanation enrichment block (Practice & Mistake Notebook):
  * - Fetches secure solution payload via `fetchQuestionSolution(questionId)` (cached with React Query).
- * - Renders «💡 تريكّة الحل السريع» (`quick_trick`) when present.
+ * - Optionally renders «مفتاح الحل السريع» (`quick_trick`) when not already shown above explanation.
  * - Renders collapsible «شاهد شرح المهارة في دقيقة» (`LiteSkillVideoPlayer`) with student watermark.
  */
 export function SmartSolutionMediaBox({
   questionId,
   fallbackVideoUrl,
+  hideQuickTrick = false,
 }: SmartSolutionMediaBoxProps) {
   const { user, profile } = useAuth();
   const [isVideoExpanded, setIsVideoExpanded] = useState(false);
@@ -27,7 +64,7 @@ export function SmartSolutionMediaBox({
   const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
   const solution = solutionQuery.data;
 
-  const quickTrick = solution?.quick_trick?.trim() || null;
+  const quickTrick = !hideQuickTrick ? solution?.quick_trick?.trim() || null : null;
   const effectiveVideoUrl = solution?.video_url?.trim() || fallbackVideoUrl?.trim() || null;
   const watermarkText = user?.email || profile?.parent_phone || profile?.full_name || null;
 
@@ -39,14 +76,17 @@ export function SmartSolutionMediaBox({
     <div className="space-y-3">
       {/* Quick Trick Highlight Box */}
       {quickTrick ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/75 ps-4 pe-4 py-3 text-start">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 sm:text-sm">
-            <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>💡 تريكّة الحل السريع</span>
+        <div
+          dir="rtl"
+          className="rounded-xl border border-amber-200/90 bg-gradient-to-l from-amber-50/90 via-amber-50/60 to-emerald-50/60 ps-4 pe-4 py-3 text-start"
+        >
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-950 sm:text-sm">
+            <Sparkles className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <span>مفتاح الحل السريع</span>
           </div>
           <MathText
             as="div"
-            className="mt-1 text-xs font-semibold leading-relaxed text-emerald-950 sm:text-sm"
+            className="mt-1.5 text-xs font-semibold leading-relaxed text-[#090D16] sm:text-sm"
             text={quickTrick}
           />
         </div>

@@ -7,7 +7,7 @@ import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
-import { SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
+import { QuickTrickCard, SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
 import { MistakeAutopsyBar } from '../mistakes/MistakeAutopsyBar';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from './speedQuadrantMeta';
 
@@ -96,12 +96,15 @@ export function AnswerFeedbackPanel({
           <MistakeAutopsyBar questionId={questionId} />
         ) : null}
 
-        {/* Full Explanation */}
-        <div className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5">
+        {/* Quick Trick Card above Detailed Explanation */}
+        <QuickTrickCard questionId={questionId} />
+
+        {/* Detailed Explanation */}
+        <div dir="rtl" className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5 text-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-teal-900 sm:text-sm">
               <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
-              <span>الشرح الكامل وطريقة الحل</span>
+              <span>الشرح التفصيلي</span>
             </div>
 
             {cleanVideoUrl ? (
@@ -117,6 +120,7 @@ export function AnswerFeedbackPanel({
             <SmartSolutionMediaBox
               questionId={questionId}
               fallbackVideoUrl={cleanVideoUrl}
+              hideQuickTrick
             />
           </div>
         </div>

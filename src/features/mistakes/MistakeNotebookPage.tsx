@@ -26,7 +26,7 @@ import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
-import { SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
+import { QuickTrickCard, SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
@@ -648,14 +648,16 @@ export function MistakeNotebookPage() {
                                     })}
                                   </div>
 
+                                  <QuickTrickCard questionId={mistake.question_id} />
+
                                   {explanationText.trim().length > 0 ? (
-                                    <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                                    <div dir="rtl" className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-start text-xs leading-relaxed text-slate-800 sm:text-sm">
                                       <Lightbulb
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
                                         aria-hidden="true"
                                       />
                                       <div className="min-w-0 flex-1">
-                                        <p className="font-extrabold text-slate-900">الشرح:</p>
+                                        <p className="font-extrabold text-slate-900">الشرح التفصيلي:</p>
                                         <MathText
                                           as="div"
                                           className="mt-1 text-slate-800"
@@ -696,6 +698,7 @@ export function MistakeNotebookPage() {
                                   <SmartSolutionMediaBox
                                     questionId={mistake.question_id}
                                     fallbackVideoUrl={videoUrl}
+                                    hideQuickTrick
                                   />
 
                                   {videoUrl ? (

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { isEnglishContent } from '../../lib/textDirection';
@@ -100,22 +101,7 @@ function getOptionText(question: PublicQuestion, key: OptionKey): string {
 }
 
 function deduplicateQuestions(lists: PublicQuestion[][], maxLimit: number): PublicQuestion[] {
-  const seen = new Set<UUID>();
-  const merged: PublicQuestion[] = [];
-
-  for (const list of lists) {
-    for (const q of list) {
-      if (!seen.has(q.id)) {
-        seen.add(q.id);
-        merged.push(q);
-        if (merged.length >= maxLimit) {
-          return merged;
-        }
-      }
-    }
-  }
-
-  return merged;
+  return deduplicateQuestionsByStem(lists.flat(), maxLimit);
 }
 
 function translateQuizError(rawMessage: string): { text: string; isSubscriptionLocked: boolean } {
@@ -208,19 +194,21 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
       let fetchedQuestions: PublicQuestion[] = [];
 
       if (mode === 'diagnostic') {
-        fetchedQuestions = await practiceService.getQuizQuestions({
+        const raw = await practiceService.getQuizQuestions({
           examSlug: catalog.exam.slug,
           mode: 'diagnostic',
           limit: routeState?.quickDiagnosticLimit ?? 24,
         });
+        fetchedQuestions = deduplicateQuestionsByStem(raw, routeState?.quickDiagnosticLimit ?? 24);
       } else if (routeState?.focusSkillIds && routeState.focusSkillIds.length > 0) {
         // Dedicated section-focused practice: fetch ONLY questions from the selected section's skills
-        fetchedQuestions = await practiceService.getQuizQuestions({
+        const raw = await practiceService.getQuizQuestions({
           examSlug: catalog.exam.slug,
           mode: 'daily_plan',
           limit: 15,
           skillIds: routeState.focusSkillIds,
         });
+        fetchedQuestions = deduplicateQuestionsByStem(raw, 15);
       } else {
         const plan = routeState?.dailyPlan;
         const totalLimit = plan?.totalQuestions ?? 15;
@@ -254,11 +242,12 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             totalLimit
           );
         } else {
-          fetchedQuestions = await practiceService.getQuizQuestions({
+          const raw = await practiceService.getQuizQuestions({
             examSlug: catalog.exam.slug,
             mode: 'daily_plan',
             limit: totalLimit,
           });
+          fetchedQuestions = deduplicateQuestionsByStem(raw, totalLimit);
         }
       }
 

@@ -5,6 +5,8 @@
 
 import { supabase } from '../lib/supabaseClient';
 import {
+  deduplicateQuestionsByStem,
+  isPublishedActiveQuestion,
   selectBalancedListeningQuestions,
   selectProportionalStepQuestions,
   selectWeightedDifficultyQuestions,
@@ -162,6 +164,8 @@ export const practiceService = {
         const { data: extraRows, error: extraErr } = await supabase
           .from('public_questions_view')
           .select('id, passage_text, audio_url, video_url, listening_script')
+          .eq('is_published', true)
+          .or('lifecycle_status.eq.active,lifecycle_status.is.null')
           .in('id', ids);
 
         if (!extraErr && extraRows && extraRows.length > 0) {
@@ -204,6 +208,12 @@ export const practiceService = {
     if (isStepListeningBatch) {
       questions = selectBalancedListeningQuestions(questions, questions.length);
     }
+
+    questions = deduplicateQuestionsByStem(
+      questions.filter((q) =>
+        isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean })
+      )
+    );
 
     saveQuestionSnapshots(questions);
     return questions;
@@ -251,7 +261,11 @@ export const practiceService = {
       }
     }
 
-    const pool = Array.from(uniqueById.values()).filter((q) => q.lifecycle_status !== 'retired');
+    const pool = deduplicateQuestionsByStem(
+      Array.from(uniqueById.values()).filter((q) =>
+        isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean })
+      )
+    );
 
     // Enforce official STEP proportional weights (40% Reading / 30% Grammar / 20% Listening / 10% Compositional)
     if (examSlug.trim().toLowerCase() === 'step' && (!skillIds || skillIds.length === 0)) {

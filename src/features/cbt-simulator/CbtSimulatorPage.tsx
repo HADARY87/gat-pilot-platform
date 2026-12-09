@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
+import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { StepSectionCardsGrid } from '../../components/quiz/StepSectionCardsGrid';
@@ -217,11 +218,16 @@ export function CbtSimulatorPage() {
         }
       }
 
-      const fetchedQuestions = await practiceService.getWeightedCbtQuestions({
+      const rawFetchedQuestions = await practiceService.getWeightedCbtQuestions({
         examSlug: exam.slug,
         targetCount: presetConfig.questionCount,
         skillIds: targetSkillIds && targetSkillIds.length > 0 ? targetSkillIds : null,
       });
+
+      const fetchedQuestions = deduplicateQuestionsByStem(
+        rawFetchedQuestions,
+        presetConfig.questionCount
+      );
 
       if (fetchedQuestions.length === 0) {
         setErrorState({

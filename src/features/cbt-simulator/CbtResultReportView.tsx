@@ -26,6 +26,7 @@ import {
   VideoExplanationModal,
   WatchVideoButton,
 } from '../../components/quiz/VideoExplanationModal';
+import { QuickTrickCard } from '../../components/media/SmartSolutionMediaBox';
 import {
   WrongAnswersReviewList,
   type ReviewQuestionItem,
@@ -464,13 +465,16 @@ export function CbtResultReportView({
                   </div>
                 ) : null}
 
-                {/* Full Explanation */}
+                {/* Quick Trick Card above Detailed Explanation */}
+                {item.result ? <QuickTrickCard questionId={item.question.id} /> : null}
+
+                {/* Detailed Explanation */}
                 {item.result ? (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-4 py-3">
+                  <div dir="rtl" className="rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-4 py-3 text-start">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-teal-900">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-teal-900 sm:text-sm">
                         <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" />
-                        <span>الشرح الكامل</span>
+                        <span>الشرح التفصيلي</span>
                       </div>
 
                       {item.question.video_url ||
