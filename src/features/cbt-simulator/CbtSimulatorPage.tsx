@@ -291,26 +291,34 @@ export function CbtSimulatorPage() {
       try {
         const resultsByQuestionId: Record<UUID, SubmitAnswerResult | null> = {};
 
-        // Submit every answered question to server-side `submit_question_answer` RPC (Guardrail 4)
-        for (const q of questions) {
-          const selected = answersByQuestionId[q.id] ?? null;
-          if (!selected) {
-            resultsByQuestionId[q.id] = null;
-            continue;
+        // Submit answered questions in controlled concurrent batches of 8 for fast grading
+        const answeredQuestions = questions.filter((q) => Boolean(answersByQuestionId[q.id]));
+        const SUBMIT_CONCURRENCY = 8;
+        for (let i = 0; i < answeredQuestions.length; i += SUBMIT_CONCURRENCY) {
+          const chunk = answeredQuestions.slice(i, i + SUBMIT_CONCURRENCY);
+          const chunkResults = await Promise.all(
+            chunk.map(async (q) => {
+              const selected = answersByQuestionId[q.id]!;
+              const spent = Math.min(300, Math.max(1, timeSpentByQuestionId[q.id] ?? 1));
+              const isFlagged = flaggedIds.has(q.id);
+              const feedback = await practiceService.submitQuestionAnswer({
+                sessionId: session.id,
+                questionId: q.id,
+                selectedOption: selected,
+                timeSpentSec: spent,
+                flaggedForReview: isFlagged,
+              });
+              return { id: q.id, feedback };
+            })
+          );
+          for (const item of chunkResults) {
+            resultsByQuestionId[item.id] = item.feedback;
           }
-
-          const spent = Math.min(300, Math.max(1, timeSpentByQuestionId[q.id] ?? 1));
-          const isFlagged = flaggedIds.has(q.id);
-
-          const feedback = await practiceService.submitQuestionAnswer({
-            sessionId: session.id,
-            questionId: q.id,
-            selectedOption: selected,
-            timeSpentSec: spent,
-            flaggedForReview: isFlagged,
-          });
-
-          resultsByQuestionId[q.id] = feedback;
+        }
+        for (const q of questions) {
+          if (!answersByQuestionId[q.id]) {
+            resultsByQuestionId[q.id] = null;
+          }
         }
 
         const finalized = await practiceService.completeQuizSession(session.id, questions.length);
@@ -424,27 +432,38 @@ export function CbtSimulatorPage() {
     });
   }
 
+  // Warn student before accidental page refresh/close while CBT exam is running
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [phase]);
+
   const answeredCount = Object.keys(answersByQuestionId).length;
   const unansweredCount = Math.max(0, questions.length - answeredCount);
   const flaggedCount = flaggedIds.size;
-
-  useEffect(() => {
-    if (phase === 'running' && isZenMode) {
-      document.documentElement.dataset.zen = 'true';
-    } else {
-      delete document.documentElement.dataset.zen;
-    }
-    return () => {
-      delete document.documentElement.dataset.zen;
-    };
-  }, [phase, isZenMode]);
+  const progressPct =
+    questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
   return (
     <div className="min-h-dvh pb-8">
       {phase === 'setup' ? null : phase === 'running' && isZenMode ? (
         <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6">
-            <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+            <div className="flex items-center gap-2">
+              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+              <Badge variant="neutral" size="sm">
+                <span dir="ltr" className="font-en">
+                  {currentIndex + 1}/{questions.length}
+                </span>
+              </Badge>
+            </div>
             <Button
               variant="outline"
               size="sm"
@@ -454,6 +473,12 @@ export function CbtSimulatorPage() {
             >
               إنهاء وضع التركيز
             </Button>
+          </div>
+          <div className="h-1 w-full bg-slate-100">
+            <div
+              className="h-full bg-[var(--brand-primary,#0F766E)] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
         </div>
       ) : (
@@ -514,6 +539,14 @@ export function CbtSimulatorPage() {
               </div>
             ) : null}
           </div>
+          {phase === 'running' && questions.length > 0 ? (
+            <div className="h-1 w-full bg-slate-100">
+              <div
+                className="h-full bg-[var(--brand-primary,#0F766E)] transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          ) : null}
         </header>
       )}
 

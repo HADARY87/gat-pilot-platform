@@ -19,6 +19,7 @@ import { analyticsService, errorReasonService, examService, practiceService } fr
 import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
 import { formatArabicPoints, formatArabicQuestions } from '../../lib/arabicPlural';
+import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
@@ -218,26 +219,28 @@ export function MistakeNotebookPage() {
 
   const preloadedActiveQuestions: PublicQuestion[] = useMemo(
     () =>
-      activeMistakes
-        .filter((m) => Boolean(m.stem_ar && m.option_a && m.option_b && m.option_c && m.option_d))
-        .map((m) => ({
-          id: m.question_id,
-          exam_id: m.exam_id || activeExam?.id || '',
-          section_id: m.section_id || '',
-          skill_id: m.skill_id,
-          question_type: 'mcq',
-          stem_ar: m.stem_ar || '',
-          media_rel_path: m.media_rel_path ?? null,
-          option_a: m.option_a || '',
-          option_b: m.option_b || '',
-          option_c: m.option_c || '',
-          option_d: m.option_d || '',
-          target_time_sec: 45,
-          difficulty_level: 2,
-          passage_text: m.passage_text ?? null,
-          audio_url: m.audio_url ?? null,
-          video_url: m.video_url ?? null,
-        })),
+      deduplicateQuestionsByStem(
+        activeMistakes
+          .filter((m) => Boolean(m.stem_ar && m.option_a && m.option_b && m.option_c && m.option_d))
+          .map((m) => ({
+            id: m.question_id,
+            exam_id: m.exam_id || activeExam?.id || '',
+            section_id: m.section_id || '',
+            skill_id: m.skill_id,
+            question_type: 'mcq' as const,
+            stem_ar: m.stem_ar || '',
+            media_rel_path: m.media_rel_path ?? null,
+            option_a: m.option_a || '',
+            option_b: m.option_b || '',
+            option_c: m.option_c || '',
+            option_d: m.option_d || '',
+            target_time_sec: 45,
+            difficulty_level: 2 as const,
+            passage_text: m.passage_text ?? null,
+            audio_url: m.audio_url ?? null,
+            video_url: m.video_url ?? null,
+          }))
+      ),
     [activeMistakes, activeExam?.id]
   );
 
@@ -249,8 +252,8 @@ export function MistakeNotebookPage() {
   }
 
   const isLoading = examsLoading || mistakesQuery.isLoading;
-  const recoverableCount = dueMistakes.length + activeMistakes.length;
-  const estimatedGain = Math.max(1, Math.round(recoverableCount * 0.5));
+  const recoverableCount = activeMistakes.length;
+  const estimatedGain = recoverableCount > 0 ? Math.max(1, Math.round(recoverableCount * 0.5)) : 0;
 
   return (
     <div className="min-h-dvh pb-8">
@@ -432,6 +435,17 @@ export function MistakeNotebookPage() {
                   <div key={n} className="h-32 rounded-2xl border border-slate-200 bg-white" />
                 ))}
               </div>
+            ) : mistakesQuery.isError ? (
+              <Card padding="lg" className="space-y-3 border-rose-200 bg-white text-center py-8">
+                <p className="text-sm font-bold text-rose-800">
+                  تعذّر تحميل سجل الأخطاء حالياً؛ يرجى المحاولة مجدداً.
+                </p>
+                <div>
+                  <Button variant="outline" size="sm" onClick={() => void mistakesQuery.refetch()}>
+                    إعادة المحاولة
+                  </Button>
+                </div>
+              </Card>
             ) : displayedMistakes.length === 0 ? (
               <Card padding="lg" className="text-center space-y-2 py-10">
                 <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
@@ -452,7 +466,9 @@ export function MistakeNotebookPage() {
               <div className="space-y-3">
                 {displayedMistakes.map((mistake) => {
                   const skill = skillsById[mistake.skill_id];
-                  const skillTitle = mistake.skill_title_ar || skill?.title_ar || 'مهارة قدرات';
+                  const defaultSkillLabel =
+                    (activeExam?.slug ?? '').toLowerCase() === 'step' ? 'مهارة STEP' : 'مهارة قدرات';
+                  const skillTitle = mistake.skill_title_ar || skill?.title_ar || defaultSkillLabel;
                   const hasOptions = Boolean(
                     mistake.option_a || mistake.option_b || mistake.option_c || mistake.option_d
                   );
@@ -738,7 +754,10 @@ export function MistakeNotebookPage() {
                               )}
                               {mistake.last_selected_option ? (
                                 <p className="text-xs text-rose-700">
-                                  إجابتك السابقة كانت: ({mistake.last_selected_option})
+                                  إجابتك السابقة كانت: (
+                                  {ARABIC_OPTION_NAMES[mistake.last_selected_option] ??
+                                    mistake.last_selected_option}
+                                  )
                                 </p>
                               ) : null}
                               {hasActiveSubscription && !mistake.is_mastered && activeExam ? (

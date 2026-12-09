@@ -492,8 +492,11 @@ export function CbtResultReportView({
                     </div>
                     <MathText
                       as="div"
-                      className="mt-1 text-xs leading-relaxed text-slate-800 sm:text-sm"
-                      text={item.result.explanation_ar}
+                      className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
+                      text={
+                        item.result.explanation_ar?.trim() ||
+                        'لم يُضف شرح نصي إضافي لهذا السؤال بعد.'
+                      }
                     />
                   </div>
                 ) : null}

@@ -665,6 +665,8 @@ export const practiceService = {
       .select(
         'id, exam_id, section_id, skill_id, stem_ar, media_rel_path, option_a, option_b, option_c, option_d, passage_text, audio_url, video_url'
       )
+      .eq('is_published', true)
+      .or('lifecycle_status.eq.active,lifecycle_status.is.null')
       .in('id', questionIds);
 
     if (!viewRes.error && viewRes.data) {
