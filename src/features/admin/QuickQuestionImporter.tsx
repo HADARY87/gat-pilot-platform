@@ -103,9 +103,45 @@ export function QuickQuestionImporter({
   }
 
   async function handleCommitImport() {
-    const newPayloads = parseResult.rows
-      .filter((r) => r.isValid && !r.isDuplicate && r.payload)
-      .map((r) => r.payload!);
+    if (fingerprintsQuery.isLoading) {
+      setStatusMessage({
+        type: 'error',
+        text: 'يرجى الانتظار لحظة حتى يكتمل فحص بصمات الأسئلة (content_hash) في البنك القائم.',
+      });
+      return;
+    }
+
+    const validSkillIds = new Set(skills.map((s) => s.id));
+    const existingHashes = fingerprintsQuery.data?.contentHashes;
+    const seenBatchHashes = new Set<string>();
+    const newPayloads: NonNullable<(typeof parseResult.rows)[number]['payload']>[] = [];
+    let skippedDupes = 0;
+
+    for (const row of parseResult.rows) {
+      if (!row.isValid || row.isDuplicate || !row.payload) continue;
+      const p = row.payload;
+      const hashKey = `${p.section_id}::${p.content_hash}`;
+      if (!p.content_hash || seenBatchHashes.has(hashKey) || existingHashes?.has(hashKey)) {
+        skippedDupes += 1;
+        continue;
+      }
+      if (!p.skill_id || !validSkillIds.has(p.skill_id)) {
+        setStatusMessage({
+          type: 'error',
+          text: `الصف ${row.rowNumber}: تعذّر ربط السؤال بمهارة صالحة (skill_id).`,
+        });
+        return;
+      }
+      if (publishImmediately && (!p.explanation_ar || p.explanation_ar.trim().length < 10)) {
+        setStatusMessage({
+          type: 'error',
+          text: `الصف ${row.rowNumber}: لا يمكن النشر المباشر (is_published) قبل توفر شرح واضح ومكتمل (explanation_ar).`,
+        });
+        return;
+      }
+      seenBatchHashes.add(hashKey);
+      newPayloads.push(p);
+    }
 
     if (newPayloads.length === 0) return;
 
@@ -115,7 +151,7 @@ export function QuickQuestionImporter({
       const inserted = await examService.bulkCreateAdminQuestions(newPayloads);
       setStatusMessage({
         type: 'success',
-        text: `تم استيراد ${inserted.length} سؤال جديد بنجاح (وتخطي ${parseResult.duplicateCount} مكرر) بحالة «${publishImmediately ? 'منشور' : 'مسودة'}».`,
+        text: `تم استيراد ${inserted.length} سؤال جديد بنجاح (وتخطي ${parseResult.duplicateCount + skippedDupes} مكرر) بحالة «${publishImmediately ? 'منشور' : 'مسودة'}».`,
       });
       setRawText('');
       await Promise.all([onImportSuccess(), fingerprintsQuery.refetch()]);
@@ -341,11 +377,13 @@ export function QuickQuestionImporter({
                 variant="primary"
                 size="md"
                 className="min-h-[44px]"
-                disabled={parseResult.newCount === 0}
+                disabled={parseResult.newCount === 0 || fingerprintsQuery.isLoading}
                 isLoading={isImporting}
                 onClick={() => void handleCommitImport()}
               >
-                حفظ {parseResult.newCount} سؤال جديد كـ {publishImmediately ? 'منشور' : 'مسودة'}
+                {fingerprintsQuery.isLoading
+                  ? 'جارٍ فحص بصمات البنك...'
+                  : `حفظ ${parseResult.newCount} سؤال جديد كـ ${publishImmediately ? 'منشور' : 'مسودة'}`}
               </Button>
             </div>
 
@@ -368,6 +406,7 @@ export function QuickQuestionImporter({
                     <th className="px-3 py-2.5 text-start font-bold">#</th>
                     <th className="px-3 py-2.5 text-start font-bold">نص السؤال</th>
                     <th className="px-3 py-2.5 text-start font-bold">القسم</th>
+                    <th className="px-3 py-2.5 text-start font-bold">المهارة</th>
                     <th className="px-3 py-2.5 text-start font-bold">الصحيح</th>
                     <th className="px-3 py-2.5 text-start font-bold">الحالة / الملاحظات</th>
                   </tr>
@@ -391,6 +430,7 @@ export function QuickQuestionImporter({
                         {row.stemPreview}
                       </td>
                       <td className="px-3 py-2.5 text-slate-700">{row.sectionLabel}</td>
+                      <td className="px-3 py-2.5 text-slate-700">{row.skillLabel}</td>
                       <td className="px-3 py-2.5 font-mono font-bold text-slate-900">
                         {row.correctOption}
                       </td>
