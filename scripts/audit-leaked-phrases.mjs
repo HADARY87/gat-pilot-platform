@@ -164,7 +164,9 @@ const report = {
   database: dbReport,
 };
 
-fs.writeFileSync(path.resolve('audit-report.json'), JSON.stringify(report, null, 2), 'utf8');
+const reportDir = path.resolve('reports');
+fs.mkdirSync(reportDir, { recursive: true });
+fs.writeFileSync(path.join(reportDir, 'audit-report.json'), JSON.stringify(report, null, 2), 'utf8');
 console.log(
   JSON.stringify(
     {
