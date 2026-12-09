@@ -48,6 +48,7 @@ export function SmartListeningPlayer({
   const [playbackState, setPlaybackState] = useState<PlaybackState>('stopped');
   const [progressPct, setProgressPct] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speechError, setSpeechError] = useState<string | null>(null);
 
   const cleanAudioUrl = audioUrl?.trim() || '';
   const effectiveAudioUrl =
@@ -78,6 +79,7 @@ export function SmartListeningPlayer({
   // Reset state cleanly whenever the question changes
   useEffect(() => {
     setAudioFailed(false);
+    setSpeechError(null);
     setPlaybackState('stopped');
     setProgressPct(0);
     clearTimers();
@@ -135,74 +137,85 @@ export function SmartListeningPlayer({
   function speakScript(rate: PlaybackSpeed) {
     if (!supportsSpeech || !cleanScript) return;
     clearTimers();
-    // Cancel any stuck queue in speechSynthesis first
-    window.speechSynthesis.cancel();
+    setSpeechError(null);
 
-    // Small 40ms delay prevents Chromium from swallowing speak() immediately after cancel()
-    speakDelayRef.current = window.setTimeout(() => {
-      const utterance = new SpeechSynthesisUtterance(cleanScript);
-      utterance.lang = 'en-US';
-      utterance.rate = rate;
+    // Cancel any active/pending utterance before speaking; call speak() synchronously
+    // inside the user tap handler so iOS Safari and Android Chrome preserve user activation.
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+    }
 
-      const voiceList = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
-      const preferredVoice =
-        voiceList.find((v) => v.lang.toLowerCase() === 'en-us') ??
-        voiceList.find((v) => v.lang.toLowerCase() === 'en-gb') ??
-        voiceList.find((v) => v.lang.toLowerCase().startsWith('en-us')) ??
-        voiceList.find((v) => v.lang.toLowerCase().startsWith('en-gb')) ??
-        voiceList.find((v) => v.lang.toLowerCase().startsWith('en'));
+    const utterance = new SpeechSynthesisUtterance(cleanScript);
+    utterance.lang = 'en-US';
+    utterance.rate = rate;
 
-      if (preferredVoice) {
-        utterance.voice = preferredVoice;
-        utterance.lang = preferredVoice.lang || 'en-US';
+    const voiceList = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
+    const preferredVoice =
+      voiceList.find((v) => v.lang.toLowerCase() === 'en-us') ??
+      voiceList.find((v) => v.lang.toLowerCase() === 'en-gb') ??
+      voiceList.find((v) => v.lang.toLowerCase().startsWith('en-us')) ??
+      voiceList.find((v) => v.lang.toLowerCase().startsWith('en-gb')) ??
+      voiceList.find((v) => v.lang.toLowerCase().startsWith('en'));
+
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+      utterance.lang = preferredVoice.lang || 'en-US';
+    }
+
+    const wordCount = Math.max(1, cleanScript.split(/\s+/).length);
+    const estimatedMs = Math.max(2000, ((wordCount / 2.4) / rate) * 1000);
+    const startedAt = Date.now();
+
+    utterance.onstart = () => {
+      setSpeechError(null);
+      setPlaybackState('playing');
+      setProgressPct(5);
+      if (progressTimerRef.current !== null) {
+        window.clearInterval(progressTimerRef.current);
       }
+      progressTimerRef.current = window.setInterval(() => {
+        const elapsed = Date.now() - startedAt;
+        const pct = Math.min(96, Math.round((elapsed / estimatedMs) * 100));
+        setProgressPct((prev) => Math.max(prev, pct));
+      }, 200);
+    };
 
-      const wordCount = Math.max(1, cleanScript.split(/\s+/).length);
-      const estimatedMs = Math.max(2000, ((wordCount / 2.4) / rate) * 1000);
-      const startedAt = Date.now();
+    utterance.onpause = () => {
+      setPlaybackState('paused');
+    };
 
-      utterance.onstart = () => {
-        setPlaybackState('playing');
-        setProgressPct(5);
-        if (progressTimerRef.current !== null) {
-          window.clearInterval(progressTimerRef.current);
-        }
-        progressTimerRef.current = window.setInterval(() => {
-          const elapsed = Date.now() - startedAt;
-          const pct = Math.min(96, Math.round((elapsed / estimatedMs) * 100));
-          setProgressPct((prev) => Math.max(prev, pct));
-        }, 200);
-      };
+    utterance.onresume = () => {
+      setPlaybackState('playing');
+    };
 
-      utterance.onpause = () => {
-        setPlaybackState('paused');
-      };
+    utterance.onboundary = (event) => {
+      if (typeof event.charIndex === 'number' && cleanScript.length > 0) {
+        const pct = Math.min(98, Math.round((event.charIndex / cleanScript.length) * 100));
+        setProgressPct((prev) => Math.max(prev, pct));
+      }
+    };
 
-      utterance.onresume = () => {
-        setPlaybackState('playing');
-      };
+    utterance.onend = () => {
+      clearTimers();
+      utteranceRef.current = null;
+      setPlaybackState('stopped');
+      setProgressPct(100);
+    };
 
-      utterance.onboundary = (event) => {
-        if (typeof event.charIndex === 'number' && cleanScript.length > 0) {
-          const pct = Math.min(98, Math.round((event.charIndex / cleanScript.length) * 100));
-          setProgressPct((prev) => Math.max(prev, pct));
-        }
-      };
+    utterance.onerror = (event) => {
+      clearTimers();
+      utteranceRef.current = null;
+      setPlaybackState('stopped');
+      const errCode = (event as SpeechSynthesisErrorEvent | undefined)?.error;
+      if (errCode !== 'interrupted' && errCode !== 'canceled') {
+        setSpeechError(
+          'تعذّر تشغيل النطق الصوتي على هذا الجهاز أو المتصفح؛ تأكد من رفع الصوت وإلغاء الوضع الصامت أو جرّب متصفح Chrome / Safari.'
+        );
+      }
+    };
 
-      utterance.onend = () => {
-        clearTimers();
-        setPlaybackState('stopped');
-        setProgressPct(100);
-      };
-
-      utterance.onerror = () => {
-        clearTimers();
-        setPlaybackState('stopped');
-      };
-
-      utteranceRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
-    }, 40);
+    utteranceRef.current = utterance;
+    window.speechSynthesis.speak(utterance);
   }
 
   function handlePlayPauseClick() {
@@ -229,11 +242,23 @@ export function SmartListeningPlayer({
     if (!supportsSpeech || !hasScript) return;
 
     if (playbackState === 'playing') {
-      window.speechSynthesis.pause();
-      setPlaybackState('paused');
+      if (typeof window.speechSynthesis.pause === 'function') {
+        window.speechSynthesis.pause();
+        setPlaybackState('paused');
+      } else {
+        stopSpeech();
+      }
     } else if (playbackState === 'paused') {
-      window.speechSynthesis.resume();
-      setPlaybackState('playing');
+      if (
+        typeof window.speechSynthesis.resume === 'function' &&
+        (window.speechSynthesis.paused || window.speechSynthesis.speaking)
+      ) {
+        window.speechSynthesis.resume();
+        setPlaybackState('playing');
+      } else {
+        // iOS/Android fallback if paused utterance was dropped by the OS
+        speakScript(speed);
+      }
     } else {
       speakScript(speed);
     }
@@ -288,7 +313,7 @@ export function SmartListeningPlayer({
                   aria-label={`سرعة التشغيل ${rate === 1 ? '1.0x' : `${rate}x`}`}
                   onClick={() => handleSpeedChange(rate)}
                   className={[
-                    'min-h-[34px] rounded-lg px-2 font-mono text-xs font-bold transition-colors',
+                    'min-h-[40px] rounded-lg px-2.5 font-mono text-xs font-bold transition-colors',
                     speed === rate
                       ? 'bg-[var(--brand-primary)] text-white'
                       : 'text-slate-600 hover:bg-slate-100',
@@ -303,7 +328,7 @@ export function SmartListeningPlayer({
               type="button"
               onClick={handleReplay}
               aria-label="إعادة تشغيل المقطع الصوتي"
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[var(--brand-border)] bg-white px-2.5 text-xs font-bold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)]"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[var(--brand-border)] bg-white px-3 text-xs font-bold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>إعادة</span>
@@ -319,6 +344,7 @@ export function SmartListeningPlayer({
             ref={audioRef}
             key={`${cleanAudioUrl}-${audioRetryCount}`}
             controls
+            playsInline
             preload="metadata"
             src={effectiveAudioUrl}
             onPlay={() => setPlaybackState('playing')}
@@ -345,14 +371,35 @@ export function SmartListeningPlayer({
               </span>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {!supportsSpeech ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+              <span>
+                متصفحك الحالي لا يدعم خدمة النطق الصوتي المدمجة (TTS). جرّب فتح الصفحة عبر
+                متصفح Safari أو Chrome على جهازك.
+              </span>
+            </div>
+          ) : null}
+          {speechError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+              <span>{speechError}</span>
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!supportsSpeech}
                 aria-label={isPlaying ? 'إيقاف مؤقت للصوت' : isPaused ? 'استئناف تشغيل الصوت' : 'تشغيل المقطع الصوتي'}
                 onClick={handlePlayPauseClick}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 sm:text-sm"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 sm:flex-initial sm:text-sm"
               >
                 {isPlaying ? (
                   <>
