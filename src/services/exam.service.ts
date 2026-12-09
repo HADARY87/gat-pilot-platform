@@ -138,17 +138,31 @@ export const examService = {
   // --------------------------------------------------------------------------
 
   async listAdminQuestions(examId: UUID): Promise<AdminQuestion[]> {
-    const { data, error } = await supabase
-      .from('questions')
-      .select(ADMIN_QUESTION_COLUMNS)
-      .eq('exam_id', examId)
-      .order('created_at', { ascending: false });
+    const allRows: AdminQuestion[] = [];
+    const pageSize = 1000;
+    let from = 0;
 
-    if (error) {
-      throw new Error(error.message);
+    while (true) {
+      const { data, error } = await supabase
+        .from('questions')
+        .select(ADMIN_QUESTION_COLUMNS)
+        .eq('exam_id', examId)
+        .order('created_at', { ascending: false })
+        .range(from, from + pageSize - 1);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const chunk = (data ?? []) as AdminQuestion[];
+      allRows.push(...chunk);
+      if (chunk.length < pageSize) {
+        break;
+      }
+      from += pageSize;
     }
 
-    return (data ?? []) as AdminQuestion[];
+    return allRows;
   },
 
   async createAdminQuestion(input: CreateQuestionInput): Promise<AdminQuestion> {
@@ -167,6 +181,7 @@ export const examService = {
       target_time_sec: input.target_time_sec ?? 45,
       difficulty_level: input.difficulty_level ?? 2,
       explanation_ar: input.explanation_ar,
+      quick_trick: input.quick_trick?.trim() || null,
       distractor_explanations: input.distractor_explanations ?? {},
       is_diagnostic_eligible: input.is_diagnostic_eligible ?? true,
       is_published: input.is_published ?? true,

@@ -247,6 +247,12 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
   }
 
   async function handleDeleteLesson(lessonId: UUID) {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm('هل أنت متأكد من حذف هذا الدرس المجدول؟')
+    ) {
+      return;
+    }
     try {
       await aiMediaService.deleteDailyLesson(lessonId);
       setBanner({ type: 'success', text: 'تم حذف الدرس المجدول.' });

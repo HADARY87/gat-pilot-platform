@@ -540,15 +540,30 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
         ) : !currentQuestion ? (
           <Card padding="lg" className="text-center space-y-4">
             <h2 className="text-base font-bold text-slate-900">
-              لا توجد أسئلة منشورة متاحة حالياً
+              {routeState?.focusSectionTitleAr
+                ? `لا توجد أسئلة منشورة متاحة حالياً لمهارة «${routeState.focusSectionTitleAr}»`
+                : 'لا توجد أسئلة منشورة متاحة حالياً'}
             </h2>
             <p className="text-sm text-slate-600">
-              يرجى إضافة أسئلة منشورة في قاعدة البيانات (جدول <code>questions</code>) ثم إعادة
-              المحاولة.
+              يمكنك العودة إلى مسارك واختيار مهارة أخرى أو مراجعة بطاقة التأسيس.
             </p>
-            <Button variant="primary" onClick={() => navigate('/dashboard')}>
-              العودة إلى لوحة الطالب
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {routeState?.returnToFoundationSkillId ? (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    navigate('/dashboard', {
+                      state: { openFoundationSkillId: routeState.returnToFoundationSkillId },
+                    })
+                  }
+                >
+                  العودة إلى بطاقة التأسيس
+                </Button>
+              ) : null}
+              <Button variant="primary" onClick={() => navigate('/dashboard')}>
+                العودة إلى لوحة الطالب
+              </Button>
+            </div>
           </Card>
         ) : (
           <div

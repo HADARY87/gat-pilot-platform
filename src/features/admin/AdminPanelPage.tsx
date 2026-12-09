@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Sparkles,
   Pencil,
+  Search,
   Upload,
   Check,
 } from 'lucide-react';
@@ -45,6 +46,9 @@ export function AdminPanelPage() {
   const { activeExam: contextExam, setActiveExam } = useActiveExam();
   const [activeTab, setActiveTab] = useState<AdminTab>('questions');
   const [publishFilter, setPublishFilter] = useState<PublishFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterSkillId, setFilterSkillId] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(40);
   const [publishingId, setPublishingId] = useState<UUID | null>(null);
 
   // Exam & Catalog
@@ -104,6 +108,7 @@ export function AdminPanelPage() {
   const [targetTimeSec, setTargetTimeSec] = useState(45);
   const [difficultyLevel, setDifficultyLevel] = useState<DifficultyLevel>(2);
   const [explanationAr, setExplanationAr] = useState('');
+  const [quickTrick, setQuickTrick] = useState('');
   const [distractorA, setDistractorA] = useState('');
   const [distractorB, setDistractorB] = useState('');
   const [distractorC, setDistractorC] = useState('');
@@ -139,6 +144,7 @@ export function AdminPanelPage() {
     setTargetTimeSec(45);
     setDifficultyLevel(2);
     setExplanationAr('');
+    setQuickTrick('');
     setDistractorA('');
     setDistractorB('');
     setDistractorC('');
@@ -160,6 +166,7 @@ export function AdminPanelPage() {
     setTargetTimeSec(q.target_time_sec);
     setDifficultyLevel(q.difficulty_level);
     setExplanationAr(q.explanation_ar);
+    setQuickTrick(q.quick_trick ?? '');
     setDistractorA(q.distractor_explanations.A ?? '');
     setDistractorB(q.distractor_explanations.B ?? '');
     setDistractorC(q.distractor_explanations.C ?? '');
@@ -197,6 +204,7 @@ export function AdminPanelPage() {
         target_time_sec: targetTimeSec,
         difficulty_level: difficultyLevel,
         explanation_ar: explanationAr.trim(),
+        quick_trick: quickTrick.trim() || null,
         distractor_explanations: distractors,
         is_diagnostic_eligible: true,
         is_published: true,
@@ -253,22 +261,63 @@ export function AdminPanelPage() {
 
   async function handlePublishDraft(questionId: UUID) {
     setPublishingId(questionId);
+    setQStatus(null);
     try {
       await examService.publishAdminQuestion(questionId);
       await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      setQStatus({ type: 'success', text: 'تم اعتماد السؤال ونشره للطلاب بنجاح.' });
+    } catch (err) {
+      setQStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر نشر المسودة.',
+      });
     } finally {
       setPublishingId(null);
     }
   }
 
+  // Reset exam-specific form & filters when switching exams
+  useEffect(() => {
+    resetQuestionForm();
+    setSkillId('');
+    setFilterSkillId('all');
+    setSearchQuery('');
+    setVisibleCount(40);
+    setPlanId('');
+    setQStatus(null);
+  }, [activeExam?.id]);
+
+  const skillTitleById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const sk of skills) {
+      map[sk.id] = sk.title_ar;
+    }
+    return map;
+  }, [skills]);
+
   const allQuestions = questionsQuery.data ?? [];
   const publishedCount = allQuestions.filter((q) => q.is_published).length;
   const draftCount = allQuestions.length - publishedCount;
   const filteredQuestions = useMemo(() => {
-    if (publishFilter === 'published') return allQuestions.filter((q) => q.is_published);
-    if (publishFilter === 'draft') return allQuestions.filter((q) => !q.is_published);
-    return allQuestions;
-  }, [allQuestions, publishFilter]);
+    const qNorm = searchQuery.trim().toLowerCase();
+    return allQuestions.filter((q) => {
+      if (publishFilter === 'published' && !q.is_published) return false;
+      if (publishFilter === 'draft' && q.is_published) return false;
+      if (filterSkillId !== 'all' && q.skill_id !== filterSkillId) return false;
+      if (qNorm) {
+        const hay = `${q.stem_ar} ${q.explanation_ar} ${q.quick_trick ?? ''} ${
+          skillTitleById[q.skill_id] ?? ''
+        }`.toLowerCase();
+        if (!hay.includes(qNorm)) return false;
+      }
+      return true;
+    });
+  }, [allQuestions, publishFilter, filterSkillId, searchQuery, skillTitleById]);
+
+  const visibleQuestions = useMemo(
+    () => filteredQuestions.slice(0, visibleCount),
+    [filteredQuestions, visibleCount]
+  );
 
   return (
     <div className="min-h-dvh overflow-x-hidden bg-slate-50 text-slate-900">
@@ -562,6 +611,18 @@ export function AdminPanelPage() {
                     />
                   </div>
 
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      مفتاح الحل السريع (اختياري)
+                    </label>
+                    <input
+                      value={quickTrick}
+                      onChange={(e) => setQuickTrick(e.target.value)}
+                      placeholder="سطر مختصر يبرز القاعدة أو أسلوب الاستبعاد السريع"
+                      className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm"
+                    />
+                  </div>
+
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                     <p className="text-xs font-bold text-slate-700">
                       تفسير المشتتات (لماذا كل خيار خاطئ فخ؟ — JSONB)
@@ -648,54 +709,126 @@ export function AdminPanelPage() {
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-2.5">
-                {filteredQuestions.length === 0 ? (
+              <CardContent className="space-y-3">
+                {/* Search & Skill Filter */}
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  <div className="relative sm:col-span-2">
+                    <Search
+                      className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setVisibleCount(40);
+                      }}
+                      placeholder="ابحث في نص السؤال أو الشرح أو المهارة..."
+                      className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white ps-9 pe-3 text-xs sm:text-sm"
+                    />
+                  </div>
+                  <select
+                    aria-label="تصفية حسب المهارة"
+                    value={filterSkillId}
+                    onChange={(e) => {
+                      setFilterSkillId(e.target.value);
+                      setVisibleCount(40);
+                    }}
+                    className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs sm:text-sm"
+                  >
+                    <option value="all">جميع المهارات ({skills.length})</option>
+                    {skills.map((sk) => (
+                      <option key={sk.id} value={sk.id}>
+                        {sk.title_ar}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {questionsQuery.isLoading ? (
+                  <div className="space-y-2 animate-pulse">
+                    {[1, 2, 3].map((n) => (
+                      <div key={n} className="h-16 rounded-xl border border-slate-200 bg-slate-100" />
+                    ))}
+                  </div>
+                ) : questionsQuery.isError ? (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center space-y-2">
+                    <p className="text-xs font-bold text-rose-800 sm:text-sm">
+                      تعذّر تحميل الأسئلة حالياً؛ يرجى المحاولة مرة أخرى.
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void questionsQuery.refetch()}
+                    >
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                ) : filteredQuestions.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500 sm:text-sm">
                     لا توجد أسئلة ضمن هذا الفلتر حالياً.
                   </p>
                 ) : (
-                  filteredQuestions.map((q) => (
-                    <div
-                      key={q.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-3 py-3"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={q.is_published ? 'success' : 'warning'}>
-                            {q.is_published ? 'منشور' : 'مسودة'}
-                          </Badge>
-                          <span className="text-xs text-slate-500">
-                            الصحيح: {q.correct_option} • الزمن: {q.target_time_sec}ث • الصعوبة:{' '}
-                            {q.difficulty_level}/5
-                          </span>
+                  <>
+                    {visibleQuestions.map((q) => (
+                      <div
+                        key={q.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-3 py-3"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={q.is_published ? 'success' : 'warning'}>
+                              {q.is_published ? 'منشور' : 'مسودة'}
+                            </Badge>
+                            {skillTitleById[q.skill_id] ? (
+                              <Badge variant="neutral">{skillTitleById[q.skill_id]}</Badge>
+                            ) : null}
+                            <span className="text-xs text-slate-500">
+                              الصحيح: {q.correct_option} • الزمن: {q.target_time_sec}ث • الصعوبة:{' '}
+                              {q.difficulty_level}/5
+                            </span>
+                          </div>
+                          <MathText as="div" className="truncate text-sm font-medium" text={q.stem_ar} />
                         </div>
-                        <MathText as="div" className="truncate text-sm font-medium" text={q.stem_ar} />
-                      </div>
 
-                      <div className="flex items-center gap-2">
-                        {!q.is_published ? (
+                        <div className="flex items-center gap-2">
+                          {!q.is_published ? (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              isLoading={publishingId === q.id}
+                              startIcon={<Check className="h-3.5 w-3.5" />}
+                              onClick={() => void handlePublishDraft(q.id)}
+                            >
+                              اعتماد ونشر
+                            </Button>
+                          ) : null}
+
                           <Button
-                            variant="primary"
+                            variant="outline"
                             size="sm"
-                            isLoading={publishingId === q.id}
-                            startIcon={<Check className="h-3.5 w-3.5" />}
-                            onClick={() => void handlePublishDraft(q.id)}
+                            startIcon={<Pencil className="h-3.5 w-3.5" />}
+                            onClick={() => loadQuestionForEdit(q)}
                           >
-                            اعتماد ونشر
+                            تعديل
                           </Button>
-                        ) : null}
+                        </div>
+                      </div>
+                    ))}
 
+                    {filteredQuestions.length > visibleQuestions.length ? (
+                      <div className="pt-2 text-center">
                         <Button
                           variant="outline"
                           size="sm"
-                          startIcon={<Pencil className="h-3.5 w-3.5" />}
-                          onClick={() => loadQuestionForEdit(q)}
+                          onClick={() => setVisibleCount((c) => c + 40)}
                         >
-                          تعديل
+                          عرض المزيد ({filteredQuestions.length - visibleQuestions.length} متبقٍ)
                         </Button>
                       </div>
-                    </div>
-                  ))
+                    ) : null}
+                  </>
                 )}
               </CardContent>
             </Card>
