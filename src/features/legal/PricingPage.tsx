@@ -360,31 +360,73 @@ export function PricingPage() {
           </div>
         </Card>
 
-        {/* Saudi Payment Methods & Pilot Upgrade Notice */}
-        <Card padding="md" className="border-slate-200 bg-white">
-          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-start">
-            <div className="space-y-1">
-              <div className="flex items-center justify-center gap-2 text-sm font-extrabold text-slate-900 sm:justify-start">
-                <CreditCard className="h-4 w-4 text-[var(--brand-primary,#059669)]" aria-hidden="true" />
-                <span>وسائل الدفع المعتمدة في المملكة العربية السعودية</span>
+        {/* Saudi Payment Methods & VAT Invoice Readiness Notice */}
+        <Card padding="md" className="border-[#E2E8F0] bg-white shadow-xs">
+          <div className="space-y-4">
+            <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-start">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold text-[#090D16] sm:justify-start">
+                  <CreditCard
+                    className="h-4 w-4 shrink-0 text-[var(--brand-primary,#059669)]"
+                    aria-hidden="true"
+                  />
+                  <span>وسائل الدفع المعتمدة في المملكة العربية السعودية</span>
+                  <Badge variant="info" size="sm">
+                    قريباً: دفع إلكتروني مباشر
+                  </Badge>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-600">
+                  التفعيل الحالي متاح فورياً عبر <strong>كود التفعيل من لوحة الطالب</strong> أو{' '}
+                  <strong>التواصل المباشر</strong> دون خصم إلكتروني تلقائي، لحين استكمال الربط
+                  المباشر مع بوابة الدفع السعودية.
+                </p>
               </div>
-              <p className="text-xs leading-relaxed text-slate-600">
-                الترقية الحالية متاحة عبر <strong>كود التفعيل من لوحة الطالب</strong> أو{' '}
-                <strong>التواصل المباشر</strong> خلال المرحلة التجريبية حتى استكمال ربط بوابة الدفع
-                الإلكتروني المباشر.
-              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800">
+                  مدى{' '}
+                  <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-teal-700">
+                    mada
+                  </span>
+                </span>
+                <span
+                  dir="ltr"
+                  className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-900 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white"
+                >
+                  Apple Pay
+                </span>
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-extrabold text-amber-950">
+                  تمارا{' '}
+                  <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-amber-800">
+                    Tamara
+                  </span>
+                </span>
+                <span
+                  dir="ltr"
+                  className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800"
+                >
+                  Visa / Mastercard
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800">
-                مدى <span className="ms-1 font-en text-[11px] text-teal-700">mada</span>
-              </span>
-              <span className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white">
-                Apple Pay
-              </span>
-              <span className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800">
-                Visa / Mastercard
-              </span>
+            <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-3.5 py-2.5 text-start text-xs leading-relaxed text-emerald-950">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+              <p>
+                <strong>جاهزية الفاتورة الضريبية:</strong> جميع الأسعار بالريال السعودي (
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  SAR
+                </span>
+                ) ومهيّأة لإصدار فاتورة ضريبية إلكترونية شاملة ضريبة القيمة المضافة (
+                <span dir="ltr" className="inline-block font-en font-bold tabular-nums">
+                  15%
+                </span>
+                ) متوافقة مع متطلبات{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  ZATCA
+                </span>{' '}
+                فور تفعيل بوابة الدفع المباشر.
+              </p>
             </div>
           </div>
         </Card>
