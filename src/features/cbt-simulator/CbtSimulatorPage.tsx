@@ -738,8 +738,8 @@ export function CbtSimulatorPage() {
           </div>
         </div>
       ) : (
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm overflow-x-clip">
+          <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
             <div className="flex items-center gap-2.5">
               {phase !== 'running' ? (
                 <Button

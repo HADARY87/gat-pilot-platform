@@ -39,7 +39,14 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     descriptionAr: 'بداية مثالية لاكتشاف مستواك الحقيقي دون بطاقة دفع.',
     features: [
       <>
-        اختبار تشخيصي مجاني لـ <bdi dir="ltr">GAT</bdi> و <bdi dir="ltr">STEP</bdi>
+        اختبار تشخيصي مجاني لـ{' '}
+        <span dir="ltr" className="inline-block font-en">
+          GAT
+        </span>{' '}
+        و{' '}
+        <span dir="ltr" className="inline-block font-en">
+          STEP
+        </span>
       </>,
       'تحدي يومي ومحاكي سبرنت 3 دقائق',
       '10 أسئلة يومياً مع الشرح المفصّل',
@@ -55,7 +62,17 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     periodAr: 'ر.س / 30 يوماً',
     descriptionAr: 'مثالية للمراجعة المكثّفة قبل موعد اختبارك القريب.',
     features: [
-      'وصول كامل لجميع أسئلة GAT و STEP لمدة 30 يوماً',
+      <>
+        وصول كامل لجميع أسئلة{' '}
+        <span dir="ltr" className="inline-block font-en">
+          GAT
+        </span>{' '}
+        و{' '}
+        <span dir="ltr" className="inline-block font-en">
+          STEP
+        </span>{' '}
+        لمدة 30 يوماً
+      </>,
       'محاكي قياس الكامل (CBT) مع وضع التركيز Zen',
       'رادار السرعة والدقة وتحليل نقاط الضعف',
       'دفتر الأخطاء غير المحدود ومراجعات SRS',
@@ -68,7 +85,8 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     nameAr: 'حتى الاختبار',
     priceAr: '99',
     periodAr: 'ر.س / 90 يوماً',
-    descriptionAr: 'تغطية كاملة حتى يوم اختبارك بدون تجديد شهري — مثالية لبناء تأسيس قوي (مقابل «شهر تركيز» للمراجعة المكثفة في آخر شهر).',
+    descriptionAr:
+      'تغطية كاملة حتى يوم اختبارك (بدون تجديد شهري) مع خطة GPS اليومية واختبارات ستيب الموزونة — بينما «شهر تركيز» (49 ر.س / 30 يوماً) مخصصة للمراجعة المكثّفة السريعة في الشهر الأخير فقط.',
     popular: true,
     features: [
       'وصول كامل لجميع الميزات لمدة 90 يوماً',
