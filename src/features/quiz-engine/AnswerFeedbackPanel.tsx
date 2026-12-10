@@ -74,7 +74,7 @@ export function AnswerFeedbackPanel({
         </div>
 
         {/* Time Benchmark Comparison */}
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/80 bg-white/80 ps-3.5 pe-3.5 py-2.5 text-xs text-slate-700">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-white/80 bg-white/80 ps-3 pe-3 py-2.5 text-xs text-slate-700 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <Clock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
           <span>
             زمنك في هذا السؤال: <strong className="text-slate-900">{result.time_spent_sec} ثانية</strong>

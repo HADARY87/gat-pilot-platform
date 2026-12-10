@@ -1,3 +1,4 @@
+import { translateDbErrorToArabic } from '../lib/dbErrors';
 // ============================================================================
 // Auth & Profile Service — Isolated Data Access Layer
 // ============================================================================
@@ -65,7 +66,7 @@ export const authService = {
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
 
     return {
@@ -102,21 +103,21 @@ export const authService = {
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
   },
 
   async signOut(): Promise<void> {
     const { error } = await supabase.auth.signOut();
     if (error) {
-      throw new Error(error.message);
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
   },
 
   async getCurrentSession(): Promise<AuthSessionInfo | null> {
     const { data, error } = await supabase.auth.getSession();
     if (error) {
-      throw new Error(error.message);
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
 
     return data.session ? mapSession(data.session) : null;
@@ -155,7 +156,7 @@ export const authService = {
       .maybeSingle();
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
 
     return (data as Profile | null) ?? null;
@@ -200,7 +201,7 @@ export const authService = {
     });
 
     if (error) {
-      throw new Error(error.message);
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
 
     return Boolean(data);

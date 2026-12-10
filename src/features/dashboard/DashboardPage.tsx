@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -14,6 +14,7 @@ import {
 import { analyticsService, examService } from '../../services';
 import type { Skill, SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, SmartHubModal } from '../../components/ui';
+import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { StudyPlanCard } from '../../components/StudyPlanCard';
 import { formatStudentDisplayName } from '../../lib/privacy';
 import { useActiveExam } from '../../context/ActiveExamContext';
@@ -35,6 +36,7 @@ export function DashboardPage() {
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
+  const [continueTomorrowScheduled, setContinueTomorrowScheduled] = useState(false);
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
   const examTitleAr = activeExam?.title_ar ?? 'اختبار القدرات العامة';
@@ -98,6 +100,14 @@ export function DashboardPage() {
     setSelectedSkill(null);
     setSelectedSectionId('all');
   }, [activeExam?.id]);
+
+  // Auto-scroll smoothly into view when opening a skill capsule so the student never misses it
+  useEffect(() => {
+    if (!selectedSkill) return;
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }, [selectedSkill]);
 
   // Determine the first non-completed skill as "Active Now"
   const { activeSkillId, completedIds } = useMemo(() => {
@@ -320,11 +330,28 @@ export function DashboardPage() {
                     </div>
                   </button>
                 </div>
+
+                <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#E2E8F0] bg-slate-50/80 px-3.5 py-2.5 sm:flex-row sm:items-center">
+                  <p className="text-[11px] leading-relaxed text-slate-600">
+                    التركيز على مهارة واحدة يومياً يبني الإتقان دون إرهاق؛ وإن اكتفيت اليوم فخطة الغد جاهزة لاستئناف نفس المسار.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setContinueTomorrowScheduled(true)}
+                  >
+                    {continueTomorrowScheduled ? 'تم ضبط الاستكمال لغداً ✓' : 'كمّل بكرة'}
+                  </Button>
+                </div>
               </div>
             </Card>
 
             {/* Active-Exam Scoped Student Study Plan Card */}
             <StudyPlanCard key={activeExam?.id ?? 'default'} />
+
+            {/* Five-condition Guarantee Progress Tracker */}
+            <GuaranteeTrackerCard />
 
             {/* Section Filter Bar for Skills Map */}
             {sections.length > 1 ? (

@@ -18,6 +18,8 @@ export interface SmartListeningPlayerProps {
   revealScript?: boolean;
   /** Learning mode ("تعلّم"): keeps audio first and lets the student optionally toggle the transcript */
   allowOptionalTranscript?: boolean;
+  /** When true, strictly blocks any transcript reveal until evealScript === true */
+  strictEvaluationMode?: boolean;
 }
 
 type PlaybackSpeed = 0.85 | 0.95 | 1.0;
@@ -39,6 +41,7 @@ export function SmartListeningPlayer({
   isListeningQuestion = false,
   revealScript = false,
   allowOptionalTranscript = false,
+  strictEvaluationMode = false,
 }: SmartListeningPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressTimerRef = useRef<number | null>(null);
@@ -514,7 +517,7 @@ export function SmartListeningPlayer({
       )}
 
       {/* Optional transcript toggle ONLY in learning mode ("تعلّم") — never in evaluation ("قياس الاستماع") */}
-      {!revealScript && allowOptionalTranscript && hasScript ? (
+      {!strictEvaluationMode && !revealScript && allowOptionalTranscript && hasScript ? (
         <div className="pt-1">
           <button
             type="button"
@@ -532,7 +535,7 @@ export function SmartListeningPlayer({
       ) : null}
 
       {/* Transcript: Strictly hidden during evaluation/practice, revealed after answering or optionally in learning mode */}
-      {(revealScript || (allowOptionalTranscript && learningTranscriptOpen)) && hasScript ? (
+      {(revealScript || (!strictEvaluationMode && allowOptionalTranscript && learningTranscriptOpen)) && hasScript ? (
         <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--brand-text)]">
             <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
