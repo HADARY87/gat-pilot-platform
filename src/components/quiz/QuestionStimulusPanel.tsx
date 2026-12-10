@@ -24,16 +24,51 @@ export interface ExtractedAudioResult {
 
 const EMBEDDED_TRANSCRIPT_PATTERNS: RegExp[] = [
   // e.g. (Audio script: ...) or [Audio script: ...]
-  /\(\s*(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*([\s\S]*?)\)\s*/i,
-  /\[\s*(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*([\s\S]*?)\]\s*/i,
+  /\(\s*(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript|Dialogue|Conversation)\s*:\s*([\s\S]*?)\)\s*/i,
+  /\[\s*(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript|Dialogue|Conversation)\s*:\s*([\s\S]*?)\]\s*/i,
   // e.g. Audio Transcript: (Hello, welcome to...) or [Hello...]
-  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*\(([\s\S]*?)\)\s*/i,
-  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*\[([\s\S]*?)\]\s*/i,
+  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript|Dialogue|Conversation)\s*:\s*\(([\s\S]*?)\)\s*/i,
+  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript|Dialogue|Conversation)\s*:\s*\[([\s\S]*?)\]\s*/i,
   // e.g. Audio Transcript: "..." or '...'
-  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*"([\s\S]*?)"\s*/i,
-  // e.g. Audio Transcript: text followed by a blank line or Question:
-  /(?:^|\n)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript)\s*:\s*([\s\S]*?)(?=\n\s*\n|\n\s*(?:Question|Q)\s*:|$)/i,
+  /(?:^|\n|\s)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript|Dialogue|Conversation)\s*:\s*"([\s\S]*?)"\s*/i,
+  // e.g. Audio Transcript: / Dialogue: text followed by a blank line or Question:
+  /(?:^|\n)(?:Audio\s+Transcript|Listening\s+Script|Audio\s+Script|Transcript|Dialogue|Conversation)\s*:\s*([\s\S]*?)(?=\n\s*\n|\n\s*(?:Question|Q)\s*:|$)/i,
 ];
+
+const SPEAKER_TURN_LINE_RE =
+  /^\s*(?:Man|Woman|Male|Female|Speaker\s*[A-Z1-9]|Student\s*[1-9]?|Professor|Teacher|Doctor|Clerk|Customer|Receptionist|Interviewer|Guest|Narrator|Boy|Girl|A|B)\s*:\s*\S/i;
+
+function extractSpeakerDialogue(raw: string): { transcript: string | null; stripped: string } {
+  const lines = raw.split('\n');
+  const dialogueLines: string[] = [];
+  const questionLines: string[] = [];
+
+  for (const line of lines) {
+    if (SPEAKER_TURN_LINE_RE.test(line)) {
+      dialogueLines.push(line.trim());
+    } else if (dialogueLines.length > 0 && line.trim() && !/^(?:Question|Q|What|Where|When|Who|Why|How|Which|According)\b/i.test(line.trim()) && questionLines.length === 0) {
+      // Continuation line of a dialogue turn before the actual question begins
+      dialogueLines.push(line.trim());
+    } else {
+      questionLines.push(line);
+    }
+  }
+
+  if (dialogueLines.length === 0) {
+    return { transcript: null, stripped: raw };
+  }
+
+  const stripped = questionLines
+    .join('\n')
+    .replace(/^\s*(?:Question|Q)\s*:\s*/i, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return {
+    transcript: dialogueLines.join('\n'),
+    stripped,
+  };
+}
 
 function extractFromText(raw: string): { transcript: string | null; stripped: string } {
   for (const regex of EMBEDDED_TRANSCRIPT_PATTERNS) {
@@ -87,20 +122,40 @@ export function extractAudioTranscript(
   }
 
   const fromStem = extractFromText(rawStem);
-
   const directScript = question.listening_script?.trim() || null;
+  const shouldStripDialogue = isListeningContext || Boolean(directScript) || Boolean(question.audio_url?.trim());
+
+  let stemAfterTranscript = fromStem.stripped || rawStem;
+  let speakerDialogueTranscript: string | null = null;
+  if (shouldStripDialogue) {
+    const dialogueExtraction = extractSpeakerDialogue(stemAfterTranscript);
+    if (dialogueExtraction.transcript) {
+      speakerDialogueTranscript = dialogueExtraction.transcript;
+      stemAfterTranscript = dialogueExtraction.stripped;
+    }
+  }
+
   if (directScript) {
+    // Strip directScript if it was accidentally echoed verbatim inside stem_ar
+    if (stemAfterTranscript.includes(directScript)) {
+      stemAfterTranscript = stemAfterTranscript
+        .replace(directScript, '')
+        .replace(/^\s*(?:Question|Q)\s*:\s*/i, '')
+        .trim();
+    }
     return {
       transcript: sanitizeQuestionText(directScript),
-      cleanedStem: sanitizeQuestionText(fromStem.stripped || rawStem),
+      cleanedStem: sanitizeQuestionText(
+        stemAfterTranscript || 'Listen carefully to the audio and choose the best answer.'
+      ),
     };
   }
 
-  if (fromStem.transcript) {
+  if (fromStem.transcript || speakerDialogueTranscript) {
     return {
-      transcript: sanitizeQuestionText(fromStem.transcript),
+      transcript: sanitizeQuestionText(fromStem.transcript || speakerDialogueTranscript || ''),
       cleanedStem: sanitizeQuestionText(
-        fromStem.stripped || 'Listen carefully to the audio and choose the best answer.'
+        stemAfterTranscript || 'Listen carefully to the audio and choose the best answer.'
       ),
     };
   }

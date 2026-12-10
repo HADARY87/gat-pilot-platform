@@ -17,11 +17,23 @@ export function normalizeQuestionStem(stem: string | null | undefined): string {
 export function isPublishedActiveQuestion(q: {
   is_published?: boolean | null;
   lifecycle_status?: string | null;
+  batch_label?: string | null;
 }): boolean {
-  return (
-    q.is_published !== false &&
-    (q.lifecycle_status == null || q.lifecycle_status === 'active')
-  );
+  if (q.is_published === false) {
+    return false;
+  }
+  const status = String(q.lifecycle_status ?? '').trim().toLowerCase();
+  if (status && status !== 'active') {
+    return false;
+  }
+  if (status.startsWith('quarantined_')) {
+    return false;
+  }
+  const batch = String(q.batch_label ?? '').trim().toLowerCase();
+  if (batch.startsWith('quarantined_')) {
+    return false;
+  }
+  return true;
 }
 
 /**

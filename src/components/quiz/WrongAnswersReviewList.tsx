@@ -5,10 +5,12 @@ import {
   XCircle,
   AlertCircle,
 } from 'lucide-react';
+import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
 import type { OptionKey, PublicQuestion, Skill, UUID } from '../../types/domain';
 import { Badge, Card, CardContent, CardHeader } from '../ui';
 import { MathText } from '../math/MathText';
+import { ResilientMediaImage } from './ResilientMediaImage';
 import {
   extractAudioTranscript,
   extractQuestionAudioUrl,
@@ -213,6 +215,14 @@ export function WrongAnswersReviewList({
                       text={cleanedStem}
                     />
                   </div>
+
+                  {item.question.media_rel_path ? (
+                    <ResilientMediaImage
+                      src={buildMediaUrl(item.question.media_rel_path)}
+                      alt="شكل هندسي أو توضيحي للسؤال"
+                      className="mx-auto max-h-60 rounded-xl border border-[#E2E8F0] bg-white object-contain"
+                    />
+                  ) : null}
 
                   {/* 4 Options with Student Choice vs Correct Answer Highlights */}
                   <div className="space-y-2">

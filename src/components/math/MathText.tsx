@@ -101,6 +101,47 @@ function findClosingInlineDollar(input: string, startIndex: number): number {
   return -1;
 }
 
+function normalizeRawLatexInText(input: string): string {
+  if (!input) return '';
+
+  let cleaned = input;
+
+  // Fix malformed backslash-as-division after sqrt (e.g. sqrt{3}\10 or \sqrt{3}\10 -> \frac{\sqrt{3}}{10})
+  cleaned = cleaned.replace(
+    /\\?sqrt\{([^{}]+)\}\s*\\\s*(\d+(?:\.\d+)?)/g,
+    '\\frac{\\sqrt{$1}}{$2}'
+  );
+
+  // Split around existing valid $...$ / $$...$$ blocks so we only wrap raw LaTeX outside math delimiters
+  const parts = cleaned.split(/(\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])+\$)/g);
+  cleaned = parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part; // Already inside valid LaTeX delimiters
+      let seg = part;
+      // Wrap unwrapped \frac{a}{b} or frac{a}{b}
+      seg = seg.replace(
+        /\\?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}/g,
+        (_m, num: string, den: string) => `$\\frac{${num}}{${den}}$`
+      );
+      // Wrap unwrapped \sqrt{x} or sqrt{x}
+      seg = seg.replace(/\\?sqrt\{([^{}]+)\}/g, (_m, inner: string) => `$\\sqrt{${inner}}$`);
+      // Strip stray backslash before plain digits/spaces outside math (e.g. "\10" -> "/ 10")
+      seg = seg.replace(/(?<!\\)\\(\d+(?:\.\d+)?)/g, '/$1');
+      // Clean stray unclosed '$' before a LaTeX command (e.g. "$3^2 + 3^3 = 36")
+      const unescapedDollars = seg.match(/(?<!\\)\$/g);
+      if (unescapedDollars && unescapedDollars.length % 2 === 1) {
+        seg = seg.replace(
+          /(?<!\\)\$([^\n$]*?(?:\\(?:sqrt|frac|times|div|le|ge)|[\^_])[^\n$]*)$/,
+          (_m, expr: string) => `$${expr.trim()}$`
+        );
+      }
+      return seg;
+    })
+    .join('');
+
+  return cleaned;
+}
+
 /**
  * Tokenizes mixed Arabic RTL prose and LaTeX math (`$...$` inline and `$$...$$` block)
  * while supporting escaped literal dollars (`\$`).
@@ -110,6 +151,7 @@ export function tokenizeMathText(input: string): MathSegment[] {
     return [];
   }
 
+  const normalizedInput = normalizeRawLatexInText(input);
   const segments: MathSegment[] = [];
   let textBuffer = '';
   let i = 0;
@@ -121,19 +163,19 @@ export function tokenizeMathText(input: string): MathSegment[] {
     }
   };
 
-  while (i < input.length) {
+  while (i < normalizedInput.length) {
     // 1. Escaped literal dollar \$
-    if (input[i] === '\\' && input[i + 1] === '$') {
+    if (normalizedInput[i] === '\\' && normalizedInput[i + 1] === '$') {
       textBuffer += '$';
       i += 2;
       continue;
     }
 
     // 2. Block math $$...$$
-    if (input[i] === '$' && input[i + 1] === '$') {
-      const closeIndex = input.indexOf('$$', i + 2);
+    if (normalizedInput[i] === '$' && normalizedInput[i + 1] === '$') {
+      const closeIndex = normalizedInput.indexOf('$$', i + 2);
       if (closeIndex !== -1) {
-        const latex = input.slice(i + 2, closeIndex).trim();
+        const latex = normalizedInput.slice(i + 2, closeIndex).trim();
         if (latex.length > 0) {
           flushText();
           segments.push({ type: 'block-math', latex });
@@ -147,10 +189,10 @@ export function tokenizeMathText(input: string): MathSegment[] {
     }
 
     // 3. Inline math $...$
-    if (input[i] === '$') {
-      const closeIndex = findClosingInlineDollar(input, i + 1);
+    if (normalizedInput[i] === '$') {
+      const closeIndex = findClosingInlineDollar(normalizedInput, i + 1);
       if (closeIndex !== -1) {
-        const latex = input.slice(i + 1, closeIndex).trim();
+        const latex = normalizedInput.slice(i + 1, closeIndex).trim();
         if (latex.length > 0) {
           flushText();
           segments.push({ type: 'inline-math', latex });
@@ -163,7 +205,7 @@ export function tokenizeMathText(input: string): MathSegment[] {
       continue;
     }
 
-    textBuffer += input[i];
+    textBuffer += normalizedInput[i];
     i += 1;
   }
 

@@ -1,6 +1,7 @@
 import { TrendingDown, Clock, CheckCircle2, Compass } from 'lucide-react';
 import type { SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import {
   PRELIMINARY_BADGE_LABEL_AR,
   PRELIMINARY_OVERALL_THRESHOLD,
@@ -31,6 +32,8 @@ export function WeakestSkillsCard({
   totalAttempts,
   onStartDiagnostic,
 }: WeakestSkillsCardProps) {
+  const { activeExam } = useActiveExam();
+  const isStepExam = (activeExam?.slug ?? '').toLowerCase() === 'step';
   const isOverallPreliminary =
     totalAttempts > 0 && totalAttempts < PRELIMINARY_OVERALL_THRESHOLD;
 
@@ -68,8 +71,9 @@ export function WeakestSkillsCard({
               لم تبدأ قياس مستواك بعد
             </h3>
             <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
-              خُض الاختبار التشخيصي المجاني (24 سؤالاً) لنكشف بدقة أضعف مهاراتك في القسمين الكمي
-              واللفظي ونبني لك خطة يومية مخصصة.
+              {isStepExam
+                ? 'خُض الاختبار التشخيصي المجاني (24 سؤالاً) لنكشف بدقة أضعف مهاراتك في أقسام ستيب (الاستماع، القراءة، القواعد، والتحليل الكتابي) ونبني لك خطة يومية مخصصة.'
+                : 'خُض الاختبار التشخيصي المجاني (24 سؤالاً) لنكشف بدقة أضعف مهاراتك في القسمين الكمي واللفظي ونبني لك خطة يومية مخصصة.'}
             </p>
             <div className="mt-4 w-full max-w-xs">
               <Button variant="primary" fullWidth onClick={onStartDiagnostic}>

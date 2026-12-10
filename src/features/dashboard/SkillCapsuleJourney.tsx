@@ -78,6 +78,118 @@ interface AxisGroup {
   skills: SmartBridgeSkill[];
 }
 
+function isExponentsSkill(skill: SmartBridgeSkill): boolean {
+  const hay = `${skill.slug ?? ''} ${skill.title_ar ?? ''}`.toLowerCase();
+  return (
+    hay.includes('الأسس') ||
+    hay.includes('الاسس') ||
+    hay.includes('أسس') ||
+    hay.includes('القوى') ||
+    hay.includes('power') ||
+    hay.includes('exponent')
+  );
+}
+
+function getExponentsFallbackLesson(): FoundationLesson {
+  return {
+    title_ar: 'قوانين الأسس: الفرق الحاسم بين الضرب والجمع',
+    core_rule_ar:
+      'عند ضرب قوى لها نفس الأساس نجمع الأسس: $3^2 \\times 3^3 = 3^{2+3} = 3^5$.\nأما عند جمع الحدود الأسية فلا نجمع الأسس أبداً؛ بل نحسب كل حدّ أو نُخرج العامل المشترك: $3^2 + 3^3 = 9 + 27 = 36$.',
+    shortcut_ar:
+      'في الجمع: أخرج أصغر أس كعامل مشترك مباشرةً، مثل $3^2 + 3^3 = 3^2(1 + 3) = 9 \\times 4 = 36$.',
+    worked_example_ar:
+      'قارن بين الناتجين:\n• الضرب (نفس الأساس): $3^2 \\times 3^3 = 3^{2+3} = 3^5 = 243$\n• الجمع (لا نجمع الأسس): $3^2 + 3^3 = 9 + 27 = 36$ (أو بالعامل المشترك: $3^2(1 + 3) = 9 \\times 4 = 36$).',
+    common_trap_ar:
+      'فخ شائع: كتابة $3^2 + 3^3 = 3^5$ — تذكّر أن جمع الأسس يصح في الضرب فقط، وليس في الجمع أو الطرح.',
+  };
+}
+
+function normalizeTokenSet(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter((t) => t.length > 1)
+  );
+}
+
+function stemSimilarity(a: string, b: string): number {
+  const setA = normalizeTokenSet(a);
+  const setB = normalizeTokenSet(b);
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let overlap = 0;
+  for (const tok of setA) {
+    if (setB.has(tok)) overlap += 1;
+  }
+  const union = setA.size + setB.size - overlap;
+  return union > 0 ? overlap / union : 0;
+}
+
+function getOptionSetSignature(q: PublicQuestion): string {
+  return [q.option_a, q.option_b, q.option_c, q.option_d]
+    .map((o) => o.trim().toLowerCase().replace(/\s+/g, ' '))
+    .sort()
+    .join('||');
+}
+
+function selectVariedCapsuleQuestions(pool: PublicQuestion[], count: number): PublicQuestion[] {
+  if (pool.length <= 1) return pool.slice(0, count);
+
+  const selected: PublicQuestion[] = [pool[0]];
+  const remaining = pool.slice(1);
+
+  while (selected.length < count && remaining.length > 0) {
+    const prev = selected[selected.length - 1];
+    const prevOptSig = getOptionSetSignature(prev);
+    const prevCorrect = (prev as PublicQuestion & { correct_option?: string }).correct_option;
+    const allSelectedCorrect = new Set(
+      selected
+        .map((q) => (q as PublicQuestion & { correct_option?: string }).correct_option)
+        .filter(Boolean)
+    );
+
+    let bestIdx = 0;
+    let bestPenalty = Number.POSITIVE_INFINITY;
+
+    for (let i = 0; i < remaining.length; i += 1) {
+      const candidate = remaining[i];
+      let penalty = 0;
+
+      // Avoid near-identical stems anywhere in the 3-question capsule
+      for (const picked of selected) {
+        const sim = stemSimilarity(picked.stem_ar, candidate.stem_ar);
+        if (sim >= 0.65) penalty += 100;
+        else if (sim >= 0.45) penalty += 40;
+        else penalty += sim * 15;
+      }
+
+      // Avoid back-to-back identical option outputs / answer sets
+      if (getOptionSetSignature(candidate) === prevOptSig) {
+        penalty += 80;
+      }
+
+      // Avoid identical correct_option letters when metadata is available
+      const candCorrect = (candidate as PublicQuestion & { correct_option?: string }).correct_option;
+      if (candCorrect) {
+        if (prevCorrect && candCorrect === prevCorrect) penalty += 35;
+        if (selected.length === count - 1 && allSelectedCorrect.size === 1 && allSelectedCorrect.has(candCorrect)) {
+          penalty += 60;
+        }
+      }
+
+      if (penalty < bestPenalty) {
+        bestPenalty = penalty;
+        bestIdx = i;
+      }
+    }
+
+    selected.push(remaining.splice(bestIdx, 1)[0]);
+  }
+
+  return selected;
+}
+
 function buildConciseGoldenRule(
   skill: SmartBridgeSkill,
   foundationLesson: FoundationLesson | null,
@@ -346,10 +458,30 @@ export function SkillCapsuleJourney({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const foundationLesson = useMemo(
-    () => normalizeFoundationLesson(skill.foundation_lesson),
-    [skill.foundation_lesson]
-  );
+  const foundationLesson = useMemo(() => {
+    const parsed = normalizeFoundationLesson(skill.foundation_lesson);
+    if (!isExponentsSkill(skill)) {
+      return parsed;
+    }
+    const fallback = getExponentsFallbackLesson();
+    if (!parsed) {
+      return fallback;
+    }
+    const hasCore = Boolean(
+      parsed.core_rule_ar?.trim() || parsed.concept_ar?.trim() || parsed.summary_ar?.trim()
+    );
+    return {
+      ...fallback,
+      ...parsed,
+      core_rule_ar: hasCore ? parsed.core_rule_ar : fallback.core_rule_ar,
+      worked_example_ar:
+        parsed.worked_example_ar?.trim() || parsed.example_ar?.trim() || fallback.worked_example_ar,
+      common_trap_ar:
+        parsed.common_trap_ar?.trim() || parsed.trap_ar?.trim() || fallback.common_trap_ar,
+      shortcut_ar:
+        parsed.shortcut_ar?.trim() || parsed.quick_trick_ar?.trim() || fallback.shortcut_ar,
+    };
+  }, [skill]);
 
   const diagramRelPath = useMemo(() => {
     const raw = skill.diagram_rel_path?.trim() || foundationLesson?.diagram_rel_path?.trim() || '';
@@ -436,9 +568,10 @@ export function SkillCapsuleJourney({
           examSlug,
           mode: 'daily_plan',
           skillIds: [skill.id],
-          limit: 3,
+          limit: 12,
         });
-        const fetched = deduplicateQuestionsByStem(rawFetched, 3);
+        const uniquePool = deduplicateQuestionsByStem(rawFetched, 12);
+        const fetched = selectVariedCapsuleQuestions(uniquePool, 3);
         if (cancelled) return;
         if (fetched.length === 0) {
           setLoadError('لا توجد أسئلة منشورة لهذه المهارة حالياً.');

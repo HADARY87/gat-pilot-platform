@@ -50,6 +50,10 @@ export function StepSectionCardsGrid({
   const [isCompositionalOpen, setIsCompositionalOpen] = useState(false);
 
   const isFullSelected = selectedId === 'all';
+  const totalActiveStepQuestions = unifiedSections.reduce(
+    (sum, bucket) => sum + (questionCountsByBucket?.[bucket.key] ?? bucket.targetBankCount),
+    0
+  );
 
   return (
     <div className="space-y-5">
@@ -71,6 +75,9 @@ export function StepSectionCardsGrid({
               <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
                 اختبار STEP الشامل الموزون
               </h2>
+              <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-blue-800 tabular-nums">
+                {totalActiveStepQuestions} سؤالاً نشطاً • محدّث 10 ديسمبر 2026
+              </span>
             </div>
             <p className="text-xs font-semibold leading-relaxed text-slate-600 sm:text-sm">
               40% قراءة • 30% قواعد • 20% استماع • 10% تحليل كتابي

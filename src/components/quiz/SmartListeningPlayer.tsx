@@ -16,6 +16,8 @@ export interface SmartListeningPlayerProps {
   isListeningQuestion?: boolean;
   /** Keep listening_script strictly hidden while answering; set true only after submission/review */
   revealScript?: boolean;
+  /** Learning mode ("تعلّم"): keeps audio first and lets the student optionally toggle the transcript */
+  allowOptionalTranscript?: boolean;
 }
 
 type PlaybackSpeed = 0.85 | 0.95 | 1.0;
@@ -36,6 +38,7 @@ export function SmartListeningPlayer({
   listeningScript,
   isListeningQuestion = false,
   revealScript = false,
+  allowOptionalTranscript = false,
 }: SmartListeningPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const progressTimerRef = useRef<number | null>(null);
@@ -49,6 +52,7 @@ export function SmartListeningPlayer({
   const [progressPct, setProgressPct] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [learningTranscriptOpen, setLearningTranscriptOpen] = useState(false);
 
   const cleanAudioUrl = audioUrl?.trim() || '';
   const effectiveAudioUrl =
@@ -82,6 +86,7 @@ export function SmartListeningPlayer({
     setSpeechError(null);
     setPlaybackState('stopped');
     setProgressPct(0);
+    setLearningTranscriptOpen(false);
     clearTimers();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -508,8 +513,26 @@ export function SmartListeningPlayer({
         </div>
       )}
 
-      {/* Transcript: Strictly hidden during solving, revealed with explanation after answering */}
-      {revealScript && hasScript ? (
+      {/* Optional transcript toggle ONLY in learning mode ("تعلّم") — never in evaluation ("قياس الاستماع") */}
+      {!revealScript && allowOptionalTranscript && hasScript ? (
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setLearningTranscriptOpen((prev) => !prev)}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+            <span>
+              {learningTranscriptOpen
+                ? 'إخفاء نص الاستماع (وضع التعلّم)'
+                : 'إظهار نص الاستماع اختيارياً (وضع التعلّم)'}
+            </span>
+          </button>
+        </div>
+      ) : null}
+
+      {/* Transcript: Strictly hidden during evaluation/practice, revealed after answering or optionally in learning mode */}
+      {(revealScript || (allowOptionalTranscript && learningTranscriptOpen)) && hasScript ? (
         <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--brand-text)]">
             <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />

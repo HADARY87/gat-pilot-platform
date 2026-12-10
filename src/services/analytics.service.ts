@@ -113,19 +113,26 @@ export const analyticsService = {
   ): Promise<SkillPerformanceMetric[]> {
     const targetUserId = await resolveUserId(userId);
 
-    const [{ data: skillsData, error: skillsError }, { data: attemptsData, error: attemptsError }] =
-      await Promise.all([
-        supabase
+    const [
+      { data: skillsData, error: skillsError },
+      { data: attemptsData, error: attemptsError },
+      { data: publishedQuestionsData },
+    ] = await Promise.all([
+      supabase
         .from('skills')
         .select(
           'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, is_video_ready, created_at'
         )
         .eq('exam_id', examId),
-        supabase
+      supabase
         .from('question_attempts')
         .select(QUESTION_ATTEMPT_COLUMNS)
         .eq('user_id', targetUserId),
-      ]);
+      supabase
+        .from('public_questions_view')
+        .select('id, lifecycle_status, batch_label')
+        .eq('exam_id', examId),
+    ]);
 
     if (skillsError) {
       throw new Error(skillsError.message);
@@ -136,8 +143,32 @@ export const analyticsService = {
 
     const skills = (skillsData ?? []) as Skill[];
     const skillIdSet = new Set(skills.map((s) => s.id));
-    const attempts = ((attemptsData ?? []) as QuestionAttempt[]).filter((a) =>
-      skillIdSet.has(a.skill_id)
+    const publishedRows = (publishedQuestionsData ?? []) as Array<{
+      id: UUID;
+      lifecycle_status?: string | null;
+      batch_label?: string | null;
+    }>;
+    const activeQuestionIdSet =
+      publishedRows.length > 0
+        ? new Set(
+            publishedRows
+              .filter((q) => {
+                const st = String(q.lifecycle_status ?? '').toLowerCase();
+                const bl = String(q.batch_label ?? '').toLowerCase();
+                return (
+                  (!st || st === 'active') &&
+                  !st.startsWith('quarantined_') &&
+                  !bl.startsWith('quarantined_')
+                );
+              })
+              .map((q) => q.id)
+          )
+        : null;
+
+    const attempts = ((attemptsData ?? []) as QuestionAttempt[]).filter(
+      (a) =>
+        skillIdSet.has(a.skill_id) &&
+        (!activeQuestionIdSet || activeQuestionIdSet.has(a.question_id))
     );
 
     const grouped = new Map<UUID, QuestionAttempt[]>();

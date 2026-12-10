@@ -19,11 +19,13 @@ import {
 import { analyticsService, errorReasonService, examService, practiceService } from '../../services';
 import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
+import { buildMediaUrl } from '../../lib/media';
 import { formatArabicPoints, formatArabicQuestions } from '../../lib/arabicPlural';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import {
   VideoExplanationModal,
   WatchVideoButton,
@@ -519,6 +521,16 @@ export function MistakeNotebookPage() {
                           </p>
                         )}
                       </div>
+
+                      {mistake.media_rel_path ? (
+                        <div className="mt-3">
+                          <ResilientMediaImage
+                            src={buildMediaUrl(mistake.media_rel_path)}
+                            alt="شكل هندسي أو توضيحي للسؤال"
+                            className="mx-auto max-h-60 rounded-xl border border-[#E2E8F0] bg-white object-contain"
+                          />
+                        </div>
+                      ) : null}
 
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                         <div className="flex flex-wrap items-center gap-3">
