@@ -1,5 +1,6 @@
 import { Fragment, useMemo } from 'react';
 import katex from 'katex';
+import { sanitizeKatexHtml } from '../../lib/htmlSanitizer';
 import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
 
 export interface MathTextProps {
@@ -168,13 +169,14 @@ function normalizeLatexEscapes(latex: string): string {
 }
 
 function renderLatexSafely(latex: string, displayMode: boolean): string {
-  return katex.renderToString(normalizeLatexEscapes(latex), {
+  const rendered = katex.renderToString(normalizeLatexEscapes(latex), {
     displayMode,
     throwOnError: false,
     strict: false,
     trust: false,
     output: 'htmlAndMathml',
   });
+  return sanitizeKatexHtml(rendered);
 }
 
 /**

@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { supabase } from '../lib/supabaseClient';
+import { translateDbErrorToArabic } from '../lib/dbErrors';
 import { normalizeMediaRelPath } from '../lib/media';
 import type {
   AdminQuestion,
@@ -127,7 +128,9 @@ export const examService = {
       .in('id', questionIds);
 
     if (fallback.error) {
-      throw new Error(fallback.error.message);
+      throw new Error(
+        translateDbErrorToArabic(fallback.error.message, 'تعذّر تحميل بيانات الأسئلة حالياً.')
+      );
     }
 
     return (fallback.data ?? []) as PublicQuestion[];

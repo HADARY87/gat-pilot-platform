@@ -137,9 +137,15 @@ export function extractQuestionPassage(
   isListeningContext = false
 ): string | null {
   if (!question || isListeningContext) return null;
+  // Never expose a reading passage card for listening questions (prevents pre-answer script leaks)
+  if (question.listening_script?.trim() || question.audio_url?.trim()) {
+    return null;
+  }
   const candidate = question.passage_text ?? question.reading_passage ?? question.context ?? null;
   if (typeof candidate !== 'string') return null;
-  const trimmed = sanitizeQuestionText(candidate);
+  const extracted = extractFromText(candidate);
+  const cleanedCandidate = extracted.transcript ? extracted.stripped : candidate;
+  const trimmed = sanitizeQuestionText(cleanedCandidate);
   return trimmed.length > 0 ? trimmed : null;
 }
 

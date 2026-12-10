@@ -28,6 +28,43 @@ import type {
   UUID,
 } from '../types/domain';
 
+// Session-scoped cache for get_mistake_question_solution RPC signature availability
+// Prevents repeated PGRST202 404s when the deployed RPC signature differs or is pending migration.
+let mistakeSolutionRpcMode: 'p_question_id' | 'question_id' | 'unavailable' = 'p_question_id';
+
+function isRpcSignatureMissingError(err: { code?: string | null; message?: string | null } | null | undefined): boolean {
+  if (!err) return false;
+  const code = String(err.code ?? '').toUpperCase();
+  const msg = String(err.message ?? '').toLowerCase();
+  return (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    msg.includes('pgrst202') ||
+    msg.includes('could not find the function') ||
+    msg.includes('schema cache') ||
+    (msg.includes('function') && msg.includes('does not exist'))
+  );
+}
+
+function parseMistakeSolutionPayload(data: unknown): {
+  correct_option: OptionKey;
+  explanation_ar: string;
+  video_url: string | null;
+} | null {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row !== 'object') return null;
+  const raw = row as Record<string, unknown>;
+  const opt = raw.correct_option;
+  if (opt !== 'A' && opt !== 'B' && opt !== 'C' && opt !== 'D') {
+    return null;
+  }
+  return {
+    correct_option: opt,
+    explanation_ar: String(raw.explanation_ar ?? ''),
+    video_url: raw.video_url ? String(raw.video_url) : null,
+  };
+}
+
 export interface DetailedStudentMistake extends StudentMistake {
   exam_id?: UUID | null;
   section_id?: UUID | null;
@@ -536,23 +573,50 @@ export const practiceService = {
     video_url: string | null;
   } | null> {
     // 1. Primary secure path: SECURITY DEFINER RPC verifying student ownership in `student_mistakes`
-    try {
-      const { data, error } = await supabase.rpc('get_mistake_question_solution', {
-        p_question_id: questionId,
-      });
+    if (mistakeSolutionRpcMode !== 'unavailable') {
+      try {
+        const primaryParam =
+          mistakeSolutionRpcMode === 'question_id'
+            ? { question_id: questionId }
+            : { p_question_id: questionId };
 
-      if (!error && data) {
-        const raw = data as Record<string, unknown>;
-        if (raw.correct_option) {
-          return {
-            correct_option: raw.correct_option as OptionKey,
-            explanation_ar: String(raw.explanation_ar ?? ''),
-            video_url: raw.video_url ? String(raw.video_url) : null,
-          };
+        const { data, error } = await supabase.rpc('get_mistake_question_solution', primaryParam);
+
+        if (!error) {
+          const parsed = parseMistakeSolutionPayload(data);
+          if (parsed) return parsed;
+        } else if (isRpcSignatureMissingError(error)) {
+          if (mistakeSolutionRpcMode === 'p_question_id') {
+            // Try alternate parameter name once in case the deployed DB signature uses `question_id`
+            const alt = await supabase.rpc('get_mistake_question_solution', {
+              question_id: questionId,
+            });
+            if (!alt.error) {
+              mistakeSolutionRpcMode = 'question_id';
+              const parsedAlt = parseMistakeSolutionPayload(alt.data);
+              if (parsedAlt) return parsedAlt;
+            } else if (isRpcSignatureMissingError(alt.error)) {
+              mistakeSolutionRpcMode = 'unavailable';
+              console.warn(
+                '[MistakeSolution RPC] get_mistake_question_solution unavailable (PGRST202/signature mismatch); falling back to local cache & RLS read.',
+                alt.error.message
+              );
+            } else {
+              console.warn('[MistakeSolution RPC] alternate call failed:', alt.error.message);
+            }
+          } else {
+            mistakeSolutionRpcMode = 'unavailable';
+            console.warn(
+              '[MistakeSolution RPC] get_mistake_question_solution unavailable; falling back.',
+              error.message
+            );
+          }
+        } else {
+          console.warn('[MistakeSolution RPC] error:', error.message);
         }
+      } catch (err) {
+        console.warn('[MistakeSolution RPC] unexpected failure:', err);
       }
-    } catch {
-      // Fall through to local cache and secondary read
     }
 
     // 2. Instant local post-submission cache (zero latency, works before SQL RPC migration)
@@ -610,7 +674,9 @@ export const practiceService = {
       .eq('session_id', sessionId);
 
     if (attemptsError) {
-      throw new Error(attemptsError.message);
+      throw new Error(
+        translateDbErrorToArabic(attemptsError.message, 'تعذّر إنهاء الجلسة وحفظ النتيجة.')
+      );
     }
 
     const attemptsList = attempts ?? [];

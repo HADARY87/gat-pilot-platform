@@ -116,6 +116,9 @@ export function MistakeNotebookPage() {
     try {
       const solution = await practiceService.getMistakeQuestionSolution(questionId);
       setSolutionsByQuestionId((prev) => ({ ...prev, [questionId]: solution }));
+    } catch (err) {
+      console.error('[MistakeNotebook] Failed to load question solution:', err);
+      setSolutionsByQuestionId((prev) => ({ ...prev, [questionId]: null }));
     } finally {
       setLoadingSolutionIds((prev) => {
         const next = new Set(prev);

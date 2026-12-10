@@ -23,11 +23,19 @@ import {
 } from 'lucide-react';
 import { aiMediaService, practiceService } from '../../services';
 import { translateDbErrorToArabic } from '../../lib/dbErrors';
+import { sanitizeSvgHtml } from '../../lib/htmlSanitizer';
 import { buildMediaUrl } from '../../lib/media';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { isEnglishContent } from '../../lib/textDirection';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
-import { extractQuestionPassage, ReadingPassageCard } from '../../components/quiz/QuestionStimulusPanel';
+import {
+  extractAudioTranscript,
+  extractQuestionAudioUrl,
+  extractQuestionPassage,
+  isListeningSkill,
+  ReadingPassageCard,
+  SmartListeningPlayer,
+} from '../../components/quiz/QuestionStimulusPanel';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { MathText } from '../../components/math/MathText';
@@ -162,9 +170,7 @@ function groupSkillsByAxis(skills: SmartBridgeSkill[]): AxisGroup[] {
 }
 
 function sanitizeSvgMarkup(rawSvg: string): string {
-  return rawSvg
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  return sanitizeSvgHtml(rawSvg);
 }
 
 function R2SvgDiagramCard({
@@ -890,26 +896,49 @@ export function SkillCapsuleJourney({
               ) : null}
 
               {(() => {
-                const passage = extractQuestionPassage(currentQuestion, false);
-                return passage ? (
-                  <ReadingPassageCard
-                    passage={passage}
-                    examSlug={isEnglish ? 'step' : 'gat'}
-                    variant="mobile-collapsible"
-                  />
-                ) : null;
-              })()}
+                const isListening =
+                  isListeningSkill(skill) ||
+                  Boolean(currentQuestion.listening_script?.trim()) ||
+                  Boolean(currentQuestion.audio_url?.trim());
+                const { transcript: listeningScript, cleanedStem } = extractAudioTranscript(
+                  currentQuestion,
+                  isListening
+                );
+                const audioUrl = extractQuestionAudioUrl(currentQuestion);
+                const passage = extractQuestionPassage(currentQuestion, isListening);
 
-              <div
-                dir={isEnglish ? 'ltr' : 'rtl'}
-                className={isEnglish ? 'font-en text-left leading-relaxed' : 'text-start'}
-              >
-                <MathText
-                  as="div"
-                  className="text-base font-semibold leading-loose text-[#090D16] sm:text-lg"
-                  text={currentQuestion.stem_ar}
-                />
-              </div>
+                return (
+                  <>
+                    {passage ? (
+                      <ReadingPassageCard
+                        passage={passage}
+                        examSlug={isEnglish ? 'step' : 'gat'}
+                        variant="mobile-collapsible"
+                      />
+                    ) : null}
+
+                    {audioUrl || listeningScript || isListening ? (
+                      <SmartListeningPlayer
+                        audioUrl={audioUrl}
+                        listeningScript={listeningScript}
+                        isListeningQuestion={isListening}
+                        revealScript={Boolean(feedback)}
+                      />
+                    ) : null}
+
+                    <div
+                      dir={isEnglish ? 'ltr' : 'rtl'}
+                      className={isEnglish ? 'font-en text-left leading-relaxed' : 'text-start'}
+                    >
+                      <MathText
+                        as="div"
+                        className="text-base font-semibold leading-loose text-[#090D16] sm:text-lg"
+                        text={cleanedStem}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
 
               {mediaUrl ? (
                 <ResilientMediaImage
