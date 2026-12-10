@@ -444,9 +444,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     if (key === currentFeedback.correct_option) {
       return 'correct';
     }
-    // Keep student's chosen option calm without aggressive red error highlight
     if (selectedOption === key) {
-      return 'selected';
+      return 'wrong';
     }
     return 'default';
   }
@@ -526,7 +525,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
       </header>
 
       <main
-        className={`mx-auto ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8 ${
+        className={`mx-auto ps-4 pe-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:ps-6 sm:pe-6 sm:pt-8 sm:pb-10 ${
           currentPassage && !completedSession ? 'max-w-5xl' : 'max-w-3xl'
         }`}
       >

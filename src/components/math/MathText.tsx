@@ -14,17 +14,25 @@ type MathSegment =
   | { type: 'inline-math'; latex: string }
   | { type: 'block-math'; latex: string };
 
-// Matches plain-text math inequalities, linear equations, and division/arithmetic chains
-// (e.g. -1 <= س <= 5, |2س - 4| ≤ 6, 2س + 4 = 12, س = 12 ÷ 2 = 6, 12 / 2 = 6)
-const MATH_TERM_SRC =
-  '(?:\\|[^|\\n]{1,40}\\||\\([-−+]?\\d+(?:\\.\\d+)?\\)|[-−+]?\\d+(?:\\.\\d+)?\\s*[سصعأبجدهـكنمxyz]|[سصعأبجدهـكنمxyz]|[-−+]?\\d+(?:\\.\\d+)?)';
-const MATH_OPERAND_SRC = `(?:${MATH_TERM_SRC}(?:\\s*[+\\-−×÷*]\\s*${MATH_TERM_SRC})*)`;
-const MATH_OP_SRC = '(?:<=|>=|[≤≥<>]=?|≤|≥|=|÷|\\s+/\\s+)';
+// Matches plain-text math inequalities, linear equations, division/arithmetic chains,
+// absolute-value expressions, algebraic sums, and standalone coefficient-variable terms
+// (e.g. -1 <= س <= 5, |2س - 4| <= 6, |2س - 4|, 2س - 4, 2س, -2/2 <= س <= 10/2, 12 ÷ 2 = 6)
+const NUM_SRC = '[-−–+]?\\s*\\d+(?:\\.\\d+)?';
+const VAR_CHAR_SRC = '[سصعأبجدهـكنمxyz](?![\\u0621-\\u064A\\u064B-\\u065FA-Za-z])';
+const COEFF_VAR_SRC = `${NUM_SRC}\\s*${VAR_CHAR_SRC}(?:\\^\\d+)?`;
+const SIMPLE_ATOM_SRC = `(?:${COEFF_VAR_SRC}|${VAR_CHAR_SRC}(?:\\^\\d+)?|${NUM_SRC}(?:\\^\\d+)?)`;
+const MATH_TERM_SRC = `(?:\\|[^|\\n]{1,40}\\||\\(${SIMPLE_ATOM_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${SIMPLE_ATOM_SRC})*\\)|${SIMPLE_ATOM_SRC})`;
+const MATH_OPERAND_SRC = `(?:${MATH_TERM_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${MATH_TERM_SRC})*)`;
+const MATH_OP_SRC = '(?:<=|>=|[≤≥<>]=?|=|÷|\\s+/\\s+)';
+const STANDALONE_ABS_SRC = '\\|[^|\\n]{1,40}\\|';
+const STANDALONE_ALGEBRA_SRC = `(?:${COEFF_VAR_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${SIMPLE_ATOM_SRC})*)`;
 const PLAIN_MATH_EXPR_RE = new RegExp(
-  `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*)`,
+  `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*|${STANDALONE_ABS_SRC}|${STANDALONE_ALGEBRA_SRC})`,
   'g'
 );
 const ARABIC_VAR_TOKEN_RE = /([\u0600-\u06FF]+)/g;
+const HAS_PLAIN_MATH_HINT_RE =
+  /[≤≥<>=÷]|(?:\s\/\s)|(?:\|[^|\n]+\|)|(?:\d\s*[سصعأبجدهـكنم](?![\u0621-\u064A\u064B-\u065F]))/;
 
 function renderIsolatedLtrMathToken(expr: string, key: string) {
   const subParts = expr.split(ARABIC_VAR_TOKEN_RE);
@@ -33,15 +41,15 @@ function renderIsolatedLtrMathToken(expr: string, key: string) {
       key={key}
       dir="ltr"
       style={{ unicodeBidi: 'isolate' }}
-      className="mx-0.5 inline-block font-semibold"
+      className="mx-0.5 inline-block font-semibold tabular-nums"
     >
       {subParts.map((chunk, i) => {
         if (!chunk) return null;
         if (i % 2 === 1) {
           // Isolate strong-RTL Arabic variable letters inside the LTR span so UBA never
-          // reverses operands, division quotients, or mirrors comparison operators.
+          // reverses operands, division quotients, 2س terms, or mirrors comparison operators.
           return (
-            <bdi key={`${key}-ar-${i}`} style={{ unicodeBidi: 'isolate' }}>
+            <bdi key={`${key}-ar-${i}`} dir="rtl" style={{ unicodeBidi: 'isolate' }}>
               {chunk}
             </bdi>
           );
@@ -53,7 +61,7 @@ function renderIsolatedLtrMathToken(expr: string, key: string) {
 }
 
 function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
-  if (!/[≤≥<>=÷]|(?:\s\/\s)|(?:\|[^|\n]+\|)/.test(value)) {
+  if (!HAS_PLAIN_MATH_HINT_RE.test(value)) {
     return <Fragment key={keyPrefix}>{value}</Fragment>;
   }
 
@@ -168,6 +176,30 @@ function normalizeLatexEscapes(latex: string): string {
   return latex.replace(/\\\\([A-Za-z]+)/g, '\\$1');
 }
 
+function isolateArabicInKatexHtml(sanitizedHtml: string): string {
+  if (!/[\u0600-\u06FF]/.test(sanitizedHtml)) {
+    return sanitizedHtml;
+  }
+  // Isolate strong-RTL Arabic variable letters inside KaTeX visual HTML (excluding raw TeX
+  // <annotation> blocks) so UBA never mirrors <= / >= or flips bounds around س in LTR math.
+  return sanitizedHtml
+    .split(/(<annotation\b[^>]*>[\s\S]*?<\/annotation>)/gi)
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part;
+      return part.replace(
+        /(>)([^<]*[\u0600-\u06FF][^<]*)(<)/g,
+        (_m, open: string, text: string, close: string) => {
+          const isolated = text.replace(
+            /([\u0600-\u06FF]+)/g,
+            '<span dir="rtl" style="unicode-bidi:isolate">$1</span>'
+          );
+          return `${open}${isolated}${close}`;
+        }
+      );
+    })
+    .join('');
+}
+
 function renderLatexSafely(latex: string, displayMode: boolean): string {
   const rendered = katex.renderToString(normalizeLatexEscapes(latex), {
     displayMode,
@@ -176,7 +208,7 @@ function renderLatexSafely(latex: string, displayMode: boolean): string {
     trust: false,
     output: 'htmlAndMathml',
   });
-  return sanitizeKatexHtml(rendered);
+  return isolateArabicInKatexHtml(sanitizeKatexHtml(rendered));
 }
 
 /**
