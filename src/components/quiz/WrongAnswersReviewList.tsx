@@ -218,7 +218,7 @@ export function WrongAnswersReviewList({
 
                   {item.question.media_rel_path ? (
                     <ResilientMediaImage
-                      src={buildMediaUrl(item.question.media_rel_path)}
+                      src={buildMediaUrl(item.question.media_rel_path) ?? ''}
                       alt="شكل هندسي أو توضيحي للسؤال"
                       className="mx-auto max-h-60 rounded-xl border border-[#E2E8F0] bg-white object-contain"
                     />

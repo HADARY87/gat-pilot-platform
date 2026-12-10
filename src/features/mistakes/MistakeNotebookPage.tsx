@@ -525,7 +525,7 @@ export function MistakeNotebookPage() {
                       {mistake.media_rel_path ? (
                         <div className="mt-3">
                           <ResilientMediaImage
-                            src={buildMediaUrl(mistake.media_rel_path)}
+                            src={buildMediaUrl(mistake.media_rel_path) ?? ''}
                             alt="شكل هندسي أو توضيحي للسؤال"
                             className="mx-auto max-h-60 rounded-xl border border-[#E2E8F0] bg-white object-contain"
                           />
