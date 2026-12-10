@@ -203,6 +203,31 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
 
   const googleCalendarUrl = useMemo(() => buildGoogleCalendarStudyUrl(plan), [plan]);
 
+  const examCountdown = useMemo(() => {
+    const rawDate = plan.targetExamDate || profile?.target_exam_date;
+    if (!rawDate) return null;
+    const targetDateMs = Date.parse(rawDate);
+    if (Number.isNaN(targetDateMs)) return null;
+    const daysLeft = Math.ceil((targetDateMs - Date.now()) / 86400000);
+    if (daysLeft < 0) return null;
+    if (daysLeft > 14) {
+      return {
+        label: `متبقٍ ${daysLeft} يوم على الاختبار`,
+        className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      };
+    }
+    if (daysLeft > 7) {
+      return {
+        label: `متبقٍ ${daysLeft} أيام على الاختبار`,
+        className: 'bg-amber-50 text-amber-800 border-amber-200',
+      };
+    }
+    return {
+      label: `أسبوع الاختبار · ${daysLeft === 0 ? 'اليوم' : `${daysLeft} أيام متبقية`}`,
+      className: 'bg-orange-50 text-orange-800 border-orange-300',
+    };
+  }, [plan.targetExamDate, profile?.target_exam_date]);
+
   const currentPushState: WebPushPermissionState =
     plan.webPushPermission || getWebPushPermissionState();
 
@@ -224,6 +249,13 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
             <Badge variant="primary" size="sm">
               {examTitleAr}
             </Badge>
+            {examCountdown ? (
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${examCountdown.className}`}
+              >
+                {examCountdown.label}
+              </span>
+            ) : null}
           </div>
           <p className="text-xs sm:text-sm text-[#475569]">
             خطة يومية مخصصة لمستواك الحالي ومهارات الأولوية في هذا الاختبار.

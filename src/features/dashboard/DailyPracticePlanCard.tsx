@@ -50,6 +50,20 @@ export function DailyPracticePlanCard({
       </CardHeader>
 
       <CardContent className="space-y-4">
+        {/* Single Prominent Primary CTA at the top action slot */}
+        <div>
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            startIcon={<Play className="h-4 w-4 fill-current" />}
+            onClick={hasActiveSubscription ? onStartDailyPlan : onStartDiagnostic}
+            className="min-h-[50px] text-sm font-extrabold shadow-sm sm:text-base"
+          >
+            ابدأ خطة اليوم
+          </Button>
+        </div>
+
         {/* 3 Weighted Buckets: 40% / 45% / 15% */}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-amber-200/80 bg-white ps-4 pe-4 py-3">
@@ -106,41 +120,28 @@ export function DailyPracticePlanCard({
         </div>
       </CardContent>
 
-      <CardFooter className="flex-col items-stretch justify-between gap-2.5 sm:flex-row sm:items-center">
+      <CardFooter className="flex-wrap items-center justify-between gap-2 pt-2">
         {hasActiveSubscription ? (
-          <>
-            <Button
-              variant="primary"
-              size="md"
-              startIcon={<Play className="h-4 w-4" />}
-              onClick={onStartDailyPlan}
-              className="sm:min-w-[240px]"
-            >
-              ابدأ جلسة الخطة اليومية ({plan.totalQuestions} سؤالاً)
-            </Button>
-            <Button variant="outline" size="md" onClick={onStartDiagnostic}>
-              إعادة الاختبار التشخيصي
-            </Button>
-          </>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onStartDiagnostic}
+            className="text-xs text-slate-600"
+          >
+            إعادة الاختبار التشخيصي
+          </Button>
         ) : (
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="primary"
-              size="md"
-              startIcon={<Play className="h-4 w-4" />}
-              onClick={onStartDiagnostic}
-            >
-              ابدأ الاختبار التشخيصي المجاني
-            </Button>
-            <Button
-              variant="outline"
-              size="md"
-              startIcon={<Lock className="h-4 w-4" />}
+              variant="ghost"
+              size="sm"
+              startIcon={<Lock className="h-3.5 w-3.5" />}
               onClick={onFocusRedemption}
+              className="text-xs text-slate-600"
             >
               فعّل كود الاشتراك لفتح الخطة اليومية
             </Button>
-          </>
+          </div>
         )}
       </CardFooter>
     </Card>
