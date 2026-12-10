@@ -139,14 +139,14 @@ export function formatDailyStudyDurationAr(dailyMinutes: number): string {
   const rem = mins % 60;
 
   if (hours === 0) {
-    return `${mins} دقيقة يومياً`;
+    return `${mins} دقيقة / يوم`;
   }
 
   const hourLabel = hours === 1 ? 'ساعة' : hours === 2 ? 'ساعتان' : `${hours} ساعات`;
   if (rem === 0) {
-    return `${hourLabel} يومياً`;
+    return `${hourLabel} / يوم`;
   }
-  return `${hourLabel} و${rem} دقيقة يومياً`;
+  return `${hourLabel} و${rem} دقيقة / يوم`;
 }
 
 /**

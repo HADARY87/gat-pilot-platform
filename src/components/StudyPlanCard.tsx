@@ -350,11 +350,11 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
 
           <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
             <div className="text-xs text-[#64748B]">الموصى به يومياً</div>
-            <div className="mt-1 text-sm font-bold text-[#090D16]">
-              {formatDailyStudyDurationAr(recommendedMinutes)} / يوم
+            <div className="mt-1 text-sm font-bold text-[#090D16] tabular-nums">
+              {formatDailyStudyDurationAr(recommendedMinutes)}
             </div>
-            <div className="text-[11px] text-[#64748B]">
-              ({recommendedMinutes} دقيقة يومياً)
+            <div className="text-[11px] text-[#64748B] tabular-nums">
+              ({recommendedMinutes} دقيقة / يوم)
             </div>
           </div>
 

@@ -162,7 +162,7 @@ export function AppTopNav() {
             {liveReadinessPct !== null ? (
               <span
                 dir="ltr"
-                className="font-en text-xs font-extrabold text-[#090D16] sm:text-sm"
+                className="font-en tabular-nums text-xs font-extrabold text-[#090D16] sm:text-sm"
               >
                 {liveReadinessPct}%
               </span>
