@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { BookOpen, CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
-import type { OptionKey, SubmitAnswerResult, UUID } from '../../types/domain';
+import type {
+  DistractorExplanations,
+  OptionKey,
+  SubmitAnswerResult,
+  UUID,
+} from '../../types/domain';
 import { Badge, Button, Card, CardContent } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
 import {
@@ -15,6 +20,7 @@ export interface AnswerFeedbackPanelProps {
   questionId?: UUID;
   selectedOption: OptionKey;
   result: SubmitAnswerResult;
+  question?: { distractor_explanations?: DistractorExplanations | null } | null;
   videoUrl?: string | null;
   onReviewExplanation?: () => void;
 }
@@ -23,13 +29,16 @@ export function AnswerFeedbackPanel({
   questionId,
   selectedOption,
   result,
+  question,
   videoUrl,
   onReviewExplanation,
 }: AnswerFeedbackPanelProps) {
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const quadrant = SPEED_QUADRANT_META[result.speed_quadrant];
-  const hasDistractorReason =
-    !result.is_correct && result.selected_distractor_reason.trim().length > 0;
+  const specificDistractorText =
+    question?.distractor_explanations?.[selectedOption]?.trim() ||
+    result.selected_distractor_reason?.trim() ||
+    '';
   const cleanVideoUrl = videoUrl?.trim() ? videoUrl.trim() : null;
 
   return (
@@ -76,23 +85,6 @@ export function AnswerFeedbackPanel({
           </span>
         </div>
 
-        {/* Zero-Cost Distractor Feedback (Why the chosen wrong option was a trap) */}
-        {hasDistractorReason ? (
-          <div className="rounded-xl border border-amber-300/80 bg-amber-50 ps-4 pe-4 py-3.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-900 sm:text-sm">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-              <span>
-                لماذا كان الخيار ({ARABIC_OPTION_NAMES[selectedOption]}) فخاً؟
-              </span>
-            </div>
-            <MathText
-              as="div"
-              className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
-              text={result.selected_distractor_reason}
-            />
-          </div>
-        ) : null}
-
         {/* Mistake Autopsy 1-Tap Bar (only when answer is wrong) */}
         {!result.is_correct && questionId ? (
           <MistakeAutopsyBar questionId={questionId} />
@@ -100,6 +92,32 @@ export function AnswerFeedbackPanel({
 
         {/* Quick Trick Card above Detailed Explanation */}
         <QuickTrickCard questionId={questionId} explanationAr={result.explanation_ar} />
+
+        {/* Common Trap Alert («فخ شائع») — rendered ONLY when the answer is incorrect */}
+        {!result.is_correct ? (
+          <div
+            dir="rtl"
+            role="note"
+            className="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-start text-amber-950"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-900 sm:text-sm">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                {specificDistractorText
+                  ? `تنبيه فخ شائع — لماذا الخيار (${selectedOption}) مضلل؟`
+                  : 'تنبيه فخ شائع'}
+              </span>
+            </div>
+            <MathText
+              as="div"
+              className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
+              text={
+                specificDistractorText ||
+                `فخ شائع يقع فيه كثير من الطلاب عند التسرّع في الخيار (${selectedOption}) — راجع مفتاح الحل أدناه لتتجنبه في الاختبار.`
+              }
+            />
+          </div>
+        ) : null}
 
         {/* Detailed Explanation */}
         <div dir="rtl" className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5 text-start">

@@ -13,11 +13,12 @@ type MathSegment =
   | { type: 'inline-math'; latex: string }
   | { type: 'block-math'; latex: string };
 
-// Matches plain-text math inequalities / absolute-value expressions, including compound
-// inequalities with Arabic variables and algebraic terms (e.g. -1 <= س <= 5, -1 ≤ 2س - 4 ≤ 6, |2س - 4| ≤ 6)
-const MATH_OPERAND_SRC =
-  '(?:\\|[^|\\n]{1,40}\\||[-−+]?\\d+(?:\\.\\d+)?\\s*[سصعأبجدهـكنمxyz](?:\\s*[+\\-−]\\s*\\d+(?:\\.\\d+)?)?|[سصعأبجدهـكنمxyz](?:\\s*[+\\-−]\\s*\\d+(?:\\.\\d+)?)?|[-−+]?\\d+(?:\\.\\d+)?)';
-const MATH_OP_SRC = '(?:<=|>=|[≤≥<>]=?|≤|≥|=)';
+// Matches plain-text math inequalities, linear equations, and division/arithmetic chains
+// (e.g. -1 <= س <= 5, |2س - 4| ≤ 6, 2س + 4 = 12, س = 12 ÷ 2 = 6, 12 / 2 = 6)
+const MATH_TERM_SRC =
+  '(?:\\|[^|\\n]{1,40}\\||\\([-−+]?\\d+(?:\\.\\d+)?\\)|[-−+]?\\d+(?:\\.\\d+)?\\s*[سصعأبجدهـكنمxyz]|[سصعأبجدهـكنمxyz]|[-−+]?\\d+(?:\\.\\d+)?)';
+const MATH_OPERAND_SRC = `(?:${MATH_TERM_SRC}(?:\\s*[+\\-−×÷*]\\s*${MATH_TERM_SRC})*)`;
+const MATH_OP_SRC = '(?:<=|>=|[≤≥<>]=?|≤|≥|=|÷|\\s+/\\s+)';
 const PLAIN_MATH_EXPR_RE = new RegExp(
   `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*)`,
   'g'
@@ -37,7 +38,7 @@ function renderIsolatedLtrMathToken(expr: string, key: string) {
         if (!chunk) return null;
         if (i % 2 === 1) {
           // Isolate strong-RTL Arabic variable letters inside the LTR span so UBA never
-          // reverses operands or mirrors comparison operators around them.
+          // reverses operands, division quotients, or mirrors comparison operators.
           return (
             <bdi key={`${key}-ar-${i}`} style={{ unicodeBidi: 'isolate' }}>
               {chunk}
@@ -51,7 +52,7 @@ function renderIsolatedLtrMathToken(expr: string, key: string) {
 }
 
 function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
-  if (!/[≤≥<>]|(?:\|[^|\n]+\|)/.test(value)) {
+  if (!/[≤≥<>=÷]|(?:\s\/\s)|(?:\|[^|\n]+\|)/.test(value)) {
     return <Fragment key={keyPrefix}>{value}</Fragment>;
   }
 
