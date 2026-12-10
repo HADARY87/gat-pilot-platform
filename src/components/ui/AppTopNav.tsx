@@ -79,8 +79,9 @@ export function AppTopNav() {
     staleTime: 5 * 60_000,
   });
 
+  const totalAttempts = analyticsQuery.data?.total_attempts ?? 0;
   const liveReadinessPct =
-    analyticsQuery.data && analyticsQuery.data.total_attempts > 0
+    analyticsQuery.data && totalAttempts >= 10
       ? analyticsQuery.data.estimated_score
       : null;
 
@@ -147,19 +148,30 @@ export function AppTopNav() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Live Score Pulse */}
           <div
-            title="جاهزيتك التقديرية الآن"
+            title={
+              liveReadinessPct !== null
+                ? 'جاهزيتك التقديرية الآن'
+                : 'أجب عن 10 أسئلة لحساب جاهزيتك بدقة'
+            }
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-2.5 py-1.5 sm:px-3"
           >
             <Gauge className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
             <span className="hidden text-[11px] font-semibold text-slate-600 sm:inline">
               جاهزيتك
             </span>
-            <span
-              dir="ltr"
-              className="font-en text-xs font-extrabold text-[#090D16] sm:text-sm"
-            >
-              {liveReadinessPct !== null ? `${liveReadinessPct}%` : '—'}
-            </span>
+            {liveReadinessPct !== null ? (
+              <span
+                dir="ltr"
+                className="font-en text-xs font-extrabold text-[#090D16] sm:text-sm"
+              >
+                {liveReadinessPct}%
+              </span>
+            ) : (
+              <span className="text-[11px] font-bold text-slate-500 sm:text-xs">
+                <span className="sm:hidden">—</span>
+                <span className="hidden sm:inline">قيد المعايرة</span>
+              </span>
+            )}
           </div>
 
           {/* Streak Badge */}

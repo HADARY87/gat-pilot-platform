@@ -1,17 +1,8 @@
 // ============================================================================
-// Privacy & Minor Consent Helpers (PDPL Compliance)
+// Privacy Helpers (PDPL Compliance)
 // Ensures student full names are never leaked in shared/public surfaces and
-// normalizes guardian phone numbers (+966) with local cache support.
+// normalizes Saudi mobile numbers (+966).
 // ============================================================================
-
-const GUARDIAN_CONSENT_PREFIX = 'alsafwa_guardian_consent_v1:';
-
-export interface GuardianConsentRecord {
-  isMinor: boolean;
-  guardianConsented: boolean;
-  consentedAt: string;
-  guardianPhone?: string | null;
-}
 
 /**
  * Normalizes Saudi mobile numbers to +9665XXXXXXXX format when possible.
@@ -47,39 +38,4 @@ export function formatStudentDisplayName(
   if (!firstNameOnly) return trimmed;
   const first = trimmed.split(/\s+/)[0];
   return first || null;
-}
-
-export function loadGuardianConsent(userId?: string | null): GuardianConsentRecord | null {
-  if (typeof window === 'undefined') return null;
-  const key = `${GUARDIAN_CONSENT_PREFIX}${userId || 'guest'}`;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as GuardianConsentRecord;
-    return {
-      ...parsed,
-      guardianPhone: normalizeSaudiPhone(parsed.guardianPhone),
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function saveGuardianConsent(
-  record: GuardianConsentRecord,
-  userId?: string | null
-): GuardianConsentRecord {
-  const normalizedRecord: GuardianConsentRecord = {
-    ...record,
-    guardianPhone: normalizeSaudiPhone(record.guardianPhone),
-  };
-  if (typeof window !== 'undefined') {
-    const key = `${GUARDIAN_CONSENT_PREFIX}${userId || 'guest'}`;
-    try {
-      window.localStorage.setItem(key, JSON.stringify(normalizedRecord));
-    } catch {
-      // Graceful no-op in restricted storage modes
-    }
-  }
-  return normalizedRecord;
 }

@@ -18,7 +18,7 @@ const REPORT_REASONS: { value: QuestionReportReason; label: string }[] = [
 ];
 
 export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuestionModalProps) {
-  const [reason, setReason] = useState<QuestionReportReason>('wrong_answer');
+  const [reason, setReason] = useState<QuestionReportReason | null>(null);
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
 
   useEffect(() => {
     if (isOpen) {
-      setReason('wrong_answer');
+      setReason(null);
       setNotes('');
       setErrorMessage(null);
       setIsSubmitted(false);
@@ -36,6 +36,11 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!questionId || isSubmitting) return;
+
+    if (!reason) {
+      setErrorMessage('يرجى اختيار سبب البلاغ أولاً.');
+      return;
+    }
 
     setErrorMessage(null);
     setIsSubmitting(true);
@@ -157,6 +162,7 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
             <Button
               type="submit"
               variant="primary"
+              disabled={!reason}
               isLoading={isSubmitting}
               startIcon={<Flag className="h-4 w-4" />}
             >

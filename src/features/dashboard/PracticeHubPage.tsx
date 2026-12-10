@@ -132,9 +132,9 @@ export function PracticeHubPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
       {/* Focused Questions Track Header Card */}
-      <Card padding="lg" className="border-blue-200/80 bg-white shadow-xs">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3 text-start">
+      <Card padding="lg" className="border-blue-200/80 bg-white shadow-xs overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 min-w-0 max-w-full">
+          <div className="flex min-w-0 items-start gap-3 text-start">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-200">
               <Target className="h-6 w-6" aria-hidden="true" />
             </div>
@@ -156,7 +156,7 @@ export function PracticeHubPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 sm:shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             <Button
               variant="primary"
               size="md"

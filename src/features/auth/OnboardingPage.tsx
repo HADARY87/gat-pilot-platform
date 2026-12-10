@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Calendar, CheckCircle2, AlertCircle, LogOut, ShieldCheck } from 'lucide-react';
 import { authService } from '../../services';
-import { saveGuardianConsent } from '../../lib/privacy';
 import { Button } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
 import { useAuth } from './AuthContext';
@@ -23,7 +22,7 @@ export function OnboardingPage() {
   const [targetExamDate, setTargetExamDate] = useState(
     profile?.target_exam_date ?? defaultExamDate
   );
-  const [guardianConsented, setGuardianConsented] = useState(true);
+  const [termsAgreed, setTermsAgreed] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -37,8 +36,8 @@ export function OnboardingPage() {
       return;
     }
 
-    if (!guardianConsented) {
-      setErrorMessage('يرجى تأكيد الموافقة على سياسة الخصوصية وموافقة ولي الأمر للقاصرين.');
+    if (!termsAgreed) {
+      setErrorMessage('يرجى تأكيد الموافقة على شروط الاستخدام وسياسة الخصوصية للمنصة.');
       return;
     }
 
@@ -48,15 +47,6 @@ export function OnboardingPage() {
         {
           full_name: cleanedName,
           target_exam_date: targetExamDate || defaultExamDate,
-        },
-        user?.id
-      );
-
-      saveGuardianConsent(
-        {
-          isMinor: true,
-          guardianConsented: true,
-          consentedAt: new Date().toISOString(),
         },
         user?.id
       );
@@ -146,18 +136,17 @@ export function OnboardingPage() {
           <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700">
             <input
               type="checkbox"
-              checked={guardianConsented}
-              onChange={(e) => setGuardianConsented(e.target.checked)}
+              checked={termsAgreed}
+              onChange={(e) => setTermsAgreed(e.target.checked)}
               className="mt-1 h-4 w-4 shrink-0 accent-teal-700"
             />
             <span className="inline-flex flex-col gap-0.5">
               <span className="font-bold text-slate-900 inline-flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                الخصوصية وحماية القاصرين (PDPL)
+                الخصوصية وشروط الاستخدام
               </span>
               <span>
-                أقرّ بموافقة ولي الأمر إذا كان عمري أقل من 18 عاماً، مع العلم أنه لن يُعرض سوى
-                الاسم الأول فقط في البطاقات المشتركة.
+                أقرّ بالموافقة على شروط الاستخدام وسياسة الخصوصية للمنصة.
               </span>
             </span>
           </label>

@@ -11,6 +11,7 @@ import { Button } from '../ui';
 export interface StepSectionCardsGridProps {
   unifiedSections: UnifiedStepSection[];
   metricsBySkillId?: Record<string, SkillPerformanceMetric>;
+  questionCountsByBucket?: Partial<Record<StepBucketKey, number>>;
   /** Optional selection highlight (used in CBT Simulator setup screen) */
   selectedId?: string;
   fullExamCtaLabel?: string;
@@ -38,6 +39,7 @@ const BUCKET_ACCENT: Record<StepBucketKey, string> = {
 export function StepSectionCardsGrid({
   unifiedSections,
   metricsBySkillId,
+  questionCountsByBucket,
   selectedId,
   fullExamCtaLabel = 'ابدأ الاختبار الشامل',
   sectionCtaLabel = 'ابدأ القسم',
@@ -158,7 +160,7 @@ export function StepSectionCardsGrid({
 
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
                   <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700">
-                    {bucket.targetBankCount} سؤال في البنك
+                    {questionCountsByBucket?.[bucket.key] ?? bucket.targetBankCount} سؤال في البنك
                   </span>
                   {totalAttempts > 0 ? (
                     <span className="rounded-lg bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-text)]">

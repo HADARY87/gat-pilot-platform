@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -24,7 +25,7 @@ interface PricingTier {
   periodAr: string;
   descriptionAr: string;
   popular?: boolean;
-  features: string[];
+  features: ReactNode[];
   ctaLabelAr: string;
   ctaType: 'free' | 'paid';
 }
@@ -37,7 +38,9 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     periodAr: 'ر.س — مجاناً',
     descriptionAr: 'بداية مثالية لاكتشاف مستواك الحقيقي دون بطاقة دفع.',
     features: [
-      'اختبار تشخيصي مجاني لـ GAT و STEP',
+      <>
+        اختبار تشخيصي مجاني لـ <bdi dir="ltr">GAT</bdi> و <bdi dir="ltr">STEP</bdi>
+      </>,
       'تحدي يومي ومحاكي سبرنت 3 دقائق',
       '10 أسئلة يومياً مع الشرح المفصّل',
       'دفتر الأخطاء الذكي (SRS)',
@@ -65,7 +68,7 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     nameAr: 'حتى الاختبار',
     priceAr: '99',
     periodAr: 'ر.س / 90 يوماً',
-    descriptionAr: 'الخيار الأنسب لبناء تأسيس قوي ورفع درجتك بثبات.',
+    descriptionAr: 'تغطية كاملة حتى يوم اختبارك بدون تجديد شهري — مثالية لبناء تأسيس قوي (مقابل «شهر تركيز» للمراجعة المكثفة في آخر شهر).',
     popular: true,
     features: [
       'وصول كامل لجميع الميزات لمدة 90 يوماً',
@@ -232,8 +235,8 @@ export function PricingPage() {
                 </div>
 
                 <ul className="space-y-2.5 text-start text-xs leading-relaxed text-slate-700 sm:text-sm">
-                  {tier.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2">
+                  {tier.features.map((feat, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
                       <CheckCircle2
                         className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
                         aria-hidden="true"

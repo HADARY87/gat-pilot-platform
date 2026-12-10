@@ -46,7 +46,7 @@ async function resolveCurrentUserId(explicitUserId?: UUID): Promise<UUID> {
 }
 
 const PROFILE_COLUMNS =
-  'id, full_name, role, target_exam_id, target_exam_date, parent_phone, parent_share_token, referral_code, referred_by_profile_id, created_at, updated_at';
+  'id, full_name, role, target_exam_id, target_exam_date, referral_code, referred_by_profile_id, created_at, updated_at';
 
 export const authService = {
   async signUp({
@@ -176,9 +176,6 @@ export const authService = {
     }
     if (updates.target_exam_date !== undefined) {
       payload.target_exam_date = updates.target_exam_date;
-    }
-    if (updates.parent_phone !== undefined) {
-      payload.parent_phone = updates.parent_phone ? updates.parent_phone.trim() : null;
     }
 
     const { data, error } = await supabase

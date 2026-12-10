@@ -251,8 +251,6 @@ export interface Profile {
   role: UserRole;
   target_exam_id: UUID | null;
   target_exam_date: string | null;
-  parent_phone: string | null;
-  parent_share_token: UUID;
   referral_code: string;
   referred_by_profile_id: UUID | null;
   created_at: string;
@@ -263,7 +261,6 @@ export interface UpdateProfileInput {
   full_name?: string;
   target_exam_id?: UUID | null;
   target_exam_date?: string | null;
-  parent_phone?: string | null;
 }
 
 // ----------------------------------------------------------------------------
@@ -420,16 +417,6 @@ export interface WeakSkillSummary {
   skill_title: string;
   attempts_count: number;
   wrong_pct: number;
-}
-
-export interface ParentReportSummary {
-  student_name: string;
-  target_exam_date: string | null;
-  total_attempts: number;
-  accuracy_pct: number;
-  avg_time_sec: number;
-  estimated_score: number;
-  weakest_skills: WeakSkillSummary[];
 }
 
 // ----------------------------------------------------------------------------

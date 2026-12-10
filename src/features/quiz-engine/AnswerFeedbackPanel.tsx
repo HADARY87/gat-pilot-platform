@@ -99,7 +99,7 @@ export function AnswerFeedbackPanel({
         ) : null}
 
         {/* Quick Trick Card above Detailed Explanation */}
-        <QuickTrickCard questionId={questionId} />
+        <QuickTrickCard questionId={questionId} explanationAr={result.explanation_ar} />
 
         {/* Detailed Explanation */}
         <div dir="rtl" className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5 text-start">
@@ -123,6 +123,7 @@ export function AnswerFeedbackPanel({
               questionId={questionId}
               fallbackVideoUrl={cleanVideoUrl}
               hideQuickTrick
+              explanationAr={result.explanation_ar}
             />
           </div>
 

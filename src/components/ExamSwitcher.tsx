@@ -26,7 +26,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
 
   return (
     <div
-      className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)] p-1"
+      className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:rounded-xl sm:p-1"
       dir="rtl"
       role="group"
       aria-label="التبديل بين الاختبارات"
@@ -41,7 +41,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
             type="button"
             aria-pressed={active}
             onClick={() => onSelectExam(exam)}
-            className={`min-h-[38px] cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+            className={`min-h-[32px] cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-bold transition-all sm:min-h-[38px] sm:rounded-lg sm:px-3 ${
               active
                 ? 'bg-[var(--brand-primary)] text-white shadow-sm'
                 : 'text-[var(--brand-text)] hover:bg-white/70'

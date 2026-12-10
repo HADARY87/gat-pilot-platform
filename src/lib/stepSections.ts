@@ -31,6 +31,7 @@ const STEP_BUCKET_DEFS: Array<{
   titleAr: string;
   fullTitleAr: string;
   weightPct: number;
+  realBankCount: number;
   subtitleAr: string;
 }> = [
   {
@@ -40,6 +41,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'فهم المقروء',
     fullTitleAr: 'Reading Comprehension (فهم المقروء)',
     weightPct: 40,
+    realBankCount: 324,
     subtitleAr: 'فهم القطع، استنتاج الفكرة الرئيسة، والمفردات في السياق',
   },
   {
@@ -49,6 +51,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'القواعد والتراكيب',
     fullTitleAr: 'Grammar & Structure (القواعد والتراكيب)',
     weightPct: 30,
+    realBankCount: 216,
     subtitleAr: 'الأزمنة، التراكيب النحوية، والروابط والجمل الشرطية',
   },
   {
@@ -58,6 +61,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'فهم المسموع',
     fullTitleAr: 'Listening Comprehension (فهم المسموع)',
     weightPct: 20,
+    realBankCount: 107,
     subtitleAr: 'المحادثات والمقاطع الصوتية وفهم التفاصيل المنطوقة',
   },
   {
@@ -67,6 +71,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'التحليل الكتابي',
     fullTitleAr: 'Compositional Analysis (التحليل الكتابي)',
     weightPct: 10,
+    realBankCount: 93,
     subtitleAr: 'علامات الترقيم، الحروف الكبيرة، الإملاء، وترابط الجمل',
   },
 ];
@@ -175,7 +180,7 @@ export function buildUnifiedStepSections(
     const bucket = bucketMap.get(def.key)!;
     return {
       ...def,
-      targetBankCount: def.weightPct * 20,
+      targetBankCount: def.realBankCount,
       sectionIds: bucket.sectionIds,
       skills: bucket.skills,
       skillIds: bucket.skills.map((s) => s.id),

@@ -9,18 +9,43 @@ import { LiteSkillVideoPlayer } from './LiteSkillVideoPlayer';
 
 export interface QuickTrickCardProps {
   questionId?: UUID;
+  explanationAr?: string | null;
   className?: string;
+}
+
+function normalizeForOverlapCheck(input: string | null | undefined): string {
+  return String(input ?? '')
+    .replace(/[\s.,،؛:!؟?\-–—()[\]{}'"`«»•·]+/g, '')
+    .toLowerCase();
+}
+
+export function isDuplicateQuickTrick(
+  quickTrick: string | null | undefined,
+  explanationAr: string | null | undefined
+): boolean {
+  const normTrick = normalizeForOverlapCheck(quickTrick);
+  const normExp = normalizeForOverlapCheck(explanationAr);
+  if (!normTrick || !normExp) return false;
+  if (normExp.includes(normTrick)) return true;
+  if (normTrick.length >= normExp.length * 0.85 && normTrick.includes(normExp)) {
+    return true;
+  }
+  return false;
 }
 
 /**
  * Distinct RTL card displaying «مفتاح الحل السريع» (`quick_trick`) with KaTeX support,
  * intended to appear directly above «الشرح التفصيلي» (`explanation_ar`).
  */
-export function QuickTrickCard({ questionId, className = '' }: QuickTrickCardProps) {
+export function QuickTrickCard({
+  questionId,
+  explanationAr,
+  className = '',
+}: QuickTrickCardProps) {
   const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
   const quickTrick = solutionQuery.data?.quick_trick?.trim() || null;
 
-  if (!quickTrick) {
+  if (!quickTrick || isDuplicateQuickTrick(quickTrick, explanationAr)) {
     return null;
   }
 
@@ -46,6 +71,7 @@ export interface SmartSolutionMediaBoxProps {
   questionId?: UUID;
   fallbackVideoUrl?: string | null;
   hideQuickTrick?: boolean;
+  explanationAr?: string | null;
 }
 
 /**
@@ -58,6 +84,7 @@ export function SmartSolutionMediaBox({
   questionId,
   fallbackVideoUrl,
   hideQuickTrick = false,
+  explanationAr,
 }: SmartSolutionMediaBoxProps) {
   const { user, profile } = useAuth();
   const [isVideoExpanded, setIsVideoExpanded] = useState(false);
@@ -65,7 +92,11 @@ export function SmartSolutionMediaBox({
   const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
   const solution = solutionQuery.data;
 
-  const quickTrick = !hideQuickTrick ? solution?.quick_trick?.trim() || null : null;
+  const rawQuickTrick = !hideQuickTrick ? solution?.quick_trick?.trim() || null : null;
+  const quickTrick =
+    rawQuickTrick && !isDuplicateQuickTrick(rawQuickTrick, explanationAr)
+      ? rawQuickTrick
+      : null;
   const effectiveVideoUrl = solution?.video_url?.trim() || fallbackVideoUrl?.trim() || null;
   const watermarkText =
     formatStudentDisplayName(profile?.full_name) || user?.email || null;

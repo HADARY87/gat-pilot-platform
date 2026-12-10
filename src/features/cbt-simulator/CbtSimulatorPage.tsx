@@ -761,7 +761,7 @@ export function CbtSimulatorPage() {
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {wasResumedFromReload ? (
                   <Badge variant="info" size="sm">
-                    تم استكمال الجلسة
+                    تم استرجاع الجلسة
                   </Badge>
                 ) : null}
                 <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
