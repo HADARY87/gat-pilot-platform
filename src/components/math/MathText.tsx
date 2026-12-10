@@ -13,6 +13,42 @@ type MathSegment =
   | { type: 'inline-math'; latex: string }
   | { type: 'block-math'; latex: string };
 
+// Matches plain-text math inequalities / absolute-value expressions (e.g. -1 ≤ س ≤ 5, |2س - 4| ≤ 6)
+const PLAIN_MATH_EXPR_RE =
+  /((?:\|[^|\n]{1,40}\||[-−+]?\d+(?:\.\d+)?|[سصعأبجدهـxyz])\s*(?:[≤≥<>]=?|≤|≥|=)\s*(?:\|[^|\n]{1,40}\||[-−+]?\d+(?:\.\d+)?|[سصعأبجدهـxyz])(?:\s*(?:[≤≥<>]=?|≤|≥|=)\s*(?:\|[^|\n]{1,40}\||[-−+]?\d+(?:\.\d+)?|[سصعأبجدهـxyz]))*)/g;
+
+function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
+  if (!/[≤≥<>]|(?:\|[^|\n]+\|)/.test(value)) {
+    return <Fragment key={keyPrefix}>{value}</Fragment>;
+  }
+
+  const parts = value.split(PLAIN_MATH_EXPR_RE);
+  if (parts.length === 1) {
+    return <Fragment key={keyPrefix}>{value}</Fragment>;
+  }
+
+  return (
+    <Fragment key={keyPrefix}>
+      {parts.map((part, idx) => {
+        if (!part) return null;
+        if (idx % 2 === 1) {
+          return (
+            <span
+              key={`${keyPrefix}-${idx}`}
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="mx-0.5 inline-block font-semibold"
+            >
+              {part}
+            </span>
+          );
+        }
+        return <Fragment key={`${keyPrefix}-${idx}`}>{part}</Fragment>;
+      })}
+    </Fragment>
+  );
+}
+
 function findClosingInlineDollar(input: string, startIndex: number): number {
   for (let i = startIndex; i < input.length; i += 1) {
     const ch = input[i];
@@ -118,8 +154,8 @@ function renderLatexSafely(latex: string, displayMode: boolean): string {
 
 /**
  * Renders mixed Arabic RTL text and KaTeX expressions (`$...$` and `$$...$$`).
- * Every math expression is isolated in `dir="ltr"` + `unicode-bidi: isolate`
- * to prevent RTL sign, inequality, or fraction inversion on mobile viewports.
+ * Every math expression (both LaTeX and plain-text inequalities) is isolated in
+ * `dir="ltr"` + `unicode-bidi: isolate` to prevent RTL sign or inequality inversion.
  */
 export function MathText({ text, className = '', as: Component = 'span' }: MathTextProps) {
   const renderedSegments = useMemo(() => {
@@ -139,7 +175,7 @@ export function MathText({ text, className = '', as: Component = 'span' }: MathT
     <Component className={`whitespace-pre-line leading-relaxed ${className}`.trim()}>
       {renderedSegments.map((segment, index) => {
         if (segment.type === 'text') {
-          return <Fragment key={index}>{segment.value}</Fragment>;
+          return renderPlainTextWithIsolatedMath(segment.value, index);
         }
 
         if (segment.type === 'block-math') {

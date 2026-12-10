@@ -22,7 +22,7 @@ export function translateDbErrorToArabic(
     lower.includes('not allowed') ||
     lower.includes('row-level security')
   ) {
-    return 'تعذّر الوصول بسبب قيود الصلاحيات (403)؛ تأكد من تسجيل الدخول أو صلاحية الاشتراك ثم أعد المحاولة.';
+    return 'تعذّر الوصول بسبب قيود الصلاحيات؛ تأكد من تسجيل الدخول أو صلاحية الاشتراك ثم أعد المحاولة.';
   }
   if (lower.includes('unauthorized') || lower.includes('jwt') || lower.includes('session')) {
     return 'انتهت جلسة تسجيل الدخول؛ يرجى تسجيل الدخول مرة أخرى.';
@@ -33,7 +33,18 @@ export function translateDbErrorToArabic(
     lower.includes('schema cache') ||
     lower.includes('violates') ||
     lower.includes('syntax error') ||
-    lower.includes('postgresql')
+    lower.includes('postgresql') ||
+    lower.includes('invalid input syntax') ||
+    lower.includes('22p02') ||
+    lower.includes('42703') ||
+    lower.includes('42501') ||
+    lower.includes('23505') ||
+    lower.includes('23503') ||
+    lower.includes('grant ') ||
+    lower.includes('column ') ||
+    lower.includes('relation ') ||
+    lower.includes('table ') ||
+    lower.includes('pg_')
   ) {
     return fallback;
   }

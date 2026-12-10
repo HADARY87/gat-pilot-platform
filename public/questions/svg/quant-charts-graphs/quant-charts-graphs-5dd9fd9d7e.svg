@@ -1,0 +1,19 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" dir="rtl">
+  <rect width="640" height="360" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="320" y="32" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f172a">إنتاج مصنعين (أ) و(ب) خلال الأعوام 2022–2025</text>
+  <rect x="200" y="48" width="14" height="14" rx="3" fill="#2563eb"/><text x="220" y="60" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#1e3a8a">المصنع (أ)</text>
+  <rect x="330" y="48" width="14" height="14" rx="3" fill="#0d9488"/><text x="350" y="60" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#115e59">المصنع (ب)</text>
+  <line x1="70" y1="285" x2="570" y2="285" stroke="#475569" stroke-width="2"/>
+  <rect x="111" y="174" width="32" height="111" rx="4" fill="#2563eb"/><text x="127" y="168" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1e3a8a">70</text>
+  <rect x="149" y="213" width="32" height="72" rx="4" fill="#0d9488"/><text x="165" y="207" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#115e59">45</text>
+  <text x="146" y="309" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">2022</text>
+  <rect x="225" y="158" width="32" height="127" rx="4" fill="#2563eb"/><text x="241" y="152" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1e3a8a">80</text>
+  <rect x="263" y="197" width="32" height="88" rx="4" fill="#0d9488"/><text x="279" y="191" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#115e59">55</text>
+  <text x="260" y="309" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">2023</text>
+  <rect x="339" y="134" width="32" height="151" rx="4" fill="#2563eb"/><text x="355" y="128" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1e3a8a">95</text>
+  <rect x="377" y="142" width="32" height="143" rx="4" fill="#0d9488"/><text x="393" y="136" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#115e59">90</text>
+  <text x="374" y="309" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0f172a">2024</text>
+  <rect x="453" y="110" width="32" height="175" rx="4" fill="#2563eb"/><text x="469" y="104" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1e3a8a">110</text>
+  <rect x="491" y="166" width="32" height="119" rx="4" fill="#0d9488"/><text x="507" y="160" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#115e59">75</text>
+  <text x="488" y="309" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">2025</text>
+</svg>

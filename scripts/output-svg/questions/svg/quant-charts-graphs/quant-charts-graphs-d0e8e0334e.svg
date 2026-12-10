@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" dir="rtl">
+  <rect width="640" height="360" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="320" y="34" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="18" font-weight="bold" fill="#0f172a">مبيعات 4 أشهر (ألف ريال)</text><line x1="80" y1="290" x2="560" y2="290" stroke="#475569" stroke-width="2"/>
+  <rect x="130" y="206" width="68" height="84" rx="6" fill="#2563eb"/>
+  <text x="164" y="198" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">100</text>
+  <text x="164" y="314" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#334155">يناير</text>
+  <rect x="234" y="164" width="68" height="126" rx="6" fill="#2563eb"/>
+  <text x="268" y="156" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">150</text>
+  <text x="268" y="314" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#334155">فبراير</text>
+  <rect x="338" y="113" width="68" height="177" rx="6" fill="#2563eb"/>
+  <text x="372" y="105" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">210</text>
+  <text x="372" y="314" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#334155">مارس</text>
+  <rect x="442" y="105" width="68" height="185" rx="6" fill="#2563eb"/>
+  <text x="476" y="97" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">220</text>
+  <text x="476" y="314" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#334155">أبريل</text>
+</svg>

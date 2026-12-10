@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Cloudflare Worker: Static SPA Assets + Daily 9:00 AM KSA Parent Report Cron
 // Cron: "0 6 * * *" (06:00 UTC = 09:00 AM Asia/Riyadh)
 // ============================================================================
@@ -61,25 +61,25 @@ function buildDailyReportMessage(params: {
   studyMinutes: number;
   predictedScore: number;
 }): string {
-  const firstName = (params.studentName || 'طالبنا').trim().split(/\s+/)[0] || 'طالبنا';
+  const firstName = (params.studentName || 'ط·ط§ظ„ط¨ظ†ط§').trim().split(/\s+/)[0] || 'ط·ط§ظ„ط¨ظ†ط§';
 
   if (params.questionsSolved === 0) {
     return [
-      `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
-      `صباح الخير ${firstName} 👋`,
-      `• خطتك اليوم بانتظارك: ابدأ بجلسة إنقاذ سريعة لمدة 5 دقائق لتحافظ على حماسك والتزامك.`,
-      `• يمكنك إيقاف هذا التذكير في أي وقت من لوحة الطالب.`,
+      `ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© â€” طھط°ظƒظٹط± ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظٹظˆظ…ظٹ (9:00 طµط¨ط§ط­ط§ظ‹)`,
+      `طµط¨ط§ط­ ط§ظ„ط®ظٹط± ${firstName} ًں‘‹`,
+      `â€¢ ط®ط·طھظƒ ط§ظ„ظٹظˆظ… ط¨ط§ظ†طھط¸ط§ط±ظƒ: ط§ط¨ط¯ط£ ط¨ط¬ظ„ط³ط© ط¥ظ†ظ‚ط§ط° ط³ط±ظٹط¹ط© ظ„ظ…ط¯ط© 5 ط¯ظ‚ط§ط¦ظ‚ ظ„طھط­ط§ظپط¸ ط¹ظ„ظ‰ ط­ظ…ط§ط³ظƒ ظˆط§ظ„طھط²ط§ظ…ظƒ.`,
+      `â€¢ ظٹظ…ظƒظ†ظƒ ط¥ظٹظ‚ط§ظپ ظ‡ط°ط§ ط§ظ„طھط°ظƒظٹط± ظپظٹ ط£ظٹ ظˆظ‚طھ ظ…ظ† ظ„ظˆط­ط© ط§ظ„ط·ط§ظ„ط¨.`,
     ].join('\n');
   }
 
   return [
-    `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
-    `صباح الخير ${firstName} 👋 إليك ملخص إنجازك في آخر 24 ساعة:`,
-    `• الأسئلة المحلولة: ${params.questionsSolved} سؤالاً`,
-    `• نسبة الدقة: ${params.accuracyPct}%`,
-    `• وقت التدريب: ${params.studyMinutes} دقيقة`,
-    `• التقدير التدريبي المتوقع: ${params.predictedScore} / 100`,
-    `• واصل خطتك اليومية ومراجعة أخطائك المستحقة — يمكنك إيقاف التذكير في أي وقت.`,
+    `ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© â€” طھط°ظƒظٹط± ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظٹظˆظ…ظٹ (9:00 طµط¨ط§ط­ط§ظ‹)`,
+    `طµط¨ط§ط­ ط§ظ„ط®ظٹط± ${firstName} ًں‘‹ ط¥ظ„ظٹظƒ ظ…ظ„ط®طµ ط¥ظ†ط¬ط§ط²ظƒ ظپظٹ ط¢ط®ط± 24 ط³ط§ط¹ط©:`,
+    `â€¢ ط§ظ„ط£ط³ط¦ظ„ط© ط§ظ„ظ…ط­ظ„ظˆظ„ط©: ${params.questionsSolved} ط³ط¤ط§ظ„ط§ظ‹`,
+    `â€¢ ظ†ط³ط¨ط© ط§ظ„ط¯ظ‚ط©: ${params.accuracyPct}%`,
+    `â€¢ ظˆظ‚طھ ط§ظ„طھط¯ط±ظٹط¨: ${params.studyMinutes} ط¯ظ‚ظٹظ‚ط©`,
+    `â€¢ ط§ظ„طھظ‚ط¯ظٹط± ط§ظ„طھط¯ط±ظٹط¨ظٹ ط§ظ„ظ…طھظˆظ‚ط¹: ${params.predictedScore} / 100`,
+    `â€¢ ظˆط§طµظ„ ط®ط·طھظƒ ط§ظ„ظٹظˆظ…ظٹط© ظˆظ…ط±ط§ط¬ط¹ط© ط£ط®ط·ط§ط¦ظƒ ط§ظ„ظ…ط³طھط­ظ‚ط© â€” ظٹظ…ظƒظ†ظƒ ط¥ظٹظ‚ط§ظپ ط§ظ„طھط°ظƒظٹط± ظپظٹ ط£ظٹ ظˆظ‚طھ.`,
   ].join('\n');
 }
 
@@ -130,10 +130,10 @@ async function sendResendEmail(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM_EMAIL || 'منصة الصفوة التعليمية <alsafwa.platform87@gmail.com>',
+      from: env.RESEND_FROM_EMAIL || 'ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© <alsafwa.platform87@gmail.com>',
       reply_to: 'alsafwa.platform87@gmail.com',
       to: [toEmail],
-      subject: `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
+      subject: `ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© â€” طھط°ظƒظٹط± ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظٹظˆظ…ظٹ (9:00 طµط¨ط§ط­ط§ظ‹)`,
       text: body,
     }),
   });
@@ -182,7 +182,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
 
       const attempts = attemptsRes.ok ? ((await attemptsRes.json()) as AttemptRow[]) : [];
       const profiles = profileRes.ok ? ((await profileRes.json()) as ProfileRow[]) : [];
-      const studentName = profiles[0]?.full_name?.trim() || 'طالبنا';
+      const studentName = profiles[0]?.full_name?.trim() || 'ط·ط§ظ„ط¨ظ†ط§';
 
       const questionsSolved = attempts.length;
       const correctCount = attempts.filter((a) => a.is_correct).length;
@@ -278,10 +278,41 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
 };
 
+function guessMediaContentType(key: string): string {
+  const lower = key.toLowerCase();
+  if (lower.endsWith('.svg')) return 'image/svg+xml; charset=utf-8';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.mp4')) return 'video/mp4';
+  return 'application/octet-stream';
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    const response = await env.ASSETS.fetch(request);
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/media/')) {
+      const key = url.pathname.replace(/^\/media\/+/, '');
+      if (!key) {
+        return new Response('Not found', { status: 404 });
+      }
+      const r2Url = `https://pub-e5a38e70269e406893e6500fa83a298e.r2.dev/${key}`;
+      const upstream = await fetch(r2Url, { method: request.method });
+      const headers = new Headers(upstream.headers);
+      headers.set('Content-Type', guessMediaContentType(key));
+      headers.set('Cache-Control', 'public, max-age=3600');
+      for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+        headers.set(k, v);
+      }
+      return new Response(request.method === 'HEAD' ? null : upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers,
+      });
+    }
+
+    const response = await env.ASSETS.fetch(request);
     const contentType = response.headers.get('content-type') || '';
     const isHtmlOrSw =
       contentType.includes('text/html') ||
@@ -314,3 +345,4 @@ export default {
     ctx.waitUntil(runDailyParentReports(env));
   },
 };
+

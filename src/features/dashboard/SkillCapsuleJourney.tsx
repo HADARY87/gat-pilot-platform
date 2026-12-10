@@ -27,6 +27,7 @@ import { buildMediaUrl } from '../../lib/media';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { isEnglishContent } from '../../lib/textDirection';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { extractQuestionPassage, ReadingPassageCard } from '../../components/quiz/QuestionStimulusPanel';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { MathText } from '../../components/math/MathText';
@@ -831,6 +832,17 @@ export function SkillCapsuleJourney({
                   watermarkText={watermarkText}
                 />
               ) : null}
+
+              {(() => {
+                const passage = extractQuestionPassage(currentQuestion, false);
+                return passage ? (
+                  <ReadingPassageCard
+                    passage={passage}
+                    examSlug={isEnglish ? 'step' : 'gat'}
+                    variant="mobile-collapsible"
+                  />
+                ) : null;
+              })()}
 
               <div
                 dir={isEnglish ? 'ltr' : 'rtl'}
