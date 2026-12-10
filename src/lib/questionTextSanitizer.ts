@@ -53,6 +53,11 @@ const SPELLING_FIXES: Array<[RegExp, string]> = [
   [/\bذالك\b/g, 'ذلك'],
   [/\bلاكن\b/g, 'لكن'],
   [/\bإنشاء الله\b/g, 'إن شاء الله'],
+  // Inequality phrasing & gender/spelling agreement fixes
+  [/\bالمتباينه\b/g, 'المتباينة'],
+  [/إذا\s+كان\s+المتباينة/g, 'إذا كانت المتباينة'],
+  [/(المتباينة[^\n.؟!]*?)\s+صحيح(?:اً|ا)?\s+(لجميع|لكل)\s+(?:الاعداد|الأعداد)\s+(?:الحقيقيه|الحقيقية)/g, '$1 صحيحة لجميع الأعداد الحقيقية'],
+  [/(?:الاعداد|الأعداد)\s+(?:الحقيقيه|الحقيقية)/g, 'الأعداد الحقيقية'],
   // Normalize "تكدسها" diacritic variants so passage & question text always match
   [/تكد[\u064B-\u0652]*سها/g, 'تكدسها'],
   // English common spelling & committee phrasing fixes

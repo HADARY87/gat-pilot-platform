@@ -13,9 +13,42 @@ type MathSegment =
   | { type: 'inline-math'; latex: string }
   | { type: 'block-math'; latex: string };
 
-// Matches plain-text math inequalities / absolute-value expressions (e.g. -1 ≤ س ≤ 5, |2س - 4| ≤ 6)
-const PLAIN_MATH_EXPR_RE =
-  /((?:\|[^|\n]{1,40}\||[-−+]?\d+(?:\.\d+)?|[سصعأبجدهـxyz])\s*(?:[≤≥<>]=?|≤|≥|=)\s*(?:\|[^|\n]{1,40}\||[-−+]?\d+(?:\.\d+)?|[سصعأبجدهـxyz])(?:\s*(?:[≤≥<>]=?|≤|≥|=)\s*(?:\|[^|\n]{1,40}\||[-−+]?\d+(?:\.\d+)?|[سصعأبجدهـxyz]))*)/g;
+// Matches plain-text math inequalities / absolute-value expressions, including compound
+// inequalities with Arabic variables and algebraic terms (e.g. -1 <= س <= 5, -1 ≤ 2س - 4 ≤ 6, |2س - 4| ≤ 6)
+const MATH_OPERAND_SRC =
+  '(?:\\|[^|\\n]{1,40}\\||[-−+]?\\d+(?:\\.\\d+)?\\s*[سصعأبجدهـكنمxyz](?:\\s*[+\\-−]\\s*\\d+(?:\\.\\d+)?)?|[سصعأبجدهـكنمxyz](?:\\s*[+\\-−]\\s*\\d+(?:\\.\\d+)?)?|[-−+]?\\d+(?:\\.\\d+)?)';
+const MATH_OP_SRC = '(?:<=|>=|[≤≥<>]=?|≤|≥|=)';
+const PLAIN_MATH_EXPR_RE = new RegExp(
+  `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*)`,
+  'g'
+);
+const ARABIC_VAR_TOKEN_RE = /([\u0600-\u06FF]+)/g;
+
+function renderIsolatedLtrMathToken(expr: string, key: string) {
+  const subParts = expr.split(ARABIC_VAR_TOKEN_RE);
+  return (
+    <span
+      key={key}
+      dir="ltr"
+      style={{ unicodeBidi: 'isolate' }}
+      className="mx-0.5 inline-block font-semibold"
+    >
+      {subParts.map((chunk, i) => {
+        if (!chunk) return null;
+        if (i % 2 === 1) {
+          // Isolate strong-RTL Arabic variable letters inside the LTR span so UBA never
+          // reverses operands or mirrors comparison operators around them.
+          return (
+            <bdi key={`${key}-ar-${i}`} style={{ unicodeBidi: 'isolate' }}>
+              {chunk}
+            </bdi>
+          );
+        }
+        return <Fragment key={`${key}-op-${i}`}>{chunk}</Fragment>;
+      })}
+    </span>
+  );
+}
 
 function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
   if (!/[≤≥<>]|(?:\|[^|\n]+\|)/.test(value)) {
@@ -32,16 +65,7 @@ function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
       {parts.map((part, idx) => {
         if (!part) return null;
         if (idx % 2 === 1) {
-          return (
-            <span
-              key={`${keyPrefix}-${idx}`}
-              dir="ltr"
-              style={{ unicodeBidi: 'isolate' }}
-              className="mx-0.5 inline-block font-semibold"
-            >
-              {part}
-            </span>
-          );
+          return renderIsolatedLtrMathToken(part, `${keyPrefix}-${idx}`);
         }
         return <Fragment key={`${keyPrefix}-${idx}`}>{part}</Fragment>;
       })}
