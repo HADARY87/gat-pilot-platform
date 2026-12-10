@@ -10,6 +10,7 @@ import { Badge, Card, CardContent, CardHeader } from './ui';
 const TARGET_ACTIVE_DAYS = 21;
 const TARGET_QUESTIONS = 300;
 const TARGET_CBT_SESSIONS = 2;
+const TARGET_MISTAKE_REVIEW_PCT = 70;
 const MIN_GENUINE_TIME_SEC = 3;
 
 export function GuaranteeTrackerCard() {
@@ -47,6 +48,13 @@ export function GuaranteeTrackerCard() {
     staleTime: 5 * 60_000,
   });
 
+  const overviewQuery = useQuery({
+    queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
+    queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
+    enabled: Boolean(user?.id && hasResolvedExamId),
+    staleTime: 5 * 60_000,
+  });
+
   const stats = useMemo(() => {
     const cutoffMs = baselineResetAt ? new Date(baselineResetAt).getTime() : 0;
     const sessions = (sessionsQuery.data ?? []).filter(
@@ -76,6 +84,34 @@ export function GuaranteeTrackerCard() {
       if (s.started_at) activeDaySet.add(s.started_at.slice(0, 10));
     }
 
+    // Track spaced-repetition mistake review progress toward the >= 70% requirement
+    const attemptsByQuestion = new Map<string, { hadWrong: boolean; attempts: number }>();
+    for (const a of countedAttempts) {
+      const prev = attemptsByQuestion.get(a.question_id) ?? { hadWrong: false, attempts: 0 };
+      prev.attempts += 1;
+      if (!a.is_correct) prev.hadWrong = true;
+      attemptsByQuestion.set(a.question_id, prev);
+    }
+    let missedQuestionsTotal = 0;
+    let reviewedMistakesCount = 0;
+    for (const entry of attemptsByQuestion.values()) {
+      if (entry.hadWrong) {
+        missedQuestionsTotal += 1;
+        if (entry.attempts >= 2) {
+          reviewedMistakesCount += 1;
+        }
+      }
+    }
+    const dueMistakesCount = overviewQuery.data?.due_mistakes_count ?? 0;
+    const mistakeReviewPct =
+      missedQuestionsTotal > 0
+        ? Math.min(100, Math.round((reviewedMistakesCount / missedQuestionsTotal) * 100))
+        : dueMistakesCount > 0
+          ? 0
+          : countedAttempts.length > 0
+            ? 100
+            : 0;
+
     const activeDays = activeDaySet.size;
     const totalSolved = countedAttempts.length;
 
@@ -83,7 +119,11 @@ export function GuaranteeTrackerCard() {
     const metDays = activeDays >= TARGET_ACTIVE_DAYS;
     const metQuestions = totalSolved >= TARGET_QUESTIONS;
     const metCbt = cbtCount >= TARGET_CBT_SESSIONS;
-    const allMet = metDiagnostic && metDays && metQuestions && metCbt;
+    const metMistakeReview =
+      missedQuestionsTotal > 0 || dueMistakesCount > 0
+        ? mistakeReviewPct >= TARGET_MISTAKE_REVIEW_PCT
+        : totalSolved >= TARGET_QUESTIONS;
+    const allMet = metDiagnostic && metDays && metQuestions && metCbt && metMistakeReview;
 
     return {
       hasDiagnostic,
@@ -91,13 +131,24 @@ export function GuaranteeTrackerCard() {
       totalSolved,
       rushedCount,
       cbtCount,
+      missedQuestionsTotal,
+      reviewedMistakesCount,
+      dueMistakesCount,
+      mistakeReviewPct,
       metDiagnostic,
       metDays,
       metQuestions,
       metCbt,
+      metMistakeReview,
       allMet,
     };
-  }, [sessionsQuery.data, attemptsQuery.data, excludeRushed, baselineResetAt]);
+  }, [
+    sessionsQuery.data,
+    attemptsQuery.data,
+    overviewQuery.data?.due_mistakes_count,
+    excludeRushed,
+    baselineResetAt,
+  ]);
 
   function handleResetTrialBaseline() {
     const nowIso = new Date().toISOString();
@@ -144,6 +195,20 @@ export function GuaranteeTrackerCard() {
         stats.metCbt ? ' (مكتمل)' : ` — متبقٍ ${TARGET_CBT_SESSIONS - stats.cbtCount}`
       }`,
       done: stats.metCbt,
+    },
+    {
+      label: `مراجعة ≥ ${TARGET_MISTAKE_REVIEW_PCT}% من الأخطاء المستحقة (SRS)`,
+      progress:
+        stats.missedQuestionsTotal > 0
+          ? `${stats.mistakeReviewPct}% / ${TARGET_MISTAKE_REVIEW_PCT}% (${stats.reviewedMistakesCount} من ${stats.missedQuestionsTotal})${
+              stats.metMistakeReview
+                ? ' (مكتمل)'
+                : ` — متبقٍ ${TARGET_MISTAKE_REVIEW_PCT - stats.mistakeReviewPct}%`
+            }`
+          : stats.dueMistakesCount > 0
+            ? `0% / ${TARGET_MISTAKE_REVIEW_PCT}% — لديك ${stats.dueMistakesCount} أخطاء مستحقة`
+            : `0% / ${TARGET_MISTAKE_REVIEW_PCT}% (تُحتسب تلقائياً عند وجود أخطاء)`,
+      done: stats.metMistakeReview,
     },
   ];
 

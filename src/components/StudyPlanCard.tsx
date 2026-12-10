@@ -275,14 +275,14 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5 text-sm font-bold text-[#090D16]">
               <Zap className="h-4 w-4 text-[var(--brand-primary)]" />
-              <span>التشخيص السريع ({QUICK_DIAGNOSTIC_QUESTION_COUNT} أسئلة)</span>
+              <span>فحص سريع ({QUICK_DIAGNOSTIC_QUESTION_COUNT} أسئلة)</span>
             </div>
             <p className="text-xs text-[#64748B]">
               {plan.lastDiagnostic
-                ? `آخر تشخيص: ${plan.lastDiagnostic.correctCount} من ${plan.lastDiagnostic.totalQuestions} (${plan.lastDiagnostic.accuracyPct}%)`
+                ? `آخر فحص سريع: ${plan.lastDiagnostic.correctCount} من ${plan.lastDiagnostic.totalQuestions} (${plan.lastDiagnostic.accuracyPct}%)`
                 : overview && overview.total_attempts > 0
                   ? `محسوبة من أدائك الفعلي في ${examTitleAr}`
-                  : 'ابدأ اختباراً سريعاً من 10 أسئلة لضبط وقتك اليومي ومهارات الأولوية.'}
+                  : 'فحص سريع من 10 أسئلة لضبط وقتك اليومي، أو اختر التشخيص العام (20 سؤالاً) أو التشخيص الكامل (24 سؤالاً).'}
             </p>
           </div>
 
@@ -294,11 +294,38 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
               startIcon={<Sparkles className="h-4 w-4" />}
               onClick={handleLaunchDiagnosticQuiz}
             >
-              ابدأ تشخيص 10 أسئلة
+              فحص سريع (10 أسئلة)
             </Button>
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              onClick={() => navigate('/diagnostic')}
+            >
+              تشخيص عام (20 سؤالاً)
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                navigate('/practice/diagnostic', {
+                  state: {
+                    mode: 'diagnostic',
+                    examId,
+                    examSlug,
+                    examTitleAr,
+                  },
+                })
+              }
+            >
+              {examSlug.toLowerCase() === 'step'
+                ? 'التشخيصي الكامل (24 سؤالاً)'
+                : 'تشخيص القدرات (24 سؤالاً)'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
               size="sm"
               onClick={() => setShowQuickScoreInput((v) => !v)}
             >

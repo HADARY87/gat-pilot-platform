@@ -252,7 +252,7 @@ export function PublicDiagnosticPage() {
           <div className="mx-auto max-w-2xl space-y-6">
             <div className="space-y-3 text-center">
               <Badge variant="primary" size="md" icon={<Compass className="h-3.5 w-3.5" />}>
-                تشخيص مجاني فوري — بدون تسجيل أو بطاقة دفع
+                التشخيص العام المجاني (20 سؤالاً) — بدون تسجيل أو بطاقة دفع
               </Badge>
               <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
                 اعرف نطاق درجتك المتوقعة وأضعف 3 مهارات لديك في 15 دقيقة

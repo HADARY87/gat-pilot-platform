@@ -14,7 +14,10 @@ import {
   Star,
 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
-import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
+import {
+  OFFICIAL_SUPPORT_EMAIL,
+  OFFICIAL_SUPPORT_WHATSAPP_PHONE,
+} from '../../config/brand';
 import { computeTargetDays } from '../../lib/studyPlan';
 import { useAuth } from '../auth';
 
@@ -106,7 +109,7 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     features: [
       'وصول كامل لجميع الميزات لمدة سنة كاملة (365 يوماً)',
       'خطة تطويرية متكاملة والتذكير اليومي الاختياري (PDPL)',
-      'ضمان التحسن المشروط وفق الشروط المكتوبة',
+      'ضمان التحسن المشروط (21 يوماً، 300 سؤال، محاكيين CBT، ومراجعة ≥ 70% من أخطاء SRS)',
       'أولوية في التحديثات والأسئلة الجديدة طوال الموسم',
     ],
     ctaLabelAr: 'طلب تفعيل موسم كامل',
@@ -120,9 +123,12 @@ function buildUpgradeMailtoLink(planName: string): string {
   return `mailto:${OFFICIAL_SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-function buildUpgradeWhatsAppLink(planName: string): string {
+function buildUpgradeWhatsAppLink(planName: string): string | null {
+  if (!/^[1-9]\d{9,14}$/.test(OFFICIAL_SUPPORT_WHATSAPP_PHONE)) {
+    return null;
+  }
   const message = `السلام عليكم، أرغب في الاستفسار عن تفعيل باقة «${planName}» في منصة الصفوة التعليمية.`;
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${OFFICIAL_SUPPORT_WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
 }
 
 export function PricingPage() {
@@ -289,15 +295,27 @@ export function PricingPage() {
                       <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{tier.ctaLabelAr}</span>
                     </a>
-                    <a
-                      href={buildUpgradeWhatsAppLink(tier.nameAr)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>أو عبر واتساب</span>
-                    </a>
+                    {(() => {
+                      const whatsAppUrl = buildUpgradeWhatsAppLink(tier.nameAr);
+                      if (whatsAppUrl) {
+                        return (
+                          <a
+                            href={whatsAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>أو عبر واتساب</span>
+                          </a>
+                        );
+                      }
+                      return (
+                        <p className="pt-1 text-center text-[11px] font-medium text-slate-500">
+                          التفعيل والدعم متاحان حالياً عبر البريد الرسمي أعلاه
+                        </p>
+                      );
+                    })()}
                   </div>
                 )}
 

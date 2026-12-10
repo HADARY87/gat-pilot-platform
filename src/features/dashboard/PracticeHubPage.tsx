@@ -182,7 +182,7 @@ export function PracticeHubPage() {
               startIcon={<Compass className="h-4 w-4" />}
               onClick={() => launchPractice('diagnostic')}
             >
-              التشخيصي
+              {isStepExam ? 'التشخيصي الكامل (24 سؤالاً)' : 'تشخيص القدرات (24 سؤالاً)'}
             </Button>
             <Button
               variant="outline"

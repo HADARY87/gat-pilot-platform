@@ -119,6 +119,12 @@ export function DashboardPage() {
     return { activeSkillId: firstIncomplete, completedIds: done };
   }, [skills, metricsBySkillId]);
 
+  const activeSkill = useMemo(
+    () => skills.find((sk) => sk.id === activeSkillId) ?? skills[0] ?? null,
+    [skills, activeSkillId]
+  );
+  const dueMistakesCount = overview?.due_mistakes_count ?? 0;
+
   const watermarkText =
     formatStudentDisplayName(profile?.full_name) || user?.email || null;
 
@@ -177,6 +183,145 @@ export function DashboardPage() {
                 ) : null}
               </div>
             </div>
+
+            {/* Focused Unified Card: "مهمتك دلوقتي" (1) Worked Example -> (2) 3 Practice Questions -> (3) Spaced Mistake Review */}
+            <Card
+              padding="md"
+              className="border-[var(--brand-primary)]/30 bg-gradient-to-b from-[var(--brand-soft)]/50 to-white shadow-xs"
+            >
+              <div className="space-y-4 text-start">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="primary" size="sm" icon={<Sparkles className="h-3 w-3" />}>
+                        مهمتك دلوقتي
+                      </Badge>
+                      {activeSkill ? (
+                        <span className="text-xs font-bold text-slate-600">
+                          {activeSkill.title_ar}
+                        </span>
+                      ) : null}
+                    </div>
+                    <h2 className="text-base font-extrabold text-[#090D16] sm:text-lg">
+                      مسار إنجازك السريع في 3 خطوات متتابعة
+                    </h2>
+                  </div>
+
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    startIcon={<Play className="h-3.5 w-3.5 fill-current" />}
+                    onClick={() => {
+                      if (activeSkill) {
+                        setSelectedSkill(activeSkill);
+                      } else {
+                        navigate('/practice');
+                      }
+                    }}
+                  >
+                    ابدأ مهمتك الآن
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {/* Step 1: Worked Example */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeSkill) {
+                        setSelectedSkill(activeSkill);
+                      } else {
+                        navigate('/practice');
+                      }
+                    }}
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/30"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-soft)] font-en text-xs font-extrabold text-[var(--brand-primary)] tabular-nums">
+                        1
+                      </span>
+                      <span className="text-[11px] font-bold text-[var(--brand-primary)]">
+                        مثال محلول
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-extrabold text-[#090D16]">
+                        افهم القاعدة والمثال المحلول
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        {activeSkill
+                          ? `بطاقة تأسيس «${activeSkill.title_ar}»`
+                          : 'استعرض القاعدة الذهبية ومفتاح الحل السريع'}
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Step 2: 3 Practice Questions */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeSkill) {
+                        setSelectedSkill(activeSkill);
+                      } else {
+                        navigate('/practice/daily-plan');
+                      }
+                    }}
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/30"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-en text-xs font-extrabold text-blue-700 tabular-nums">
+                        2
+                      </span>
+                      <span className="text-[11px] font-bold text-blue-700">
+                        3 أسئلة تطبيقية
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-extrabold text-[#090D16]">
+                        طبّق فوراً على 3 أسئلة
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        تثبيت فوري للمهارة مع تصحيح وشرح لكل خطوة
+                      </p>
+                    </div>
+                  </button>
+
+                  {/* Step 3: Spaced / Scheduled Mistake Review */}
+                  <button
+                    type="button"
+                    onClick={() => navigate('/mistakes')}
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50/40"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 font-en text-xs font-extrabold text-amber-700 tabular-nums">
+                        3
+                      </span>
+                      <span className="text-[11px] font-bold text-amber-800">
+                        مراجعة مجدولة (SRS)
+                      </span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-extrabold text-[#090D16]">
+                        راجع أخطاءك المستحقة
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        {dueMistakesCount > 0 ? (
+                          <>
+                            لديك{' '}
+                            <span dir="ltr" className="font-en font-bold text-amber-800 tabular-nums">
+                              {dueMistakesCount}
+                            </span>{' '}
+                            أسئلة جاهزة للاستعادة اليوم
+                          </>
+                        ) : (
+                          'لا توجد أخطاء متأخرة — دفتر أخطائك محدث بالكامل'
+                        )}
+                      </p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </Card>
 
             {/* Active-Exam Scoped Student Study Plan Card */}
             <StudyPlanCard key={activeExam?.id ?? 'default'} />
