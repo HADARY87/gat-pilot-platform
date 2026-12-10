@@ -312,7 +312,7 @@ export function PricingPage() {
                       }
                       return (
                         <p className="pt-1 text-center text-[11px] font-medium text-slate-500">
-                          التفعيل والدعم متاحان حالياً عبر البريد الرسمي أعلاه
+                          التفعيل والدعم عبر البريد الرسمي (يُراجع خلال يوم عمل واحد) أو عبر كود التفعيل
                         </p>
                       );
                     })()}

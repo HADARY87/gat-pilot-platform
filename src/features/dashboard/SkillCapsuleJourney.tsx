@@ -717,7 +717,7 @@ export function SkillCapsuleJourney({
     : [];
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-8">
+    <div className="mx-auto w-full max-w-2xl space-y-5 pb-36 md:pb-8">
       {/* Focused Journey Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
@@ -1181,7 +1181,7 @@ export function SkillCapsuleJourney({
                 </div>
               ) : null}
 
-              <div className="pt-1">
+              <div className="pt-2 scroll-mb-36">
                 {!feedback ? (
                   <Button
                     variant="primary"

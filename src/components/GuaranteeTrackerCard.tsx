@@ -106,11 +106,7 @@ export function GuaranteeTrackerCard() {
     const mistakeReviewPct =
       missedQuestionsTotal > 0
         ? Math.min(100, Math.round((reviewedMistakesCount / missedQuestionsTotal) * 100))
-        : dueMistakesCount > 0
-          ? 0
-          : countedAttempts.length > 0
-            ? 100
-            : 0;
+        : 0;
 
     const activeDays = activeDaySet.size;
     const totalSolved = countedAttempts.length;
@@ -120,9 +116,7 @@ export function GuaranteeTrackerCard() {
     const metQuestions = totalSolved >= TARGET_QUESTIONS;
     const metCbt = cbtCount >= TARGET_CBT_SESSIONS;
     const metMistakeReview =
-      missedQuestionsTotal > 0 || dueMistakesCount > 0
-        ? mistakeReviewPct >= TARGET_MISTAKE_REVIEW_PCT
-        : totalSolved >= TARGET_QUESTIONS;
+      missedQuestionsTotal > 0 && mistakeReviewPct >= TARGET_MISTAKE_REVIEW_PCT;
     const allMet = metDiagnostic && metDays && metQuestions && metCbt && metMistakeReview;
 
     return {
