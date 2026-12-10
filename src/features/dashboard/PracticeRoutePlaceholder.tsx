@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Sparkles, Compass, BookOpenCheck, Clock } from 'lucide-react';
 import type { QuizMode } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardFooter, CardHeader } from '../../components/ui';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import type { DailyPracticePlan } from './dailyPlanGenerator';
 
 interface PracticeLocationState {
@@ -42,8 +43,14 @@ const MODE_META: Record<
 export function PracticeRoutePlaceholder({ mode }: { mode: QuizMode }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { activeExam } = useActiveExam();
+  const isStepExam = (activeExam?.slug ?? '').toLowerCase() === 'step';
   const state = (location.state as PracticeLocationState | null) ?? null;
   const meta = MODE_META[mode];
+  const resolvedSubtitle =
+    mode === 'diagnostic' && isStepExam
+      ? '24 سؤالاً لقياس السرعة والدقة في أقسام ستيب (الاستماع، القراءة، القواعد، والتحليل الكتابي) مع تفسير فوري للمشتتات.'
+      : meta.subtitle;
   const Icon = meta.icon;
 
   return (
@@ -58,7 +65,7 @@ export function PracticeRoutePlaceholder({ mode }: { mode: QuizMode }) {
               <div>
                 <h1 className="text-lg font-bold text-slate-900">{meta.title}</h1>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                  {meta.subtitle}
+                  {resolvedSubtitle}
                 </p>
               </div>
             </div>
