@@ -10,6 +10,31 @@ interface ExamSwitcherProps {
   onSelectExam: (exam: Exam) => void;
 }
 
+function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
+  const lowerSlug = slug.toLowerCase();
+  if (lowerSlug === 'gat' || /\bGAT\b/i.test(titleAr)) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span>قدرات</span>
+        <span dir="ltr" className="inline-block font-en text-[11px] opacity-90">
+          GAT
+        </span>
+      </span>
+    );
+  }
+  if (lowerSlug === 'step' || /\bSTEP\b/i.test(titleAr)) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span>ستيب</span>
+        <span dir="ltr" className="inline-block font-en text-[11px] opacity-90">
+          STEP
+        </span>
+      </span>
+    );
+  }
+  return titleAr;
+}
+
 export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
   selectedExamId,
   selectedExamSlug,
@@ -26,7 +51,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
 
   return (
     <div
-      className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:rounded-xl sm:p-1"
+      className="inline-flex items-center gap-0.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:gap-1 sm:rounded-xl sm:p-1"
       dir="rtl"
       role="group"
       aria-label="التبديل بين الاختبارات"
@@ -41,13 +66,13 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
             type="button"
             aria-pressed={active}
             onClick={() => onSelectExam(exam)}
-            className={`min-h-[32px] cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-bold transition-all sm:min-h-[38px] sm:rounded-lg sm:px-3 ${
+            className={`min-h-[30px] cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold leading-none transition-all sm:min-h-[36px] sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs ${
               active
-                ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                ? 'bg-[var(--brand-primary)] text-white shadow-xs'
                 : 'text-[var(--brand-text)] hover:bg-white/70'
             }`}
           >
-            {exam.title_ar}
+            {renderExamChipLabel(exam.title_ar, exam.slug)}
           </button>
         );
       })}

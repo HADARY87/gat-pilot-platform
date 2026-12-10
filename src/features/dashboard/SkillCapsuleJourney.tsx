@@ -70,6 +70,38 @@ interface AxisGroup {
   skills: SmartBridgeSkill[];
 }
 
+function buildConciseGoldenRule(
+  skill: SmartBridgeSkill,
+  foundationLesson: FoundationLesson | null,
+  examSlug: string
+): string {
+  const fromLesson =
+    foundationLesson?.core_rule_ar?.trim() ||
+    foundationLesson?.concept_ar?.trim() ||
+    foundationLesson?.summary_ar?.trim() ||
+    foundationLesson?.shortcut_ar?.trim() ||
+    foundationLesson?.quick_trick_ar?.trim();
+  if (fromLesson) {
+    return fromLesson;
+  }
+
+  const hay = `${skill.slug ?? ''} ${skill.title_ar ?? ''}`.toLowerCase();
+  if (examSlug.toLowerCase() === 'step') {
+    if (hay.includes('listen') || hay.includes('استماع') || hay.includes('مسموع')) {
+      return `ركّز على الفكرة العامة ونبرة المتحدث والأرقام والمواعيد أثناء الاستماع.\nاقرأ السؤال أولاً لتعرف المعلومة المطلوبة قبل بدء المقطع.\nاستبعد الخيارات التي تكرر كلمات سطحية دون معنى السياق في مهارة «${skill.title_ar}».`;
+    }
+    if (hay.includes('read') || hay.includes('مقروء') || hay.includes('قراءة') || hay.includes('pronoun')) {
+      return `ابدأ بقراءة السؤال ثم امسح القطعة سريعاً (Skimming & Scanning) للوصول للسطر المستهدف.\nاعتمد على الدليل النصي المباشر ولا تفترض معلومات خارج القطعة.\nفي مهارة «${skill.title_ar}»، راجع الجملة السابقة واللاحقة للتحقق من المعنى الدقيق.`;
+    }
+    if (hay.includes('punct') || hay.includes('order') || hay.includes('error') || hay.includes('كتاب')) {
+      return `افحص بنية الجملة: الفاعل، الفعل، علامات الترقيم، والحروف الكبيرة (Capitalization).\nتحقق من ترابط الأفكار والروابط الانتقالية بين الجمل.\nفي مهارة «${skill.title_ar}»، استبعد الخيار الذي يكسر التوازي النحوي أو المعنى.`;
+    }
+    return `حدّد زمن الجملة وكلمتها المفتاحية وتوافق الفاعل مع الفعل قبل النظر للخيارات.\nطبّق القاعدة النحوية لـ «${skill.title_ar}» واستبعد الخيارات غير المتوافقة زمنياً أو تركيبياً.\nاقرأ الجملة كاملة بعد اختيار الإجابة للتأكد من سلاستها النحوية.`;
+  }
+
+  return `اقرأ المعطيات بدقة وحدّد المطلوب مباشرة قبل البدء بالحساب أو الاستبعاد.\nطبّق القاعدة الأساسية لمهارة «${skill.title_ar}» واستبعد الخيارات البعيدة منطقياً.\nتحقّق من الإجابة السريعة قبل الانتقال للسؤال التالي لتجنب فخاخ التسرّع.`;
+}
+
 function getOptionText(q: PublicQuestion, key: OptionKey): string {
   switch (key) {
     case 'A':
@@ -534,6 +566,7 @@ export function SkillCapsuleJourney({
     foundationLesson?.concept_ar?.trim() ||
     foundationLesson?.summary_ar?.trim() ||
     null;
+  const conciseGoldenRule = buildConciseGoldenRule(skill, foundationLesson, examSlug);
   const shortcutText =
     foundationLesson?.shortcut_ar?.trim() || foundationLesson?.quick_trick_ar?.trim() || null;
   const workedExampleText =
@@ -639,10 +672,33 @@ export function SkillCapsuleJourney({
             </h2>
           </div>
 
+          {/* Concise Golden Rule Card (up to 5 lines) for all skills, including STEP skills without video */}
+          <div
+            dir="rtl"
+            className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-start shadow-2xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16] sm:text-sm">
+                <BookOpen className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+                <span>القاعدة الذهبية</span>
+              </div>
+              {!hasVideo ? (
+                <Badge variant="neutral" size="sm">
+                  ملخص مكتوب
+                </Badge>
+              ) : null}
+            </div>
+            <MathText
+              as="div"
+              className="mt-2 line-clamp-5 text-sm leading-relaxed text-slate-800"
+              text={conciseGoldenRule}
+            />
+          </div>
+
           {/* Structured foundation_lesson fields */}
           {foundationLesson ? (
             <div className="space-y-3 text-start">
-              {coreRuleText ? (
+              {coreRuleText && coreRuleText !== conciseGoldenRule ? (
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
                   <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16]">
                     <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
