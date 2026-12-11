@@ -325,7 +325,6 @@ export function PricingPage() {
                   </Button>
                 ) : (
                   <div className="space-y-1.5">
-                    <a
                     <button
                     <button
                       type="button"
@@ -341,7 +340,6 @@ export function PricingPage() {
                       <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{payingTierId === tier.id ? 'جارٍ التفعيل...' : `دفع فوري (${tier.priceAr} ر.س)`}</span>
                     </button>
-                    <a
                       href={buildUpgradeMailtoLink(tier.nameAr)}
                       className={[
                         'inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors',
@@ -357,7 +355,6 @@ export function PricingPage() {
                       const whatsAppUrl = buildUpgradeWhatsAppLink(tier.nameAr);
                       if (whatsAppUrl) {
                         return (
-                          <a
                             href={whatsAppUrl}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -415,7 +412,6 @@ export function PricingPage() {
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
-              <a
                 href={buildUpgradeMailtoLink('المدارس والمعلمون (تجربة لوحة المعلم وفصول بكود)')}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 sm:w-auto"
               >
@@ -424,7 +420,6 @@ export function PricingPage() {
               </a>
               <p className="text-center text-[11px] font-medium text-slate-500">
                 البريد الرسمي:{' '}
-                <a
                   href={`mailto:${OFFICIAL_SUPPORT_EMAIL}`}
                   dir="ltr"
                   className="font-mono font-bold text-emerald-700 hover:underline"
