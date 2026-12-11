@@ -34,9 +34,17 @@ export function DashboardPage() {
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+  const [capsuleInitialStage, setCapsuleInitialStage] = useState<'foundation' | 'questions'>('foundation');
+  const [stageRequestKey, setStageRequestKey] = useState(0);
   const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
   const [continueTomorrowScheduled, setContinueTomorrowScheduled] = useState(false);
+
+  function openSkillCapsule(skill: Skill, stage: 'foundation' | 'questions') {
+    setCapsuleInitialStage(stage);
+    setStageRequestKey((prev) => prev + 1);
+    setSelectedSkill(skill);
+  }
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
   const examTitleAr = activeExam?.title_ar ?? 'اختبار القدرات العامة';
@@ -84,30 +92,32 @@ export function DashboardPage() {
     [skills, selectedSectionId]
   );
 
-  // Reverse Bridge support: open a specific skill's foundation card when returning from a drill
+  // Reverse Bridge support: open a specific skill's foundation card when returning from a drill or "راجع الشرح"
   useEffect(() => {
     const state = location.state as { openFoundationSkillId?: string } | null;
     const targetId = state?.openFoundationSkillId;
     if (!targetId || skills.length === 0) return;
     const matched = skills.find((sk) => sk.id === targetId);
     if (matched) {
-      setSelectedSkill(matched);
+      openSkillCapsule(matched, 'foundation');
+      navigate(location.pathname, { replace: true, state: null });
     }
-  }, [location.state, skills]);
+  }, [location.pathname, location.state, navigate, skills]);
 
   // Reset selected skill and section filter when switching active exam
   useEffect(() => {
     setSelectedSkill(null);
+    setCapsuleInitialStage('foundation');
     setSelectedSectionId('all');
   }, [activeExam?.id]);
 
-  // Auto-scroll smoothly into view when opening a skill capsule so the student never misses it
+  // Scroll to top only when opening directly into questions stage (foundation mode handles its own worked-example scroll/focus)
   useEffect(() => {
-    if (!selectedSkill) return;
+    if (!selectedSkill || capsuleInitialStage !== 'questions') return;
     window.requestAnimationFrame(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
-  }, [selectedSkill]);
+  }, [selectedSkill, capsuleInitialStage, stageRequestKey]);
 
   // Determine the first non-completed skill as "Active Now"
   const { activeSkillId, completedIds } = useMemo(() => {
@@ -148,7 +158,9 @@ export function DashboardPage() {
             examTitleAr={examTitleAr}
             skill={selectedSkill}
             allSkills={skills.filter((sk) => sk.section_id === selectedSkill.section_id)}
-            onSelectSkill={(sk) => setSelectedSkill(sk)}
+            onSelectSkill={(sk) => openSkillCapsule(sk, 'foundation')}
+            initialStage={capsuleInitialStage}
+            stageRequestKey={stageRequestKey}
             currentReadinessPct={readinessPct}
             studentName={formatStudentDisplayName(profile?.full_name)}
             watermarkText={watermarkText}
@@ -223,7 +235,7 @@ export function DashboardPage() {
                     startIcon={<Play className="h-3.5 w-3.5 fill-current" />}
                     onClick={() => {
                       if (activeSkill) {
-                        setSelectedSkill(activeSkill);
+                        openSkillCapsule(activeSkill, 'foundation');
                       } else {
                         navigate('/practice');
                       }
@@ -239,7 +251,7 @@ export function DashboardPage() {
                     type="button"
                     onClick={() => {
                       if (activeSkill) {
-                        setSelectedSkill(activeSkill);
+                        openSkillCapsule(activeSkill, 'foundation');
                       } else {
                         navigate('/practice');
                       }
@@ -271,7 +283,7 @@ export function DashboardPage() {
                     type="button"
                     onClick={() => {
                       if (activeSkill) {
-                        setSelectedSkill(activeSkill);
+                        openSkillCapsule(activeSkill, 'questions');
                       } else {
                         navigate('/practice/daily-plan');
                       }
@@ -439,7 +451,7 @@ export function DashboardPage() {
                       {/* Capsule Card */}
                       <button
                         type="button"
-                        onClick={() => setSelectedSkill(skill)}
+                        onClick={() => openSkillCapsule(skill, 'foundation')}
                         className={[
                           'group flex w-full items-center justify-between gap-3 rounded-2xl border bg-white p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] sm:p-5',
                           isCompleted

@@ -9,6 +9,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   Clapperboard,
   Eye,
@@ -40,6 +41,7 @@ import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlaye
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { MathText } from '../../components/math/MathText';
 import { Badge, Button, Card, CardContent, CardHeader, OptionCard } from '../../components/ui';
+import { resolveSkillWorkedExample } from './skillWorkedExamples';
 import type {
   OptionKey,
   PublicQuestion,
@@ -437,6 +439,10 @@ export interface SkillCapsuleJourneyProps {
   allSkills?: SmartBridgeSkill[];
   /** Optional handler to switch active skill directly from the axis-grouped navigator */
   onSelectSkill?: (skill: Skill) => void;
+  /** Initial stage when opening the capsule (defaults to 'foundation' standalone worked example) */
+  initialStage?: 'foundation' | 'questions';
+  /** Incrementing request counter to re-trigger stage focus when re-selecting the same skill */
+  stageRequestKey?: number;
   currentReadinessPct: number;
   studentName?: string | null;
   watermarkText?: string | null;
@@ -450,6 +456,8 @@ export function SkillCapsuleJourney({
   skill,
   allSkills,
   onSelectSkill,
+  initialStage = 'foundation',
+  stageRequestKey = 0,
   currentReadinessPct,
   studentName = null,
   watermarkText = null,
@@ -483,14 +491,21 @@ export function SkillCapsuleJourney({
     };
   }, [skill]);
 
+  const workedExample = useMemo(
+    () => resolveSkillWorkedExample(skill, examSlug),
+    [skill, examSlug]
+  );
+
   const diagramRelPath = useMemo(() => {
     const raw = skill.diagram_rel_path?.trim() || foundationLesson?.diagram_rel_path?.trim() || '';
     return raw || null;
   }, [skill.diagram_rel_path, foundationLesson?.diagram_rel_path]);
 
   const hasVideo = Boolean(skill.video_url?.trim());
-  const hasFoundationContent = Boolean(foundationLesson || diagramRelPath || hasVideo);
+  // Every skill always has a standalone worked example view (merged with foundation_lesson when present)
+  const hasFoundationContent = true;
 
+  const [isAxisNavOpen, setIsAxisNavOpen] = useState(false);
   const [showAllSectionSkills, setShowAllSectionSkills] = useState(false);
 
   // Strictly scope navigator skills to the same section (never mix Quant & Verbal)
@@ -516,9 +531,7 @@ export function SkillCapsuleJourney({
   const hasMoreSectionSkills = sectionSkills.length > axisScopedSkills.length || showAllSectionSkills;
 
   const workedExampleFocusRef = useRef<HTMLDivElement | null>(null);
-const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
-    hasFoundationContent ? 'foundation' : 'questions'
-  );
+  const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(initialStage);
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
   const [session, setSession] = useState<QuizSession | null>(null);
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
@@ -538,9 +551,10 @@ const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
   const [questionStartMs, setQuestionStartMs] = useState<number>(() => Date.now());
   const [isFlexCardOpen, setIsFlexCardOpen] = useState(false);
 
-  // Reset journey state cleanly whenever skill switches via the Axis navigator
+  // Reset journey state cleanly whenever skill switches or stage request changes
   useEffect(() => {
-    setStage(hasFoundationContent ? 'foundation' : 'questions');
+    setStage(initialStage);
+    setIsAxisNavOpen(false);
     setShowAllSectionSkills(false);
     setQuestions([]);
     setSession(null);
@@ -554,15 +568,15 @@ const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
     setMissedCount(0);
     setTotalTimeSec(0);
     setQuestionStartMs(Date.now());
-  }, [skill.id, hasFoundationContent]);
+  }, [skill.id, initialStage, stageRequestKey]);
 
   useEffect(() => {
-  if (stage !== 'foundation') return;
-  window.requestAnimationFrame(() => {
-    workedExampleFocusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    workedExampleFocusRef.current?.focus({ preventScroll: true });
-  });
-}, [stage, skill.id]);
+    if (stage !== 'foundation') return;
+    window.requestAnimationFrame(() => {
+      workedExampleFocusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      workedExampleFocusRef.current?.focus({ preventScroll: true });
+    });
+  }, [stage, skill.id, stageRequestKey]);
 
 // Preload 3 skill-focused questions when entering questions stage
   useEffect(() => {
@@ -751,210 +765,247 @@ const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
         </div>
       </div>
 
-      {/* Axis-Grouped Skill Navigator (strictly scoped to active section/axis) */}
+      {/* Collapsible Axis-Grouped Skill Navigator (collapsed by default so Worked Example appears immediately on mobile) */}
       {axisGroups.length > 0 && sectionSkills.length > 1 && onSelectSkill ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white">
+          <button
+            type="button"
+            aria-expanded={isAxisNavOpen}
+            onClick={() => setIsAxisNavOpen((prev) => !prev)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            <span className="inline-flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-              <span>
-                {showAllSectionSkills
-                  ? 'مهارات القسم الحالي'
-                  : skill.axis_ar
-                    ? `مهارات محور: ${skill.axis_ar}`
-                    : 'خريطة المحاور والمهارات'}
-              </span>
-            </div>
-            {hasMoreSectionSkills ? (
-              <button
-                type="button"
-                onClick={() => setShowAllSectionSkills((prev) => !prev)}
-                className="text-[11px] font-bold text-[var(--brand-primary)] hover:underline"
-              >
-                {showAllSectionSkills ? 'العودة للمحور الحالي' : 'عرض كل مهارات القسم'}
-              </button>
-            ) : null}
-          </div>
-          <div className="space-y-2.5">
-            {axisGroups.map((group) => (
-              <div key={`${group.axisOrder}-${group.axisTitleAr}`} className="space-y-1.5">
-                <div className="text-[11px] font-bold text-slate-500">
-                  {group.axisOrder < 999 ? `${group.axisOrder}. ` : ''}
-                  {group.axisTitleAr}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {group.skills.map((item) => {
-                    const isCurrent = item.id === skill.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => onSelectSkill(item)}
-                        className={[
-                          'rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors',
-                          isCurrent
-                            ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-primary)]'
-                            : 'border-[#E2E8F0] bg-[#FAF8F5] text-slate-700 hover:bg-slate-100',
-                        ].join(' ')}
-                      >
-                        {item.title_ar}
-                      </button>
-                    );
-                  })}
-                </div>
+              <span>تبديل المهارة / خريطة المهارات</span>
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
+                isAxisNavOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {isAxisNavOpen ? (
+            <div className="space-y-2.5 border-t border-slate-100 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-500">
+                  {showAllSectionSkills
+                    ? 'مهارات القسم الحالي'
+                    : skill.axis_ar
+                      ? `مهارات محور: ${skill.axis_ar}`
+                      : 'خريطة المحاور والمهارات'}
+                </span>
+                {hasMoreSectionSkills ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllSectionSkills((prev) => !prev)}
+                    className="text-[11px] font-bold text-[var(--brand-primary)] hover:underline"
+                  >
+                    {showAllSectionSkills ? 'العودة للمحور الحالي' : 'عرض كل مهارات القسم'}
+                  </button>
+                ) : null}
               </div>
-            ))}
-          </div>
+              <div className="space-y-2.5">
+                {axisGroups.map((group) => (
+                  <div key={`${group.axisOrder}-${group.axisTitleAr}`} className="space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-500">
+                      {group.axisOrder < 999 ? `${group.axisOrder}. ` : ''}
+                      {group.axisTitleAr}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.skills.map((item) => {
+                        const isCurrent = item.id === skill.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onSelectSkill(item)}
+                            className={[
+                              'rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors',
+                              isCurrent
+                                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-primary)]'
+                                : 'border-[#E2E8F0] bg-[#FAF8F5] text-slate-700 hover:bg-slate-100',
+                            ].join(' ')}
+                          >
+                            {item.title_ar}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
-      {/* Stage A: Foundation Card (foundation_lesson + R2 SVG Diagram + 1-Min Video + Forward Bridge CTA) */}
+      {/* Stage A: Standalone Worked Example & Foundation Card (always rendered before any question input) */}
       {stage === 'foundation' ? (
-        <Card padding="md" className="space-y-5 border-[#E2E8F0] bg-white shadow-xs">
-          <div className="space-y-1 text-start">
-            <p className="text-xs font-bold text-[var(--brand-primary)]">
-              بطاقة التأسيس • Smart Bridge
-            </p>
-            <h2 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
-              {foundationLesson?.title_ar?.trim() || skill.title_ar}
-            </h2>
-          </div>
+        <div
+          ref={workedExampleFocusRef}
+          tabIndex={-1}
+          className="scroll-mt-4 focus:outline-none"
+        >
+          <Card padding="md" className="space-y-4 border-[#E2E8F0] bg-white shadow-xs">
+            <div className="space-y-1 text-start">
+              <p className="text-xs font-bold text-[var(--brand-primary)]">
+                شرح ومثال محلول • بطاقة التأسيس
+              </p>
+              <h2 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
+                {foundationLesson?.title_ar?.trim() || skill.title_ar}
+              </h2>
+            </div>
 
-          {/* Concise Golden Rule Card (up to 5 lines) for all skills, including STEP skills without video */}
-          <div
-            dir="rtl"
-            className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-start shadow-2xs"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16] sm:text-sm">
-                <BookOpen className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
-                <span>القاعدة الذهبية</span>
+            {/* (a) القاعدة الذهبية */}
+            <div
+              dir="rtl"
+              className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-start shadow-2xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16] sm:text-sm">
+                  <BookOpen className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+                  <span>القاعدة الذهبية</span>
+                </div>
+                {!hasVideo ? (
+                  <Badge variant="neutral" size="sm">
+                    ملخص مكتوب
+                  </Badge>
+                ) : null}
               </div>
-              {!hasVideo ? (
-                <Badge variant="neutral" size="sm">
-                  ملخص مكتوب
-                </Badge>
+              <MathText
+                as="div"
+                className="mt-2 text-sm leading-relaxed text-slate-800"
+                text={coreRuleText || workedExample.ruleAr || conciseGoldenRule}
+              />
+            </div>
+
+            {/* (b) المعادلة أو الصيغة المفتاحية */}
+            <div
+              dir="rtl"
+              className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-start"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span>المعادلة / الصيغة المفتاحية</span>
+              </div>
+              <MathText
+                as="div"
+                className="mt-1.5 text-sm font-bold leading-relaxed text-emerald-950"
+                text={workedExample.equationOrPatternAr}
+              />
+              {shortcutText ? (
+                <MathText
+                  as="div"
+                  className="mt-1.5 border-t border-emerald-200/70 pt-1.5 text-xs font-medium leading-relaxed text-emerald-900"
+                  text={shortcutText}
+                />
               ) : null}
             </div>
-            <MathText
-              as="div"
-              className="mt-2 line-clamp-5 text-sm leading-relaxed text-slate-800"
-              text={conciseGoldenRule}
-            />
-          </div>
 
-          {/* Structured foundation_lesson fields */}
-          {foundationLesson ? (
-            <div className="space-y-3 text-start">
-              {coreRuleText && coreRuleText !== conciseGoldenRule ? (
-                <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16]">
-                    <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
-                    <span>القاعدة الأساسية</span>
-                  </div>
-                  <MathText
-                    as="div"
-                    className="mt-1.5 text-sm leading-relaxed text-slate-800"
-                    text={coreRuleText}
-                  />
-                </div>
-              ) : null}
+            {/* (c) المثال المحلول والاستدلال خطوة بخطوة */}
+            <div
+              dir="rtl"
+              className="space-y-3 rounded-xl border-2 border-sky-300 bg-sky-50/75 p-4 text-start"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-900 sm:text-sm">
+                <Lightbulb className="h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
+                <span>المثال المحلول والاستدلال خطوة بخطوة</span>
+              </div>
 
-              {shortcutText ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
-                    <span>اختصار الحل السريع</span>
-                  </div>
-                  <MathText
-                    as="div"
-                    className="mt-1.5 text-sm font-medium leading-relaxed text-emerald-950"
-                    text={shortcutText}
-                  />
-                </div>
-              ) : null}
+              <div className="rounded-lg border border-sky-200/80 bg-white/90 p-3">
+                <MathText
+                  as="div"
+                  className="text-sm font-bold leading-relaxed text-[#090D16]"
+                  text={workedExample.problemAr}
+                />
+              </div>
 
-              {lessonSteps.length > 0 ? (
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 space-y-2">
-                  <div className="text-xs font-extrabold text-[#090D16]">خطوات التطبيق:</div>
-                  <ol className="list-decimal space-y-1.5 ps-5 text-xs sm:text-sm text-slate-700">
-                    {lessonSteps.map((step, i) => (
-                      <li key={i}>
-                        <MathText text={step} />
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ) : null}
+              <ol className="list-decimal space-y-1.5 ps-5 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                {(lessonSteps.length > 0 ? lessonSteps : workedExample.reasoningSteps).map(
+                  (step, i) => (
+                    <li key={i}>
+                      <MathText text={step} />
+                    </li>
+                  )
+                )}
+              </ol>
 
               {workedExampleText ? (
-                <div ref={workedExampleFocusRef} tabIndex={-1} className="rounded-xl border-2 border-sky-300 bg-sky-50/75 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
-                    <Lightbulb className="h-3.5 w-3.5 text-sky-700" />
-                    <span>مثال محلول</span>
-                  </div>
+                <div className="rounded-lg border border-sky-200/70 bg-white/70 p-2.5">
                   <MathText
                     as="div"
-                    className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-800"
+                    className="text-xs leading-relaxed text-slate-700 sm:text-sm"
                     text={workedExampleText}
                   />
                 </div>
               ) : null}
 
-              {commonTrapText ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                    <span>انتبه لهذا الفخ الشائع</span>
-                  </div>
-                  <MathText
-                    as="div"
-                    className="mt-1.5 text-xs sm:text-sm leading-relaxed text-amber-950"
-                    text={commonTrapText}
-                  />
+              <div className="flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-950 sm:text-sm">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <span>الإجابة النهائية: </span>
+                  <MathText as="span" text={workedExample.finalAnswerAr} />
                 </div>
-              ) : null}
+              </div>
             </div>
-          ) : null}
 
-          {/* R2 SVG Diagram with #hint-layer toggle */}
-          {diagramRelPath ? (
-            <R2SvgDiagramCard diagramRelPath={diagramRelPath} skillTitleAr={skill.title_ar} />
-          ) : null}
-
-          {/* Optional 1-Minute Skill Video */}
-          {hasVideo ? (
-            <div className="space-y-2 text-center">
-              <LiteSkillVideoPlayer
-                videoUrl={skill.video_url!.trim()}
-                startSec={skill.video_start_sec ?? 0}
-                endSec={skill.video_end_sec ?? null}
-                title={`شرح مهارة: ${skill.title_ar}`}
-                watermarkText={watermarkText}
+            {/* (d) الفخ الشائع */}
+            <div
+              dir="rtl"
+              className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-start"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                <span>انتبه لهذا الفخ الشائع</span>
+              </div>
+              <MathText
+                as="div"
+                className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
+                text={commonTrapText || workedExample.commonTrapAr}
               />
             </div>
-          ) : null}
 
-          {/* Forward Bridge CTAs: Primary -> Questions Track for this exact skill */}
-          <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:justify-center">
-            <Button
-              variant="primary"
-              size="md"
-              startIcon={<Target className="h-4 w-4" />}
-              onClick={handleLaunchSkillDrill}
-            >
-              تدرب على هذه المهارة
-            </Button>
-            <Button
-              variant="outline"
-              size="md"
-              startIcon={<Play className="h-4 w-4 fill-current" />}
-              onClick={() => setStage('questions')}
-            >
-              ابدأ 3 أسئلة
-            </Button>
-          </div>
-        </Card>
+            {/* R2 SVG Diagram with #hint-layer toggle */}
+            {diagramRelPath ? (
+              <R2SvgDiagramCard diagramRelPath={diagramRelPath} skillTitleAr={skill.title_ar} />
+            ) : null}
+
+            {/* Optional 1-Minute Skill Video */}
+            {hasVideo ? (
+              <div className="space-y-2 text-center">
+                <LiteSkillVideoPlayer
+                  videoUrl={skill.video_url!.trim()}
+                  startSec={skill.video_start_sec ?? 0}
+                  endSec={skill.video_end_sec ?? null}
+                  title={`شرح مهارة: ${skill.title_ar}`}
+                  watermarkText={watermarkText}
+                />
+              </div>
+            ) : null}
+
+            {/* Primary Action CTA underneath Worked Example -> Transition to 3 Practice Questions */}
+            <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:justify-center">
+              <Button
+                variant="primary"
+                size="md"
+                startIcon={<Play className="h-4 w-4 fill-current" />}
+                onClick={() => setStage('questions')}
+              >
+                ابدأ 3 أسئلة
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
+                startIcon={<Target className="h-4 w-4" />}
+                onClick={handleLaunchSkillDrill}
+              >
+                تدرب على هذه المهارة
+              </Button>
+            </div>
+          </Card>
+        </div>
       ) : null}
 
       {/* Stage B: 3 Live Skill Application Questions */}
