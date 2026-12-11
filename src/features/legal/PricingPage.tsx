@@ -327,6 +327,7 @@ export function PricingPage() {
                   <div className="space-y-1.5">
                     <a
                     <button
+                    <button
                       type="button"
                       disabled={payingTierId === tier.id}
                       onClick={() => handleInstantPay(tier)}

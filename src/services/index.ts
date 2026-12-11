@@ -6,3 +6,5 @@ export { subscriptionService } from './subscription.service';
 export { diagnosticService } from './diagnostic.service';
 export { errorReasonService } from './errorReason.service';
 export { aiMediaService } from './aiMediaService';
+export { paymentService, isInstantPaymentGatewayConfigured } from './payment.service';
+export type { SaudiPaymentMethod, InstantCheckoutInput, InstantCheckoutResult } from './payment.service';
