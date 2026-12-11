@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../../services';
 import { Button } from '../../components/ui';
@@ -9,7 +9,23 @@ import { isEmailNotConfirmedError, mapAuthErrorToArabic } from './authErrors';
 
 const RESEND_COOLDOWN_SEC = 60;
 
+const ALLOWED_REDIRECT_PREFIXES = ['/pricing', '/dashboard', '/practice', '/mistakes', '/sprint', '/cbt', '/onboarding', '/guarantee', '/privacy'];
+
+function resolveSafeRedirectTarget(rawState: unknown): string {
+  if (!rawState || typeof rawState !== 'object') return '/dashboard';
+  const candidate = (rawState as { redirectTo?: unknown }).redirectTo;
+  if (typeof candidate !== 'string') return '/dashboard';
+  const trimmed = candidate.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '/dashboard';
+  const cleanPath = trimmed.split('?')[0].split('#')[0];
+  const isAllowed = ALLOWED_REDIRECT_PREFIXES.some(
+    (prefix) => cleanPath === prefix || cleanPath.startsWith(`${prefix}/`)
+  );
+  return isAllowed ? trimmed : '/dashboard';
+}
+
 export function LoginPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const { sessionConflictMessage, clearSessionConflictMessage } = useAuth();
   const [email, setEmail] = useState('');
@@ -83,7 +99,8 @@ export function LoginPage() {
         email: email.trim(),
         password,
       });
-      navigate('/dashboard', { replace: true });
+      const redirectTarget = resolveSafeRedirectTarget(location.state);
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (isEmailNotConfirmedError(msg)) {
