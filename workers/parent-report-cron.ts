@@ -133,7 +133,7 @@ async function sendResendEmail(
       from: env.RESEND_FROM_EMAIL || 'منصة الصفوة التعليمية <alsafwa.platform87@gmail.com>',
       reply_to: 'alsafwa.platform87@gmail.com',
       to: [toEmail],
-      subject: `منصة الصفوة التعليمية - تذكير الطالب اليومي (9:00 AM)`
+      subject: `منصة الصفوة التعليمية - تذكير الطالب اليومي (9:00 AM)`,
       text: body,
     }),
   });
