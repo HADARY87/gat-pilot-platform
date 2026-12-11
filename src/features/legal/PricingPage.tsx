@@ -338,7 +338,7 @@ export function PricingPage() {
                       ].join(' ')}
                     >
                       <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{payingTierId === tier.id ? 'جارٍ التفعيل...' : دفع فوري ( ر.س)}</span>
+                      <span>{payingTierId === tier.id ? 'جارٍ التفعيل...' : `دفع فوري (${tier.priceAr} ر.س)`}</span>
                     </button>
                     <a
                       href={buildUpgradeMailtoLink(tier.nameAr)}
