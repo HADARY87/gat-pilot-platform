@@ -1,6 +1,7 @@
 import { CalendarClock, Award, BookOpenCheck, ShieldCheck, Lock } from 'lucide-react';
 import type { Subscription } from '../../types/domain';
 import { Card } from '../../components/ui';
+import { INSUFFICIENT_DATA_LABEL_AR, MIN_ATTEMPTS_FOR_ESTIMATE } from './predictedScore';
 
 export interface DashboardStatsRowProps {
   daysRemaining: number | null;
@@ -63,12 +64,20 @@ export function DashboardStatsRow({
         </div>
         <div>
           <p className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {totalAttempts > 0 ? `${estimatedScore} / 100` : '—'}
+            {totalAttempts >= MIN_ATTEMPTS_FOR_ESTIMATE ? (
+              <span dir="ltr" className="font-en tabular-nums">
+                {estimatedScore} / 100
+              </span>
+            ) : (
+              <span className="text-base font-extrabold text-amber-700 sm:text-lg">
+                {INSUFFICIENT_DATA_LABEL_AR}
+              </span>
+            )}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            {totalAttempts > 0
+            {totalAttempts >= MIN_ATTEMPTS_FOR_ESTIMATE
               ? `الدقة ${accuracyPct}% (${totalAttempts} سؤالاً)`
-              : 'أكمل التشخيص لحساب التقدير'}
+              : `أجب عن ${MIN_ATTEMPTS_FOR_ESTIMATE} أسئلة على الأقل (${totalAttempts}/${MIN_ATTEMPTS_FOR_ESTIMATE})`}
           </p>
         </div>
       </Card>

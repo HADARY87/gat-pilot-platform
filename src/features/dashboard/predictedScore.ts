@@ -1,8 +1,10 @@
 import type { StudentAnalyticsOverview } from '../../types/domain';
 
+export const MIN_ATTEMPTS_FOR_ESTIMATE = 10;
 export const PRELIMINARY_OVERALL_THRESHOLD = 30;
 export const PRELIMINARY_SKILL_THRESHOLD = 5;
 export const PRELIMINARY_BADGE_LABEL_AR = 'تقدير مبدئي — يحتاج مزيداً من التدريب لدقة أعلى';
+export const INSUFFICIENT_DATA_LABEL_AR = 'بيانات غير كافية';
 
 export interface PredictedScoreSummary {
   hasData: boolean;
@@ -17,8 +19,8 @@ export interface PredictedScoreSummary {
 }
 
 /**
- * Single Source of Truth formula for Estimated / Predicted Score (40–99, or 0 when no attempts).
- * Shared identically across Dashboard, Target-Score GPS, Analytics Overview, and Parent Portal.
+ * Single Source of Truth formula for Estimated / Predicted Score (0–99, or 0 when no attempts).
+ * Reflects actual student performance without an artificial 40-point floor.
  */
 export function computeUnifiedEstimatedScore(params: {
   totalAttempts: number;
@@ -34,35 +36,39 @@ export function computeUnifiedEstimatedScore(params: {
   const fastCorrectRate = fastCorrectCount / totalAttempts;
   const slowCorrectRate = slowCorrectCount / totalAttempts;
   const rawScore = accuracyRate * 96 + fastCorrectRate * 6 - slowCorrectRate * 7;
-  return Math.min(99, Math.max(40, Math.round(rawScore)));
+  return Math.min(99, Math.max(0, Math.round(rawScore)));
 }
 
 /**
- * Computes a clean, reliable Predicted Score (40–99) for the active exam
+ * Computes a clean, reliable Predicted Score (0–99) for the active exam
  * factoring in:
  * 1. Overall accuracy
  * 2. Speed vs. target_time_sec (`fast_correct` boost & `slow_correct` penalty)
  * 3. Skill weakness distribution (estimating realistic points gainable by mastering weakest 2 skills)
+ * Returns `hasData: false` when fewer than `MIN_ATTEMPTS_FOR_ESTIMATE` attempts exist.
  */
 export function computePredictedScoreSummary(
   overview: StudentAnalyticsOverview | undefined
 ): PredictedScoreSummary {
-  if (!overview || overview.total_attempts === 0) {
+  const total = overview?.total_attempts ?? 0;
+  if (!overview || total < MIN_ATTEMPTS_FOR_ESTIMATE) {
+    const remaining = Math.max(1, MIN_ATTEMPTS_FOR_ESTIMATE - total);
     return {
       hasData: false,
       predictedScore: 0,
-      accuracyPct: 0,
+      accuracyPct: overview?.accuracy_pct ?? 0,
       speedIndexPct: 0,
-      totalAttempts: 0,
-      isPreliminary: false,
+      totalAttempts: total,
+      isPreliminary: total > 0,
       potentialGainPoints: 0,
       weakestTwoNames: [],
       mentorInsight:
-        'ابدأ بسبرنت الـ 3 دقائق أو الاختبار التشخيصي لنحسب درجتك المتوقعة ونرسم لك أسرع طريق لرفعها.',
+        total > 0
+          ? `${INSUFFICIENT_DATA_LABEL_AR} — أجبت عن ${total} من ${MIN_ATTEMPTS_FOR_ESTIMATE} أسئلة. أجب عن ${remaining} أسئلة إضافية لحساب تقدير التدريب بدقة.`
+          : `${INSUFFICIENT_DATA_LABEL_AR} — ابدأ بالسبرنت أو الاختبار التشخيصي (10 أسئلة على الأقل) لحساب تقديرك التدريبي بناءً على أدائك الفعلي.`,
     };
   }
 
-  const total = overview.total_attempts;
   const predictedScore = computeUnifiedEstimatedScore({
     totalAttempts: total,
     correctAttempts: overview.correct_attempts,
@@ -91,7 +97,7 @@ export function computePredictedScoreSummary(
 
   const mentorInsight =
     weakestTwoNames.length >= 2 && potentialGainPoints > 0
-      ? `إتقانك لمهارتي «${weakestTwoNames[0]}» و«${weakestTwoNames[1]}» يرفع درجتك المتوقعة بحوالي +${potentialGainPoints} درجة بإذن الله.`
+      ? `إتقانك لمهارتي «${weakestTwoNames[0]}» و«${weakestTwoNames[1]}» يرفع تقديرك التدريبي بحوالي +${potentialGainPoints} درجة بإذن الله.`
       : weakestTwoNames.length === 1 && potentialGainPoints > 0
         ? `تركيزك على مهارة «${weakestTwoNames[0]}» يمنحك دفعة تقديرية تصل إلى +${potentialGainPoints} درجة.`
         : 'مستواك متوازن ومبشّر جداً! حافظ على وتيرة السبرنت اليومي لتثبيت سرعتك ودقتك.';

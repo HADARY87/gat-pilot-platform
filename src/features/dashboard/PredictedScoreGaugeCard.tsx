@@ -1,7 +1,11 @@
 import { Sparkles, TrendingUp, Zap, Compass } from 'lucide-react';
 import type { StudentAnalyticsOverview } from '../../types/domain';
 import { Badge, Button, Card } from '../../components/ui';
-import { computePredictedScoreSummary, PRELIMINARY_BADGE_LABEL_AR } from './predictedScore';
+import {
+  computePredictedScoreSummary,
+  INSUFFICIENT_DATA_LABEL_AR,
+  PRELIMINARY_BADGE_LABEL_AR,
+} from './predictedScore';
 
 export interface PredictedScoreGaugeCardProps {
   examTitleAr: string;
@@ -36,9 +40,12 @@ export function PredictedScoreGaugeCard({
               <Sparkles className="h-7 w-7" aria-hidden="true" />
             </div>
             <div className="space-y-1 text-start">
-              <Badge variant="primary">مؤشر الدرجة المتوقعة — {examTitleAr}</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="primary">تقدير التدريب — {examTitleAr}</Badge>
+                <Badge variant="warning">{INSUFFICIENT_DATA_LABEL_AR}</Badge>
+              </div>
               <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-                جاهز لاكتشاف درجتك المتوقعة من 100؟
+                {INSUFFICIENT_DATA_LABEL_AR} لحساب تقديرك التدريبي
               </h2>
               <p className="max-w-lg text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {summary.mentorInsight}
@@ -110,7 +117,7 @@ export function PredictedScoreGaugeCard({
 
           <div className="space-y-1.5 text-start">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">الدرجة المتوقعة الحية</Badge>
+              <Badge variant="primary">التقدير التدريبي الحي</Badge>
               {summary.isPreliminary ? (
                 <Badge variant="warning">{PRELIMINARY_BADGE_LABEL_AR}</Badge>
               ) : null}
