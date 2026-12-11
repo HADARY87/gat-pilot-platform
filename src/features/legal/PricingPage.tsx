@@ -326,7 +326,6 @@ export function PricingPage() {
                 ) : (
                   <div className="space-y-1.5">
                     <button
-                    <button
                       type="button"
                       disabled={payingTierId === tier.id}
                       onClick={() => handleInstantPay(tier)}
@@ -340,6 +339,7 @@ export function PricingPage() {
                       <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{payingTierId === tier.id ? 'جارٍ التفعيل...' : `دفع فوري (${tier.priceAr} ر.س)`}</span>
                     </button>
+                    <a
                       href={buildUpgradeMailtoLink(tier.nameAr)}
                       className={[
                         'inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors',
@@ -355,6 +355,7 @@ export function PricingPage() {
                       const whatsAppUrl = buildUpgradeWhatsAppLink(tier.nameAr);
                       if (whatsAppUrl) {
                         return (
+                          <a
                             href={whatsAppUrl}
                             target="_blank"
                             rel="noopener noreferrer"
