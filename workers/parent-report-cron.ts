@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // Cloudflare Worker: Static SPA Assets + Daily 9:00 AM KSA Parent Report Cron
 // Cron: "0 6 * * *" (06:00 UTC = 09:00 AM Asia/Riyadh)
 // ============================================================================
@@ -61,25 +61,25 @@ function buildDailyReportMessage(params: {
   studyMinutes: number;
   predictedScore: number;
 }): string {
-  const firstName = (params.studentName || 'ط·ط§ظ„ط¨ظ†ط§').trim().split(/\s+/)[0] || 'ط·ط§ظ„ط¨ظ†ط§';
+  const firstName = (params.studentName || 'طالبنا').trim().split(/\s+/)[0] || 'طالبنا';
 
   if (params.questionsSolved === 0) {
     return [
-      `ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© â€” طھط°ظƒظٹط± ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظٹظˆظ…ظٹ (9:00 طµط¨ط§ط­ط§ظ‹)`,
-      `طµط¨ط§ط­ ط§ظ„ط®ظٹط± ${firstName} ًں‘‹`,
-      `â€¢ ط®ط·طھظƒ ط§ظ„ظٹظˆظ… ط¨ط§ظ†طھط¸ط§ط±ظƒ: ط§ط¨ط¯ط£ ط¨ط¬ظ„ط³ط© ط¥ظ†ظ‚ط§ط° ط³ط±ظٹط¹ط© ظ„ظ…ط¯ط© 5 ط¯ظ‚ط§ط¦ظ‚ ظ„طھط­ط§ظپط¸ ط¹ظ„ظ‰ ط­ظ…ط§ط³ظƒ ظˆط§ظ„طھط²ط§ظ…ظƒ.`,
-      `â€¢ ظٹظ…ظƒظ†ظƒ ط¥ظٹظ‚ط§ظپ ظ‡ط°ط§ ط§ظ„طھط°ظƒظٹط± ظپظٹ ط£ظٹ ظˆظ‚طھ ظ…ظ† ظ„ظˆط­ط© ط§ظ„ط·ط§ظ„ط¨.`,
+      `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`
+      `صباح الخير ${firstName}`,
+      `- خطتك اليوم بانتظارك: ابدأ بجلسة إنقاذ سريعة لمدة 5 دقائق للحفاظ على الالتزام.`
+      `- يمكنك إيقاف هذا التذكير في أي وقت من لوحة الطالب.`
     ].join('\n');
   }
 
   return [
-    `ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© â€” طھط°ظƒظٹط± ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظٹظˆظ…ظٹ (9:00 طµط¨ط§ط­ط§ظ‹)`,
-    `طµط¨ط§ط­ ط§ظ„ط®ظٹط± ${firstName} ًں‘‹ ط¥ظ„ظٹظƒ ظ…ظ„ط®طµ ط¥ظ†ط¬ط§ط²ظƒ ظپظٹ ط¢ط®ط± 24 ط³ط§ط¹ط©:`,
-    `â€¢ ط§ظ„ط£ط³ط¦ظ„ط© ط§ظ„ظ…ط­ظ„ظˆظ„ط©: ${params.questionsSolved} ط³ط¤ط§ظ„ط§ظ‹`,
-    `â€¢ ظ†ط³ط¨ط© ط§ظ„ط¯ظ‚ط©: ${params.accuracyPct}%`,
-    `â€¢ ظˆظ‚طھ ط§ظ„طھط¯ط±ظٹط¨: ${params.studyMinutes} ط¯ظ‚ظٹظ‚ط©`,
-    `â€¢ ط§ظ„طھظ‚ط¯ظٹط± ط§ظ„طھط¯ط±ظٹط¨ظٹ ط§ظ„ظ…طھظˆظ‚ط¹: ${params.predictedScore} / 100`,
-    `â€¢ ظˆط§طµظ„ ط®ط·طھظƒ ط§ظ„ظٹظˆظ…ظٹط© ظˆظ…ط±ط§ط¬ط¹ط© ط£ط®ط·ط§ط¦ظƒ ط§ظ„ظ…ط³طھط­ظ‚ط© â€” ظٹظ…ظƒظ†ظƒ ط¥ظٹظ‚ط§ظپ ط§ظ„طھط°ظƒظٹط± ظپظٹ ط£ظٹ ظˆظ‚طھ.`,
+    `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`
+    `صباح الخير ${firstName}، إليك ملخص إنجازك في آخر 24 ساعة:`
+    `- الأسئلة المحلولة: ${params.questionsSolved}`
+    `- نسبة الدقة: ${params.accuracyPct}%`
+    `- وقت التدريب: ${params.studyMinutes} دقيقة`
+    `- التقدير التدريبي: ${params.predictedScore} / 100`
+    `- واصل خطتك اليومية ومراجعة أخطائك المستحقة — يمكنك إيقاف التذكير في أي وقت.`
   ].join('\n');
 }
 
@@ -130,10 +130,10 @@ async function sendResendEmail(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM_EMAIL || 'ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© <alsafwa.platform87@gmail.com>',
+      from: env.RESEND_FROM_EMAIL || 'منصة الصفوة التعليمية <alsafwa.platform87@gmail.com>',
       reply_to: 'alsafwa.platform87@gmail.com',
       to: [toEmail],
-      subject: `ظ…ظ†طµط© ط§ظ„طµظپظˆط© ط§ظ„طھط¹ظ„ظٹظ…ظٹط© â€” طھط°ظƒظٹط± ط§ظ„ط·ط§ظ„ط¨ ط§ظ„ظٹظˆظ…ظٹ (9:00 طµط¨ط§ط­ط§ظ‹)`,
+      subject: `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`
       text: body,
     }),
   });
@@ -182,7 +182,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
 
       const attempts = attemptsRes.ok ? ((await attemptsRes.json()) as AttemptRow[]) : [];
       const profiles = profileRes.ok ? ((await profileRes.json()) as ProfileRow[]) : [];
-      const studentName = profiles[0]?.full_name?.trim() || 'ط·ط§ظ„ط¨ظ†ط§';
+      const studentName = profiles[0]?.full_name?.trim() || 'طالبنا';
 
       const questionsSolved = attempts.length;
       const correctCount = attempts.filter((a) => a.is_correct).length;
