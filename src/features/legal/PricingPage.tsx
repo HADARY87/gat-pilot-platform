@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -20,6 +21,7 @@ import {
 } from '../../config/brand';
 import { computeTargetDays } from '../../lib/studyPlan';
 import { useAuth } from '../auth';
+import { paymentService, type SaudiPaymentMethod } from '../../services/payment.service';
 
 interface PricingTier {
   id: string;
@@ -133,7 +135,10 @@ function buildUpgradeWhatsAppLink(planName: string): string | null {
 
 export function PricingPage() {
   const navigate = useNavigate();
-  const { session, profile } = useAuth();
+  const { session, profile, refreshSubscription } = useAuth();
+  const [selectedMethod, setSelectedMethod] = useState<SaudiPaymentMethod>('mada');
+  const [payingTierId, setPayingTierId] = useState<string | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<{ type: 'success' | 'info' | 'error'; text: string } | null>(null);
 
   const remainingExamDays = profile?.target_exam_date
     ? computeTargetDays(profile.target_exam_date, 65)
@@ -150,6 +155,37 @@ export function PricingPage() {
       ],
     };
   });
+
+  const handleInstantPay = async (tier: (typeof BASE_PRICING_TIERS)[number]) => {
+    const numericPrice = Number(tier.priceAr);
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) return;
+    if (!session) {
+      navigate('/login', { state: { redirectTo: '/pricing' } });
+      return;
+    }
+    setPayingTierId(tier.id);
+    setCheckoutNotice(null);
+    try {
+      const res = await paymentService.startInstantCheckout({
+        tierId: tier.id as 'monthly-focus' | 'until-exam' | 'full-season',
+        planNameAr: tier.nameAr,
+        amountSar: numericPrice,
+        method: selectedMethod,
+        customerEmail: session.user.email ?? null,
+      });
+      if (res.activated) {
+        await refreshSubscription();
+        setCheckoutNotice({ type: 'success', text: res.messageAr });
+      } else {
+        setCheckoutNotice({ type: 'info', text: res.messageAr });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'تعذّر إتمام عملية الدفع الآن.';
+      setCheckoutNotice({ type: 'error', text: msg });
+    } finally {
+      setPayingTierId(null);
+    }
+  };
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
@@ -218,6 +254,12 @@ export function PricingPage() {
           </div>
         </section>
 
+        {checkoutNotice ? (
+          <div role="status" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-900 sm:text-sm">
+            {checkoutNotice.text}
+          </div>
+        ) : null}
+
         {/* 4 Student Pricing Tiers */}
         <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
           {tiers.map((tier) => (
@@ -283,6 +325,21 @@ export function PricingPage() {
                   </Button>
                 ) : (
                   <div className="space-y-1.5">
+                    <a
+                    <button
+                      type="button"
+                      disabled={payingTierId === tier.id}
+                      onClick={() => handleInstantPay(tier)}
+                      className={[
+                        'inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:opacity-60',
+                        tier.popular
+                          ? 'bg-[var(--brand-primary,#059669)] text-white shadow-sm hover:opacity-95'
+                          : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
+                      ].join(' ')}
+                    >
+                      <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{payingTierId === tier.id ? 'جارٍ التفعيل...' : دفع فوري ( ر.س)}</span>
+                    </button>
                     <a
                       href={buildUpgradeMailtoLink(tier.nameAr)}
                       className={[
@@ -390,7 +447,7 @@ export function PricingPage() {
                   />
                   <span>وسائل الدفع المعتمدة في المملكة العربية السعودية</span>
                   <Badge variant="info" size="sm">
-                    قريباً: دفع إلكتروني مباشر
+                    تفعيل تلقائي فوري
                   </Badge>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600">
