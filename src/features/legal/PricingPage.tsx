@@ -456,31 +456,35 @@ export function PricingPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800">
-                  مدى{' '}
-                  <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-teal-700">
-                    mada
-                  </span>
-                </span>
-                <span
-                  dir="ltr"
-                  className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-900 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white"
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedMethod('mada')}
+                  className={selectedMethod === 'mada' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 text-xs font-extrabold text-slate-900' : 'inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800'}
+                >
+                  مدى <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-teal-700">mada</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMethod('apple_pay')}
+                  className={selectedMethod === 'apple_pay' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-500 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white' : 'inline-flex min-h-[38px] items-center rounded-xl border border-slate-900 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white'}
                 >
                   Apple Pay
-                </span>
-                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-extrabold text-amber-950">
-                  تمارا{' '}
-                  <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-amber-800">
-                    Tamara
-                  </span>
-                </span>
-                <span
-                  dir="ltr"
-                  className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMethod('tamara')}
+                  className={selectedMethod === 'tamara' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-600 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-950' : 'inline-flex min-h-[38px] items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-extrabold text-amber-950'}
+                >
+                  تمارا <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-amber-800">Tamara</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMethod('card')}
+                  className={selectedMethod === 'card' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 font-en text-xs font-extrabold text-slate-900' : 'inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800'}
                 >
                   Visa / Mastercard
-                </span>
+                </button>
               </div>
             </div>
 
