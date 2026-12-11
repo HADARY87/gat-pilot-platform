@@ -212,7 +212,7 @@ export function GuaranteeTrackerCard() {
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-amber-600" aria-hidden="true" />
           <h2 className="text-sm font-extrabold text-[#090D16] sm:text-base">
-            متابعة شروط الضمان الذهبي (باقة 149 ر.س)
+            متابعة شروط الضمان الذهبي (باقة 149 ر.س • كل سؤال محتسب ≥ 3 ثوانٍ)
           </h2>
         </div>
         <Badge variant={stats.allMet ? 'success' : 'warning'} size="sm">

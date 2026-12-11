@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Award, CheckCircle2, Gauge, Info, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Award, CheckCircle2, Clock, Gauge, Info, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
 import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
@@ -40,14 +40,15 @@ export function GuaranteeTermsPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-2.5 text-start">
           <Badge variant="warning" size="md" icon={<Award className="h-3.5 w-3.5" />}>
-            شفافية كاملة — شروط مكتوبة وواضحة
+            شفافية كاملة — شروط مكتوبة وموحّدة قبل الشراء
           </Badge>
           <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
             شروط الضمان الذهبي والاسترداد
           </h1>
           <p className="text-sm leading-relaxed text-slate-600">
-            نؤمن في «منصة الصفوة التعليمية» بالصدق الأكاديمي الكامل مع طلابنا؛ لذلك نضع
-            توضيحاً صريحاً حول طبيعة المؤشرات التدريبية وشروط ضمان الاسترداد.
+            نؤمن في «منصة الصفوة التعليمية» بالصدق الأكاديمي الكامل؛ لذلك نضع شروطاً موحّدة
+            وواضحة حول قاعدة الـ 3 ثوانٍ، وتعريف «تحسن ملموس»، وفصل مدة الخطة عن شروط
+            الأهلية قبل إتمام الاشتراك.
           </p>
         </div>
 
@@ -62,24 +63,75 @@ export function GuaranteeTermsPage() {
                 تنويه مهم حول التقدير التدريبي
               </h2>
               <p className="text-sm leading-relaxed text-amber-900">
-                تعرض المنصة <strong>«نطاقاً متوقعاً للدرجة»</strong> (تقديراً تدريبياً مبنياً على
-                دقتك وسرعتك داخل جلسات التدريب والمحاكاة)، <strong>ولا تعد بدرجة رسمية ثابتة</strong>{' '}
-                في اختبارات هيئة تقويم التعليم والتدريب، إذ تعتمد الدرجة الرسمية على أداء الطالب يوم
+                تعرض المنصة <strong>«تقديراً تدريبياً»</strong> مبنياً على دقتك وزمن إجابتك
+                داخل جلسات التدريب والمحاكاة، <strong>ولا يُعدّ درجة رسمية ثابتة</strong> في
+                اختبارات هيئة تقويم التعليم والتدريب، إذ تعتمد الدرجة الرسمية على أداء الطالب يوم
                 الاختبار الفعلي.
               </p>
             </div>
           </div>
         </Card>
 
+        {/* Plan Duration vs Guarantee Eligibility */}
+        <Card padding="md" className="border-sky-200 bg-sky-50/60 text-start">
+          <div className="flex items-start gap-3">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <h2 className="text-base font-extrabold text-sky-950">
+                مدة الخطة أو الباقة مستقلة عن شروط أهلية الضمان
+              </h2>
+              <p className="text-sm leading-relaxed text-sky-900">
+                تختلف <strong>مدة الوصول للخطة أو الباقة</strong> (مثل باقة «حتى الاختبار» ذات
+                الـ 90 يوماً أو باقة «موسم كامل + ضمان (149 ر.س)» ذات الـ 365 يوماً) عن{' '}
+                <strong>شروط أهلية الضمان</strong> (21 يوماً تدريبياً فعلياً، 300 سؤال مؤهل بـ
+                3 ثوانٍ على الأقل لكل سؤال، محاكيين كاملين CBT، ومراجعة ما لا يقل عن 70% من
+                أخطاء SRS المستحقة). إذا كان موعد اختبارك أبعد من مدة خطة أو باقة معينة، فتُحتسب
+                أهلية الضمان ضمن فترة الاشتراك الفعّالة لباقة الضمان (149 ر.س) ولا تمتد تلقائياً
+                بعد انتهاء صلاحية الاشتراك ما لم يُجدَّد أو يُشترَك في باقة سارية.
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Definition of Tangible Improvement */}
+        <Card padding="md" className="space-y-2.5 text-start">
+          <h2 className="text-base font-extrabold text-slate-900">
+            تعريف «تحسن ملموس»: العتبة، الدليل، وخط الأساس المقبول
+          </h2>
+          <p className="text-sm leading-relaxed text-slate-600">
+            يُقصد بـ <strong>«تحسن ملموس»</strong> ارتفاع النتيجة الرسمية المعتمدة في الاختبار
+            المستهدف (GAT أو STEP) بمقدار لا يقل عن <strong>5 نقاط أو 5%</strong> مقارنةً
+            بـ <strong>خط الأساس المقبول</strong>، وضمن الشروط التالية:
+          </p>
+          <ul className="space-y-2 text-sm leading-relaxed text-slate-700">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>
+                <strong>خط الأساس المقبول:</strong> آخر نتيجة رسمية سابقة موثقة للاختبار نفسه، أو
+                في حال عدم وجود اختبار رسمي سابق فتُعتمد نتيجة الاختبار التشخيصي الأولي
+                المكتمل داخل المنصة قبل بدء الخطة كخط أساس مرجعي.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>
+                <strong>الدليل المطلوب:</strong> إرفاق مستند أو صورة رسمية واضحة لنتيجة الاختبار
+                الرسمي (تُظهر الاختبار والتاريخ والدرجة) عند رفع المطالبة خلال 14 يوماً من صدور
+                النتيجة.
+              </span>
+            </li>
+          </ul>
+        </Card>
+
         <Card padding="md" className="space-y-3 text-start">
           <div className="flex items-center gap-2 text-base font-extrabold text-slate-900">
             <ShieldCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-            <h2>شروط استحقاق ضمان التحسن والاسترداد (باقة موسم كامل + ضمان)</h2>
+            <h2>شروط استحقاق ضمان التحسن والاسترداد (باقة موسم كامل + ضمان — 149 ر.س)</h2>
           </div>
           <p className="text-sm leading-relaxed text-slate-600">
             لضمان العدالة والجدية، يسري ضمان استرداد كامل قيمة الاشتراك في باقة{' '}
-            <strong>«موسم كامل + ضمان (149 ر.س)»</strong> إذا لم يحقق الطالب تحسناً ملموساً في
-            نتيجته الفعلية بعد الالتزام بالشروط المكتوبة التالية:
+            <strong>«موسم كامل + ضمان (149 ر.س)»</strong> إذا استوفى الطالب جميع شروط الأهلية
+            التالية ولم يحقق تحسناً ملموساً وفق التعريف أعلاه:
           </p>
           <ul className="space-y-2.5 text-sm leading-relaxed text-slate-700">
             <li className="flex items-start gap-2">
@@ -90,7 +142,16 @@ export function GuaranteeTermsPage() {
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
                 الالتزام الفعلي بالتدريب لمدة لا تقل عن <strong>21 يوماً</strong> خلال فترة الاشتراك
-                وحل ما لا يقل عن <strong>300 سؤال تدريبي</strong> في الاختبار المستهدف (GAT أو STEP).
+                وحل ما لا يقل عن <strong>300 سؤال تدريبي</strong> مؤهل في الاختبار المستهدف (GAT أو
+                STEP).
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>
+                <strong>قاعدة الـ 3 ثوانٍ:</strong> تُحتسب المحاولة ضمن عداد الأسئلة المؤهلة
+                للضمان فقط إذا استغرقت <strong>3 ثوانٍ على الأقل</strong>؛ وتُستبعد تلقائياً
+                المحاولات الأسرع من 3 ثوانٍ لمنع التسرّع أو التحايل على العداد.
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -104,7 +165,7 @@ export function GuaranteeTermsPage() {
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
                 تقديم طلب الاسترداد خلال <strong>14 يوماً</strong> من ظهور نتيجة الاختبار الرسمي مع
-                إرفاق ما يثبت عدم تحسن الدرجة مقارنة بالمحاولة السابقة (أو مقارنة بنتيجة التشخيص).
+                إرفاق الدليل الرسمي لعدم تحقق «تحسن ملموس» مقارنةً بخط الأساس المقبول.
               </span>
             </li>
           </ul>
