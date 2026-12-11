@@ -222,7 +222,7 @@ export function TargetScoreGpsCard({
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <p className="text-xs font-medium text-slate-500">الهدف مقابل المتوقعة</p>
+                  <p className="text-xs font-medium text-slate-500">الهدف مقابل التقدير التدريبي</p>
                   {overview &&
                   overview.total_attempts > 0 &&
                   overview.total_attempts < PRELIMINARY_OVERALL_THRESHOLD ? (
