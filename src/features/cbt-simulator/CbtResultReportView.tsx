@@ -32,6 +32,10 @@ import {
   type ReviewQuestionItem,
 } from '../../components/quiz/WrongAnswersReviewList';
 import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from '../quiz-engine';
+import {
+  computeUnifiedEstimatedScore,
+  INSUFFICIENT_DATA_LABEL_AR,
+} from '../dashboard/predictedScore';
 import { ReportQuestionModal } from '../mistakes';
 
 export interface CbtGradedItem {
@@ -83,9 +87,15 @@ export function CbtResultReportView({
   const totalCount = items.length;
   const answeredItems = items.filter((item) => item.result !== null);
   const correctCount = answeredItems.filter((item) => item.result?.is_correct).length;
+  const fastCorrectCount = answeredItems.filter(
+    (item) => item.result?.speed_quadrant === 'fast_correct'
+  ).length;
   const slowCorrectCount = answeredItems.filter(
     (item) => item.result?.speed_quadrant === 'slow_correct'
   ).length;
+  const minAnsweredForEstimate = Math.min(5, totalCount);
+  const hasSufficientEstimateData =
+    totalCount > 0 && answeredItems.length >= minAnsweredForEstimate;
 
   const scorePct =
     session?.score_pct !== null && session?.score_pct !== undefined
@@ -94,13 +104,16 @@ export function CbtResultReportView({
         ? Math.round((correctCount / totalCount) * 100)
         : 0;
 
-  // Estimated score based on real accuracy with slow-answer penalty, bounded [0, 99]
+  // Estimated training score computed from real performance using the unified formula (0–99, no 40-floor)
   const estimatedScore = useMemo(() => {
-    if (totalCount === 0) return 0;
-    const accuracyRate = correctCount / totalCount;
-    const slowPenalty = (slowCorrectCount / totalCount) * 8.0;
-    return Math.min(99, Math.max(0, Math.round(accuracyRate * 100 - slowPenalty)));
-  }, [correctCount, slowCorrectCount, totalCount]);
+    if (!hasSufficientEstimateData) return null;
+    return computeUnifiedEstimatedScore({
+      totalAttempts: totalCount,
+      correctAttempts: correctCount,
+      fastCorrectCount,
+      slowCorrectCount,
+    });
+  }, [hasSufficientEstimateData, totalCount, correctCount, fastCorrectCount, slowCorrectCount]);
 
   const avgTimeSec = useMemo(() => {
     if (totalCount === 0) return 0;
@@ -195,9 +208,18 @@ export function CbtResultReportView({
           </div>
           <div className="rounded-xl border border-emerald-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">التقدير التدريبي</p>
-            <p className="mt-1 text-xl font-bold text-emerald-700 sm:text-2xl">
-              {estimatedScore} / 100
-            </p>
+            {estimatedScore !== null ? (
+              <p
+                dir="ltr"
+                className="mt-1 font-en text-xl font-bold text-emerald-700 tabular-nums sm:text-2xl"
+              >
+                {estimatedScore} / 100
+              </p>
+            ) : (
+              <p className="mt-1 text-sm font-extrabold text-amber-700 sm:text-base">
+                {INSUFFICIENT_DATA_LABEL_AR}
+              </p>
+            )}
           </div>
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">الإجابات الصحيحة</p>

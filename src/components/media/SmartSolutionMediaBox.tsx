@@ -97,7 +97,11 @@ export function SmartSolutionMediaBox({
     rawQuickTrick && !isDuplicateQuickTrick(rawQuickTrick, explanationAr)
       ? rawQuickTrick
       : null;
-  const effectiveVideoUrl = solution?.video_url?.trim() || fallbackVideoUrl?.trim() || null;
+  const rawVideoUrl = solution?.video_url?.trim() || fallbackVideoUrl?.trim() || null;
+  const effectiveVideoUrl =
+    rawVideoUrl && !/(?:youtube\.com|youtu\.be|youtube-nocookie\.com)/i.test(rawVideoUrl)
+      ? rawVideoUrl
+      : null;
   const watermarkText =
     formatStudentDisplayName(profile?.full_name) || user?.email || null;
 
@@ -125,7 +129,7 @@ export function SmartSolutionMediaBox({
         </div>
       ) : null}
 
-      {/* Collapsible Skill Video (R2 MP4 or YouTube) */}
+      {/* Collapsible Platform-Hosted Skill Video (video_url) */}
       {effectiveVideoUrl ? (
         <div className="space-y-2.5">
           <button

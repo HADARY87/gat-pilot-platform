@@ -49,6 +49,80 @@ async function resolveCurrentUserId(explicitUserId?: UUID): Promise<UUID> {
 const PROFILE_COLUMNS =
   'id, full_name, role, target_exam_id, target_exam_date, referral_code, referred_by_profile_id, created_at, updated_at';
 
+const DEVICE_SESSION_KEY_PREFIX = 'alsafwa_device_session_id_';
+const SESSION_KICKED_NOTICE_KEY = 'alsafwa_session_kicked_notice';
+export const SESSION_KICKED_MESSAGE_AR =
+  'تم تسجيل الخروج تلقائياً لأنه تم الدخول إلى حسابك من جهاز آخر.';
+
+function generateDeviceSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 14)}`;
+}
+
+function getLocalDeviceSessionId(userId: UUID): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(`${DEVICE_SESSION_KEY_PREFIX}${userId}`);
+  } catch {
+    return null;
+  }
+}
+
+function setLocalDeviceSessionId(userId: UUID, sessionId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(`${DEVICE_SESSION_KEY_PREFIX}${userId}`, sessionId);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearLocalDeviceSessionId(userId?: UUID): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (userId) {
+      window.localStorage.removeItem(`${DEVICE_SESSION_KEY_PREFIX}${userId}`);
+    } else {
+      for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith(DEVICE_SESSION_KEY_PREFIX)) {
+          window.localStorage.removeItem(key);
+        }
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function setSessionKickedNotice(message: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(SESSION_KICKED_NOTICE_KEY, message);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function persistDeviceSessionId(userId: UUID): Promise<string> {
+  const sessionId = generateDeviceSessionId();
+  setLocalDeviceSessionId(userId, sessionId);
+
+  try {
+    await supabase.auth.updateUser({
+      data: {
+        active_session_id: sessionId,
+      },
+    });
+  } catch {
+    // Best-effort metadata sync
+  }
+
+  return sessionId;
+}
+
 export const authService = {
   async signUp({
     email,
@@ -67,6 +141,10 @@ export const authService = {
 
     if (error) {
       throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
+    }
+
+    if (data.session?.user?.id) {
+      await persistDeviceSessionId(data.session.user.id);
     }
 
     return {
@@ -88,7 +166,59 @@ export const authService = {
       throw new Error(error?.message ?? 'تعذّر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.');
     }
 
+    await persistDeviceSessionId(data.session.user.id);
+
     return mapSession(data.session);
+  },
+
+  async verifyActiveDeviceSession(userId: UUID): Promise<'valid' | 'kicked' | 'unknown'> {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user || data.user.id !== userId) {
+      return 'unknown';
+    }
+
+    const remoteSessionId =
+      typeof data.user.user_metadata?.active_session_id === 'string' &&
+      data.user.user_metadata.active_session_id.trim().length > 0
+        ? data.user.user_metadata.active_session_id.trim()
+        : null;
+    const localSessionId = getLocalDeviceSessionId(userId);
+
+    if (localSessionId && remoteSessionId && localSessionId !== remoteSessionId) {
+      return 'kicked';
+    }
+
+    if (!localSessionId && remoteSessionId) {
+      // Adopt existing session ID for users already logged in prior to this feature
+      setLocalDeviceSessionId(userId, remoteSessionId);
+      return 'valid';
+    }
+
+    if (!localSessionId && !remoteSessionId) {
+      await persistDeviceSessionId(userId);
+    }
+
+    return 'valid';
+  },
+
+  async signOutLocalForDuplicateSession(userId?: UUID): Promise<void> {
+    clearLocalDeviceSessionId(userId);
+    setSessionKickedNotice(SESSION_KICKED_MESSAGE_AR);
+    await supabase.auth.signOut({ scope: 'local' });
+  },
+
+  consumeSessionKickedNotice(): string | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const msg = window.sessionStorage.getItem(SESSION_KICKED_NOTICE_KEY);
+      if (msg) {
+        window.sessionStorage.removeItem(SESSION_KICKED_NOTICE_KEY);
+        return msg;
+      }
+      return null;
+    } catch {
+      return null;
+    }
   },
 
   async resendConfirmationEmail(email: string): Promise<void> {
@@ -108,7 +238,8 @@ export const authService = {
   },
 
   async signOut(): Promise<void> {
-    const { error } = await supabase.auth.signOut();
+    clearLocalDeviceSessionId();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }

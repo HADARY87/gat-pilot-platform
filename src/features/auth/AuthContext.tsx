@@ -4,10 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { authService, subscriptionService } from '../../services';
+import { SESSION_KICKED_MESSAGE_AR } from '../../services/auth.service';
 import type { AuthSessionInfo, AuthUser, Profile, Subscription } from '../../types/domain';
 
 export interface AuthContextValue {
@@ -18,6 +20,8 @@ export interface AuthContextValue {
   hasActiveSubscription: boolean;
   isLoading: boolean;
   isProfileComplete: boolean;
+  sessionConflictMessage: string | null;
+  clearSessionConflictMessage: () => void;
   refreshProfile: () => Promise<Profile | null>;
   refreshSubscription: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -31,6 +35,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [hasActiveSub, setHasActiveSub] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionConflictMessage, setSessionConflictMessage] = useState<string | null>(null);
+  const isCheckingSessionRef = useRef(false);
+
+  const clearSessionConflictMessage = useCallback(() => {
+    setSessionConflictMessage(null);
+  }, []);
 
   const loadUserRecords = useCallback(async (userId: string) => {
     const [profileResult, subscriptionResult, activeFlagResult] = await Promise.allSettled([
@@ -96,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setSession(nextSession);
       if (nextSession?.user?.id) {
+        setSessionConflictMessage(null);
         setIsLoading(true);
         void loadUserRecords(nextSession.user.id).finally(() => {
           if (isMounted) {
@@ -113,6 +124,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubscribe();
     };
   }, [clearUserRecords, loadUserRecords]);
+
+  // Single Session Enforcement: verify active device session_id against Supabase
+  // periodically and when returning to the tab; sign out locally if another device logged in.
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    let cancelled = false;
+
+    async function checkDeviceSession() {
+      if (!userId || cancelled || isCheckingSessionRef.current) return;
+      isCheckingSessionRef.current = true;
+      try {
+        const status = await authService.verifyActiveDeviceSession(userId);
+        if (!cancelled && status === 'kicked') {
+          await authService.signOutLocalForDuplicateSession(userId);
+          setSession(null);
+          clearUserRecords();
+          setSessionConflictMessage(SESSION_KICKED_MESSAGE_AR);
+        }
+      } catch {
+        // Ignore transient network errors
+      } finally {
+        isCheckingSessionRef.current = false;
+      }
+    }
+
+    const initialTimer = window.setTimeout(() => {
+      void checkDeviceSession();
+    }, 2500);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void checkDeviceSession();
+      }
+    }, 30_000);
+
+    const handleFocus = () => {
+      void checkDeviceSession();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void checkDeviceSession();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [session?.user?.id, clearUserRecords]);
 
   const refreshProfile = useCallback(async (): Promise<Profile | null> => {
     if (!session?.user?.id) {
@@ -157,6 +225,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasActiveSubscription: hasActiveSub,
       isLoading,
       isProfileComplete,
+      sessionConflictMessage,
+      clearSessionConflictMessage,
       refreshProfile,
       refreshSubscription,
       signOut,
@@ -168,6 +238,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasActiveSub,
       isLoading,
       isProfileComplete,
+      sessionConflictMessage,
+      clearSessionConflictMessage,
       refreshProfile,
       refreshSubscription,
       signOut,

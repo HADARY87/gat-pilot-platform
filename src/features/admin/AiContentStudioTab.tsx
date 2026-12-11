@@ -462,7 +462,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
       </Card>
 
       {/* =====================================================================
-          CARD 2: Skill Video Binder (YouTube Unlisted)
+          CARD 2: Skill Video Binder (Platform-Hosted Videos)
          ===================================================================== */}
       <Card padding="md" className="space-y-4">
         <CardHeader>
@@ -470,11 +470,11 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
             <div className="flex items-center gap-2">
               <Clapperboard className="h-5 w-5 text-purple-600" aria-hidden="true" />
               <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
-                2. مدير فيديوهات المهارات (Skill Video Binder — YouTube Unlisted)
+                2. مدير فيديوهات المهارات (Skill Video Binder)
               </h2>
             </div>
             <p className="text-xs text-slate-500">
-              ربط فيديو واحد بالمهارة يفعّل <code>is_video_ready = true</code> وتورّثه جميع الأسئلة المرتبطة بهذه المهارة تلقائياً.
+              ربط مسار فيديو مرفوع للمنصة عبر <code>video_url</code> يفعّل <code>is_video_ready = true</code> وتورّثه جميع الأسئلة المرتبطة بهذه المهارة تلقائياً.
             </p>
           </div>
         </CardHeader>
@@ -485,7 +485,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                 <tr>
                   <th className="px-3 py-2.5 text-start font-bold">المهارة</th>
-                  <th className="px-3 py-2.5 text-start font-bold">رابط يوتيوب غير مدرج (video_url)</th>
+                  <th className="px-3 py-2.5 text-start font-bold">مسار فيديو المهارة المرفوع (video_url)</th>
                   <th className="px-3 py-2.5 text-start font-bold">البداية (ث)</th>
                   <th className="px-3 py-2.5 text-start font-bold">النهاية (ث)</th>
                   <th className="px-3 py-2.5 text-start font-bold">حفظ</th>
@@ -508,7 +508,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
                       </td>
                       <td className="px-3 py-2.5">
                         <input
-                          type="url"
+                          type="text"
                           dir="ltr"
                           value={draft.video_url}
                           onChange={(e) =>
@@ -517,7 +517,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
                               [sk.id]: { ...draft, video_url: e.target.value },
                             }))
                           }
-                          placeholder="https://youtu.be/..."
+                          placeholder="https://.../videos/skills/skill-name.mp4"
                           className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
                         />
                       </td>

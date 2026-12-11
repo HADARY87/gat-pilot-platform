@@ -191,7 +191,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
       const totalSec = attempts.reduce((sum, a) => sum + Number(a.time_spent_sec ?? 45), 0);
       const studyMinutes = Math.max(0, Math.round(totalSec / 60));
       const predictedScore =
-        questionsSolved > 0 ? Math.min(99, Math.max(40, Math.round(accuracyPct * 0.96))) : 0;
+        questionsSolved > 0 ? Math.min(99, Math.max(0, Math.round(accuracyPct * 0.96))) : 0;
 
       const messageBody = buildDailyReportMessage({
         studentName,
@@ -304,9 +304,9 @@ function buildContentSecurityPolicy(scriptNonce?: string): string {
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob: https://*.r2.dev https://i.ytimg.com https://*.supabase.co",
+    "img-src 'self' data: blob: https://*.r2.dev https://*.supabase.co",
     "media-src 'self' blob: https://*.r2.dev",
-    'frame-src https://www.youtube-nocookie.com https://www.youtube.com',
+    "frame-src 'none'",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.dev",
     "worker-src 'self'",
     "manifest-src 'self'",
@@ -467,12 +467,12 @@ export default {
     });
   },
 
-  async scheduled(
+    async scheduled(
     _controller: ScheduledController,
-    env: WorkerEnv,
-    ctx: ExecutionContext
+    _env: WorkerEnv,
+    _ctx: ExecutionContext
   ): Promise<void> {
-    ctx.waitUntil(runDailyParentReports(env));
+    // Parent report cron removed for student-focused experience
   },
 };
 

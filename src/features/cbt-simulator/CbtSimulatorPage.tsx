@@ -1,4 +1,4 @@
-﻿import { useActiveExam } from '../../context/ActiveExamContext';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -69,31 +69,91 @@ const GAT_OFFICIAL_SECTION_COUNT = 5;
 interface SavedCbtSnapshot {
   examSlug: string;
   selectedPreset: CbtPresetMode;
+  selectedSectionId?: string;
   session: QuizSession;
   questions: PublicQuestion[];
   currentIndex: number;
   answersByQuestionId: Record<UUID, OptionKey>;
   flaggedIds: UUID[];
   timeSpentByQuestionId: Record<UUID, number>;
+  startedAtMs?: number;
+  durationLimitSec?: number;
+  endsAtMs?: number;
   remainingSec: number;
   savedAt: string;
 }
 
-function getCbtStorageKey(examSlug: string, userId?: string | null): string {
+function computeRemainingFromReference(
+  startedAtMs: number,
+  durationLimitSec: number,
+  nowMs: number = Date.now()
+): number {
+  const elapsedSec = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000));
+  return Math.max(0, durationLimitSec - elapsedSec);
+}
+
+function getCbtStorageKey(
+  examSlug: string,
+  preset: CbtPresetMode,
+  userId?: string | null
+): string {
+  return `${CBT_STORAGE_PREFIX}${userId || 'anon'}:${examSlug.toLowerCase()}:${preset}`;
+}
+
+function getLegacyCbtStorageKey(examSlug: string, userId?: string | null): string {
   return `${CBT_STORAGE_PREFIX}${userId || 'anon'}:${examSlug.toLowerCase()}`;
 }
 
-function readSavedCbtSnapshot(examSlug: string, userId?: string | null): SavedCbtSnapshot | null {
+function hydrateSnapshotRemaining(parsed: SavedCbtSnapshot): SavedCbtSnapshot | null {
+  if (!parsed?.session?.id || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+    return null;
+  }
+  const nowMs = Date.now();
+  let remainingSec = parsed.remainingSec;
+  let startedAtMs = parsed.startedAtMs;
+  let durationLimitSec = parsed.durationLimitSec;
+
+  if (typeof startedAtMs === 'number' && typeof durationLimitSec === 'number' && durationLimitSec > 0) {
+    remainingSec = computeRemainingFromReference(startedAtMs, durationLimitSec, nowMs);
+  } else if (typeof parsed.endsAtMs === 'number') {
+    remainingSec = Math.max(0, Math.ceil((parsed.endsAtMs - nowMs) / 1000));
+    durationLimitSec = parsed.session.duration_limit_sec ?? Math.max(remainingSec, 60);
+    startedAtMs = parsed.endsAtMs - durationLimitSec * 1000;
+  } else if (parsed.savedAt) {
+    const savedAtMs = Date.parse(parsed.savedAt);
+    if (!Number.isNaN(savedAtMs)) {
+      const elapsedSinceSave = Math.max(0, Math.floor((nowMs - savedAtMs) / 1000));
+      remainingSec = Math.max(0, parsed.remainingSec - elapsedSinceSave);
+      durationLimitSec = parsed.session.duration_limit_sec ?? Math.max(parsed.remainingSec, 60);
+      startedAtMs = nowMs - Math.max(0, durationLimitSec - remainingSec) * 1000;
+    }
+  }
+
+  if (remainingSec <= 0) return null;
+  return {
+    ...parsed,
+    startedAtMs,
+    durationLimitSec,
+    endsAtMs:
+      typeof startedAtMs === 'number' && typeof durationLimitSec === 'number'
+        ? startedAtMs + durationLimitSec * 1000
+        : parsed.endsAtMs,
+    remainingSec,
+  };
+}
+
+function readSavedCbtSnapshot(
+  examSlug: string,
+  preset: CbtPresetMode,
+  userId?: string | null
+): SavedCbtSnapshot | null {
   if (typeof window === 'undefined' || !examSlug) return null;
   try {
-    const raw = window.localStorage.getItem(getCbtStorageKey(examSlug, userId));
+    const raw = window.localStorage.getItem(getCbtStorageKey(examSlug, preset, userId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SavedCbtSnapshot;
-    if (!parsed?.session?.id || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
-      return null;
-    }
-    if (parsed.remainingSec <= 0) return null;
-    return parsed;
+    if (parsed.selectedPreset !== preset) return null;
+    return hydrateSnapshotRemaining(parsed);
   } catch {
     return null;
   }
@@ -103,7 +163,7 @@ function writeSavedCbtSnapshot(snapshot: SavedCbtSnapshot, userId?: string | nul
   if (typeof window === 'undefined' || !snapshot.examSlug) return;
   try {
     window.localStorage.setItem(
-      getCbtStorageKey(snapshot.examSlug, userId),
+      getCbtStorageKey(snapshot.examSlug, snapshot.selectedPreset, userId),
       JSON.stringify(snapshot)
     );
   } catch {
@@ -111,10 +171,20 @@ function writeSavedCbtSnapshot(snapshot: SavedCbtSnapshot, userId?: string | nul
   }
 }
 
-function clearSavedCbtSnapshot(examSlug?: string | null, userId?: string | null): void {
+function clearSavedCbtSnapshot(
+  examSlug?: string | null,
+  userId?: string | null,
+  preset?: CbtPresetMode
+): void {
   if (typeof window === 'undefined' || !examSlug) return;
   try {
-    window.localStorage.removeItem(getCbtStorageKey(examSlug, userId));
+    if (preset) {
+      window.localStorage.removeItem(getCbtStorageKey(examSlug, preset, userId));
+    } else {
+      window.localStorage.removeItem(getCbtStorageKey(examSlug, 'quick', userId));
+      window.localStorage.removeItem(getCbtStorageKey(examSlug, 'official', userId));
+    }
+    window.localStorage.removeItem(getLegacyCbtStorageKey(examSlug, userId));
   } catch {
     // Ignore storage errors
   }
@@ -200,9 +270,11 @@ export function CbtSimulatorPage() {
 
   // Guard ref against duplicate auto/manual submissions
   const hasTriggeredSubmitRef = useRef(false);
-  // Synchronous refs to guarantee fast clicks & wall-clock accuracy across tab switches
+  // Synchronous refs to guarantee fast clicks & wall-clock reference-timestamp accuracy across tab switches
   const answersRef = useRef<Record<UUID, OptionKey>>({});
   const timeSpentRef = useRef<Record<UUID, number>>({});
+  const sessionStartedAtMsRef = useRef<number | null>(null);
+  const durationLimitSecRef = useRef<number | null>(null);
   const endsAtMsRef = useRef<number | null>(null);
   const questionEnteredAtMsRef = useRef<number | null>(null);
 
@@ -237,26 +309,45 @@ export function CbtSimulatorPage() {
         setSkillsById(skillMap);
         setSelectedSectionId('all');
 
-        const restored = readSavedCbtSnapshot(catalog.exam.slug, user?.id);
+        const restored =
+          readSavedCbtSnapshot(catalog.exam.slug, 'official', user?.id) ??
+          readSavedCbtSnapshot(catalog.exam.slug, 'quick', user?.id);
         setSavedSnapshot(restored);
         if (restored) {
-          hasTriggeredSubmitRef.current = false;
-          answersRef.current = { ...restored.answersByQuestionId };
-          timeSpentRef.current = { ...restored.timeSpentByQuestionId };
-          endsAtMsRef.current = Date.now() + restored.remainingSec * 1000;
-          questionEnteredAtMsRef.current = Date.now();
-          setSelectedPreset(restored.selectedPreset);
-          setSession(restored.session);
-          setQuestions(restored.questions);
-          setCurrentIndex(
-            Math.max(0, Math.min(restored.questions.length - 1, restored.currentIndex))
-          );
-          setAnswersByQuestionId(restored.answersByQuestionId);
-          setFlaggedIds(new Set(restored.flaggedIds));
-          setTimeSpentByQuestionId(restored.timeSpentByQuestionId);
-          setRemainingSec(restored.remainingSec);
-          setWasResumedFromReload(true);
-          setPhase('running');
+          const refDuration =
+            restored.durationLimitSec ??
+            restored.session.duration_limit_sec ??
+            Math.max(restored.remainingSec, 60);
+          const refStart =
+            restored.startedAtMs ??
+            Date.now() - Math.max(0, refDuration - restored.remainingSec) * 1000;
+          const liveRemaining = computeRemainingFromReference(refStart, refDuration);
+
+          if (liveRemaining > 0) {
+            hasTriggeredSubmitRef.current = false;
+            answersRef.current = { ...restored.answersByQuestionId };
+            timeSpentRef.current = { ...restored.timeSpentByQuestionId };
+            sessionStartedAtMsRef.current = refStart;
+            durationLimitSecRef.current = refDuration;
+            endsAtMsRef.current = refStart + refDuration * 1000;
+            questionEnteredAtMsRef.current = Date.now();
+            setSelectedPreset(restored.selectedPreset);
+            setSelectedSectionId(restored.selectedSectionId ?? 'all');
+            setSession(restored.session);
+            setQuestions(restored.questions);
+            setCurrentIndex(
+              Math.max(0, Math.min(restored.questions.length - 1, restored.currentIndex))
+            );
+            setAnswersByQuestionId(restored.answersByQuestionId);
+            setFlaggedIds(new Set(restored.flaggedIds));
+            setTimeSpentByQuestionId(restored.timeSpentByQuestionId);
+            setRemainingSec(liveRemaining);
+            setWasResumedFromReload(true);
+            setPhase('running');
+          } else {
+            clearSavedCbtSnapshot(catalog.exam.slug, user?.id, restored.selectedPreset);
+            setSavedSnapshot(null);
+          }
         }
       } catch (err) {
         if (!mounted) return;
@@ -275,112 +366,128 @@ export function CbtSimulatorPage() {
     };
   }, [contextExam, profile?.target_exam_id]);
 
-  const startCbtSection = useCallback(async (overrideSelectionId?: string) => {
-    if (!exam) return;
-    const effectiveSectionId = overrideSelectionId ?? selectedSectionId;
+  const startCbtSection = useCallback(
+    async (overrideSelectionId?: string, overridePreset?: CbtPresetMode) => {
+      if (!exam) return;
+      const effectivePreset = overridePreset ?? selectedPreset;
+      // Official full GAT simulation always covers all official sections unless a specific section is explicitly passed
+      const effectiveSectionId =
+        overrideSelectionId ??
+        (effectivePreset === 'official' && exam.slug.toLowerCase() === 'gat'
+          ? 'all'
+          : selectedSectionId);
 
-    setErrorState(null);
-    setIsLoadingCatalog(true);
-    hasTriggeredSubmitRef.current = false;
+      setErrorState(null);
+      setIsLoadingCatalog(true);
+      hasTriggeredSubmitRef.current = false;
 
-    // Isolate & clear any previous Quick/Official snapshot or stale running state immediately
-    clearSavedCbtSnapshot(exam.slug, user?.id);
-    setSavedSnapshot(null);
-    setWasResumedFromReload(false);
-    setSession(null);
-    setQuestions([]);
-    setCurrentIndex(0);
-    setAnswersByQuestionId({});
-    setFlaggedIds(new Set());
-    setTimeSpentByQuestionId({});
-    answersRef.current = {};
-    timeSpentRef.current = {};
-    endsAtMsRef.current = null;
-    questionEnteredAtMsRef.current = null;
-
-    try {
-      const presetConfig = getCbtPresetConfig(selectedPreset, exam.slug);
-      let targetSkillIds: UUID[] | null = null;
-      if (effectiveSectionId !== 'all') {
-        if (effectiveSectionId.startsWith('step-bucket:')) {
-          const bucketKey = effectiveSectionId.replace('step-bucket:', '');
-          const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
-          const matched = unified.find((b) => b.key === bucketKey);
-          targetSkillIds = matched ? matched.skillIds : null;
-        } else if (effectiveSectionId.startsWith('step-sub:')) {
-          const subKey = effectiveSectionId.replace('step-sub:', '');
-          const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
-          const compBucket = unified.find((b) => b.key === 'compositional');
-          const matchedSub = compBucket?.subSkills.find((s) => s.key === subKey);
-          targetSkillIds = matchedSub ? matchedSub.skillIds : compBucket?.skillIds ?? null;
-        } else {
-          targetSkillIds = Object.values(skillsById)
-            .filter((sk) => sk.section_id === effectiveSectionId)
-            .map((sk) => sk.id);
-        }
-      }
-
-      const rawFetchedQuestions = await practiceService.getWeightedCbtQuestions({
-        examSlug: exam.slug,
-        targetCount: presetConfig.questionCount,
-        skillIds: targetSkillIds && targetSkillIds.length > 0 ? targetSkillIds : null,
-      });
-
-      const fetchedQuestions = deduplicateQuestionsByStem(
-        rawFetchedQuestions,
-        presetConfig.questionCount
-      );
-
-      if (fetchedQuestions.length === 0) {
-        setErrorState({
-          text: 'لا توجد أسئلة منشورة كافية لهذا القسم حالياً.',
-          isLocked: false,
-        });
-        return;
-      }
-
-      // Proportional anti-hang timer scaling only when DB holds fewer questions than official count
-      const fullDurationSec = presetConfig.durationMin * 60;
-      const ratio = Math.min(1, fetchedQuestions.length / presetConfig.questionCount);
-      const durationLimitSec =
-        fetchedQuestions.length >= presetConfig.questionCount
-          ? fullDurationSec
-          : Math.max(60, Math.round(fullDurationSec * ratio));
-
-      const createdSession = await practiceService.createQuizSession({
-        examId: exam.id,
-        mode: 'cbt_sim',
-        totalQuestions: fetchedQuestions.length,
-        durationLimitSec,
-      });
-
-      endsAtMsRef.current = Date.now() + durationLimitSec * 1000;
-      questionEnteredAtMsRef.current = Date.now();
-      setSession(createdSession);
-      setQuestions(fetchedQuestions);
+      // Isolate & clear all previous Quick/Official snapshots and stale state immediately
+      clearSavedCbtSnapshot(exam.slug, user?.id);
+      setSavedSnapshot(null);
+      setWasResumedFromReload(false);
+      setSelectedPreset(effectivePreset);
+      setSelectedSectionId(effectiveSectionId);
+      setSession(null);
+      setQuestions([]);
       setCurrentIndex(0);
       setAnswersByQuestionId({});
       setFlaggedIds(new Set());
       setTimeSpentByQuestionId({});
-      setRemainingSec(durationLimitSec);
-      setGradedItems([]);
-      setCompletedSession(null);
-      setWasAutoSubmitted(false);
-      setIsZenMode(false);
-      setPhase('running');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      const isLocked = msg.toLowerCase().includes('active subscription required');
-      setErrorState({
-        text: isLocked
-          ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل كود الاشتراك التجريبي من لوحة الطالب لفتحه.'
-          : translateDbErrorToArabic(msg, 'تعذّر بدء جلسة المحاكي؛ يرجى إعادة المحاولة.'),
-        isLocked,
-      });
-    } finally {
-      setIsLoadingCatalog(false);
-    }
-  }, [exam, selectedPreset, selectedSectionId, skillsById]);
+      answersRef.current = {};
+      timeSpentRef.current = {};
+      sessionStartedAtMsRef.current = null;
+      durationLimitSecRef.current = null;
+      endsAtMsRef.current = null;
+      questionEnteredAtMsRef.current = null;
+
+      try {
+        const presetConfig = getCbtPresetConfig(effectivePreset, exam.slug);
+        let targetSkillIds: UUID[] | null = null;
+        if (effectiveSectionId !== 'all') {
+          if (effectiveSectionId.startsWith('step-bucket:')) {
+            const bucketKey = effectiveSectionId.replace('step-bucket:', '');
+            const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
+            const matched = unified.find((b) => b.key === bucketKey);
+            targetSkillIds = matched ? matched.skillIds : null;
+          } else if (effectiveSectionId.startsWith('step-sub:')) {
+            const subKey = effectiveSectionId.replace('step-sub:', '');
+            const unified = buildUnifiedStepSections(sections, Object.values(skillsById));
+            const compBucket = unified.find((b) => b.key === 'compositional');
+            const matchedSub = compBucket?.subSkills.find((s) => s.key === subKey);
+            targetSkillIds = matchedSub ? matchedSub.skillIds : compBucket?.skillIds ?? null;
+          } else {
+            targetSkillIds = Object.values(skillsById)
+              .filter((sk) => sk.section_id === effectiveSectionId)
+              .map((sk) => sk.id);
+          }
+        }
+
+        const rawFetchedQuestions = await practiceService.getWeightedCbtQuestions({
+          examSlug: exam.slug,
+          targetCount: presetConfig.questionCount,
+          skillIds: targetSkillIds && targetSkillIds.length > 0 ? targetSkillIds : null,
+        });
+
+        const fetchedQuestions = deduplicateQuestionsByStem(
+          rawFetchedQuestions,
+          presetConfig.questionCount
+        );
+
+        if (fetchedQuestions.length === 0) {
+          setErrorState({
+            text: 'لا توجد أسئلة منشورة كافية لهذا القسم حالياً.',
+            isLocked: false,
+          });
+          return;
+        }
+
+        // Proportional anti-hang timer scaling only when DB holds fewer questions than official count
+        const fullDurationSec = presetConfig.durationMin * 60;
+        const ratio = Math.min(1, fetchedQuestions.length / presetConfig.questionCount);
+        const durationLimitSec =
+          fetchedQuestions.length >= presetConfig.questionCount
+            ? fullDurationSec
+            : Math.max(60, Math.round(fullDurationSec * ratio));
+
+        const createdSession = await practiceService.createQuizSession({
+          examId: exam.id,
+          mode: 'cbt_sim',
+          totalQuestions: fetchedQuestions.length,
+          durationLimitSec,
+        });
+
+        const startedAtMs = Date.now();
+        sessionStartedAtMsRef.current = startedAtMs;
+        durationLimitSecRef.current = durationLimitSec;
+        endsAtMsRef.current = startedAtMs + durationLimitSec * 1000;
+        questionEnteredAtMsRef.current = startedAtMs;
+        setSession(createdSession);
+        setQuestions(fetchedQuestions);
+        setCurrentIndex(0);
+        setAnswersByQuestionId({});
+        setFlaggedIds(new Set());
+        setTimeSpentByQuestionId({});
+        setRemainingSec(durationLimitSec);
+        setGradedItems([]);
+        setCompletedSession(null);
+        setWasAutoSubmitted(false);
+        setIsZenMode(false);
+        setPhase('running');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        const isLocked = msg.toLowerCase().includes('active subscription required');
+        setErrorState({
+          text: isLocked
+            ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل كود الاشتراك التجريبي من لوحة الطالب لفتحه.'
+            : translateDbErrorToArabic(msg, 'تعذّر بدء جلسة المحاكي؛ يرجى إعادة المحاولة.'),
+          isLocked,
+        });
+      } finally {
+        setIsLoadingCatalog(false);
+      }
+    },
+    [exam, sections, selectedPreset, selectedSectionId, skillsById, user?.id]
+  );
 
   const currentQuestion = questions[currentIndex] ?? null;
 
@@ -477,6 +584,8 @@ export function CbtSimulatorPage() {
         ]);
 
         clearSavedCbtSnapshot(exam?.slug, user?.id);
+        sessionStartedAtMsRef.current = null;
+        durationLimitSecRef.current = null;
         endsAtMsRef.current = null;
         questionEnteredAtMsRef.current = null;
         setSavedSnapshot(null);
@@ -509,21 +618,31 @@ export function CbtSimulatorPage() {
     ]
   );
 
-  // Wall-clock section countdown timer + active time sync (resilient to browser tab throttling)
+  // Reference-timestamp countdown timer (accurate across tab switches, sleep, and reloads without drift or reset)
   useEffect(() => {
     if (phase !== 'running' || !currentQuestion) {
       return;
     }
 
-    if (endsAtMsRef.current === null) {
-      endsAtMsRef.current = Date.now() + remainingSec * 1000;
+    if (sessionStartedAtMsRef.current === null || durationLimitSecRef.current === null) {
+      const fallbackDuration = session?.duration_limit_sec ?? Math.max(remainingSec, 60);
+      const fallbackStart = Date.now() - Math.max(0, fallbackDuration - remainingSec) * 1000;
+      sessionStartedAtMsRef.current = fallbackStart;
+      durationLimitSecRef.current = fallbackDuration;
+      endsAtMsRef.current = fallbackStart + fallbackDuration * 1000;
     }
     if (questionEnteredAtMsRef.current === null) {
       questionEnteredAtMsRef.current = Date.now();
     }
 
     const syncClock = () => {
-      if (endsAtMsRef.current !== null) {
+      if (sessionStartedAtMsRef.current !== null && durationLimitSecRef.current !== null) {
+        const nextRemaining = computeRemainingFromReference(
+          sessionStartedAtMsRef.current,
+          durationLimitSecRef.current
+        );
+        setRemainingSec(nextRemaining);
+      } else if (endsAtMsRef.current !== null) {
         const nextRemaining = Math.max(0, Math.ceil((endsAtMsRef.current - Date.now()) / 1000));
         setRemainingSec(nextRemaining);
       }
@@ -538,15 +657,17 @@ export function CbtSimulatorPage() {
         flushCurrentQuestionElapsed();
       }
     };
-    window.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('focus', syncClock);
+    window.addEventListener('pageshow', syncClock);
 
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener('visibilitychange', handleVisibility);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', syncClock);
+      window.removeEventListener('pageshow', syncClock);
     };
-  }, [phase, currentQuestion, flushCurrentQuestionElapsed]);
+  }, [phase, currentQuestion, session?.duration_limit_sec, flushCurrentQuestionElapsed]);
 
   // Auto-submit when countdown hits 0
   useEffect(() => {
@@ -604,19 +725,23 @@ export function CbtSimulatorPage() {
     });
   }
 
-  // Persist running CBT session state locally so student can resume automatically after Reload
+  // Persist running CBT session state locally with reference timestamps so reload/tab-switch never resets time
   useEffect(() => {
     if (phase !== 'running' || !exam?.slug || !session || questions.length === 0) return;
     writeSavedCbtSnapshot(
       {
         examSlug: exam.slug,
         selectedPreset,
+        selectedSectionId,
         session,
         questions,
         currentIndex,
         answersByQuestionId,
         flaggedIds: Array.from(flaggedIds),
         timeSpentByQuestionId,
+        startedAtMs: sessionStartedAtMsRef.current ?? undefined,
+        durationLimitSec: durationLimitSecRef.current ?? session.duration_limit_sec ?? undefined,
+        endsAtMs: endsAtMsRef.current ?? undefined,
         remainingSec,
         savedAt: new Date().toISOString(),
       },
@@ -627,6 +752,7 @@ export function CbtSimulatorPage() {
     exam?.slug,
     user?.id,
     selectedPreset,
+    selectedSectionId,
     session,
     questions,
     currentIndex,
@@ -638,8 +764,29 @@ export function CbtSimulatorPage() {
 
   function handleResumeSavedSession() {
     if (!savedSnapshot) return;
+    const refDuration =
+      savedSnapshot.durationLimitSec ??
+      savedSnapshot.session.duration_limit_sec ??
+      Math.max(savedSnapshot.remainingSec, 60);
+    const refStart =
+      savedSnapshot.startedAtMs ??
+      Date.now() - Math.max(0, refDuration - savedSnapshot.remainingSec) * 1000;
+    const liveRemaining = computeRemainingFromReference(refStart, refDuration);
+    if (liveRemaining <= 0) {
+      clearSavedCbtSnapshot(exam?.slug, user?.id, savedSnapshot.selectedPreset);
+      setSavedSnapshot(null);
+      return;
+    }
+
     hasTriggeredSubmitRef.current = false;
+    answersRef.current = { ...savedSnapshot.answersByQuestionId };
+    timeSpentRef.current = { ...savedSnapshot.timeSpentByQuestionId };
+    sessionStartedAtMsRef.current = refStart;
+    durationLimitSecRef.current = refDuration;
+    endsAtMsRef.current = refStart + refDuration * 1000;
+    questionEnteredAtMsRef.current = Date.now();
     setSelectedPreset(savedSnapshot.selectedPreset);
+    setSelectedSectionId(savedSnapshot.selectedSectionId ?? 'all');
     setSession(savedSnapshot.session);
     setQuestions(savedSnapshot.questions);
     setCurrentIndex(
@@ -648,7 +795,7 @@ export function CbtSimulatorPage() {
     setAnswersByQuestionId(savedSnapshot.answersByQuestionId);
     setFlaggedIds(new Set(savedSnapshot.flaggedIds));
     setTimeSpentByQuestionId(savedSnapshot.timeSpentByQuestionId);
-    setRemainingSec(savedSnapshot.remainingSec);
+    setRemainingSec(liveRemaining);
     setGradedItems([]);
     setCompletedSession(null);
     setWasAutoSubmitted(false);
@@ -659,6 +806,10 @@ export function CbtSimulatorPage() {
 
   function handleDiscardSavedSession() {
     clearSavedCbtSnapshot(exam?.slug, user?.id);
+    sessionStartedAtMsRef.current = null;
+    durationLimitSecRef.current = null;
+    endsAtMsRef.current = null;
+    questionEnteredAtMsRef.current = null;
     setSavedSnapshot(null);
     setWasResumedFromReload(false);
     setSession(null);
@@ -940,7 +1091,10 @@ export function CbtSimulatorPage() {
 
                   <button
                     type="button"
-                    onClick={() => setSelectedPreset('official')}
+                    onClick={() => {
+                      setSelectedPreset('official');
+                      setSelectedSectionId('all');
+                    }}
                     className={[
                       'flex min-h-[88px] flex-col items-start justify-between rounded-xl border ps-4 pe-4 py-3 text-start transition-all',
                       selectedPreset === 'official'

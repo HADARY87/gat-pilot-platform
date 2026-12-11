@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass } from 'lucide-react';
+import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../../services';
 import { Button } from '../../components/ui';
+import { useAuth } from './AuthContext';
 import { AuthLayout } from './AuthLayout';
 import { isEmailNotConfirmedError, mapAuthErrorToArabic } from './authErrors';
 
@@ -10,8 +11,13 @@ const RESEND_COOLDOWN_SEC = 60;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { sessionConflictMessage, clearSessionConflictMessage } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [kickedNotice, setKickedNotice] = useState<string | null>(
+    () => sessionConflictMessage || authService.consumeSessionKickedNotice()
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,6 +27,13 @@ export function LoginPage() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (sessionConflictMessage) {
+      setKickedNotice(sessionConflictMessage);
+      clearSessionConflictMessage();
+    }
+  }, [sessionConflictMessage, clearSessionConflictMessage]);
 
   useEffect(() => {
     if (resendCooldownSec <= 0) return;
@@ -55,6 +68,7 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    setKickedNotice(null);
     setNeedsEmailConfirm(false);
     setResendFeedback(null);
 
@@ -102,6 +116,16 @@ export function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {kickedNotice ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 ps-3.5 pe-3.5 py-3 text-xs font-semibold text-amber-950 sm:text-sm"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <span>{kickedNotice}</span>
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div
             role="alert"
@@ -190,15 +214,29 @@ export function LoginPage() {
             />
             <input
               id="login-password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               dir="ltr"
               autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="min-h-[52px] w-full rounded-xl border border-slate-300 bg-white ps-10 pe-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+              className="min-h-[52px] w-full rounded-xl border border-slate-300 bg-white ps-10 pe-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+              aria-pressed={showPassword}
+              title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+              className="absolute end-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
 

@@ -587,14 +587,14 @@ export function AdminPanelPage() {
 
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700">
-                      رابط فيديو الشرح (YouTube / Bunny / Cloudflare Stream — اختياري)
+                      مسار فيديو الشرح المرفوع للمنصة (video_url — اختياري)
                     </label>
                     <input
-                      type="url"
+                      type="text"
                       dir="ltr"
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=..."
+                      placeholder="https://.../videos/skills/quant-powers.mp4"
                       className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
                     />
                   </div>
