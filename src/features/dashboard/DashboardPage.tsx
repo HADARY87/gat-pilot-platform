@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  BookOpen,
   CheckCircle2,
   Clapperboard,
   KeyRound,
@@ -166,22 +165,12 @@ export function DashboardPage() {
             onExit={() => setSelectedSkill(null)}
           />
         ) : (
-          <div className="space-y-6">
-            {/* Calm Explanations Track Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1 text-start">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="primary" size="sm" icon={<BookOpen className="h-3.5 w-3.5" />}>
-                    مسار الشروحات والتأسيس
-                  </Badge>
-                  <h1 className="text-xl font-extrabold text-[#090D16] sm:text-2xl">
-                    شروحات وكبسولات المهارات
-                  </h1>
-                </div>
-                <p className="text-xs font-medium text-slate-600 sm:text-sm">
-                  {examTitleAr} • تصفّح القواعد الذهبية ومفاتيح الحل السريع بهدوء، ثم انتقل لجزء الأسئلة للتطبيق
-                </p>
-              </div>
+          <div className="space-y-4">
+            {/* Minimalist Track Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
+                {examTitleAr}
+              </h1>
 
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -190,7 +179,7 @@ export function DashboardPage() {
                   startIcon={<Target className="h-4 w-4 text-blue-600" />}
                   onClick={() => navigate('/practice')}
                 >
-                  الانتقال إلى الأسئلة
+                  تدريب حر
                 </Button>
                 {!hasActiveSubscription ? (
                   <Button

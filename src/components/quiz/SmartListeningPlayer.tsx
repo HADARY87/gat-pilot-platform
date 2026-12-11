@@ -397,7 +397,7 @@ export function SmartListeningPlayer({
       ) : hasScript ? (
         /* Mode B: Built-in English Web Speech API Synthesis */
         <div className="space-y-2.5 rounded-xl border border-[var(--brand-border)]/70 bg-white px-3.5 py-3">
-          {!hasAudioUrl ? (
+          {!hasAudioUrl && supportsSpeech && !speechError ? (
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-950">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
               <span>
