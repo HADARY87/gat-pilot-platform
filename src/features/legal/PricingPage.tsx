@@ -413,6 +413,7 @@ export function PricingPage() {
             </div>
 
             <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
+              <a
                 href={buildUpgradeMailtoLink('المدارس والمعلمون (تجربة لوحة المعلم وفصول بكود)')}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 sm:w-auto"
               >
@@ -421,6 +422,7 @@ export function PricingPage() {
               </a>
               <p className="text-center text-[11px] font-medium text-slate-500">
                 البريد الرسمي:{' '}
+                <a
                   href={`mailto:${OFFICIAL_SUPPORT_EMAIL}`}
                   dir="ltr"
                   className="font-mono font-bold text-emerald-700 hover:underline"
