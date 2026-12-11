@@ -213,7 +213,7 @@ export function PricingPage() {
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary,#059669)] px-6 text-sm font-extrabold text-white shadow-sm transition-opacity hover:opacity-95"
             >
               <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>اعرف درجتك المتوقعة مجاناً (بدون تسجيل)</span>
+              <span>اعرف تقديرك التدريبي مجاناً (بدون تسجيل)</span>
             </Link>
           </div>
         </section>

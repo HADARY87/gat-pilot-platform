@@ -255,7 +255,7 @@ export function PublicDiagnosticPage() {
                 التشخيص العام المجاني (20 سؤالاً) — بدون تسجيل أو بطاقة دفع
               </Badge>
               <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                اعرف نطاق درجتك المتوقعة وأضعف 3 مهارات لديك في 15 دقيقة
+                اعرف نطاق تقديرك التدريبي وأضعف 3 مهارات لديك في 15 دقيقة
               </h1>
               <p className="text-sm leading-relaxed text-slate-600">
                 اختر الاختبار الذي تستعد له الآن وابدأ فوراً:
@@ -370,7 +370,7 @@ export function PublicDiagnosticPage() {
             <p className="text-sm font-bold text-slate-800">
               {phase === 'loading'
                 ? 'جارٍ تجهيز 20 سؤالاً تشخيصياً موزعاً على المهارات الأساسية...'
-                : 'جارٍ تحليل إجاباتك وحساب نطاق درجتك المتوقعة وأضعف 3 مهارات...'}
+                : 'جارٍ تحليل إجاباتك وحساب نطاق تقديرك التدريبي وأضعف 3 مهارات...'}
             </p>
           </Card>
         ) : null}
@@ -511,7 +511,7 @@ export function PublicDiagnosticPage() {
                 </div>
 
                 <div className="pt-1">
-                  <p className="text-xs font-bold text-slate-500">نطاق درجتك المتوقعة</p>
+                  <p className="text-xs font-bold text-slate-500">نطاق تقديرك التدريبي</p>
                   <p className="mt-1 text-3xl font-extrabold text-slate-900 sm:text-4xl">
                     بين{' '}
                     <span className="font-en text-emerald-700">{result.scoreRangeMin}</span> و{' '}

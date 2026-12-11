@@ -326,7 +326,7 @@ export function RegisterPage() {
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 text-xs font-extrabold text-emerald-900 transition-colors hover:bg-emerald-100 sm:text-sm"
               >
                 <Compass className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                <span>اعرف درجتك المتوقعة مجاناً (بدون تسجيل)</span>
+                <span>اعرف تقديرك التدريبي مجاناً (بدون تسجيل)</span>
               </Link>
             ) : null}
           </div>

@@ -59,7 +59,7 @@ export function GuaranteeTermsPage() {
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
             <div className="space-y-1">
               <h2 className="text-base font-extrabold text-amber-950">
-                تنويه مهم حول الدرجة المتوقعة
+                تنويه مهم حول التقدير التدريبي
               </h2>
               <p className="text-sm leading-relaxed text-amber-900">
                 تعرض المنصة <strong>«نطاقاً متوقعاً للدرجة»</strong> (تقديراً تدريبياً مبنياً على
