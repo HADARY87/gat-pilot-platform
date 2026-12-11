@@ -59,7 +59,7 @@ export function AccessCodeRedemptionCard() {
             حالة الاشتراك وتفعيل الكود
           </h2>
           <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-            استخدم رمز التفعيل التجريبي لفتح الخطة اليومية، دفتر الأخطاء الذكي، ومحاكي قياس (CBT).
+            أدخل كود التفعيل الخاص بباقتك لفتح الخطة اليومية، دفتر الأخطاء الذكي (SRS)، ومحاكي قياس (CBT) طوال مدة الاشتراك.
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export function AccessCodeRedemptionCard() {
           </div>
         ) : (
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 ps-4 pe-4 py-3 text-xs leading-relaxed text-amber-900 sm:text-sm">
-            أنت حالياً على <strong>الباقة المجانية</strong> (تشمل الاختبار التشخيصي وتقرير التشخيص).
+            أنت حالياً على <strong>الباقة المجانية</strong> (تشمل الاختبار التشخيصي، التحدي اليومي، محاكي سبرنت 3 دقائق، و10 أسئلة يومياً مع الشرح).
             أدخل كود التفعيل أدناه لفتح جميع مزايا التدريب التكيّفي.
           </div>
         )}

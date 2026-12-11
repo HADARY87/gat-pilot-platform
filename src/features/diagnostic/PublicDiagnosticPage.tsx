@@ -506,7 +506,7 @@ export function PublicDiagnosticPage() {
                     {result.examTitleAr}
                   </Badge>
                   <Badge variant="warning" size="md">
-                    تقدير مبدئي بناءً على {result.totalQuestions} سؤالاً
+                    مؤشر تدريبي تقديري بناءً على {result.totalQuestions} سؤالاً (ليس درجة رسمية)
                   </Badge>
                 </div>
 

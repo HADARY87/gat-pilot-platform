@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -515,7 +515,8 @@ export function SkillCapsuleJourney({
 
   const hasMoreSectionSkills = sectionSkills.length > axisScopedSkills.length || showAllSectionSkills;
 
-  const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
+  const workedExampleFocusRef = useRef<HTMLDivElement | null>(null);
+const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(
     hasFoundationContent ? 'foundation' : 'questions'
   );
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
@@ -555,7 +556,15 @@ export function SkillCapsuleJourney({
     setQuestionStartMs(Date.now());
   }, [skill.id, hasFoundationContent]);
 
-  // Preload 3 skill-focused questions when entering questions stage
+  useEffect(() => {
+  if (stage !== 'foundation') return;
+  window.requestAnimationFrame(() => {
+    workedExampleFocusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    workedExampleFocusRef.current?.focus({ preventScroll: true });
+  });
+}, [stage, skill.id]);
+
+// Preload 3 skill-focused questions when entering questions stage
   useEffect(() => {
     if (stage !== 'questions' || questions.length > 0) return;
     let cancelled = false;
@@ -879,7 +888,7 @@ export function SkillCapsuleJourney({
               ) : null}
 
               {workedExampleText ? (
-                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3.5">
+                <div ref={workedExampleFocusRef} tabIndex={-1} className="rounded-xl border-2 border-sky-300 bg-sky-50/75 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
                   <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-900">
                     <Lightbulb className="h-3.5 w-3.5 text-sky-700" />
                     <span>مثال محلول</span>
@@ -942,7 +951,7 @@ export function SkillCapsuleJourney({
               startIcon={<Play className="h-4 w-4 fill-current" />}
               onClick={() => setStage('questions')}
             >
-              تحقق سريع (3 أسئلة هنا)
+              ابدأ 3 أسئلة
             </Button>
           </div>
         </Card>
@@ -1181,7 +1190,7 @@ export function SkillCapsuleJourney({
                 </div>
               ) : null}
 
-              <div className="pt-2 scroll-mb-36">
+              <div className="sticky bottom-2 z-20 rounded-2xl border border-[#E2E8F0] bg-white/95 p-2 shadow-md backdrop-blur-xs md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none pt-2 scroll-mb-36">
                 {!feedback ? (
                   <Button
                     variant="primary"
