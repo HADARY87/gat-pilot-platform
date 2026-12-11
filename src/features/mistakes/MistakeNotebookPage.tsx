@@ -855,7 +855,20 @@ export function MistakeNotebookPage() {
                   overview={analyticsQuery.data}
                 />
 
-                <GuaranteeTrackerCard />
+                <details className="group rounded-2xl border border-[#E2E8F0] bg-white">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-extrabold text-slate-700 hover:text-[#090D16] sm:text-sm">
+                    <span>متابعة شروط الضمان (اختياري)</span>
+                    <span className="text-xs font-semibold text-[var(--brand-primary)] group-open:hidden">
+                      عرض التفاصيل ▾
+                    </span>
+                    <span className="hidden text-xs font-semibold text-slate-500 group-open:inline">
+                      إخفاء ▴
+                    </span>
+                  </summary>
+                  <div className="border-t border-[#E2E8F0] p-4">
+                    <GuaranteeTrackerCard />
+                  </div>
+                </details>
               </div>
             ) : null}
 
