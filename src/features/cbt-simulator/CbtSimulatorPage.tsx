@@ -912,7 +912,7 @@ export function CbtSimulatorPage() {
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {wasResumedFromReload ? (
                   <Badge variant="info" size="sm">
-                    تم استرجاع الجلسة
+                    تمت استعادة الجلسة المحفوظة
                   </Badge>
                 ) : null}
                 <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />

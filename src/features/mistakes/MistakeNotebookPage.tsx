@@ -290,7 +290,7 @@ export function MistakeNotebookPage() {
             >
               {(
                 [
-                  { id: 'recovery', label: 'استعادة الدرجات' },
+                  { id: 'recovery', label: 'تقدير تدريبي للاستعادة' },
                   { id: 'analytics', label: 'تحليل الأداء' },
                   { id: 'skills', label: 'فهرس المهارات الحر' },
                 ] as const
@@ -328,13 +328,17 @@ export function MistakeNotebookPage() {
                       <div className="flex items-center gap-2">
                         <BookOpenCheck className="h-5 w-5 text-emerald-700" aria-hidden="true" />
                         <h1 className="text-base font-extrabold text-[#090D16] sm:text-lg">
-                          درجات جاهزة للاستعادة
+                          تقدير تدريبي جاهز للاستعادة
                         </h1>
                       </div>
                       <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-                        {recoverableCount > 0
-                          ? `استرجع +${formatArabicPoints(estimatedGain)} متوقعة من ${formatArabicQuestions(recoverableCount)} — بمجرد حلها بشكل صحيح تتحول للزمردي وتختفي تلقائياً.`
-                          : 'ممتاز! رصيدك خالٍ من الدرجات الضائعة حالياً.'}
+                        {isLoading
+  ? 'جارٍ تحميل سجل الأخطاء والمراجعات...'
+  : mistakesQuery.isError
+    ? 'تعذّر تحميل سجل الأخطاء حالياً؛ يُرجى إعادة المحاولة.'
+    : recoverableCount > 0
+      ? `تقدير تدريبي: +${formatArabicPoints(estimatedGain)} من مراجعة ${formatArabicQuestions(recoverableCount)} — تحسّن تدريبي تقديري عند الحل الصحيح، ولا يُعدّ زيادة مضمونة للدرجة.`
+      : 'ممتاز! لا توجد أخطاء نشطة بانتظار المراجعة حالياً (تقدير تدريبي).'}
                       </p>
                     </div>
                     <Button

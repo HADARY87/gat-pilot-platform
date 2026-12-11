@@ -4,13 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BookOpen,
   ChevronDown,
-  Clock,
   Compass,
   Loader2,
   Play,
   Sparkles,
   Target,
-  Zap,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
 import { aggregateStepSkillMetrics, buildUnifiedStepSections } from '../../lib/stepSections';
@@ -130,7 +128,7 @@ export function PracticeHubPage() {
   const isLoading = sectionsQuery.isLoading || skillsQuery.isLoading;
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
+    <main id="main-content" className="mx-auto max-w-4xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
       {/* Focused Questions Track Header Card */}
       <Card padding="lg" className="border-blue-200/80 bg-white shadow-xs overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 min-w-0 max-w-full">
@@ -151,7 +149,7 @@ export function PracticeHubPage() {
                 </Badge>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                اختر جلسة تدريب مركّزة على مهارة محددة، أو خُض السبرنت، التشخيصي، أو محاكي قياس.
+                ابدأ جلسة تدريب تكيّفية فورية، أو اختر قسماً محدداً من الأسفل للتركيز عليه.
               </p>
             </div>
           </div>
@@ -164,16 +162,7 @@ export function PracticeHubPage() {
               startIcon={<Sparkles className="h-4 w-4" />}
               onClick={() => launchPractice('daily_plan')}
             >
-              جلسة تدريب تكيّفية
-            </Button>
-            <Button
-              variant="outline"
-              size="md"
-              className="min-h-[44px]"
-              startIcon={<Zap className="h-4 w-4 text-amber-600" />}
-              onClick={() => navigate('/practice/sprint')}
-            >
-              سبرنت 60ث
+              ابدأ جلسة تدريب تكيّفية
             </Button>
             <Button
               variant="outline"
@@ -182,25 +171,7 @@ export function PracticeHubPage() {
               startIcon={<Compass className="h-4 w-4" />}
               onClick={() => launchPractice('diagnostic')}
             >
-              {isStepExam ? 'التشخيصي الكامل (24 سؤالاً)' : 'تشخيص القدرات (24 سؤالاً)'}
-            </Button>
-            <Button
-              variant="outline"
-              size="md"
-              className="min-h-[44px]"
-              startIcon={<Clock className="h-4 w-4" />}
-              onClick={() => navigate('/practice/cbt')}
-            >
-              المحاكي CBT
-            </Button>
-            <Button
-              variant="ghost"
-              size="md"
-              className="min-h-[44px]"
-              startIcon={<BookOpen className="h-4 w-4 text-[var(--brand-primary)]" />}
-              onClick={() => navigate('/dashboard')}
-            >
-              مسار الشروحات
+              {isStepExam ? 'اختبار تشخيصي (24 سؤالاً)' : 'اختبار تشخيصي (24 سؤالاً)'}
             </Button>
           </div>
         </div>
@@ -220,7 +191,7 @@ export function PracticeHubPage() {
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
+          <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-12 text-sm text-slate-600">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-primary)]" />
             <span>جارٍ تحميل أقسام ومهارات الاختبار...</span>
           </div>

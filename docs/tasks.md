@@ -54,3 +54,12 @@
 - **Scope:** Build basic `/admin` route (protected by `is_admin`) to add/edit questions (including `distractor_explanations` JSON) and generate pilot access codes; run full `npx tsc --noEmit` and `npm run build` verification.
 - **Acceptance Criteria:**
   - Non-admin users are blocked from `/admin`; admin can create a question and an access code; production bundle builds with zero errors.
+---
+## ملخص الإغلاق النهائي والتحقق (تم التحقق عبر 
+px tsc --noEmit و
+pm run build)
+- **البند 3 (بوابة الدفع الفورية):** مستبعد بطلب المالك.
+- **النزاهة الأكاديمية والتقدير التدريبي:** توحيد الصياغة نحو «تقدير تدريبي» في MistakeNotebookPage.tsx وCbtSimulatorPage.tsx وتوضيح عدم كونها زيادة مضمونة للدرجة.
+- **حالات التحميل والوصولية والتنقل:** إضافة حالة التحميل الواضحة في GuaranteeTrackerCard.tsx وسمات الإتاحة في PracticeHubPage.tsx ورفع مساحة اللمس والتركيز ocus-visible في AppTopNav.tsx.
+- **إعدادات PWA والكاش:** تفعيل egisterType: 'autoUpdate'، استبعاد supabase.co و/rest/v1/ عبر NetworkOnly، وضبط public/_headers وpublic/manifest.webmanifest.
+- **حالة البناء:** ناجح بالكامل (1780 modules transformed وdist/sw.js وdist/workbox-abeb32eb.js).

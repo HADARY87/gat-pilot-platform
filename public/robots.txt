@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /practice
+Disallow: /mistakes
+Disallow: /onboarding
+
+Sitemap: https://alsafwa-platform.alsafwa-platform.workers.dev/sitemap.xml

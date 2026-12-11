@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -19,9 +18,7 @@ import {
   OFFICIAL_SUPPORT_EMAIL,
   OFFICIAL_SUPPORT_WHATSAPP_PHONE,
 } from '../../config/brand';
-import { computeTargetDays } from '../../lib/studyPlan';
 import { useAuth } from '../auth';
-import { paymentService, type SaudiPaymentMethod } from '../../services/payment.service';
 
 interface PricingTier {
   id: string;
@@ -35,7 +32,7 @@ interface PricingTier {
   ctaType: 'free' | 'paid';
 }
 
-const BASE_PRICING_TIERS: PricingTier[] = [
+const PRICING_TIERS: PricingTier[] = [
   {
     id: 'free',
     nameAr: 'الباقة المجانية',
@@ -53,7 +50,7 @@ const BASE_PRICING_TIERS: PricingTier[] = [
           STEP
         </span>
       </>,
-      'تحدي يومي ومحاكي سبرنت 3 دقائق',
+      'تحدي يومي ومحاكي سبرنت السريع (60 ثانية)',
       '10 أسئلة يومياً مع الشرح المفصّل',
       'دفتر الأخطاء الذكي (SRS)',
     ],
@@ -65,7 +62,7 @@ const BASE_PRICING_TIERS: PricingTier[] = [
     nameAr: 'شهر تركيز',
     priceAr: '49',
     periodAr: 'ر.س / 30 يوماً',
-    descriptionAr: 'مثالية للمراجعة المكثّفة قبل موعد اختبارك القريب.',
+    descriptionAr: 'مثالية للمراجعة المكثّفة لمدة 30 يوماً ثابتة قبل موعد اختبارك القريب.',
     features: [
       <>
         وصول كامل لجميع أسئلة{' '}
@@ -87,31 +84,32 @@ const BASE_PRICING_TIERS: PricingTier[] = [
   },
   {
     id: 'until-exam',
-    nameAr: 'حتى الاختبار',
+    nameAr: 'خطة 90 يوماً',
     priceAr: '99',
     periodAr: 'ر.س / 90 يوماً',
     descriptionAr:
-      'تغطية كاملة حتى يوم اختبارك (بدون تجديد شهري) مع خطة GPS اليومية واختبارات ستيب الموزونة — بينما «شهر تركيز» (49 ر.س / 30 يوماً) مخصصة للمراجعة المكثّفة السريعة في الشهر الأخير فقط.',
+      'مدة اشتراك ثابتة 90 يوماً من التفعيل (بدون تجديد تلقائي) مع خطة يومية واختبارات ستيب الموزونة. إذا كان موعد اختبارك بعد اليوم 120 مثلاً، ينتهي الاشتراك بعد 90 يوماً ما لم تقم بتمديده أو الاشتراك في باقة أطول.',
     popular: true,
     features: [
-      'وصول كامل لجميع الميزات لمدة 90 يوماً',
-      'خطة GPS اليومية المخصصة حسب موعد اختبارك',
+      'وصول كامل لجميع الميزات لمدة 90 يوماً ثابتة من تاريخ التفعيل',
+      'خطة يومية منظمة وتوزيع تدريبي للمهارات',
       'اختبارات ستيب الشاملة الموزونة ومشغّل الاستماع الذكي',
       'تقرير الأداء الشخصي وبطاقة الفخر للإنجازات',
     ],
-    ctaLabelAr: 'طلب تفعيل حتى الاختبار',
+    ctaLabelAr: 'طلب تفعيل خطة 90 يوماً',
     ctaType: 'paid',
   },
   {
     id: 'full-season',
     nameAr: 'موسم كامل + ضمان',
     priceAr: '149',
-    periodAr: 'ر.س / سنة كاملة',
-    descriptionAr: 'تغطية شاملة لمدة 365 يوماً مع ضمان التحسن المشروط (كل إجابة محتسبة ≥ 3 ثوانٍ؛ وتحسن ملموس = +5 نقاط/5% فأكثر بدليل نتيجة رسمية مقارنةً بخط الأساس المقبول). مدة الباقة مستقلة عن شروط الأهلية.',
+    periodAr: 'ر.س / 365 يوماً',
+    descriptionAr:
+      'تغطية شاملة لمدة 365 يوماً ثابتة مع ضمان التحسن المشروط (كل إجابة محتسبة ≥ 3 ثوانٍ؛ وتحسن ملموس = +5 نقاط/5% فأكثر بدليل نتيجة رسمية مقارنةً بخط الأساس المقبول). مدة الباقة مستقلة عن شروط الأهلية.',
     features: [
       'وصول كامل لجميع الميزات لمدة سنة كاملة (365 يوماً)',
       'خطة تطويرية متكاملة والتذكير اليومي الاختياري (PDPL)',
-      'ضمان التحسن المشروط (21 يوماً، 300 سؤال ≥ 3 ثوانٍ/سؤال، محاكيين CBT، ومراجعة ≥ 70% من أخطاء SRS)',
+      'ضمان التحسن المشروط (21 يوماً، 300 سؤال مؤهل ≥ 3 ثوانٍ/سؤال، محاكيان CBT، ومراجعة ≥ 70% من أخطاء SRS)',
       'أولوية في التحديثات والأسئلة الجديدة طوال الموسم',
     ],
     ctaLabelAr: 'طلب تفعيل موسم كامل',
@@ -135,61 +133,10 @@ function buildUpgradeWhatsAppLink(planName: string): string | null {
 
 export function PricingPage() {
   const navigate = useNavigate();
-  const { session, profile, refreshSubscription } = useAuth();
-  const [selectedMethod, setSelectedMethod] = useState<SaudiPaymentMethod>('mada');
-  const [payingTierId, setPayingTierId] = useState<string | null>(null);
-  const [checkoutNotice, setCheckoutNotice] = useState<{ type: 'success' | 'info' | 'error'; text: string } | null>(null);
-
-  const remainingExamDays = profile?.target_exam_date
-    ? computeTargetDays(profile.target_exam_date, 65)
-    : null;
-
-  const tiers = BASE_PRICING_TIERS.map((tier) => {
-    if (tier.id !== 'until-exam' || !remainingExamDays) return tier;
-    return {
-      ...tier,
-      periodAr: `ر.س / ${remainingExamDays} يوماً حتى اختبارك`,
-      features: [
-        `وصول كامل لجميع الميزات حتى موعد اختبارك (${remainingExamDays} يوماً متبقياً)`,
-        ...tier.features.slice(1),
-      ],
-    };
-  });
-
-  const handleInstantPay = async (tier: (typeof BASE_PRICING_TIERS)[number]) => {
-    const numericPrice = Number(tier.priceAr);
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) return;
-    if (!session) {
-      navigate('/login', { state: { redirectTo: '/pricing' } });
-      return;
-    }
-    setPayingTierId(tier.id);
-    setCheckoutNotice(null);
-    try {
-      const res = await paymentService.startInstantCheckout({
-        tierId: tier.id as 'monthly-focus' | 'until-exam' | 'full-season',
-        planNameAr: tier.nameAr,
-        amountSar: numericPrice,
-        method: selectedMethod,
-        customerEmail: session.user.email ?? null,
-      });
-      if (res.activated) {
-        await refreshSubscription();
-        setCheckoutNotice({ type: 'success', text: res.messageAr });
-      } else {
-        setCheckoutNotice({ type: 'info', text: res.messageAr });
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'تعذّر إتمام عملية الدفع الآن.';
-      setCheckoutNotice({ type: 'error', text: msg });
-    } finally {
-      setPayingTierId(null);
-    }
-  };
+  const { session } = useAuth();
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
-      {/* Clean Public Header */}
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
@@ -219,7 +166,6 @@ export function PricingPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-6 sm:py-12">
-        {/* Hero Header */}
         <section className="mx-auto max-w-3xl space-y-4 text-center">
           <Badge variant="primary" size="md" icon={<Sparkles className="h-3.5 w-3.5" />}>
             باقات شفافة وعادلة — منصة الصفوة التعليمية
@@ -228,10 +174,9 @@ export function PricingPage() {
             اختر الباقة المناسبة لرحلتك في القدرات (GAT) وستيب (STEP)
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-            ابدأ مجاناً بالاختبار التشخيصي، ورقِّ حسابك فقط عندما تلمس الفارق في سرعتك ودقتك.
+            ابدأ مجاناً بالاختبار التشخيصي، ورقِّ حسابك فقط عندما تلمس الفارق في سرعتك ودقتك.
           </p>
 
-          {/* Mandatory Transparency Highlights */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-800">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -254,15 +199,8 @@ export function PricingPage() {
           </div>
         </section>
 
-        {checkoutNotice ? (
-          <div role="status" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-900 sm:text-sm">
-            {checkoutNotice.text}
-          </div>
-        ) : null}
-
-        {/* 4 Student Pricing Tiers */}
         <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {tiers.map((tier) => (
+          {PRICING_TIERS.map((tier) => (
             <Card
               key={tier.id}
               padding="md"
@@ -296,7 +234,7 @@ export function PricingPage() {
                     <span className="text-xs font-bold text-slate-600">{tier.periodAr}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    شامل ضريبة القيمة المضافة 15% • بدون تجديد تلقائي
+                    شامل ضريبة القيمة المضافة 15% • مدة ثابتة بدون تجديد تلقائي
                   </p>
                 </div>
 
@@ -313,7 +251,7 @@ export function PricingPage() {
                 </ul>
               </div>
 
-              <div className="mt-6 space-y-2 pt-3 border-t border-slate-100">
+              <div className="mt-6 space-y-2 border-t border-slate-100 pt-3">
                 {tier.ctaType === 'free' ? (
                   <Button
                     variant="outline"
@@ -325,20 +263,6 @@ export function PricingPage() {
                   </Button>
                 ) : (
                   <div className="space-y-1.5">
-                    <button
-                      type="button"
-                      disabled={payingTierId === tier.id}
-                      onClick={() => handleInstantPay(tier)}
-                      className={[
-                        'inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:opacity-60',
-                        tier.popular
-                          ? 'bg-[var(--brand-primary,#059669)] text-white shadow-sm hover:opacity-95'
-                          : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
-                      ].join(' ')}
-                    >
-                      <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{payingTierId === tier.id ? 'جارٍ التفعيل...' : `دفع فوري (${tier.priceAr} ر.س)`}</span>
-                    </button>
                     <a
                       href={buildUpgradeMailtoLink(tier.nameAr)}
                       className={[
@@ -368,12 +292,18 @@ export function PricingPage() {
                       }
                       return (
                         <p className="pt-1 text-center text-[11px] font-medium text-slate-500">
-                          التفعيل والدعم عبر البريد الرسمي (يُراجع خلال يوم عمل واحد) أو عبر كود التفعيل
+                          التفعيل يتم عبر كود التفعيل أو التواصل المباشر دون خصم إلكتروني تلقائي
                         </p>
                       );
                     })()}
                   </div>
                 )}
+
+                {tier.id === 'until-exam' ? (
+                  <p className="text-center text-[11px] leading-relaxed text-slate-500">
+                    المدة المحددة للباقة هي 90 يوماً ثابتة؛ إذا كان موعد اختبارك بعد اليوم 120 مثلاً فينتهي الاشتراك بعد 90 يوماً ما لم يتم تمديده أو اختيار باقة أطول.
+                  </p>
+                ) : null}
 
                 {tier.id === 'full-season' ? (
                   <p className="text-center text-[11px] leading-relaxed text-slate-500">
@@ -388,7 +318,6 @@ export function PricingPage() {
           ))}
         </section>
 
-        {/* Schools & Teachers Card */}
         <Card
           padding="lg"
           className="border-[var(--brand-border,#A7F3D0)] bg-gradient-to-l from-emerald-50/70 via-white to-white shadow-xs"
@@ -434,7 +363,6 @@ export function PricingPage() {
           </div>
         </Card>
 
-        {/* Saudi Payment Methods & VAT Invoice Readiness Notice */}
         <Card padding="md" className="border-[#E2E8F0] bg-white shadow-xs">
           <div className="space-y-4">
             <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-start">
@@ -445,46 +373,27 @@ export function PricingPage() {
                     aria-hidden="true"
                   />
                   <span>وسائل الدفع المعتمدة في المملكة العربية السعودية</span>
-                  <Badge variant="info" size="sm">
-                    تفعيل تلقائي فوري
-                  </Badge>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600">
-                  التفعيل الحالي متاح فورياً عبر <strong>كود التفعيل من لوحة الطالب</strong> أو{' '}
-                  <strong>التواصل المباشر</strong> دون خصم إلكتروني تلقائي، لحين استكمال الربط
-                  المباشر مع بوابة الدفع السعودية.
+                  التفعيل الحالي متاح عبر <strong>كود التفعيل من لوحة الطالب</strong> أو{' '}
+                  <strong>التواصل المباشر</strong> دون خصم إلكتروني تلقائي أو دفع فوري مفعّل،
+                  لحين استكمال الربط المباشر مع بوابة الدفع السعودية.
                 </p>
               </div>
 
-                            <div className="flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod('mada')}
-                  className={selectedMethod === 'mada' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 text-xs font-extrabold text-slate-900' : 'inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800'}
-                >
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800">
                   مدى <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-teal-700">mada</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod('apple_pay')}
-                  className={selectedMethod === 'apple_pay' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-500 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white' : 'inline-flex min-h-[38px] items-center rounded-xl border border-slate-900 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white'}
-                >
+                </span>
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-900 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white">
                   Apple Pay
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod('tamara')}
-                  className={selectedMethod === 'tamara' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-600 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-950' : 'inline-flex min-h-[38px] items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-extrabold text-amber-950'}
-                >
+                </span>
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-extrabold text-amber-950">
                   تمارا <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-amber-800">Tamara</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMethod('card')}
-                  className={selectedMethod === 'card' ? 'inline-flex min-h-[38px] items-center rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 font-en text-xs font-extrabold text-slate-900' : 'inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800'}
-                >
+                </span>
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800">
                   Visa / Mastercard
-                </button>
+                </span>
               </div>
             </div>
 

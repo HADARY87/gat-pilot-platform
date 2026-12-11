@@ -45,8 +45,40 @@ import {
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { useAuth } from '../auth';
 
-const DIAGNOSTIC_DURATION_SEC = 15 * 60; // 15 minutes
-const DIAGNOSTIC_QUESTION_LIMIT = 20;
+type DiagnosticLength = 10 | 20 | 24;
+
+const DIAGNOSTIC_LENGTH_OPTIONS: Array<{
+  count: DiagnosticLength;
+  durationSec: number;
+  labelAr: string;
+  durationLabelAr: string;
+  outputNoteAr: string;
+}> = [
+  {
+    count: 10,
+    durationSec: 8 * 60,
+    labelAr: '10 أسئلة (سريع)',
+    durationLabelAr: '8 دقائق',
+    outputNoteAr: 'مؤشر أولي سريع لتقدير المستوى العام وأضعف المهارات',
+  },
+  {
+    count: 20,
+    durationSec: 15 * 60,
+    labelAr: '20 سؤالاً (قياسي)',
+    durationLabelAr: '15 دقيقة',
+    outputNoteAr: 'تقدير تدريبي متوازن + تحليل لأضعف 3 مهارات',
+  },
+  {
+    count: 24,
+    durationSec: 20 * 60,
+    labelAr: '24 سؤالاً (شامل)',
+    durationLabelAr: '20 دقيقة',
+    outputNoteAr: 'تغطية أوسع للمهارات والمحاور واستيفاء بند الاختبار التشخيصي الأولي في الضمان بعد ربط الحساب',
+  },
+];
+
+const DEFAULT_DIAGNOSTIC_LENGTH: DiagnosticLength = 20;
+const DIAGNOSTIC_DURATION_SEC = 15 * 60;
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
 
 type DiagnosticPhase = 'setup' | 'loading' | 'running' | 'grading' | 'result';
@@ -69,6 +101,7 @@ export function PublicDiagnosticPage() {
   const { session } = useAuth();
 
   const [selectedExam, setSelectedExam] = useState<DiagnosticExamSlug>('gat');
+  const [selectedLength, setSelectedLength] = useState<DiagnosticLength>(DEFAULT_DIAGNOSTIC_LENGTH);
   const [phase, setPhase] = useState<DiagnosticPhase>('setup');
   const [questions, setQuestions] = useState<PublicDiagnosticQuestion[]>([]);
   const [questionSource, setQuestionSource] = useState<'supabase' | 'fallback'>('fallback');
@@ -103,7 +136,7 @@ export function PublicDiagnosticPage() {
   useEffect(() => {
     if (phase !== 'running') return;
     const timer = window.setInterval(() => {
-      setRemainingSec((prev) => {
+      setRemainingSec((prev: number) => {
         if (prev <= 1) {
           window.clearInterval(timer);
           return 0;
@@ -124,16 +157,19 @@ export function PublicDiagnosticPage() {
   async function handleStartDiagnostic() {
     setErrorMessage(null);
     setPhase('loading');
+    const activeLengthMeta =
+      DIAGNOSTIC_LENGTH_OPTIONS.find((opt) => opt.count === selectedLength) ??
+      DIAGNOSTIC_LENGTH_OPTIONS[1];
     try {
       const { questions: fetched, source } = await diagnosticService.getPublicDiagnosticQuestions(
         selectedExam,
-        DIAGNOSTIC_QUESTION_LIMIT
+        activeLengthMeta.count
       );
       setQuestions(fetched);
       setQuestionSource(source);
       setCurrentIndex(0);
       setAnswersByQuestionId({});
-      setRemainingSec(DIAGNOSTIC_DURATION_SEC);
+      setRemainingSec(activeLengthMeta.durationSec);
       setResult(null);
       setPhase('running');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -246,12 +282,12 @@ export function PublicDiagnosticPage() {
         ) : null}
       </header>
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
         {/* Phase 1: Exam Picker Setup */}
         {phase === 'setup' ? (
           <div className="mx-auto max-w-2xl space-y-6">
             <div className="space-y-3 text-center">
-              <Badge variant="primary" size="md" icon={<Compass className="h-3.5 w-3.5" />}>
+              <Badge variant="primary" size="md" className="max-w-full whitespace-normal text-center leading-snug" icon={<Compass className="h-3.5 w-3.5 shrink-0" />}>
                 التشخيص العام المجاني (20 سؤالاً) — بدون تسجيل أو بطاقة دفع
               </Badge>
               <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
@@ -289,6 +325,7 @@ export function PublicDiagnosticPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <button
                 type="button"
+                aria-pressed={selectedExam === 'gat'}
                 onClick={() => setSelectedExam('gat')}
                 className={[
                   'flex flex-col justify-between rounded-2xl border-2 p-5 text-start transition-all',
@@ -318,6 +355,7 @@ export function PublicDiagnosticPage() {
 
               <button
                 type="button"
+                aria-pressed={selectedExam === 'step'}
                 onClick={() => setSelectedExam('step')}
                 className={[
                   'flex flex-col justify-between rounded-2xl border-2 p-5 text-start transition-all',
@@ -338,13 +376,53 @@ export function PublicDiagnosticPage() {
                   <h2 className="text-lg font-extrabold text-slate-900">
                     اختبار ستيب (STEP)
                   </h2>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    يقيس مستواك الموزون في القراءة (40%)، القواعد (30%)، الاستماع (20%)، والتحليل
-                    الكتابي (10%).
-                  </p>
+                  <p className="text-xs leading-relaxed text-slate-600">توزيع تدريبي مرجعي في المنصة: القراءة (40%)، القواعد (30%)، الاستماع (20%)، والتحليل الكتابي (10%) — يُرجى مراجعة المواصفة الرسمية المعتمدة للهيئة لأوزان الاختبار الرسمية.</p>
                 </div>
                 <p className="mt-4 text-xs font-bold text-blue-800">20 سؤالاً • 15 دقيقة</p>
               </button>
+            </div>
+
+            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-start">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-slate-800 sm:text-sm">
+                  اختر طول الاختبار التشخيصي والمدة والمخرجات:
+                </span>
+                <span className="text-[11px] font-semibold text-slate-600">
+                  المخرجات: نطاق تقدير تدريبي + الدقة + أضعف 3 مهارات
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {DIAGNOSTIC_LENGTH_OPTIONS.map((opt) => {
+                  const active = selectedLength === opt.count;
+                  return (
+                    <button
+                      key={opt.count}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedLength(opt.count)}
+                      className={[
+                        'rounded-xl border p-3 text-start transition-all',
+                        active
+                          ? 'border-emerald-600 bg-white ring-1 ring-emerald-600 shadow-xs'
+                          : 'border-slate-200 bg-white/80 hover:border-slate-300',
+                      ].join(' ')}
+                    >
+                      <div className="text-xs font-extrabold text-slate-900">{opt.labelAr}</div>
+                      <div className="mt-0.5 text-[11px] font-bold text-emerald-700">
+                        المدة: {opt.durationLabelAr}
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                        {opt.outputNoteAr}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] font-medium text-slate-600">
+                احتساب الضمان: يُحتسب الاختبار التشخيصي الأولي ضمن متابعة الضمان عند إكمال جلسة
+                تشخيصية مكتملة في حسابك، بينما التشخيص العام المجاني يساعدك فوراً على تحديد نقاط
+                الضعف وبناء خطتك.
+              </p>
             </div>
 
             <Button
@@ -355,7 +433,7 @@ export function PublicDiagnosticPage() {
               startIcon={<Sparkles className="h-5 w-5" />}
               onClick={() => void handleStartDiagnostic()}
             >
-              ابدأ الاختبار التشخيصي المجاني الآن
+              ابدأ الاختبار التشخيصي المجاني الآن ({selectedLength} أسئلة)
             </Button>
           </div>
         ) : null}
@@ -369,7 +447,7 @@ export function PublicDiagnosticPage() {
             />
             <p className="text-sm font-bold text-slate-800">
               {phase === 'loading'
-                ? 'جارٍ تجهيز 20 سؤالاً تشخيصياً موزعاً على المهارات الأساسية...'
+                ? `جارٍ تجهيز ${selectedLength} سؤالاً تشخيصياً موزعاً على المهارات الأساسية...`
                 : 'جارٍ تحليل إجاباتك وحساب نطاق تقديرك التدريبي وأضعف 3 مهارات...'}
             </p>
           </Card>

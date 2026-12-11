@@ -377,7 +377,7 @@ function buildNotFoundResponse(request: Request, pathname: string): Response {
       <div class="code">404</div>
       <h1>الصفحة غير موجودة</h1>
       <p>الرابط الذي طلبته غير متوفر أو تم نقله. يمكنك العودة إلى الصفحة الرئيسية لمتابعة تدريبك.</p>
-      <a href="/dashboard">العودة إلى الرئيسية</a>
+      <a href="/">العودة إلى الرئيسية</a>
     </main>
   </body>
 </html>`;
@@ -467,11 +467,11 @@ export default {
     });
   },
 
-    async scheduled(
+  async scheduled(
     _controller: ScheduledController,
-    _env: WorkerEnv,
-    _ctx: ExecutionContext
+    env: WorkerEnv,
+    ctx: ExecutionContext
   ): Promise<void> {
-    // Parent report cron removed for student-focused experience
+    ctx.waitUntil(runDailyParentReports(env));
   },
 };

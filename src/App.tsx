@@ -17,6 +17,7 @@ import { QuizSessionPage } from './features/quiz-engine';
 import { MicroSprintPage } from './features/sprint';
 import { GuaranteeTermsPage, PricingPage, PrivacyPolicyPage } from './features/legal';
 import { PublicDiagnosticPage } from './features/diagnostic';
+import { LandingPage } from './features/landing/LandingPage';
 import { AdminRoute } from './features/admin';
 import { NotFoundPage } from './components/NotFoundPage';
 
@@ -56,7 +57,7 @@ function AppRoutesWithActiveExam() {
       <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           {/* Smart root entry: delegates to ProtectedRoute -> /login, /onboarding, or /dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<LandingPage />} />
 
           {/* Public Free Diagnostic Exam (No Login Required) */}
           <Route path="/diagnostic" element={<PublicDiagnosticPage />} />

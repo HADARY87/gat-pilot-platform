@@ -38,7 +38,6 @@ export function DashboardPage() {
   const [stageRequestKey, setStageRequestKey] = useState(0);
   const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
-  const [continueTomorrowScheduled, setContinueTomorrowScheduled] = useState(false);
 
   function openSkillCapsule(skill: Skill, stage: 'foundation' | 'questions') {
     setCapsuleInitialStage(stage);
@@ -206,165 +205,69 @@ export function DashboardPage() {
               </div>
             </div>
 
-            {/* Focused Unified Card: "مهمتك دلوقتي" (1) Worked Example -> (2) 3 Practice Questions -> (3) Spaced Mistake Review */}
+            {/* Single Focused Action Card (Zero-Clutter Student Entry) */}
             <Card
               padding="md"
-              className="border-[var(--brand-primary)]/30 bg-gradient-to-b from-[var(--brand-soft)]/50 to-white shadow-xs"
+              className="border-[var(--brand-primary)]/30 bg-gradient-to-b from-[var(--brand-soft)]/45 to-white shadow-xs"
             >
-              <div className="space-y-4 text-start">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="primary" size="sm" icon={<Sparkles className="h-3 w-3" />}>
-                        مهمتك دلوقتي
-                      </Badge>
-                      {activeSkill ? (
-                        <span className="text-xs font-bold text-slate-600">
-                          {activeSkill.title_ar}
-                        </span>
-                      ) : null}
-                    </div>
-                    <h2 className="text-base font-extrabold text-[#090D16] sm:text-lg">
-                      مسار إنجازك السريع في 3 خطوات متتابعة
-                    </h2>
+              <div className="flex flex-col justify-between gap-3 text-start sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="primary" size="sm" icon={<Sparkles className="h-3 w-3" />}>
+                      مهمتك الحالية
+                    </Badge>
+                    {dueMistakesCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/mistakes')}
+                        className="text-xs font-bold text-amber-800 underline hover:text-amber-900"
+                      >
+                        لديك {dueMistakesCount} أخطاء جاهزة للمراجعة
+                      </button>
+                    ) : null}
                   </div>
-
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    startIcon={<Play className="h-3.5 w-3.5 fill-current" />}
-                    onClick={() => {
-                      if (activeSkill) {
-                        openSkillCapsule(activeSkill, 'foundation');
-                      } else {
-                        navigate('/practice');
-                      }
-                    }}
-                  >
-                    ابدأ مهمتك الآن
-                  </Button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  {/* Step 1: Worked Example */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (activeSkill) {
-                        openSkillCapsule(activeSkill, 'foundation');
-                      } else {
-                        navigate('/practice');
-                      }
-                    }}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/30"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-soft)] font-en text-xs font-extrabold text-[var(--brand-primary)] tabular-nums">
-                        1
-                      </span>
-                      <span className="text-[11px] font-bold text-[var(--brand-primary)]">
-                        مثال محلول
-                      </span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-extrabold text-[#090D16]">
-                        افهم القاعدة والمثال المحلول
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
-                        {activeSkill
-                          ? `بطاقة تأسيس «${activeSkill.title_ar}»`
-                          : 'استعرض القاعدة الذهبية ومفتاح الحل السريع'}
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Step 2: 3 Practice Questions */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (activeSkill) {
-                        openSkillCapsule(activeSkill, 'questions');
-                      } else {
-                        navigate('/practice/daily-plan');
-                      }
-                    }}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]/30"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-en text-xs font-extrabold text-blue-700 tabular-nums">
-                        2
-                      </span>
-                      <span className="text-[11px] font-bold text-blue-700">
-                        3 أسئلة تطبيقية
-                      </span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-extrabold text-[#090D16]">
-                        طبّق فوراً على 3 أسئلة
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
-                        تثبيت فوري للمهارة مع تصحيح وشرح لكل خطوة
-                      </p>
-                    </div>
-                  </button>
-
-                  {/* Step 3: Spaced / Scheduled Mistake Review */}
-                  <button
-                    type="button"
-                    onClick={() => navigate('/mistakes')}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50/40"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 font-en text-xs font-extrabold text-amber-700 tabular-nums">
-                        3
-                      </span>
-                      <span className="text-[11px] font-bold text-amber-800">
-                        مراجعة مجدولة (SRS)
-                      </span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-extrabold text-[#090D16]">
-                        راجع أخطاءك المستحقة
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-slate-500">
-                        {dueMistakesCount > 0 ? (
-                          <>
-                            لديك{' '}
-                            <span dir="ltr" className="font-en font-bold text-amber-800 tabular-nums">
-                              {dueMistakesCount}
-                            </span>{' '}
-                            أسئلة جاهزة للاستعادة اليوم
-                          </>
-                        ) : (
-                          'لا توجد أخطاء متأخرة — دفتر أخطائك محدث بالكامل'
-                        )}
-                      </p>
-                    </div>
-                  </button>
-                </div>
-
-                <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#E2E8F0] bg-slate-50/80 px-3.5 py-2.5 sm:flex-row sm:items-center">
-                  <p className="text-[11px] leading-relaxed text-slate-600">
-                    التركيز على مهارة واحدة يومياً يبني الإتقان دون إرهاق؛ وإن اكتفيت اليوم فخطة الغد جاهزة لاستئناف نفس المسار.
+                  <h2 className="text-base font-extrabold text-[#090D16] sm:text-lg">
+                    {activeSkill ? activeSkill.title_ar : 'ابدأ خطتك التدريبية اليومية'}
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    شرح سريع للمهارة ثم 3 أسئلة تطبيقية مباشرة دون تشتيت.
                   </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setContinueTomorrowScheduled(true)}
-                  >
-                    {continueTomorrowScheduled ? 'تم ضبط الاستكمال لغداً ✓' : 'كمّل بكرة'}
-                  </Button>
                 </div>
+
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="shrink-0"
+                  startIcon={<Play className="h-4 w-4 fill-current" />}
+                  onClick={() => {
+                    if (activeSkill) {
+                      openSkillCapsule(activeSkill, 'foundation');
+                    } else {
+                      navigate('/practice');
+                    }
+                  }}
+                >
+                  ابدأ الآن
+                </Button>
               </div>
             </Card>
 
-            {/* Active-Exam Scoped Student Study Plan Card */}
-            <StudyPlanCard key={activeExam?.id ?? 'default'} />
-
-            {/* Five-condition Guarantee Progress Tracker */}
-            <GuaranteeTrackerCard />
-
+            {/* Collapsible Secondary Tools: Study Plan & Guarantee Tracker */}
+            <details className="group rounded-2xl border border-[#E2E8F0] bg-white">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-extrabold text-slate-700 hover:text-[#090D16] sm:text-sm">
+                <span>خطة الدراسة ومتابعة الضمان (اختياري)</span>
+                <span className="text-xs font-semibold text-[var(--brand-primary)] group-open:hidden">
+                  عرض التفاصيل ▾
+                </span>
+                <span className="hidden text-xs font-semibold text-slate-500 group-open:inline">
+                  إخفاء ▴
+                </span>
+              </summary>
+              <div className="space-y-4 border-t border-[#E2E8F0] p-4">
+                <StudyPlanCard key={activeExam?.id ?? 'default'} />
+                <GuaranteeTrackerCard />
+              </div>
+            </details>
             {/* Section Filter Bar for Skills Map */}
             {sections.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2">

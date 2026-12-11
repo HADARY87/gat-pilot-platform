@@ -115,12 +115,64 @@ export function GuaranteeTermsPage() {
             <li className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
+                <strong>صيغة الاحتساب:</strong> يُقاس التحسن بطرح خط الأساس من الدرجة الرسمية
+                اللاحقة على مقياس الـ 100 درجة في اختبارات{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  GAT
+                </span>{' '}
+                و{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  STEP
+                </span>{' '}
+                (أي أن فرق <strong>+5 نقاط</strong> على مقياس 100 يعادل{' '}
+                <strong>+5%</strong> في المقياس المئوي الموحّد، ويُكتفى بتحقق أحد التعبيرين).
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>
                 <strong>الدليل المطلوب:</strong> إرفاق مستند أو صورة رسمية واضحة لنتيجة الاختبار
                 الرسمي (تُظهر الاختبار والتاريخ والدرجة) عند رفع المطالبة خلال 14 يوماً من صدور
                 النتيجة.
               </span>
             </li>
           </ul>
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
+            <p className="font-extrabold text-emerald-950">مثال محسوب للتوضيح:</p>
+            <ul className="mt-1.5 list-disc space-y-1 ps-5 text-slate-700">
+              <li>
+                <strong>الحالة 1 (اعتماد التقدير التشخيصي كخط أساس):</strong> طالب لم يختبر رسمياً من
+                قبل، وحصل في الاختبار التشخيصي الأولي داخل المنصة على{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  68 / 100 (68%)
+                </span>
+                . عتبة التحسن المطلوبة هي{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  68 + 5 = 73 / 100 (73%)
+                </span>{' '}
+                فأكثر. إذا حصل في اختباره الرسمي على{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  74
+                </span>{' '}
+                فقد تحقق التحسن (+6 نقاط / +6%)؛ أما إذا حصل على{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  71
+                </span>{' '}
+                (+3 نقاط فقط) واستوفى بقية شروط الأهلية فيستحق الاسترداد.
+              </li>
+              <li>
+                <strong>الحالة 2 (وجود درجة رسمية سابقة):</strong> طالب لديه درجة رسمية سابقة{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  72 / 100 (72%)
+                </span>{' '}
+                تُعتمد كخط أساس، فتكون عتبة التحسن{' '}
+                <span dir="ltr" className="inline-block font-en font-bold">
+                  72 + 5 = 77 / 100 (77%)
+                </span>{' '}
+                فأكثر في النتيجة الرسمية اللاحقة.
+              </li>
+            </ul>
+          </div>
         </Card>
 
         <Card padding="md" className="space-y-3 text-start">

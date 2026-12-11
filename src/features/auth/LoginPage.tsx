@@ -35,6 +35,11 @@ export function LoginPage() {
     () => sessionConflictMessage || authService.consumeSessionKickedNotice()
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [resetFeedback, setResetFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resendCooldownSec, setResendCooldownSec] = useState(0);
@@ -58,6 +63,34 @@ export function LoginPage() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [resendCooldownSec]);
+
+  async function handleForgotPassword() {
+    if (isSendingReset) return;
+    setResetFeedback(null);
+    setErrorMessage(null);
+
+    if (!email.trim()) {
+      setErrorMessage('يرجى إدخال البريد الإلكتروني أولاً لإرسال رابط استعادة كلمة المرور.');
+      return;
+    }
+
+    setIsSendingReset(true);
+    try {
+      await authService.resetPasswordForEmail(email.trim());
+      setResetFeedback({
+        type: 'success',
+        text: 'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني. تفقد البريد الوارد ومجلد الرسائل غير المرغوب فيها (Spam).',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setResetFeedback({
+        type: 'error',
+        text: mapAuthErrorToArabic(msg) || 'تعذّر إرسال رابط استعادة كلمة المرور حالياً.',
+      });
+    } finally {
+      setIsSendingReset(false);
+    }
+  }
 
   async function handleResendConfirmation() {
     if (isResending || resendCooldownSec > 0 || !email.trim()) return;
@@ -221,9 +254,31 @@ export function LoginPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="login-password" className="block text-sm font-semibold text-slate-800">
-            كلمة المرور
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="login-password" className="block text-sm font-semibold text-slate-800">
+              كلمة المرور
+            </label>
+            <button
+              type="button"
+              onClick={() => void handleForgotPassword()}
+              disabled={isSendingReset}
+              className="text-xs font-bold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:underline disabled:opacity-50"
+            >
+              {isSendingReset ? 'جارٍ الإرسال...' : 'نسيت كلمة المرور؟'}
+            </button>
+          </div>
+          {resetFeedback ? (
+            <p
+              role="status"
+              className={
+                resetFeedback.type === 'success'
+                  ? 'rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800'
+                  : 'rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700'
+              }
+            >
+              {resetFeedback.text}
+            </p>
+          ) : null}
           <div className="relative">
             <Lock
               className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"

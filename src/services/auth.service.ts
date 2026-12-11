@@ -337,4 +337,24 @@ export const authService = {
 
     return Boolean(data);
   },
+
+  async resetPasswordForEmail(email: string): Promise<void> {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      throw new Error('يرجى إدخال البريد الإلكتروني أولاً.');
+    }
+
+    const redirectTo =
+      typeof window !== 'undefined' && window.location?.origin
+        ? `${window.location.origin}/login`
+        : undefined;
+
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
+      redirectTo,
+    });
+
+    if (error) {
+      throw new Error(error.message || 'تعذّر إرسال رابط استعادة كلمة المرور.');
+    }
+  },
 };

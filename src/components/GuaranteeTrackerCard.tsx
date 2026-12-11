@@ -55,6 +55,12 @@ export function GuaranteeTrackerCard() {
     staleTime: 5 * 60_000,
   });
 
+  const isTrackerLoading =
+    Boolean(user?.id) &&
+    (sessionsQuery.isLoading ||
+      attemptsQuery.isLoading ||
+      (hasResolvedExamId && overviewQuery.isLoading));
+
   const stats = useMemo(() => {
     const cutoffMs = baselineResetAt ? new Date(baselineResetAt).getTime() : 0;
     const sessions = (sessionsQuery.data ?? []).filter(
@@ -215,12 +221,22 @@ export function GuaranteeTrackerCard() {
             متابعة شروط الضمان الذهبي (باقة 149 ر.س • كل سؤال محتسب ≥ 3 ثوانٍ)
           </h2>
         </div>
-        <Badge variant={stats.allMet ? 'success' : 'warning'} size="sm">
-          {stats.allMet ? 'مستوفي للشروط' : 'قيد التقدّم'}
+        <Badge variant={isTrackerLoading ? 'neutral' : stats.allMet ? 'success' : 'warning'} size="sm">
+          {isTrackerLoading ? 'جارٍ التحميل...' : stats.allMet ? 'مستوفي للشروط' : 'قيد التقدّم'}
         </Badge>
       </CardHeader>
 
       <CardContent className="space-y-3 text-start">
+        {isTrackerLoading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs font-bold text-amber-900"
+          >
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber-600 border-t-transparent" aria-hidden="true" />
+            <span>جارٍ تحديث بيانات شروط الضمان من سجل جلساتك ومحاولاتك...</span>
+          </div>
+        ) : null}
         <div className="space-y-2">
           {items.map((item) => (
             <div
@@ -228,15 +244,23 @@ export function GuaranteeTrackerCard() {
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs sm:text-sm"
             >
               <div className="flex items-center gap-2 font-bold text-[#090D16]">
-                {item.done ? (
+                {!isTrackerLoading && item.done ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-slate-300" aria-hidden="true" />
                 )}
                 <span>{item.label}</span>
               </div>
-              <span className={item.done ? 'font-bold text-emerald-700' : 'text-slate-600'}>
-                {item.progress}
+              <span
+                className={
+                  isTrackerLoading
+                    ? 'font-semibold text-slate-400'
+                    : item.done
+                      ? 'font-bold text-emerald-700'
+                      : 'text-slate-600'
+                }
+              >
+                {isTrackerLoading ? 'جارٍ التحميل...' : item.progress}
               </span>
             </div>
           ))}

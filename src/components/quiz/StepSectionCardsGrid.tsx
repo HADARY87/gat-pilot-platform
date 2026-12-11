@@ -50,10 +50,14 @@ export function StepSectionCardsGrid({
   const [isCompositionalOpen, setIsCompositionalOpen] = useState(false);
 
   const isFullSelected = selectedId === 'all';
+  const hasLiveCounts = Boolean(questionCountsByBucket && Object.keys(questionCountsByBucket).length > 0);
   const totalActiveStepQuestions = unifiedSections.reduce(
     (sum, bucket) => sum + (questionCountsByBucket?.[bucket.key] ?? bucket.targetBankCount),
     0
   );
+  const countSourceLabel = hasLiveCounts
+    ? 'المصدر: عداد البنك النشط المباشر • محدّث 11 ديسمبر 2026'
+    : 'المصدر: سجل البنك المرجعي (مؤهل للمحاكاة الموزونة / منشور) • محدّث 10 ديسمبر 2026';
 
   return (
     <div className="space-y-5">
@@ -76,7 +80,7 @@ export function StepSectionCardsGrid({
                 اختبار STEP الشامل الموزون
               </h2>
               <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-blue-800 tabular-nums">
-                {totalActiveStepQuestions} سؤالاً نشطاً • محدّث 10 ديسمبر 2026
+                {totalActiveStepQuestions} سؤالاً مؤهلاً للمحاكاة الموزونة • {countSourceLabel}
               </span>
             </div>
             <p className="text-xs font-semibold leading-relaxed text-slate-600 sm:text-sm">
@@ -167,7 +171,8 @@ export function StepSectionCardsGrid({
 
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
                   <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700">
-                    {questionCountsByBucket?.[bucket.key] ?? bucket.targetBankCount} سؤال في البنك
+                    {questionCountsByBucket?.[bucket.key] ?? bucket.targetBankCount} سؤال منشور (
+                    {hasLiveCounts ? 'بيانات مباشرة • 11/12/2026' : 'سجل مرجعي • 10/12/2026'})
                   </span>
                   {totalAttempts > 0 ? (
                     <span className="rounded-lg bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-text)]">

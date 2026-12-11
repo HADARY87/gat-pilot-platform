@@ -8,7 +8,6 @@ import {
   Gauge,
   LogOut,
   ShieldCheck,
-  Target,
   TrendingUp,
 } from 'lucide-react';
 import { analyticsService } from '../../services';
@@ -19,15 +18,11 @@ import { useAuth } from '../../features/auth';
 export const UNIFIED_NAV_ITEMS = [
   {
     to: '/dashboard',
-    label: 'الشروحات',
+    label: 'مساري',
     icon: BookOpen,
-    match: (path: string) => path === '/' || path === '/dashboard',
-  },
-  {
-    to: '/practice',
-    label: 'الأسئلة',
-    icon: Target,
     match: (path: string) =>
+      path === '/' ||
+      path === '/dashboard' ||
       path === '/practice' ||
       path.startsWith('/practice/daily-plan') ||
       path.startsWith('/practice/diagnostic'),
@@ -105,9 +100,9 @@ export function AppTopNav() {
       data-app-nav="true"
       className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 ps-3 pe-3 py-2.5 sm:ps-6 sm:pe-6">
+      <div className="mx-auto flex max-w-6xl min-w-0 items-center justify-between gap-1.5 ps-2.5 pe-2.5 py-2.5 sm:gap-2 sm:ps-6 sm:pe-6">
         {/* 1) Active Exam Switcher Pill */}
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 shrink items-center gap-1.5 sm:gap-2">
           <ExamSwitcher
             selectedExamId={activeExam?.id}
             selectedExamSlug={activeExam?.slug}
@@ -122,16 +117,13 @@ export function AppTopNav() {
         >
           {UNIFIED_NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
             const isActive = match(pathname);
-            const activeClass =
-              to === '/practice'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-[var(--brand-primary)] text-white shadow-xs';
+            const activeClass = 'bg-[var(--brand-primary)] text-white shadow-xs';
             return (
               <NavLink
                 key={to}
                 to={to}
                 className={[
-                  'inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all lg:px-4 lg:text-sm',
+                  'inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary,#059669)] lg:px-4 lg:text-sm',
                   isActive
                     ? activeClass
                     : 'text-slate-600 hover:bg-white hover:text-[#090D16]',
@@ -145,7 +137,7 @@ export function AppTopNav() {
         </nav>
 
         {/* 2) Live Readiness Pulse + 3) Streak (+ Admin if admin) */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {/* Live Score Pulse */}
           <div
             title={
@@ -205,7 +197,7 @@ export function AppTopNav() {
             onClick={() => void handleSignOut()}
             aria-label="تسجيل الخروج"
             title="تسجيل الخروج"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>

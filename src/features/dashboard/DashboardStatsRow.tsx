@@ -12,6 +12,7 @@ export interface DashboardStatsRowProps {
   dueMistakesCount: number;
   hasActiveSubscription: boolean;
   subscription: Subscription | null;
+  isLoading?: boolean;
 }
 
 function formatArabicDate(dateStr: string | null | undefined): string {
@@ -34,6 +35,7 @@ export function DashboardStatsRow({
   dueMistakesCount,
   hasActiveSubscription,
   subscription,
+  isLoading = false,
 }: DashboardStatsRowProps) {
   return (
     <section
@@ -48,10 +50,10 @@ export function DashboardStatsRow({
         </div>
         <div>
           <p className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {daysRemaining !== null ? `${daysRemaining} يوم` : '—'}
+            {isLoading ? 'جارٍ التحميل...' : daysRemaining !== null ? `${daysRemaining} يوم` : '—'}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            الموعد: {formatArabicDate(targetExamDate)}
+            الموعد: {isLoading ? 'جارٍ التحميل...' : formatArabicDate(targetExamDate)}
           </p>
         </div>
       </Card>
@@ -64,7 +66,9 @@ export function DashboardStatsRow({
         </div>
         <div>
           <p className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {totalAttempts >= MIN_ATTEMPTS_FOR_ESTIMATE ? (
+            {isLoading ? (
+              <span className="text-base font-bold text-slate-400">جارٍ التحميل...</span>
+            ) : totalAttempts >= MIN_ATTEMPTS_FOR_ESTIMATE ? (
               <span dir="ltr" className="font-en tabular-nums">
                 {estimatedScore} / 100
               </span>
@@ -75,9 +79,11 @@ export function DashboardStatsRow({
             )}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            {totalAttempts >= MIN_ATTEMPTS_FOR_ESTIMATE
-              ? `الدقة ${accuracyPct}% (${totalAttempts} سؤالاً)`
-              : `أجب عن ${MIN_ATTEMPTS_FOR_ESTIMATE} أسئلة على الأقل (${totalAttempts}/${MIN_ATTEMPTS_FOR_ESTIMATE})`}
+            {isLoading
+              ? 'جارٍ تحميل إحصاءات المحاولات...'
+              : totalAttempts >= MIN_ATTEMPTS_FOR_ESTIMATE
+                ? `الدقة ${accuracyPct}% (${totalAttempts} سؤالاً)`
+                : `أجب عن ${MIN_ATTEMPTS_FOR_ESTIMATE} أسئلة على الأقل (${totalAttempts}/${MIN_ATTEMPTS_FOR_ESTIMATE})`}
           </p>
         </div>
       </Card>
@@ -96,12 +102,18 @@ export function DashboardStatsRow({
         </div>
         <div>
           <p className="text-xl font-bold text-slate-900 sm:text-2xl">
-            {dueMistakesCount} سؤال
+            {isLoading ? (
+              <span className="text-base font-bold text-slate-400">جارٍ التحميل...</span>
+            ) : (
+              `${dueMistakesCount} سؤال`
+            )}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            {dueMistakesCount > 0
-              ? 'جاهزة للمراجعة المتباعدة الآن'
-              : 'لا توجد أخطاء متأخرة حالياً'}
+            {isLoading
+              ? 'جارٍ التحميل...'
+              : dueMistakesCount > 0
+                ? 'جاهزة للمراجعة المتباعدة الآن'
+                : 'لا توجد أخطاء متأخرة حالياً'}
           </p>
         </div>
       </Card>

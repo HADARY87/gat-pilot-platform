@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { examService } from '../services';
 import { mergeWithDefaultExams } from '../context/ActiveExamContext';
@@ -14,9 +14,9 @@ function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
   const lowerSlug = slug.toLowerCase();
   if (lowerSlug === 'gat' || /\bGAT\b/i.test(titleAr)) {
     return (
-      <span className="inline-flex items-center gap-1">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <span>قدرات</span>
-        <span dir="ltr" className="inline-block font-en text-[11px] opacity-90">
+        <span dir="ltr" className="hidden font-en text-[11px] opacity-90 sm:inline-block">
           GAT
         </span>
       </span>
@@ -24,15 +24,15 @@ function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
   }
   if (lowerSlug === 'step' || /\bSTEP\b/i.test(titleAr)) {
     return (
-      <span className="inline-flex items-center gap-1">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <span>ستيب</span>
-        <span dir="ltr" className="inline-block font-en text-[11px] opacity-90">
+        <span dir="ltr" className="hidden font-en text-[11px] opacity-90 sm:inline-block">
           STEP
         </span>
       </span>
     );
   }
-  return titleAr;
+  return <span className="whitespace-nowrap">{titleAr}</span>;
 }
 
 export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
@@ -66,7 +66,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
             type="button"
             aria-pressed={active}
             onClick={() => onSelectExam(exam)}
-            className={`min-h-[30px] cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold leading-none transition-all sm:min-h-[36px] sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs ${
+            className={`min-h-[30px] cursor-pointer rounded-full px-2 py-1 text-[11px] font-bold leading-none whitespace-nowrap transition-all sm:min-h-[36px] sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs ${
               active
                 ? 'bg-[var(--brand-primary)] text-white shadow-xs'
                 : 'text-[var(--brand-text)] hover:bg-white/70'

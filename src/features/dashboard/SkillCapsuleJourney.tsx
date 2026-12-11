@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -1241,7 +1241,7 @@ export function SkillCapsuleJourney({
                 </div>
               ) : null}
 
-              <div className="sticky bottom-2 z-20 rounded-2xl border border-[#E2E8F0] bg-white/95 p-2 shadow-md backdrop-blur-xs md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none pt-2 scroll-mb-36">
+              <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mt-3 rounded-2xl border border-[#E2E8F0] bg-white/95 p-2 shadow-md backdrop-blur-xs md:static md:mt-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none scroll-mb-36">
                 {!feedback ? (
                   <Button
                     variant="primary"
