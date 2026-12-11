@@ -478,7 +478,7 @@ export function CbtSimulatorPage() {
         const isLocked = msg.toLowerCase().includes('active subscription required');
         setErrorState({
           text: isLocked
-            ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل كود الاشتراك التجريبي من لوحة الطالب لفتحه.'
+            ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل اشتراكك أو رمز التفعيل من لوحة الطالب أو صفحة الباقات لفتحه.'
             : translateDbErrorToArabic(msg, 'تعذّر بدء جلسة المحاكي؛ يرجى إعادة المحاولة.'),
           isLocked,
         });

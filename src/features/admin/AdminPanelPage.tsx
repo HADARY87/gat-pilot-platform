@@ -839,7 +839,7 @@ export function AdminPanelPage() {
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <KeyRound className="h-5 w-5 text-teal-700" />
-                  <h2 className="text-base font-bold text-slate-900">توليد كود تفعيل تجريبي</h2>
+                  <h2 className="text-base font-bold text-slate-900">توليد كود تفعيل اشتراك</h2>
                 </div>
               </CardHeader>
               <CardContent>

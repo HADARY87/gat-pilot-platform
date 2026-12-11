@@ -69,7 +69,7 @@ export function PracticeRoutePlaceholder({ mode }: { mode: QuizMode }) {
                 </p>
               </div>
             </div>
-            <Badge variant="info">جاهز للمهمة {meta.taskRef}</Badge>
+            <Badge variant="success">مسار مفعّل</Badge>
           </CardHeader>
 
           <CardContent className="space-y-4">
@@ -84,9 +84,8 @@ export function PracticeRoutePlaceholder({ mode }: { mode: QuizMode }) {
               </div>
             ) : (
               <div className="rounded-xl border border-slate-200 bg-slate-50 ps-4 pe-4 py-3.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                تم ربط هذا المسار بنجاح من لوحة الطالب، وسيتم تشغيل محرك الأسئلة التفاعلي هنا في المهمة{' '}
-                <strong>{meta.taskRef}</strong>.
-              </div>
+                  هذا المسار مرتبط بنظام التدريب التفاعلي؛ يمكنك بدء الجلسة مباشرة أو بدء الجلسة التدريبية الآن.
+                </div>
             )}
           </CardContent>
 
@@ -95,9 +94,9 @@ export function PracticeRoutePlaceholder({ mode }: { mode: QuizMode }) {
               variant="primary"
               fullWidth
               startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate(mode === 'diagnostic' ? '/diagnostic' : mode === 'mistake_review' ? '/mistakes' : mode === 'cbt_sim' ? '/cbt' : '/practice/daily-plan')}
             >
-              العودة إلى لوحة الطالب
+              بدء الجلسة التدريبية الآن
             </Button>
           </CardFooter>
         </Card>
