@@ -31,7 +31,7 @@
 @layer base {
   html {
     direction: rtl;
-    overflow-x: hidden;
+    overflow-x: clip; max-width: 100%;
     font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
     background-color: #faf8f5;
@@ -41,7 +41,7 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    overflow-x: hidden;
+    overflow-x: clip; max-width: 100%;
     text-align: start;
     background: linear-gradient(180deg, #faf8f5 0%, #f8fafc 100%);
     color: #090d16;
@@ -108,4 +108,32 @@ html.dark .text-slate-500 {
 .katex {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+/* Global Mobile & WebView Anti-Clipping Guard (RTL + LTR English text + KaTeX) */
+#root,
+main {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+main * {
+  min-width: 0;
+}
+
+main p,
+main h1,
+main h2,
+main h3,
+main li,
+[dir='ltr'] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }

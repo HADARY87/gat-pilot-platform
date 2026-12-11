@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Check,
+  Copy,
+  ExternalLink,
   FileText,
   Pause,
   Play,
@@ -56,6 +59,29 @@ export function SmartListeningPlayer({
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [learningTranscriptOpen, setLearningTranscriptOpen] = useState(false);
+  const [fallbackTranscriptOpen, setFallbackTranscriptOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  function handleOpenInChrome() {
+    if (typeof window === 'undefined') return;
+    const isAndroid = /android/i.test(window.navigator.userAgent);
+    if (isAndroid) {
+      const stripped = window.location.href.replace(/^https?:\/\//i, '');
+      window.location.href = `intent://${stripped}#Intent;scheme=https;package=com.android.chrome;end`;
+    } else {
+      window.open(window.location.href, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  function handleCopyLink() {
+    if (typeof window === 'undefined') return;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(window.location.href).then(() => {
+        setCopiedLink(true);
+        window.setTimeout(() => setCopiedLink(false), 2000);
+      });
+    }
+  }
 
   const cleanAudioUrl = audioUrl?.trim() || '';
   const effectiveAudioUrl =
@@ -90,6 +116,7 @@ export function SmartListeningPlayer({
     setPlaybackState('stopped');
     setProgressPct(0);
     setLearningTranscriptOpen(false);
+    setFallbackTranscriptOpen(false);
     clearTimers();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -301,7 +328,7 @@ export function SmartListeningPlayer({
   const isPaused = playbackState === 'paused';
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-soft)]/55 ps-4 pe-4 py-3.5 text-start">
+    <div className="min-w-0 max-w-full overflow-hidden space-y-3 rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-soft)]/55 ps-4 pe-4 py-3.5 text-start">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-xs font-extrabold text-[var(--brand-text)] sm:text-sm">
           <Volume2
@@ -379,16 +406,47 @@ export function SmartListeningPlayer({
               </span>
             </div>
           ) : null}
-          {!supportsSpeech ? (
+          {!supportsSpeech || Boolean(speechError) ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-800"
+              className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-950"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-              <span>
-                متصفحك الحالي لا يدعم خدمة النطق الصوتي المدمجة (TTS). جرّب فتح الصفحة عبر
-                متصفح Safari أو Chrome على جهازك.
-              </span>
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                <span>
+                  المتصفح الداخلي للتطبيق يعطّل النطق الصوتي المدمج. يمكنك قراءة النص الآن للحل أو فتح الصفحة في Chrome للاستماع.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFallbackTranscriptOpen((prev) => !prev)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{fallbackTranscriptOpen ? 'إخفاء نص الاستماع' : 'عرض نص الاستماع للحل الآن'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenInChrome}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>فتح في Chrome</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  {copiedLink ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{copiedLink ? 'تم نسخ الرابط' : 'نسخ الرابط'}</span>
+                </button>
+              </div>
             </div>
           ) : null}
           {speechError ? (
@@ -535,7 +593,7 @@ export function SmartListeningPlayer({
       ) : null}
 
       {/* Transcript: Strictly hidden during evaluation/practice, revealed after answering or optionally in learning mode */}
-      {(revealScript || (!strictEvaluationMode && allowOptionalTranscript && learningTranscriptOpen)) && hasScript ? (
+      {(revealScript || fallbackTranscriptOpen || (!strictEvaluationMode && allowOptionalTranscript && learningTranscriptOpen)) && hasScript ? (
         <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--brand-text)]">
             <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -543,7 +601,7 @@ export function SmartListeningPlayer({
           </div>
           <p
             dir="ltr"
-            className="whitespace-pre-line font-en text-left text-xs leading-relaxed text-slate-800 sm:text-sm"
+            className="whitespace-pre-line break-words font-en text-left text-xs leading-relaxed text-slate-800 sm:text-sm"
           >
             {cleanScript}
           </p>
