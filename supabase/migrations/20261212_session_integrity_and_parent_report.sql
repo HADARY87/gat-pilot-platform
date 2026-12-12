@@ -19,7 +19,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS supabase\migrations\20261212_session_integrity_and_parent_report.sql
+AS $$
 DECLARE
   v_uid UUID := auth.uid();
   v_session RECORD;
@@ -87,7 +87,7 @@ BEGIN
   WHERE qs.id = p_session_id
     AND qs.user_id = v_uid;
 END;
-supabase\migrations\20261212_session_integrity_and_parent_report.sql;
+$$;
 
 REVOKE ALL ON FUNCTION public.finalize_quiz_session(UUID, INTEGER) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.finalize_quiz_session(UUID, INTEGER) TO authenticated, service_role;
@@ -107,7 +107,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS supabase\migrations\20261212_session_integrity_and_parent_report.sql
+AS $$
 DECLARE
   v_clean_token TEXT := TRIM(COALESCE(p_share_token, ''));
   v_sub RECORD;
@@ -178,7 +178,7 @@ BEGIN
     24,
     FALSE;
 END;
-supabase\migrations\20261212_session_integrity_and_parent_report.sql;
+$$;
 
 REVOKE ALL ON FUNCTION public.get_public_parent_report(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_parent_report(TEXT) TO anon, authenticated, service_role;

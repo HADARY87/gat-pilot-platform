@@ -38,6 +38,7 @@ interface SubscriptionRow {
   parent_email: string | null;
   is_locked_by_parent: boolean;
   daily_send_hour_ksa: number;
+  last_sent_at?: string | null;
 }
 
 interface AttemptRow {
@@ -169,10 +170,30 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
   }
 
   const subscriptions = (await subsRes.json()) as SubscriptionRow[];
-  const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const nowMs = Date.now();
+  const sinceIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
+  const currentHourKsa = (new Date(nowMs).getUTCHours() + 3) % 24;
 
   for (const sub of subscriptions) {
     try {
+      // Idempotency guard: skip if already sent within the last 20 hours
+      if (sub.last_sent_at) {
+        const lastSentMs = Date.parse(sub.last_sent_at);
+        if (!Number.isNaN(lastSentMs) && nowMs - lastSentMs < 20 * 60 * 60 * 1000) {
+          continue;
+        }
+      }
+
+      // Respect configured KSA send hour when specified
+      if (
+        typeof sub.daily_send_hour_ksa === 'number' &&
+        sub.daily_send_hour_ksa >= 0 &&
+        sub.daily_send_hour_ksa <= 23 &&
+        sub.daily_send_hour_ksa !== currentHourKsa
+      ) {
+        continue;
+      }
+
       const [attemptsRes, profileRes] = await Promise.all([
         fetch(
           `${env.SUPABASE_URL}/rest/v1/question_attempts?user_id=eq.${sub.user_id}&created_at=gte.${encodeURIComponent(sinceIso)}&select=is_correct,time_spent_sec`,
@@ -429,6 +450,8 @@ function buildNotFoundResponse(request: Request, pathname: string): Response {
   });
 }
 
+const ALLOWED_MEDIA_EXT_RE = /\.(?:svg|png|jpe?g|webp|mp3|mp4|m4a|wav)$/i;
+
 function guessMediaContentType(key: string): string {
   const lower = key.toLowerCase();
   if (lower.endsWith('.svg')) return 'image/svg+xml; charset=utf-8';
@@ -436,6 +459,8 @@ function guessMediaContentType(key: string): string {
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.mp3')) return 'audio/mpeg';
+  if (lower.endsWith('.m4a')) return 'audio/mp4';
+  if (lower.endsWith('.wav')) return 'audio/wav';
   if (lower.endsWith('.mp4')) return 'video/mp4';
   return 'application/octet-stream';
 }
@@ -466,8 +491,13 @@ export default {
     }
 
     if (url.pathname.startsWith('/media/')) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        const methodHeaders = new Headers({ Allow: 'GET, HEAD' });
+        applySecurityHeaders(methodHeaders);
+        return new Response('Method Not Allowed', { status: 405, headers: methodHeaders });
+      }
       const key = url.pathname.replace(/^\/media\/+/, '');
-      if (!key || key.includes('..')) {
+      if (!key || key.includes('..') || !ALLOWED_MEDIA_EXT_RE.test(key)) {
         return buildNotFoundResponse(request, url.pathname);
       }
       const r2Url = `https://pub-e5a38e70269e406893e6500fa83a298e.r2.dev/${key}`;

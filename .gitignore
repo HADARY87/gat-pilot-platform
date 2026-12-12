@@ -39,3 +39,5 @@ factory-out/
 scripts/factory-out/
 out/
 reports/
+
+supabase/.temp/

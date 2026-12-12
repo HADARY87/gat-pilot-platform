@@ -127,7 +127,9 @@ export const analyticsService = {
       supabase
         .from('question_attempts')
         .select(QUESTION_ATTEMPT_COLUMNS)
-        .eq('user_id', targetUserId),
+        .eq('user_id', targetUserId)
+        .order('created_at', { ascending: false })
+        .limit(1000),
       supabase
         .from('public_questions_view')
         .select('id, lifecycle_status, batch_label')
@@ -272,13 +274,16 @@ export const analyticsService = {
       supabase
         .from('question_attempts')
         .select(QUESTION_ATTEMPT_COLUMNS)
-        .eq('user_id', targetUserId),
+        .eq('user_id', targetUserId)
+        .order('created_at', { ascending: false })
+        .limit(1000),
       supabase
         .from('student_mistakes')
         .select('id, skill_id')
         .eq('user_id', targetUserId)
         .eq('is_mastered', false)
-        .lte('next_review_at', nowIso),
+        .lte('next_review_at', nowIso)
+        .limit(500),
     ]);
 
     if (skillsError) {

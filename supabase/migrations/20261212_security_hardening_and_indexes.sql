@@ -1,7 +1,7 @@
 -- Security hardening & hot-table indexes (S-02, S-03, S-04, P-01)
 
 -- S-02: Restrict activate_paid_subscription to service_role only
-DO 20261212_security_hardening_and_indexes.sql
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -13,7 +13,7 @@ BEGIN
     REVOKE ALL ON FUNCTION public.activate_paid_subscription(TEXT, TEXT, TEXT, NUMERIC) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.activate_paid_subscription(TEXT, TEXT, TEXT, NUMERIC) TO service_role;
   END IF;
-END 20261212_security_hardening_and_indexes.sql;
+END $$;
 
 -- S-03: Restrict public_questions_view and require prior attempt in get_question_solution
 REVOKE ALL ON TABLE public.public_questions_view FROM PUBLIC, anon, authenticated;
@@ -39,7 +39,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS 20261212_security_hardening_and_indexes.sql
+AS $$
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Unauthorized: authentication required';
@@ -75,18 +75,18 @@ BEGIN
     AND q.is_published = TRUE
   LIMIT 1;
 END;
-20261212_security_hardening_and_indexes.sql;
+$$;
 
 REVOKE ALL ON FUNCTION public.get_question_solution(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_question_solution(UUID) TO authenticated, service_role;
 
 -- S-04: Prevent direct role column updates from client roles
-DO 20261212_security_hardening_and_indexes.sql
+DO $$
 BEGIN
   IF to_regclass('public.profiles') IS NOT NULL THEN
     REVOKE UPDATE (role) ON TABLE public.profiles FROM anon, authenticated;
   END IF;
-END 20261212_security_hardening_and_indexes.sql;
+END $$;
 
 -- P-01: Indexes on hot tables
 CREATE INDEX IF NOT EXISTS idx_attempts_user_created

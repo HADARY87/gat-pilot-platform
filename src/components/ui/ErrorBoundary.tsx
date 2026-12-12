@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { reportClientError } from '../../lib/errorReporting';
 import { Button } from './Button';
 import { Card } from './Card';
 
@@ -29,9 +30,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (import.meta.env.DEV) {
-      console.error('[ErrorBoundary]', error, info.componentStack);
-    }
+    reportClientError(error, {
+      source: 'ErrorBoundary',
+      componentStack: info.componentStack ?? undefined,
+    });
   }
 
   handleReload = () => {

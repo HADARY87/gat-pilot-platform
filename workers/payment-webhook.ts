@@ -372,9 +372,52 @@ export async function handleMoyasarPaymentVerification(
     });
   }
 
-  // Verify authoritative paid status & SAR currency
+  // Handle authoritative Moyasar refund events (`status === 'refunded'`)
   const status = String(moyasarPayment.status ?? '').toLowerCase();
   const currency = String(moyasarPayment.currency ?? '').toUpperCase();
+  if (status === 'refunded') {
+    const refundHeaders = {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      'Content-Type': 'application/json',
+    };
+    const metaUserIdForRefund =
+      typeof moyasarPayment.metadata?.user_id === 'string'
+        ? moyasarPayment.metadata.user_id.trim()
+        : '';
+
+    try {
+      await fetch(
+        `${supabaseUrl}/rest/v1/payment_transactions?gateway_payment_id=eq.${encodeURIComponent(rawPaymentId)}`,
+        {
+          method: 'PATCH',
+          headers: refundHeaders,
+          body: JSON.stringify({ status: 'refunded' }),
+        }
+      );
+      if (UUID_RE.test(metaUserIdForRefund)) {
+        await fetch(
+          `${supabaseUrl}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(metaUserIdForRefund)}&status=eq.active`,
+          {
+            method: 'PATCH',
+            headers: refundHeaders,
+            body: JSON.stringify({ status: 'cancelled' }),
+          }
+        );
+      }
+    } catch (refundErr) {
+      console.error('[payment-webhook] Failed to apply refund revocation:', refundErr);
+    }
+
+    return jsonResponse(request, 200, {
+      verified: true,
+      activated: false,
+      refunded: true,
+      payment_reference: rawPaymentId,
+      message_ar: 'تم توثيق استرداد عملية الدفع وإلغاء الاشتراك المرتبط بها.',
+    });
+  }
+
   if (status !== 'paid' || currency !== 'SAR') {
     return jsonResponse(request, 402, {
       verified: false,
