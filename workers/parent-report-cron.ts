@@ -174,7 +174,24 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
   const sinceIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
   const currentHourKsa = (new Date(nowMs).getUTCHours() + 3) % 24;
 
+  const todayIsoDate = new Date().toISOString().slice(0, 10);
+
   for (const sub of subscriptions) {
+    void todayIsoDate;
+    try {
+      const existingRes = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/parent_report_logs?user_id=eq.${encodeURIComponent(sub.user_id)}&delivery_status=eq.sent&created_at=gte.${todayIsoDate}T00:00:00Z&select=id&limit=1`,
+        { headers }
+      );
+      if (existingRes.ok) {
+        const existingRows = (await existingRes.json()) as Array<{ id: string }>;
+        if (Array.isArray(existingRows) && existingRows.length > 0) {
+          continue;
+        }
+      }
+    } catch {
+      // Proceed if dedup check encounters a transient network hiccup
+    }
     try {
       // Idempotency guard: skip if already sent within the last 20 hours
       if (sub.last_sent_at) {
@@ -358,17 +375,17 @@ function generateNonce(): string {
 
 function buildContentSecurityPolicy(scriptNonce?: string): string {
   const scriptSrc = scriptNonce
-    ? `script-src 'self' 'nonce-${scriptNonce}' https://challenges.cloudflare.com https://cdn.moyasar.com`
-    : "script-src 'self' https://challenges.cloudflare.com https://cdn.moyasar.com";
+    ? `script-src 'self' 'nonce-${scriptNonce}' https://challenges.cloudflare.com`
+    : "script-src 'self' https://challenges.cloudflare.com";
   return [
     "default-src 'self'",
     scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.moyasar.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob: https://*.r2.dev https://*.supabase.co",
+    "img-src 'self' data: blob: https://nujlcdpzzcxpsoaculfk.supabase.co https://*.r2.dev",
     "media-src 'self' blob: https://*.r2.dev",
-    'frame-src https://challenges.cloudflare.com https://api.moyasar.com',
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.dev https://challenges.cloudflare.com https://api.moyasar.com",
+    "frame-src https://challenges.cloudflare.com",
+    "connect-src 'self' https://nujlcdpzzcxpsoaculfk.supabase.co wss://nujlcdpzzcxpsoaculfk.supabase.co https://*.r2.dev https://challenges.cloudflare.com",
     "worker-src 'self'",
     "manifest-src 'self'",
     "form-action 'self'",
@@ -592,3 +609,4 @@ export default {
     ctx.waitUntil(runDailyParentReports(env));
   },
 };
+

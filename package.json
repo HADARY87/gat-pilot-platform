@@ -1,36 +1,45 @@
 {
-  "name": "gat-pilot-platform",
-  "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
-    "verify": "npm run typecheck && npm run build",
-    "lint": "tsc --noEmit",
-    "preview": "vite preview",
-    "security:audit": "npm audit --omit=dev"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.47.10",
-    "@tanstack/react-query": "^5.62.8",
-    "katex": "^0.19.1",
-    "lucide-react": "^0.468.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^7.18.7"
-  },
-  "devDependencies": {
-    "@types/katex": "^0.16.7",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "typescript": "~5.6.3",
-    "vite": "^5.4.11",
-    "vite-plugin-pwa": "^0.21.1"
-  }
+    "name": "gat-pilot-platform",
+    "private": true,
+    "version": "0.1.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "typecheck": "tsc --noEmit",
+        "build": "tsc --noEmit && vite build",
+        "verify": "npm run typecheck && npm run build",
+        "lint": "tsc --noEmit",
+        "preview": "vite preview",
+        "security:audit": "npm audit --omit=dev",
+        "test": "vitest run",
+        "lint:eslint": "eslint src workers scripts --ext .ts,.tsx,.js,.mjs"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.47.10",
+        "@tanstack/react-query": "^5.62.8",
+        "dompurify": "^3.5.1",
+        "katex": "^0.19.1",
+        "lucide-react": "^0.468.0",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "react-router-dom": "^7.18.7"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/dompurify": "^3.0.5",
+        "@types/katex": "^0.16.7",
+        "@types/react": "^18.3.12",
+        "@types/react-dom": "^18.3.1",
+        "@vitejs/plugin-react": "^4.3.4",
+        "autoprefixer": "^10.4.20",
+        "eslint": "^10.17.0",
+        "globals": "^17.15.0",
+        "postcss": "^8.4.49",
+        "tailwindcss": "^3.4.17",
+        "typescript": "~5.6.3",
+        "typescript-eslint": "^8.75.0",
+        "vite": "^5.4.11",
+        "vite-plugin-pwa": "^0.21.1",
+        "vitest": "^2.1.9"
+    }
 }

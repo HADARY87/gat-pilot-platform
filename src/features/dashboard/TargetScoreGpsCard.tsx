@@ -84,7 +84,6 @@ export function TargetScoreGpsCard({
       setSettings(merged);
       saveLocalGpsSettings(examKey, merged);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goalQuery.data, examKey]);
 
   const activityQuery = useQuery({
