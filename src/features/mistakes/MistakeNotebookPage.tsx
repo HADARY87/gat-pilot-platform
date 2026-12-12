@@ -360,15 +360,15 @@ export function MistakeNotebookPage() {
                 <div className="grid grid-cols-3 gap-3">
                   <div className="rounded-xl border border-amber-200 bg-white ps-3 pe-3 py-3 text-center">
                     <p className="text-xs text-slate-500">مستحق اليوم</p>
-                    <p className="mt-1 text-xl font-bold text-amber-700">{dueMistakes.length}</p>
+                    <p className="mt-1 text-xl font-bold text-amber-700">{isLoading ? '—' : dueMistakes.length}</p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
                     <p className="text-xs text-slate-500">نشط قيد التثبيت</p>
-                    <p className="mt-1 text-xl font-bold text-slate-900">{activeMistakes.length}</p>
+                    <p className="mt-1 text-xl font-bold text-slate-900">{isLoading ? '—' : activeMistakes.length}</p>
                   </div>
                   <div className="rounded-xl border border-emerald-200 bg-white ps-3 pe-3 py-3 text-center">
                     <p className="text-xs text-slate-500">تم إتقانها</p>
-                    <p className="mt-1 text-xl font-bold text-emerald-700">{masteredCount}</p>
+                    <p className="mt-1 text-xl font-bold text-emerald-700">{isLoading ? '—' : masteredCount}</p>
                   </div>
                 </div>
 
@@ -377,11 +377,11 @@ export function MistakeNotebookPage() {
                     variant="primary"
                     size="md"
                     fullWidth
-                    disabled={dueMistakes.length === 0 || !activeExam}
+                    disabled={isLoading || dueMistakes.length === 0 || !activeExam}
                     startIcon={<Play className="h-4 w-4" />}
                     onClick={() => handleStartRetest(null)}
                   >
-                    {dueMistakes.length > 0
+                    {isLoading ? 'جاري تحميل الأخطاء المستحقة...' : dueMistakes.length > 0
                       ? `ابدأ مراجعة اليوم (${formatArabicQuestions(dueMistakes.length)})`
                       : 'لا توجد أسئلة مستحقة للمراجعة اليوم'}
                   </Button>
@@ -411,7 +411,7 @@ export function MistakeNotebookPage() {
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
                 ].join(' ')}
               >
-                مستحق للمراجعة اليوم ({dueMistakes.length})
+                مستحق للمراجعة اليوم ({isLoading ? '—' : dueMistakes.length})
               </button>
               <button
                 type="button"
@@ -423,7 +423,7 @@ export function MistakeNotebookPage() {
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
                 ].join(' ')}
               >
-                كل الأخطاء النشطة ({activeMistakes.length})
+                كل الأخطاء النشطة ({isLoading ? '—' : activeMistakes.length})
               </button>
               <button
                 type="button"
@@ -435,7 +435,7 @@ export function MistakeNotebookPage() {
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
                 ].join(' ')}
               >
-                تم إتقانها ✅ ({masteredCount})
+                تم إتقانها ✅ ({isLoading ? '—' : masteredCount})
               </button>
             </div>
 

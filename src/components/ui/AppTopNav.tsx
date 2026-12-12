@@ -145,7 +145,7 @@ export function AppTopNav() {
                 ? 'جاهزيتك التقديرية الآن'
                 : 'أجب عن 10 أسئلة لحساب جاهزيتك بدقة'
             }
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-2.5 py-1.5 sm:px-3"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-2 py-1.5 sm:gap-1.5 sm:px-3"
           >
             <Gauge className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
             <span className="hidden text-[11px] font-semibold text-slate-600 sm:inline">
@@ -169,7 +169,7 @@ export function AppTopNav() {
           {/* Streak Badge */}
           <div
             title="سلسلة الأيام المتتالية"
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-extrabold text-amber-800"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs font-extrabold text-amber-800 sm:px-2.5"
           >
             <Flame className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
             <span dir="ltr" className="font-en">

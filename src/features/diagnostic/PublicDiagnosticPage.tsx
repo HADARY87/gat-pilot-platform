@@ -59,21 +59,21 @@ const DIAGNOSTIC_LENGTH_OPTIONS: Array<{
     durationSec: 8 * 60,
     labelAr: '10 أسئلة (سريع)',
     durationLabelAr: '8 دقائق',
-    outputNoteAr: 'مؤشر أولي سريع لتقدير المستوى العام وأضعف المهارات',
+    outputNoteAr: 'مؤشر أولي سريع للمستوى • أثره على الضمان: لا يستوفي شرط التشخيص الأولي للضمان (للاستكشاف السريع فقط).',
   },
   {
     count: 20,
     durationSec: 15 * 60,
     labelAr: '20 سؤالاً (قياسي)',
     durationLabelAr: '15 دقيقة',
-    outputNoteAr: 'تقدير تدريبي متوازن + تحليل لأضعف 3 مهارات',
+    outputNoteAr: 'الخيار الافتراضي المتوازن + تحليل أضعف 3 مهارات • أثره على الضمان: يبني خطتك فوراً، ولا يستوفي وحده شرط التشخيص الأولي دون جلسة 24 سؤالاً في حسابك.',
   },
   {
     count: 24,
     durationSec: 20 * 60,
     labelAr: '24 سؤالاً (شامل)',
     durationLabelAr: '20 دقيقة',
-    outputNoteAr: 'تغطية أوسع للمهارات والمحاور واستيفاء بند الاختبار التشخيصي الأولي في الضمان بعد ربط الحساب',
+    outputNoteAr: 'تغطية أوسع للمهارات والمحاور • أثره على الضمان: يستوفي بند الاختبار التشخيصي الأولي للضمان عند إكماله وربط الحساب.',
   },
 ];
 
@@ -233,6 +233,8 @@ export function PublicDiagnosticPage() {
     [currentQuestion?.media_rel_path]
   );
 
+  const selectedLengthMeta = DIAGNOSTIC_LENGTH_OPTIONS.find((opt) => opt.count === selectedLength) ?? DIAGNOSTIC_LENGTH_OPTIONS[0];
+  const selectedCountLabelAr = selectedLength === 10 ? '10 أسئلة' : `${selectedLength} سؤالاً`;
   const answeredCount = Object.keys(answersByQuestionId).length;
   const progressPct =
     questions.length > 0 ? Math.round(((currentIndex + 1) / questions.length) * 100) : 0;
@@ -243,7 +245,7 @@ export function PublicDiagnosticPage() {
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3">
           <Link
-            to={session ? '/dashboard' : '/login'}
+            to="/"
             className="flex min-h-[42px] items-center gap-2 rounded-xl px-1 text-start"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary,#059669)] text-white shadow-xs">
@@ -282,16 +284,16 @@ export function PublicDiagnosticPage() {
         ) : null}
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 sm:px-6 sm:py-8">
         {/* Phase 1: Exam Picker Setup */}
         {phase === 'setup' ? (
-          <div className="mx-auto max-w-2xl space-y-6">
-            <div className="space-y-3 text-center">
+          <div className="mx-auto max-w-2xl space-y-4 sm:space-y-5">
+            <div className="space-y-2.5 text-center">
               <Badge variant="primary" size="md" className="max-w-full whitespace-normal text-center leading-snug" icon={<Compass className="h-3.5 w-3.5 shrink-0" />}>
-                التشخيص العام المجاني (20 سؤالاً) — بدون تسجيل أو بطاقة دفع
+                التشخيص العام المجاني ({selectedCountLabelAr}) — بدون تسجيل أو بطاقة دفع
               </Badge>
-              <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                اعرف نطاق تقديرك التدريبي وأضعف 3 مهارات لديك في 15 دقيقة
+              <h1 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-3xl">
+                اعرف نطاق تقديرك التدريبي وأضعف 3 مهارات لديك في {selectedLengthMeta.durationLabelAr}
               </h1>
               <p className="text-sm leading-relaxed text-slate-600">
                 اختر الاختبار الذي تستعد له الآن وابدأ فوراً:
@@ -299,10 +301,10 @@ export function PublicDiagnosticPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-bold text-slate-700">
                 <span className="rounded-full border border-slate-200 bg-white px-3 py-1">
-                  20 سؤالاً
+                  {selectedCountLabelAr}
                 </span>
                 <span className="rounded-full border border-slate-200 bg-white px-3 py-1">
-                  15 دقيقة
+                  {selectedLengthMeta.durationLabelAr}
                 </span>
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-800">
                   بدون تسجيل
@@ -322,15 +324,15 @@ export function PublicDiagnosticPage() {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 aria-pressed={selectedExam === 'gat'}
                 onClick={() => setSelectedExam('gat')}
                 className={[
-                  'flex flex-col justify-between rounded-2xl border-2 p-5 text-start transition-all',
+                  'flex flex-col justify-between rounded-2xl border-2 p-4 text-start transition-all',
                   selectedExam === 'gat'
-                    ? 'border-emerald-600 bg-emerald-50/60 shadow-sm'
+                    ? 'border-emerald-600 bg-emerald-50/80 ring-2 ring-emerald-600/25 shadow-sm'
                     : 'border-slate-200 bg-white hover:border-slate-300',
                 ].join(' ')}
               >
@@ -346,11 +348,11 @@ export function PublicDiagnosticPage() {
                   <h2 className="text-lg font-extrabold text-slate-900">
                     اختبار القدرات العامة (GAT)
                   </h2>
-                  <p className="text-xs leading-relaxed text-slate-600">
+                  <p className="text-sm leading-relaxed text-slate-700">
                     يقيس مهاراتك الأساسية في الحساب، الجبر، الهندسة، والتناظر اللفظي وإكمال الجمل.
                   </p>
                 </div>
-                <p className="mt-4 text-xs font-bold text-emerald-800">20 سؤالاً • 15 دقيقة</p>
+                <p className="mt-3 text-sm font-bold text-emerald-800">{selectedCountLabelAr} • {selectedLengthMeta.durationLabelAr}</p>
               </button>
 
               <button
@@ -358,9 +360,9 @@ export function PublicDiagnosticPage() {
                 aria-pressed={selectedExam === 'step'}
                 onClick={() => setSelectedExam('step')}
                 className={[
-                  'flex flex-col justify-between rounded-2xl border-2 p-5 text-start transition-all',
+                  'flex flex-col justify-between rounded-2xl border-2 p-4 text-start transition-all',
                   selectedExam === 'step'
-                    ? 'border-blue-600 bg-blue-50/60 shadow-sm'
+                    ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-600/25 shadow-sm'
                     : 'border-slate-200 bg-white hover:border-slate-300',
                 ].join(' ')}
               >
@@ -376,65 +378,37 @@ export function PublicDiagnosticPage() {
                   <h2 className="text-lg font-extrabold text-slate-900">
                     اختبار ستيب (STEP)
                   </h2>
-                  <p className="text-xs leading-relaxed text-slate-600">توزيع تدريبي مرجعي في المنصة: القراءة (40%)، القواعد (30%)، الاستماع (20%)، والتحليل الكتابي (10%) — يُرجى مراجعة المواصفة الرسمية المعتمدة للهيئة لأوزان الاختبار الرسمية.</p>
+                  <p className="text-sm leading-relaxed text-slate-700">توزيع تدريبي للمنصة (منفصل عن المواصفة الرسمية للهيئة): القراءة (40%)، القواعد (30%)، الاستماع (20%)، التحليل الكتابي (10%).</p>
                 </div>
-                <p className="mt-4 text-xs font-bold text-blue-800">20 سؤالاً • 15 دقيقة</p>
+                <p className="mt-3 text-sm font-bold text-blue-800">{selectedCountLabelAr} • {selectedLengthMeta.durationLabelAr}</p>
               </button>
             </div>
 
-            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-start">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-slate-800 sm:text-sm">
-                  اختر طول الاختبار التشخيصي والمدة والمخرجات:
-                </span>
-                <span className="text-[11px] font-semibold text-slate-600">
-                  المخرجات: نطاق تقدير تدريبي + الدقة + أضعف 3 مهارات
-                </span>
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {DIAGNOSTIC_LENGTH_OPTIONS.map((opt) => {
-                  const active = selectedLength === opt.count;
-                  return (
-                    <button
-                      key={opt.count}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSelectedLength(opt.count)}
-                      className={[
-                        'rounded-xl border p-3 text-start transition-all',
-                        active
-                          ? 'border-emerald-600 bg-white ring-1 ring-emerald-600 shadow-xs'
-                          : 'border-slate-200 bg-white/80 hover:border-slate-300',
-                      ].join(' ')}
-                    >
-                      <div className="text-xs font-extrabold text-slate-900">{opt.labelAr}</div>
-                      <div className="mt-0.5 text-[11px] font-bold text-emerald-700">
-                        المدة: {opt.durationLabelAr}
-                      </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                        {opt.outputNoteAr}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-[11px] font-medium text-slate-600">
-                احتساب الضمان: يُحتسب الاختبار التشخيصي الأولي ضمن متابعة الضمان عند إكمال جلسة
-                تشخيصية مكتملة في حسابك، بينما التشخيص العام المجاني يساعدك فوراً على تحديد نقاط
-                الضعف وبناء خطتك.
-              </p>
-            </div>
-
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              className="min-h-[52px] text-base"
-              startIcon={<Sparkles className="h-5 w-5" />}
-              onClick={() => void handleStartDiagnostic()}
-            >
-              ابدأ الاختبار التشخيصي المجاني الآن ({selectedLength} أسئلة)
+            <Button variant="primary" size="lg" fullWidth className="min-h-[52px] text-base" startIcon={<Sparkles className="h-5 w-5" />} onClick={() => void handleStartDiagnostic()}>
+              ابدأ التشخيص المجاني الآن ({selectedCountLabelAr} • {selectedLengthMeta.durationLabelAr})
             </Button>
+            <details className="group rounded-2xl border border-slate-200 bg-slate-50/80 text-start">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-extrabold text-slate-700 hover:text-slate-900">
+                <span>خيارات أخرى (10 أو 24 سؤالاً) — المحدد: {selectedLengthMeta.labelAr}</span>
+                <span className="text-[11px] font-bold text-emerald-700 group-open:hidden">خيارات أخرى ▾</span>
+                <span className="hidden text-[11px] font-bold text-slate-500 group-open:inline">إخفاء ▴</span>
+              </summary>
+              <div className="space-y-2.5 border-t border-slate-200 p-4">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {DIAGNOSTIC_LENGTH_OPTIONS.map((opt) => {
+                    const active = selectedLength === opt.count;
+                    return (
+                      <button key={opt.count} type="button" aria-pressed={active} onClick={() => setSelectedLength(opt.count)} className={['rounded-xl border p-3 text-start transition-all', active ? 'border-emerald-600 bg-white ring-1 ring-emerald-600 shadow-xs' : 'border-slate-200 bg-white/80 hover:border-slate-300'].join(' ')}>
+                        <div className="text-xs font-extrabold text-slate-900">{opt.labelAr}</div>
+                        <div className="mt-0.5 text-[11px] font-bold text-emerald-700">المدة: {opt.durationLabelAr}</div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{opt.outputNoteAr}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] font-medium text-slate-600">احتساب الضمان: يفي خيار 24 سؤالاً (الشامل) وحده ببند الاختبار التشخيصي الأولي للضمان، ويلزم إكماله داخل حسابك أو ربطه بحسابك بعد الإنهاء؛ أما خيارا 10 و20 سؤالاً فللتقييم السريع والقياسي فقط.</p>
+              </div>
+            </details>
           </div>
         ) : null}
 
@@ -569,7 +543,7 @@ export function PublicDiagnosticPage() {
 
         {/* Phase 3: Smart Result Screen */}
         {phase === 'result' && result ? (
-          <div className="mx-auto max-w-2xl space-y-6">
+          <div className="mx-auto max-w-2xl space-y-4 sm:space-y-5">
             <Card
               padding="lg"
               className="border-emerald-200 bg-gradient-to-b from-emerald-50/60 via-white to-white text-center shadow-sm"

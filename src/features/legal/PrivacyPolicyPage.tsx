@@ -45,7 +45,7 @@ export function PrivacyPolicyPage() {
             سياسة الخصوصية وحماية البيانات
           </h1>
           <p className="text-sm leading-relaxed text-slate-600">
-            تلتزم «منصة الصفوة التعليمية» بحماية خصوصية الطلاب وأولياء الأمور ومعالجة البيانات
+            تلتزم «منصة الصفوة التعليمية» بحماية خصوصية الطلاب ومعالجة البيانات
             بالحد الأدنى اللازم فقط لتقديم تجربة تدريبية تعليمية آمنة وشفافة.
           </p>
         </div>
@@ -54,7 +54,7 @@ export function PrivacyPolicyPage() {
           <Card padding="md" className="space-y-2 text-start">
             <div className="flex items-center gap-2 text-base font-extrabold text-slate-900">
               <UserCheck className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-              <h2>1. حماية بيانات الطلاب القاصرين والحد الأدنى للبيانات</h2>
+              <h2>1. حماية بيانات الطلاب والحد الأدنى للبيانات</h2>
             </div>
             <p className="text-sm leading-relaxed text-slate-600">
               نجمع فقط البيانات الضرورية لعمل الحساب (البريد الإلكتروني، الاسم الأول/المعرّف، سجل
@@ -77,7 +77,7 @@ export function PrivacyPolicyPage() {
           <Card padding="md" className="space-y-2 text-start">
             <div className="flex items-center gap-2 text-base font-extrabold text-slate-900">
               <BellOff className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-              <h2>3. التحكم الكامل في التذكير اليومي ورابط المتابعة العام</h2>
+              <h2>3. التحكم الكامل في التذكير اليومي وإعدادات الحساب</h2>
             </div>
             <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-slate-600">
               <li>
@@ -89,13 +89,7 @@ export function PrivacyPolicyPage() {
                 <strong>اختياري بالكامل</strong> ولا يُفعّل إلا بعد موافقة صريحة (PDPL)، ويمكن
                 إيقافه في أي لحظة من لوحة الطالب.
               </li>
-              <li>
-                <strong>رابط المتابعة العام:</strong> يقتصر عرض البيانات عبر أي رابط متابعة
-                مفعّل على المؤشرات التدريبية العامة (التقدّم، المحاولات، ومهارات الأولوية) دون
-                كشف بيانات اتصال أو هوية حساسة، ويكون مقيداً بمدة صلاحية محددة ويمكن تعطيله أو
-                إلغاؤه فوراً من الحساب؛ وتخضع أي مشاركة إضافية تخص الطلبة القاصرين لمراجعة مختصة
-                وإجراءات موافقة مناسبة وفق نظام حماية البيانات الشخصية السعودي (PDPL).
-              </li>
+              
             </ul>
           </Card>
 

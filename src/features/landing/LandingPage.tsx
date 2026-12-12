@@ -10,7 +10,6 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { ComplianceFooter } from '../../components/ui/ComplianceFooter';
@@ -59,9 +58,15 @@ export function LandingPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-dvh bg-[#F8FAFC] text-[#090D16]">
+    <div dir="rtl" className="min-h-dvh overflow-x-hidden bg-[#F8FAFC] text-[#090D16]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-50 focus:rounded-xl focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2.5 focus:text-xs focus:font-extrabold focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
+      >
+        تخطّ إلى المحتوى الرئيسي
+      </a>
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--brand-primary)] text-white shadow-xs">
               <Compass className="h-5 w-5" aria-hidden="true" />
@@ -76,10 +81,10 @@ export function LandingPage() {
             </div>
           </div>
 
-          <nav aria-label="روابط الصفحة الرئيسية" className="flex items-center gap-2 sm:gap-3">
+          <nav aria-label="روابط الصفحة الرئيسية" className="flex max-w-full flex-wrap items-center gap-1.5 sm:gap-3">
             <Link
               to="/diagnostic"
-              className="inline-flex min-h-[38px] items-center rounded-xl bg-[var(--brand-primary)] px-3 text-xs font-extrabold text-white hover:opacity-95"
+              className="inline-flex min-h-[38px] items-center rounded-xl bg-[var(--brand-primary)] px-2.5 text-xs font-extrabold text-white hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2 sm:px-3"
             >
               تشخيص مجاني
             </Link>
@@ -91,7 +96,7 @@ export function LandingPage() {
             </a>
             <Link
               to="/login"
-              className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2 sm:px-3"
             >
               تسجيل الدخول
             </Link>
@@ -99,7 +104,7 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:py-14">
+      <main id="main-content" className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:py-14">
         {/* Hero Section */}
         <section className="grid items-center gap-8 lg:grid-cols-12">
           <div className="space-y-5 text-start lg:col-span-7">
@@ -123,18 +128,18 @@ export function LandingPage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to="/diagnostic">
-                <Button
-                  size="lg"
-                  endIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-                >
-                  ابدأ التشخيص المجاني الآن
-                </Button>
+              <Link
+                to="/diagnostic"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-extrabold text-white shadow-sm transition-all hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
+              >
+                <span>ابدأ التشخيص المجاني الآن</span>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <a href="#pricing-preview">
-                <Button variant="outline" size="lg">
-                  استعرض الباقات والأسعار
-                </Button>
+              <a
+                href="#pricing-preview"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-extrabold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
+              >
+                استعرض الباقات والأسعار
               </a>
               <Link
                 to="/pricing"
@@ -216,10 +221,11 @@ export function LandingPage() {
               </ol>
 
               <div className="pt-1">
-                <Link to="/diagnostic" className="block">
-                  <Button variant="secondary" fullWidth>
-                    ابدأ التشخيص المجاني الآن
-                  </Button>
+                <Link
+                  to="/diagnostic"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-extrabold text-slate-900 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
+                >
+                  ابدأ التشخيص المجاني الآن
                 </Link>
               </div>
             </Card>
@@ -324,15 +330,14 @@ export function LandingPage() {
 
                 <Link
                   to={plan.id === 'free' ? '/diagnostic' : '/pricing'}
-                  className="block"
+                  className={[
+                    'inline-flex min-h-[40px] w-full items-center justify-center rounded-xl px-4 py-2 text-xs font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2',
+                    plan.id === 'free' || plan.id === 'full-season'
+                      ? 'bg-[var(--brand-primary)] text-white hover:opacity-95'
+                      : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
+                  ].join(' ')}
                 >
-                  <Button
-                    variant={plan.id === 'free' || plan.id === 'full-season' ? 'primary' : 'outline'}
-                    size="sm"
-                    fullWidth
-                  >
-                    {plan.id === 'free' ? 'ابدأ التشخيص المجاني' : 'عرض تفاصيل الباقة'}
-                  </Button>
+                  {plan.id === 'free' ? 'ابدأ التشخيص المجاني' : 'عرض تفاصيل الباقة'}
                 </Link>
               </Card>
             ))}

@@ -100,7 +100,7 @@ export function GuaranteeTermsPage() {
           </h2>
           <p className="text-sm leading-relaxed text-slate-600">
             يُقصد بـ <strong>«تحسن ملموس»</strong> ارتفاع النتيجة الرسمية المعتمدة في الاختبار
-            المستهدف (GAT أو STEP) بمقدار لا يقل عن <strong>5 نقاط أو 5%</strong> مقارنةً
+            المستهدف (GAT أو STEP) بمقدار لا يقل عن <strong>5 نقاط على مقياس 100</strong> مقارنةً
             بـ <strong>خط الأساس المقبول</strong>، وضمن الشروط التالية:
           </p>
           <ul className="space-y-2 text-sm leading-relaxed text-slate-700">
@@ -108,8 +108,8 @@ export function GuaranteeTermsPage() {
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
                 <strong>خط الأساس المقبول:</strong> آخر نتيجة رسمية سابقة موثقة للاختبار نفسه، أو
-                في حال عدم وجود اختبار رسمي سابق فتُعتمد نتيجة الاختبار التشخيصي الأولي
-                المكتمل داخل المنصة قبل بدء الخطة كخط أساس مرجعي.
+                في حال عدم وجود اختبار رسمي سابق فتُعتمد نتيجة الاختبار التشخيصي الأولي الشامل (24 سؤالاً)
+                المكتمل داخل حسابك في المنصة (أو المرتبط بحسابك) قبل بدء الخطة كخط أساس مرجعي.
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -124,8 +124,7 @@ export function GuaranteeTermsPage() {
                 <span dir="ltr" className="inline-block font-en font-bold">
                   STEP
                 </span>{' '}
-                (أي أن فرق <strong>+5 نقاط</strong> على مقياس 100 يعادل{' '}
-                <strong>+5%</strong> في المقياس المئوي الموحّد، ويُكتفى بتحقق أحد التعبيرين).
+                (أي أن فرق <strong>+5 نقاط على مقياس 100</strong> يُحسب بطرح خط الأساس من الدرجة اللاحقة مباشرةً، وليس كنسبة نمو؛ فمثلاً 68 تحتاج إلى 73 على الأقل).
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -188,7 +187,7 @@ export function GuaranteeTermsPage() {
           <ul className="space-y-2.5 text-sm leading-relaxed text-slate-700">
             <li className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-              <span>إكمال الاختبار التشخيصي الأولي بالكامل داخل المنصة قبل بدء الخطة.</span>
+              <span>إكمال الاختبار التشخيصي الأولي الشامل (24 سؤالاً) داخل حسابك في المنصة قبل بدء الخطة (لا يكفي التشخيص السريع 10 أو 20 سؤالاً وحده).</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />

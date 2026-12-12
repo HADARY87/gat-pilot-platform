@@ -88,12 +88,12 @@ const PRICING_TIERS: PricingTier[] = [
     priceAr: '99',
     periodAr: 'ر.س / 90 يوماً',
     descriptionAr:
-      'مدة اشتراك ثابتة 90 يوماً من التفعيل (بدون تجديد تلقائي) مع خطة يومية واختبارات ستيب الموزونة. إذا كان موعد اختبارك بعد اليوم 120 مثلاً، ينتهي الاشتراك بعد 90 يوماً ما لم تقم بتمديده أو الاشتراك في باقة أطول.',
+      'وصول كامل لمدة 90 يوماً ثابتة من التفعيل (بدون تجديد تلقائي أو تمديد بعد انتهاء المدة) مع خطة يومية واختبارات ستيب وفق التوزيع التدريبي للمنصة (منفصل عن المواصفة الرسمية للهيئة).',
     popular: true,
     features: [
       'وصول كامل لجميع الميزات لمدة 90 يوماً ثابتة من تاريخ التفعيل',
       'خطة يومية منظمة وتوزيع تدريبي للمهارات',
-      'اختبارات ستيب الشاملة الموزونة ومشغّل الاستماع الذكي',
+      'اختبارات ستيب الشاملة (بتوزيع تدريبي للمنصة) ومشغّل الاستماع الذكي',
       'تقرير الأداء الشخصي وبطاقة الفخر للإنجازات',
     ],
     ctaLabelAr: 'طلب تفعيل خطة 90 يوماً',
@@ -105,7 +105,7 @@ const PRICING_TIERS: PricingTier[] = [
     priceAr: '149',
     periodAr: 'ر.س / 365 يوماً',
     descriptionAr:
-      'تغطية شاملة لمدة 365 يوماً ثابتة مع ضمان التحسن المشروط (كل إجابة محتسبة ≥ 3 ثوانٍ؛ وتحسن ملموس = +5 نقاط/5% فأكثر بدليل نتيجة رسمية مقارنةً بخط الأساس المقبول). مدة الباقة مستقلة عن شروط الأهلية.',
+      'تغطية شاملة لمدة 365 يوماً ثابتة مع ضمان التحسن المشروط (كل إجابة محتسبة ≥ 3 ثوانٍ؛ وتحسن ملموس = +5 نقاط على مقياس 100 فأكثر (مثلاً من 68 إلى 73 على الأقل) بدليل نتيجة رسمية مقارنةً بخط الأساس المقبول). مدة الباقة مستقلة عن شروط الأهلية.',
     features: [
       'وصول كامل لجميع الميزات لمدة سنة كاملة (365 يوماً)',
       'خطة تطويرية متكاملة والتذكير اليومي الاختياري (PDPL)',
@@ -301,13 +301,13 @@ export function PricingPage() {
 
                 {tier.id === 'until-exam' ? (
                   <p className="text-center text-[11px] leading-relaxed text-slate-500">
-                    المدة المحددة للباقة هي 90 يوماً ثابتة؛ إذا كان موعد اختبارك بعد اليوم 120 مثلاً فينتهي الاشتراك بعد 90 يوماً ما لم يتم تمديده أو اختيار باقة أطول.
+                    المدة المحددة للباقة هي 90 يوماً ثابتة من التفعيل بدون تجديد تلقائي أو تمديد تلقائي بعد انتهاء الـ 90 يوماً.
                   </p>
                 ) : null}
 
                 {tier.id === 'full-season' ? (
                   <p className="text-center text-[11px] leading-relaxed text-slate-500">
-                    مدة الخطة أو الباقة مستقلة عن شروط الأهلية (21 يوماً، 300 سؤال مؤهل ≥ 3 ثوانٍ/سؤال، محاكيان CBT، ومراجعة ≥ 70% من أخطاء SRS؛ وتحسن ملموس = +5 نقاط/5% بدليل نتيجة رسمية مقارنةً بخط الأساس المقبول). وإذا كان موعد اختبارك أبعد من مدة الخطة فتُحتسب الأهلية ضمن فترة الاشتراك الفعّالة وفق{' '}
+                    مدة الخطة أو الباقة مستقلة عن شروط الأهلية (21 يوماً، 300 سؤال مؤهل ≥ 3 ثوانٍ/سؤال، محاكيان CBT، ومراجعة ≥ 70% من أخطاء SRS؛ وتحسن ملموس = +5 نقاط على مقياس 100 بدليل نتيجة رسمية (مثلاً من 68 إلى 73 على الأقل) مقارنةً بخط الأساس المقبول). وإذا كان موعد اختبارك أبعد من مدة الخطة فتُحتسب الأهلية ضمن فترة الاشتراك الفعّالة وفق{' '}
                     <Link to="/guarantee" className="font-bold text-[var(--brand-primary,#059669)] underline">
                       شروط الضمان والاسترداد
                     </Link>
@@ -372,7 +372,7 @@ export function PricingPage() {
                     className="h-4 w-4 shrink-0 text-[var(--brand-primary,#059669)]"
                     aria-hidden="true"
                   />
-                  <span>وسائل الدفع المعتمدة في المملكة العربية السعودية</span>
+                  <span>وسائل الدفع الإلكتروني (غير متاحة للدفع الفوري حالياً)</span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600">
                   التفعيل الحالي متاح عبر <strong>كود التفعيل من لوحة الطالب</strong> أو{' '}
@@ -383,16 +383,16 @@ export function PricingPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <span className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 text-xs font-extrabold text-slate-800">
-                  مدى <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-teal-700">mada</span>
+                  مدى <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-slate-500">mada</span> <span className="text-[11px] text-slate-500">(قريباً)</span>
                 </span>
                 <span className="inline-flex min-h-[38px] items-center rounded-xl border border-slate-900 bg-slate-900 px-3.5 font-en text-xs font-extrabold text-white">
-                  Apple Pay
+                  Apple Pay (قريباً)
                 </span>
                 <span className="inline-flex min-h-[38px] items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-extrabold text-amber-950">
                   تمارا <span dir="ltr" className="ms-1.5 inline-block font-en text-[11px] text-amber-800">Tamara</span>
                 </span>
                 <span className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 font-en text-xs font-extrabold text-slate-800">
-                  Visa / Mastercard
+                  Visa / Mastercard (قريباً)
                 </span>
               </div>
             </div>

@@ -41,7 +41,7 @@ export function Badge({
   return (
     <span
       className={[
-        'inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap',
+        'inline-flex max-w-full items-center gap-1.5 rounded-full border font-semibold whitespace-normal break-words leading-snug',
         variantClasses[variant],
         sizeClasses[size],
         className,
@@ -51,7 +51,7 @@ export function Badge({
       {...rest}
     >
       {icon ? <span className="inline-flex shrink-0 items-center">{icon}</span> : null}
-      <span>{children}</span>
+      <span className="min-w-0 whitespace-normal break-words">{children}</span>
     </span>
   );
 }
