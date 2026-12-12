@@ -829,7 +829,7 @@ export function SkillCapsuleJourney({
                                 : 'border-[#E2E8F0] bg-[#FAF8F5] text-slate-700 hover:bg-slate-100',
                             ].join(' ')}
                           >
-                            {item.title_ar}
+                            {stripAnswerHintSuffix(item.title_ar)}
                           </button>
                         );
                       })}
