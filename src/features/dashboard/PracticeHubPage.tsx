@@ -304,7 +304,7 @@ export function PracticeHubPage() {
                               <div className="min-w-0 flex-1 space-y-1.5">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-sm font-bold text-slate-900">
-                                    {skill.title_ar}
+                                    {stripAnswerHintSuffix(skill.title_ar)}
                                   </span>
                                   <span className="text-xs font-extrabold text-[var(--brand-text)]">
                                     {metric && metric.attempts_count > 0

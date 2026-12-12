@@ -237,7 +237,7 @@ export function SessionSummaryView({
                     {idx + 1}
                   </span>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">{skill.titleAr}</p>
+                    <p className="text-sm font-bold text-slate-900">{stripAnswerHintSuffix(skill.titleAr)}</p>
                     <p className="text-xs text-slate-500">
                       {skill.total} أسئلة • نسبة الخطأ {skill.wrongPct}% • البطء {skill.slowPct}%
                     </p>

@@ -1,3 +1,7 @@
+if (typeof window !== 'undefined' && window.location.hostname === 'gat-pilot-platform.em-karem87.workers.dev') {
+  const target = 'https://alsafwa-platform.alsafwa-platform.workers.dev' + window.location.pathname + window.location.search + window.location.hash;
+  window.location.replace(target);
+}
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -210,18 +210,18 @@ function buildConciseGoldenRule(
   const hay = `${skill.slug ?? ''} ${skill.title_ar ?? ''}`.toLowerCase();
   if (examSlug.toLowerCase() === 'step') {
     if (hay.includes('listen') || hay.includes('استماع') || hay.includes('مسموع')) {
-      return `ركّز على الفكرة العامة ونبرة المتحدث والأرقام والمواعيد أثناء الاستماع.\nاقرأ السؤال أولاً لتعرف المعلومة المطلوبة قبل بدء المقطع.\nاستبعد الخيارات التي تكرر كلمات سطحية دون معنى السياق في مهارة «${skill.title_ar}».`;
+      return `ركّز على الفكرة العامة ونبرة المتحدث والأرقام والمواعيد أثناء الاستماع.\nاقرأ السؤال أولاً لتعرف المعلومة المطلوبة قبل بدء المقطع.\nاستبعد الخيارات التي تكرر كلمات سطحية دون معنى السياق في مهارة «${stripAnswerHintSuffix(skill.title_ar)}».`;
     }
     if (hay.includes('read') || hay.includes('مقروء') || hay.includes('قراءة') || hay.includes('pronoun')) {
-      return `ابدأ بقراءة السؤال ثم امسح القطعة سريعاً (Skimming & Scanning) للوصول للسطر المستهدف.\nاعتمد على الدليل النصي المباشر ولا تفترض معلومات خارج القطعة.\nفي مهارة «${skill.title_ar}»، راجع الجملة السابقة واللاحقة للتحقق من المعنى الدقيق.`;
+      return `ابدأ بقراءة السؤال ثم امسح القطعة سريعاً (Skimming & Scanning) للوصول للسطر المستهدف.\nاعتمد على الدليل النصي المباشر ولا تفترض معلومات خارج القطعة.\nفي مهارة «${stripAnswerHintSuffix(skill.title_ar)}»، راجع الجملة السابقة واللاحقة للتحقق من المعنى الدقيق.`;
     }
     if (hay.includes('punct') || hay.includes('order') || hay.includes('error') || hay.includes('كتاب')) {
-      return `افحص بنية الجملة: الفاعل، الفعل، علامات الترقيم، والحروف الكبيرة (Capitalization).\nتحقق من ترابط الأفكار والروابط الانتقالية بين الجمل.\nفي مهارة «${skill.title_ar}»، استبعد الخيار الذي يكسر التوازي النحوي أو المعنى.`;
+      return `افحص بنية الجملة: الفاعل، الفعل، علامات الترقيم، والحروف الكبيرة (Capitalization).\nتحقق من ترابط الأفكار والروابط الانتقالية بين الجمل.\nفي مهارة «${stripAnswerHintSuffix(skill.title_ar)}»، استبعد الخيار الذي يكسر التوازي النحوي أو المعنى.`;
     }
-    return `حدّد زمن الجملة وكلمتها المفتاحية وتوافق الفاعل مع الفعل قبل النظر للخيارات.\nطبّق القاعدة النحوية لـ «${skill.title_ar}» واستبعد الخيارات غير المتوافقة زمنياً أو تركيبياً.\nاقرأ الجملة كاملة بعد اختيار الإجابة للتأكد من سلاستها النحوية.`;
+    return `حدّد زمن الجملة وكلمتها المفتاحية وتوافق الفاعل مع الفعل قبل النظر للخيارات.\nطبّق القاعدة النحوية لـ «${stripAnswerHintSuffix(skill.title_ar)}» واستبعد الخيارات غير المتوافقة زمنياً أو تركيبياً.\nاقرأ الجملة كاملة بعد اختيار الإجابة للتأكد من سلاستها النحوية.`;
   }
 
-  return `اقرأ المعطيات بدقة وحدّد المطلوب مباشرة قبل البدء بالحساب أو الاستبعاد.\nطبّق القاعدة الأساسية لمهارة «${skill.title_ar}» واستبعد الخيارات البعيدة منطقياً.\nتحقّق من الإجابة السريعة قبل الانتقال للسؤال التالي لتجنب فخاخ التسرّع.`;
+  return `اقرأ المعطيات بدقة وحدّد المطلوب مباشرة قبل البدء بالحساب أو الاستبعاد.\nطبّق القاعدة الأساسية لمهارة «${stripAnswerHintSuffix(skill.title_ar)}» واستبعد الخيارات البعيدة منطقياً.\nتحقّق من الإجابة السريعة قبل الانتقال للسؤال التالي لتجنب فخاخ التسرّع.`;
 }
 
 function getOptionText(q: PublicQuestion, key: OptionKey): string {
@@ -760,7 +760,7 @@ export function SkillCapsuleJourney({
             </Badge>
           ) : null}
           <Badge variant="primary" size="md">
-            {skill.title_ar}
+            {stripAnswerHintSuffix(skill.title_ar)}
           </Badge>
         </div>
       </div>
@@ -969,7 +969,7 @@ export function SkillCapsuleJourney({
 
             {/* R2 SVG Diagram with #hint-layer toggle */}
             {diagramRelPath ? (
-              <R2SvgDiagramCard diagramRelPath={diagramRelPath} skillTitleAr={skill.title_ar} />
+              <R2SvgDiagramCard diagramRelPath={diagramRelPath} skillTitleAr={stripAnswerHintSuffix(skill.title_ar)} />
             ) : null}
 
             {/* Optional 1-Minute Skill Video */}
@@ -979,7 +979,7 @@ export function SkillCapsuleJourney({
                   videoUrl={skill.video_url!.trim()}
                   startSec={skill.video_start_sec ?? 0}
                   endSec={skill.video_end_sec ?? null}
-                  title={`شرح مهارة: ${skill.title_ar}`}
+                  title={`شرح مهارة: ${stripAnswerHintSuffix(skill.title_ar)}`}
                   watermarkText={watermarkText}
                 />
               </div>
@@ -1017,7 +1017,7 @@ export function SkillCapsuleJourney({
           >
             <Loader2 className="h-8 w-8 animate-spin text-[var(--brand-primary)]" />
             <p className="text-sm font-semibold text-slate-700">
-              جارٍ تجهيز 3 أسئلة تطبيقية لمهارة «{skill.title_ar}»...
+              جارٍ تجهيز 3 أسئلة تطبيقية لمهارة «{stripAnswerHintSuffix(skill.title_ar)}»...
             </p>
           </Card>
         ) : loadError ? (
@@ -1083,7 +1083,7 @@ export function SkillCapsuleJourney({
                   videoUrl={skill.video_url!.trim()}
                   startSec={skill.video_start_sec ?? 0}
                   endSec={skill.video_end_sec ?? null}
-                  title={`شرح مهارة: ${skill.title_ar}`}
+                  title={`شرح مهارة: ${stripAnswerHintSuffix(skill.title_ar)}`}
                   watermarkText={watermarkText}
                 />
               ) : null}
@@ -1278,7 +1278,7 @@ export function SkillCapsuleJourney({
 
           <div className="space-y-1">
             <h2 className="text-xl font-extrabold text-[#090D16]">
-              أحسنت! أتممت كبسولة «{skill.title_ar}»
+              أحسنت! أتممت كبسولة «{stripAnswerHintSuffix(skill.title_ar)}»
             </h2>
             <p className="text-sm text-slate-600">
               جاهزيتك التقديرية الآن:{' '}
@@ -1353,7 +1353,7 @@ export function SkillCapsuleJourney({
       <StudentFlexCard
         isOpen={isFlexCardOpen}
         onClose={() => setIsFlexCardOpen(false)}
-        achievementTitleAr={`إتقان مهارة: ${skill.title_ar}`}
+        achievementTitleAr={`إتقان مهارة: ${stripAnswerHintSuffix(skill.title_ar)}`}
         examTitleAr={examTitleAr}
         accuracyPct={accuracyPct}
         avgSpeedSec={avgSpeedSec}

@@ -401,6 +401,7 @@ function guessMediaContentType(key: string): string {
 }
 
 export default {
+  async fetch(request: Request): Promise<Response> { const url = new URL(request.url); if (url.hostname === 'gat-pilot-platform.em-karem87.workers.dev') { url.protocol = 'https:'; url.hostname = 'alsafwa-platform.alsafwa-platform.workers.dev'; return Response.redirect(url.toString(), 301); } return new Response('Not found', { status: 404 }); },
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/media/')) {

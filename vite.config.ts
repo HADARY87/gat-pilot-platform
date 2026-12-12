@@ -56,7 +56,7 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api\//, /supabase/i],
+        navigateFallbackDenylist: [/^\/api\//, /supabase/i, /^\/robots\.txt$/i, /^\/sitemap\.xml$/i],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
         runtimeCaching: [
           {

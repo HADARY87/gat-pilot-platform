@@ -160,7 +160,7 @@ export function DailyLessonCard({
               ) : null}
             </div>
 
-            <h2 className="text-base font-extrabold text-slate-900">{lesson.title_ar}</h2>
+            <h2 className="text-base font-extrabold text-slate-900">{stripAnswerHintSuffix(lesson.title_ar)}</h2>
             {lesson.summary_ar ? (
               <p className="max-w-xl text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {lesson.summary_ar}

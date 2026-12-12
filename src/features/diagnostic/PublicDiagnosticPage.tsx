@@ -454,7 +454,7 @@ export function PublicDiagnosticPage() {
             <Card padding="md">
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="primary">{currentQuestion.skill_title_ar}</Badge>
+                  <Badge variant="primary">{stripAnswerHintSuffix(currentQuestion.skill_title_ar)}</Badge>
                   <Badge variant="neutral">
                     السؤال {currentIndex + 1} من {questions.length}
                   </Badge>
@@ -613,7 +613,7 @@ export function PublicDiagnosticPage() {
                           {idx + 1}
                         </span>
                         <div>
-                          <p className="text-sm font-bold text-slate-900">{sk.skill_title_ar}</p>
+                          <p className="text-sm font-bold text-slate-900">{stripAnswerHintSuffix(sk.skill_title_ar)}</p>
                           <p className="text-xs text-slate-500">
                             أجبت بشكل صحيح على {sk.correct} من {sk.total} أسئلة
                           </p>

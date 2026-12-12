@@ -356,7 +356,7 @@ export function DashboardPage() {
                         <div className="min-w-0 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <h2 className="text-sm font-extrabold text-[#090D16] sm:text-base">
-                              {skill.title_ar}
+                              {stripAnswerHintSuffix(skill.title_ar)}
                             </h2>
 
                             {isActive ? (

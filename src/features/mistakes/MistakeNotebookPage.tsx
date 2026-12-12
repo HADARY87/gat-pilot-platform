@@ -904,7 +904,7 @@ export function MistakeNotebookPage() {
                         }
                         className="flex min-h-[56px] items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-4 py-3 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]"
                       >
-                        <span className="text-sm font-bold text-[#090D16]">{skill.title_ar}</span>
+                        <span className="text-sm font-bold text-[#090D16]">{stripAnswerHintSuffix(skill.title_ar)}</span>
                         <Play
                           className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
                           aria-hidden="true"
