@@ -1,6 +1,7 @@
 import { applyPageSeo } from '../../lib/pageSeo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import {
   ArrowRight,
   Award,

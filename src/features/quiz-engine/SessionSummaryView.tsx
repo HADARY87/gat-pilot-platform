@@ -1,4 +1,5 @@
 import { Award, Clock, RotateCcw, ArrowRight, TrendingDown } from 'lucide-react';
+import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import type {
   OptionKey,
   PublicQuestion,

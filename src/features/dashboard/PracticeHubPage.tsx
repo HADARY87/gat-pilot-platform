@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import {
   BookOpen,
   ChevronDown,

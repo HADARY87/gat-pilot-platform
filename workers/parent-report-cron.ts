@@ -401,8 +401,13 @@ function guessMediaContentType(key: string): string {
 }
 
 export default {
-  async fetch(request: Request): Promise<Response> { const url = new URL(request.url); if (url.hostname === 'gat-pilot-platform.em-karem87.workers.dev') { url.protocol = 'https:'; url.hostname = 'alsafwa-platform.alsafwa-platform.workers.dev'; return Response.redirect(url.toString(), 301); } return new Response('Not found', { status: 404 }); },
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    const __reqUrl = new URL(request.url);
+    if (__reqUrl.hostname === 'gat-pilot-platform.em-karem87.workers.dev') {
+      __reqUrl.protocol = 'https:';
+      __reqUrl.hostname = 'alsafwa-platform.alsafwa-platform.workers.dev';
+      return Response.redirect(__reqUrl.toString(), 301);
+    }
     const url = new URL(request.url);
     if (url.pathname.startsWith('/media/')) {
       const key = url.pathname.replace(/^\/media\/+/, '');

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import {
   AlertTriangle,
   ArrowLeftRight,

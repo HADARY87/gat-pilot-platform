@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import {
   CheckCircle2,
   Clapperboard,
