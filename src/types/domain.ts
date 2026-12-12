@@ -238,11 +238,13 @@ export interface SignUpCredentials {
   email: string;
   password: string;
   fullName: string;
+  captchaToken?: string;
 }
 
 export interface SignInCredentials {
   email: string;
   password: string;
+  captchaToken?: string;
 }
 
 export interface Profile {

@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "verify": "npm run typecheck && npm run build",
     "lint": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "security:audit": "npm audit --omit=dev"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.10",

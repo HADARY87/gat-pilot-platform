@@ -128,6 +128,7 @@ export const authService = {
     email,
     password,
     fullName,
+    captchaToken,
   }: SignUpCredentials): Promise<{ user: AuthUser | null; session: AuthSessionInfo | null }> {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
@@ -136,6 +137,7 @@ export const authService = {
         data: {
           full_name: fullName.trim(),
         },
+        ...(captchaToken ? { captchaToken } : {}),
       },
     });
 
@@ -156,10 +158,12 @@ export const authService = {
   async signInWithPassword({
     email,
     password,
+    captchaToken,
   }: SignInCredentials): Promise<AuthSessionInfo> {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
+      options: captchaToken ? { captchaToken } : undefined,
     });
 
     if (error || !data.session) {

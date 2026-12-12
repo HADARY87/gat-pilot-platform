@@ -3,6 +3,8 @@
 // Cron: "0 6 * * *" (06:00 UTC = 09:00 AM Asia/Riyadh)
 // ============================================================================
 
+import { handleMoyasarPaymentVerification } from './payment-webhook';
+
 interface AssetFetcher {
   fetch(request: Request): Promise<Response>;
 }
@@ -11,6 +13,8 @@ interface WorkerEnv {
   ASSETS: AssetFetcher;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  MOYASAR_SECRET_KEY?: string;
+  MOYASAR_WEBHOOK_SECRET?: string;
   WHATSAPP_API_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
   RESEND_API_KEY?: string;
@@ -65,21 +69,21 @@ function buildDailyReportMessage(params: {
 
   if (params.questionsSolved === 0) {
     return [
-      `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`
+      `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
       `صباح الخير ${firstName}`,
-      `- خطتك اليوم بانتظارك: ابدأ بجلسة إنقاذ سريعة لمدة 5 دقائق للحفاظ على الالتزام.`
-      `- يمكنك إيقاف هذا التذكير في أي وقت من لوحة الطالب.`
+      `- خطتك اليوم بانتظارك: ابدأ بجلسة إنقاذ سريعة لمدة 5 دقائق للحفاظ على الالتزام.`,
+      `- يمكنك إيقاف هذا التذكير في أي وقت من لوحة الطالب.`,
     ].join('\n');
   }
 
   return [
-    `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`
-    `صباح الخير ${firstName}، إليك ملخص إنجازك في آخر 24 ساعة:`
-    `- الأسئلة المحلولة: ${params.questionsSolved}`
-    `- نسبة الدقة: ${params.accuracyPct}%`
-    `- وقت التدريب: ${params.studyMinutes} دقيقة`
-    `- التقدير التدريبي: ${params.predictedScore} / 100`
-    `- واصل خطتك اليومية ومراجعة أخطائك المستحقة — يمكنك إيقاف التذكير في أي وقت.`
+    `منصة الصفوة التعليمية — تذكير الطالب اليومي (9:00 صباحاً)`,
+    `صباح الخير ${firstName}، إليك ملخص إنجازك في آخر 24 ساعة:`,
+    `- الأسئلة المحلولة: ${params.questionsSolved}`,
+    `- نسبة الدقة: ${params.accuracyPct}%`,
+    `- وقت التدريب: ${params.studyMinutes} دقيقة`,
+    `- التقدير التدريبي: ${params.predictedScore} / 100`,
+    `- واصل خطتك اليومية ومراجعة أخطائك المستحقة — يمكنك إيقاف التذكير في أي وقت.`,
   ].join('\n');
 }
 
@@ -116,7 +120,7 @@ async function sendWhatsAppMessage(
 async function sendResendEmail(
   env: WorkerEnv,
   toEmail: string,
-  studentName: string,
+  _studentName: string,
   body: string
 ): Promise<boolean> {
   if (!env.RESEND_API_KEY || !toEmail.includes('@')) {
@@ -251,6 +255,31 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
       );
     } catch (err) {
       console.error(`[parent-report-cron] Error processing user ${sub.user_id}:`, err);
+      const errorDetail = err instanceof Error ? err.message : String(err);
+      try {
+        await fetch(`${env.SUPABASE_URL}/rest/v1/parent_report_logs`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            subscription_id: sub.id,
+            user_id: sub.user_id,
+            exam_slug: 'gat',
+            period_hours: 24,
+            questions_solved: 0,
+            accuracy_pct: 0,
+            study_minutes: 0,
+            predicted_score: 0,
+            message_body: `Failed to process daily report: ${errorDetail}`.slice(0, 1000),
+            delivery_channel: sub.parent_whatsapp ? 'whatsapp' : 'email',
+            delivery_status: 'failed',
+          }),
+        });
+      } catch (logErr) {
+        console.error(
+          `[parent-report-cron] Failed to record error log for user ${sub.user_id}:`,
+          logErr
+        );
+      }
     }
   }
 }
@@ -261,6 +290,7 @@ const VALID_SPA_ROUTES = new Set<string>([
   '/pricing',
   '/privacy',
   '/guarantee',
+  '/report',
   '/login',
   '/register',
   '/onboarding',
@@ -284,7 +314,15 @@ function normalizePathname(pathname: string): string {
 }
 
 function isValidSpaRoute(pathname: string): boolean {
-  return VALID_SPA_ROUTES.has(normalizePathname(pathname));
+  const normalized = normalizePathname(pathname);
+  if (VALID_SPA_ROUTES.has(normalized)) {
+    return true;
+  }
+  // Support dynamic public parent report links (/report/:token)
+  if (/^\/report\/[^/]+$/.test(normalized)) {
+    return true;
+  }
+  return false;
 }
 
 function generateNonce(): string {
@@ -298,16 +336,18 @@ function generateNonce(): string {
 }
 
 function buildContentSecurityPolicy(scriptNonce?: string): string {
-  const scriptSrc = scriptNonce ? `script-src 'self' 'nonce-${scriptNonce}'` : "script-src 'self'";
+  const scriptSrc = scriptNonce
+    ? `script-src 'self' 'nonce-${scriptNonce}' https://challenges.cloudflare.com https://cdn.moyasar.com`
+    : "script-src 'self' https://challenges.cloudflare.com https://cdn.moyasar.com";
   return [
     "default-src 'self'",
     scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.moyasar.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https://*.r2.dev https://*.supabase.co",
     "media-src 'self' blob: https://*.r2.dev",
-    "frame-src 'none'",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.dev",
+    'frame-src https://challenges.cloudflare.com https://api.moyasar.com',
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.dev https://challenges.cloudflare.com https://api.moyasar.com",
     "worker-src 'self'",
     "manifest-src 'self'",
     "form-action 'self'",
@@ -409,22 +449,63 @@ export default {
       return Response.redirect(__reqUrl.toString(), 301);
     }
     const url = new URL(request.url);
+    if (url.pathname === '/api/payments/webhook') {
+      const paymentRes = await handleMoyasarPaymentVerification(request, {
+        SUPABASE_URL: env.SUPABASE_URL,
+        SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
+        MOYASAR_SECRET_KEY: env.MOYASAR_SECRET_KEY,
+        MOYASAR_WEBHOOK_SECRET: env.MOYASAR_WEBHOOK_SECRET,
+      });
+      const paymentHeaders = new Headers(paymentRes.headers);
+      applySecurityHeaders(paymentHeaders);
+      return new Response(paymentRes.body, {
+        status: paymentRes.status,
+        statusText: paymentRes.statusText,
+        headers: paymentHeaders,
+      });
+    }
+
     if (url.pathname.startsWith('/media/')) {
       const key = url.pathname.replace(/^\/media\/+/, '');
       if (!key || key.includes('..')) {
         return buildNotFoundResponse(request, url.pathname);
       }
       const r2Url = `https://pub-e5a38e70269e406893e6500fa83a298e.r2.dev/${key}`;
-      const upstream = await fetch(r2Url, { method: request.method });
-      const headers = new Headers(upstream.headers);
-      headers.set('Content-Type', guessMediaContentType(key));
-      headers.set('Cache-Control', 'public, max-age=3600');
-      applySecurityHeaders(headers);
-      return new Response(request.method === 'HEAD' ? null : upstream.body, {
-        status: upstream.status,
-        statusText: upstream.statusText,
-        headers,
+      const upstreamReqHeaders = new Headers();
+      const rangeHeader = request.headers.get('range');
+      if (rangeHeader) {
+        upstreamReqHeaders.set('Range', rangeHeader);
+      }
+      const ifNoneMatch = request.headers.get('if-none-match');
+      if (ifNoneMatch) {
+        upstreamReqHeaders.set('If-None-Match', ifNoneMatch);
+      }
+
+      const upstream = await fetch(r2Url, {
+        method: request.method,
+        headers: upstreamReqHeaders,
       });
+
+      const headers = new Headers(upstream.headers);
+      if (upstream.status !== 304) {
+        headers.set('Content-Type', guessMediaContentType(key));
+      }
+      headers.set('Accept-Ranges', 'bytes');
+      headers.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      if (!headers.get('etag')) {
+        const len = headers.get('content-length') || '0';
+        const mod = headers.get('last-modified') || '';
+        headers.set('ETag', `W/"${key.length}-${len}-${mod.length}"`);
+      }
+      applySecurityHeaders(headers);
+      return new Response(
+        request.method === 'HEAD' || upstream.status === 304 ? null : upstream.body,
+        {
+          status: upstream.status,
+          statusText: upstream.statusText,
+          headers,
+        }
+      );
     }
 
     let response = await env.ASSETS.fetch(request);

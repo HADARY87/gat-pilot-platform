@@ -16,6 +16,9 @@ dev-dist
 .env.r2
 scripts/.env.r2
 video-factory/.env
+.secrets.tmp.json
+*.pem
+*.key
 !.env.example
 
 # Logs
@@ -32,4 +35,7 @@ pnpm-debug.log*
 .idea
 .DS_Store
 Thumbs.db
+factory-out/
 scripts/factory-out/
+out/
+reports/

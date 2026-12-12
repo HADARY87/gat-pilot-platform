@@ -13,15 +13,42 @@ import {
   useAuth,
 } from './features/auth';
 import { DashboardPage, PracticeHubPage } from './features/dashboard';
-import { QuizSessionPage } from './features/quiz-engine';
-import { MicroSprintPage } from './features/sprint';
-import { GuaranteeTermsPage, PricingPage, PrivacyPolicyPage } from './features/legal';
-import { PublicDiagnosticPage } from './features/diagnostic';
 import { LandingPage } from './features/landing/LandingPage';
 import { AdminRoute } from './features/admin';
 import { NotFoundPage } from './components/NotFoundPage';
 
-// Phase 6: Lazy-load heavy routes (/admin, /cbt, /mistakes) for instant mobile startup
+// Lazy-load heavy & secondary route modules to keep the initial bundle lean
+const PublicParentReportPage = lazy(() => import('./features/parent-report/PublicParentReportPage'));
+const QuizSessionPage = lazy(() =>
+  import('./features/quiz-engine/QuizSessionPage').then((m) => ({
+    default: m.QuizSessionPage,
+  }))
+);
+const MicroSprintPage = lazy(() =>
+  import('./features/sprint/MicroSprintPage').then((m) => ({
+    default: m.MicroSprintPage,
+  }))
+);
+const PublicDiagnosticPage = lazy(() =>
+  import('./features/diagnostic/PublicDiagnosticPage').then((m) => ({
+    default: m.PublicDiagnosticPage,
+  }))
+);
+const PricingPage = lazy(() =>
+  import('./features/legal/PricingPage').then((m) => ({
+    default: m.PricingPage,
+  }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./features/legal/PrivacyPolicyPage').then((m) => ({
+    default: m.PrivacyPolicyPage,
+  }))
+);
+const GuaranteeTermsPage = lazy(() =>
+  import('./features/legal/GuaranteeTermsPage').then((m) => ({
+    default: m.GuaranteeTermsPage,
+  }))
+);
 const MistakeNotebookPage = lazy(() =>
   import('./features/mistakes/MistakeNotebookPage').then((m) => ({
     default: m.MistakeNotebookPage,
@@ -66,6 +93,7 @@ function AppRoutesWithActiveExam() {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/guarantee" element={<GuaranteeTermsPage />} />
+            <Route path="/report/:token" element={<PublicParentReportPage />} />
 
           {/* Unauthenticated-only routes */}
           <Route element={<PublicOnlyRoute />}>

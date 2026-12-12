@@ -665,73 +665,45 @@ export const practiceService = {
   },
 
   /**
-   * Finalizes a quiz session by computing `correct_count` and `score_pct` from its recorded attempts.
+   * Finalizes a quiz session server-side via `finish_session_secure` SECURITY DEFINER RPC
+   * instead of directly updating `quiz_sessions` or `student_mistakes` from the client.
    */
-  async completeQuizSession(sessionId: UUID, totalQuestionsOverride?: number): Promise<QuizSession> {
-    const { data: attempts, error: attemptsError } = await supabase
-      .from('question_attempts')
-      .select('is_correct')
-      .eq('session_id', sessionId);
+  async completeQuizSession(sessionId: UUID, _totalQuestionsOverride?: number): Promise<QuizSession> {
+    const { data, error } = await supabase.rpc('finish_session_secure', {
+      p_session_id: sessionId,
+    });
 
-    if (attemptsError) {
+    if (error) {
       throw new Error(
-        translateDbErrorToArabic(attemptsError.message, 'تعذّر إنهاء الجلسة وحفظ النتيجة.')
+        translateDbErrorToArabic(error.message, 'تعذّر إنهاء الجلسة وحفظ النتيجة.')
       );
     }
 
-    const attemptsList = attempts ?? [];
-    const correctCount = attemptsList.filter((a) => Boolean(a.is_correct)).length;
-    const denominator =
-      totalQuestionsOverride && totalQuestionsOverride > 0
-        ? totalQuestionsOverride
-        : attemptsList.length;
-
-    const scorePct =
-      denominator > 0
-        ? Number(((correctCount / denominator) * 100).toFixed(2))
-        : 0;
-
-    const updatePayload: Record<string, unknown> = {
-      status: 'completed',
-      correct_count: correctCount,
-      score_pct: scorePct,
-      completed_at: new Date().toISOString(),
-    };
-
-    if (totalQuestionsOverride !== undefined) {
-      updatePayload.total_questions = totalQuestionsOverride;
-    } else if (attemptsList.length > 0) {
-      updatePayload.total_questions = attemptsList.length;
+    const rawRow = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+    if (rawRow && typeof rawRow === 'object' && rawRow.id && rawRow.exam_id) {
+      return mapQuizSession(rawRow);
     }
 
-    let { data, error } = await supabase
+    // If the RPC returned a compact summary payload or void, read the finalized session row
+    const { data: sessionRow, error: fetchError } = await supabase
       .from('quiz_sessions')
-      .update(updatePayload)
-      .eq('id', sessionId)
       .select(QUIZ_SESSION_COLUMNS)
+      .eq('id', sessionId)
       .single();
 
-    // Compatibility fallback if score_pct column differs in an older schema snapshot
-    if (error && /column .* does not exist|schema cache/i.test(error.message)) {
-      const safePayload = { ...updatePayload };
-      delete safePayload.score_pct;
-      const fallbackRes = await supabase
-        .from('quiz_sessions')
-        .update(safePayload)
-        .eq('id', sessionId)
-        .select('id, user_id, exam_id, mode, total_questions, correct_count, duration_limit_sec, started_at, completed_at')
-        .single();
-      data = fallbackRes.data ? { ...fallbackRes.data, score_pct: scorePct } : null;
-      error = fallbackRes.error;
-    }
-
-    if (error || !data) {
+    if (fetchError || !sessionRow) {
       throw new Error(
-        translateDbErrorToArabic(error?.message, 'تعذّر إنهاء الجلسة وحفظ النتيجة.')
+        translateDbErrorToArabic(fetchError?.message, 'تعذّر إنهاء الجلسة وحفظ النتيجة.')
       );
     }
 
-    return mapQuizSession(data as Record<string, unknown>);
+    const mergedRow: Record<string, unknown> = {
+      ...(sessionRow as Record<string, unknown>),
+      ...(rawRow && typeof rawRow === 'object' ? rawRow : {}),
+      id: (sessionRow as Record<string, unknown>).id,
+    };
+
+    return mapQuizSession(mergedRow);
   },
 
   /**

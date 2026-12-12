@@ -7,6 +7,7 @@ import { Button } from '../../components/ui';
 import { useAuth } from './AuthContext';
 import { AuthLayout } from './AuthLayout';
 import { isEmailNotConfirmedError, mapAuthErrorToArabic } from './authErrors';
+import { isTurnstileEnabled, TurnstileWidget } from './TurnstileWidget';
 
 const RESEND_COOLDOWN_SEC = 60;
 
@@ -33,6 +34,8 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [kickedNotice, setKickedNotice] = useState<string | null>(
     () => sessionConflictMessage || authService.consumeSessionKickedNotice()
   );
@@ -128,11 +131,17 @@ export function LoginPage() {
       return;
     }
 
+    if (isTurnstileEnabled && !captchaToken) {
+      setErrorMessage('يرجى إكمال التحقق الأمني قبل تسجيل الدخول.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await authService.signInWithPassword({
         email: email.trim(),
         password,
+        captchaToken: captchaToken ?? undefined,
       });
       const redirectTarget = resolveSafeRedirectTarget(location.state);
       navigate(redirectTarget, { replace: true });
@@ -148,6 +157,10 @@ export function LoginPage() {
       }
     } finally {
       setIsSubmitting(false);
+      if (isTurnstileEnabled) {
+        setCaptchaToken(null);
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   }
 
@@ -313,6 +326,8 @@ export function LoginPage() {
             </button>
           </div>
         </div>
+
+        <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} />
 
         <div className="space-y-2.5 pt-2">
           <Button

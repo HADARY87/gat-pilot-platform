@@ -6,6 +6,7 @@ import { readGuestDiagnosticResult } from '../../services/diagnostic.service';
 import { Button } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
 import { mapAuthErrorToArabic } from './authErrors';
+import { isTurnstileEnabled, TurnstileWidget } from './TurnstileWidget';
 
 const RESEND_COOLDOWN_SEC = 60;
 
@@ -16,6 +17,8 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,13 +71,18 @@ export function RegisterPage() {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.');
+    if (password.length < 8) {
+      setErrorMessage('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
       return;
     }
 
     if (password !== confirmPassword) {
       setErrorMessage('كلمتا المرور غير متطابقتين.');
+      return;
+    }
+
+    if (isTurnstileEnabled && !captchaToken) {
+      setErrorMessage('يرجى إكمال التحقق الأمني قبل إنشاء الحساب.');
       return;
     }
 
@@ -84,6 +92,7 @@ export function RegisterPage() {
         email: email.trim(),
         password,
         fullName: '',
+        captchaToken: captchaToken ?? undefined,
       });
 
       if (result.session) {
@@ -97,6 +106,10 @@ export function RegisterPage() {
       setErrorMessage(mapAuthErrorToArabic(msg));
     } finally {
       setIsSubmitting(false);
+      if (isTurnstileEnabled) {
+        setCaptchaToken(null);
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   }
 
@@ -244,10 +257,10 @@ export function RegisterPage() {
                 dir="ltr"
                 autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="6 أحرف على الأقل"
+                placeholder="8 أحرف على الأقل"
                 className="min-h-[52px] w-full rounded-xl border border-slate-300 bg-white ps-10 pe-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
               />
               <button
@@ -285,7 +298,7 @@ export function RegisterPage() {
                 dir="ltr"
                 autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="أعد كتابة كلمة المرور"
@@ -307,6 +320,8 @@ export function RegisterPage() {
               </button>
             </div>
           </div>
+
+          <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} />
 
           <div className="space-y-2.5 pt-2">
             <Button

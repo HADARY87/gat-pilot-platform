@@ -38,7 +38,7 @@ function mapPlan(row: Record<string, unknown>): Plan {
 
 const PLAN_COLUMNS = 'id, exam_id, code, title_ar, duration_days, price_sar, is_active, created_at';
 const SUBSCRIPTION_COLUMNS =
-  'id, user_id, exam_id, plan_id, status, access_code_used, starts_at, expires_at, created_at';
+  'id, user_id, exam_id, plan_id, status, access_code_used, starts_at, ends_at, created_at';
 const ACCESS_CODE_COLUMNS =
   'id, code, plan_id, max_uses, used_count, expires_at, created_at';
 
@@ -99,7 +99,7 @@ export const subscriptionService = {
     const activeRows = ((data ?? []) as unknown as Array<Record<string, unknown>>)
       .map((raw) => ({
         ...(raw as unknown as Subscription),
-        ends_at: String(raw.ends_at ?? raw.expires_at ?? ''),
+        ends_at: String(raw.ends_at ?? ''),
       }))
       .filter((sub) => {
         const startOk = !sub.starts_at || new Date(sub.starts_at).getTime() <= nowMs;

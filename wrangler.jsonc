@@ -2,6 +2,7 @@
   "name": "alsafwa-platform",
   "main": "workers/parent-report-cron.ts",
   "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true },
   "triggers": {
     "crons": ["0 6 * * *"]
   },
