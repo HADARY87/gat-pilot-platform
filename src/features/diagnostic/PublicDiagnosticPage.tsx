@@ -1,3 +1,4 @@
+import { applyPageSeo } from '../../lib/pageSeo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -97,6 +98,7 @@ function getOptionText(q: PublicDiagnosticQuestion, key: OptionKey): string {
 }
 
 export function PublicDiagnosticPage() {
+  useEffect(() => { applyPageSeo({ title: 'الاختبار التشخيصي المجاني | منصة الصفوة التعليمية', description: 'ابدأ اختباراً تشخيصياً سريعاً لتحديد مستوى جاهزيتك في القدرات وستيب وتوجيه خطة التدريب.', path: '/diagnostic' }); }, []);
   const navigate = useNavigate();
   const { session } = useAuth();
 
@@ -284,15 +286,15 @@ export function PublicDiagnosticPage() {
         ) : null}
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-3.5 py-2.5 sm:px-6 sm:py-8">
         {/* Phase 1: Exam Picker Setup */}
         {phase === 'setup' ? (
-          <div className="mx-auto max-w-2xl space-y-4 sm:space-y-5">
+          <div className="mx-auto max-w-2xl space-y-2.5 sm:space-y-5">
             <div className="space-y-2.5 text-center">
               <Badge variant="primary" size="md" className="max-w-full whitespace-normal text-center leading-snug" icon={<Compass className="h-3.5 w-3.5 shrink-0" />}>
                 التشخيص العام المجاني ({selectedCountLabelAr}) — بدون تسجيل أو بطاقة دفع
               </Badge>
-              <h1 className="text-xl font-extrabold leading-snug text-slate-900 sm:text-3xl">
+              <h1 className="text-lg font-extrabold leading-snug text-slate-900 sm:text-3xl">
                 اعرف نطاق تقديرك التدريبي وأضعف 3 مهارات لديك في {selectedLengthMeta.durationLabelAr}
               </h1>
               <p className="text-sm leading-relaxed text-slate-600">
@@ -543,7 +545,7 @@ export function PublicDiagnosticPage() {
 
         {/* Phase 3: Smart Result Screen */}
         {phase === 'result' && result ? (
-          <div className="mx-auto max-w-2xl space-y-4 sm:space-y-5">
+          <div className="mx-auto max-w-2xl space-y-2.5 sm:space-y-5">
             <Card
               padding="lg"
               className="border-emerald-200 bg-gradient-to-b from-emerald-50/60 via-white to-white text-center shadow-sm"

@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { applyPageSeo } from '../../lib/pageSeo';
 import { ArrowRight, Award, CheckCircle2, Clock, Gauge, Info, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
 import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
@@ -9,12 +11,13 @@ export function GuaranteeTermsPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
 
+  useEffect(() => { applyPageSeo({ title: 'شروط ضمان التحسن | منصة الصفوة التعليمية', description: 'تعرف على شروط وأهلية ضمان التحسن وآلية المتابعة والاسترداد في منصة الصفوة التعليمية.', path: '/guarantee' }); }, []);
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
-            to={session ? '/dashboard' : '/login'}
+            to="/"
             className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-1 text-start"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary,#059669)] text-white shadow-xs">
@@ -43,7 +46,7 @@ export function GuaranteeTermsPage() {
             شفافية كاملة — شروط مكتوبة وموحّدة قبل الشراء
           </Badge>
           <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">
-            شروط الضمان الذهبي والاسترداد
+            شروط ضمان التحسن (باقة موسم كامل + ضمان — 149 ر.س)
           </h1>
           <p className="text-sm leading-relaxed text-slate-600">
             نؤمن في «منصة الصفوة التعليمية» بالصدق الأكاديمي الكامل؛ لذلك نضع شروطاً موحّدة

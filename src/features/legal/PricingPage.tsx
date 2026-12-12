@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { applyPageSeo } from '../../lib/pageSeo';
 import {
   ArrowRight,
   Building2,
@@ -135,12 +137,13 @@ export function PricingPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
 
+  useEffect(() => { applyPageSeo({ title: 'الباقات والأسعار | منصة الصفوة التعليمية', description: 'تعرف على باقات منصة الصفوة التعليمية لـ GAT و STEP ومدة الاشتراك ووسائل التفعيل.', path: '/pricing' }); }, []);
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
-            to={session ? '/dashboard' : '/login'}
+            to="/"
             className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-1 text-start"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary,#059669)] text-white shadow-xs">
@@ -329,10 +332,10 @@ export function PricingPage() {
               </div>
               <div className="space-y-1">
                 <Badge variant="info" size="sm">
-                  المدارس والمعلمون
+                  المدارس والمعلمون (قريباً)
                 </Badge>
                 <h2 className="text-lg font-extrabold text-slate-900">
-                  تجربة مجانية للوحة المعلم وفصول بكود مخصص
+                  لوحة المعلم والفصول قيد التطوير (قريباً) — التفعيل التجريبي حالياً بالتواصل المباشر
                 </h2>
                 <p className="max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
                   وفّر لطلاب مدرستك أو مجموعتك التدريبية فصولاً منظمة بكود انضمام خاص وتقارير متابعة
@@ -343,7 +346,7 @@ export function PricingPage() {
 
             <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto">
               <a
-                href={buildUpgradeMailtoLink('المدارس والمعلمون (تجربة لوحة المعلم وفصول بكود)')}
+                href={buildUpgradeMailtoLink('المدارس والمعلمون (قريباً) (تجربة لوحة المعلم وفصول بكود)')}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 sm:w-auto"
               >
                 <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />

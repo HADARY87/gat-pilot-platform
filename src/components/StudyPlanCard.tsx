@@ -1,3 +1,4 @@
+import { stripAnswerHintSuffix } from '../lib/answerHint';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -405,7 +406,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
             <div className="flex flex-wrap gap-2">
               {plan.priorityWeakSkills.map((skill) => (
                 <Badge key={skill.skillId} variant="warning" size="sm">
-                  {skill.titleAr}
+                  {stripAnswerHintSuffix(skill.titleAr)}
                   {skill.attemptsCount > 0 ? ` (${skill.accuracyPct}%)` : ''}
                 </Badge>
               ))}

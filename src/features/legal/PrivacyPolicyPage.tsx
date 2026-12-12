@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { applyPageSeo } from '../../lib/pageSeo';
 import { ArrowRight, Gauge, Lock, ShieldCheck, UserCheck, BellOff, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, ComplianceFooter } from '../../components/ui';
 import { OFFICIAL_SUPPORT_EMAIL } from '../../config/brand';
@@ -8,12 +10,13 @@ export function PrivacyPolicyPage() {
   const navigate = useNavigate();
   const { session } = useAuth();
 
+  useEffect(() => { applyPageSeo({ title: 'سياسة الخصوصية | منصة الصفوة التعليمية', description: 'اطلع على سياسة الخصوصية وحماية البيانات في منصة الصفوة التعليمية.', path: '/privacy' }); }, []);
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
-            to={session ? '/dashboard' : '/login'}
+            to="/"
             className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-1 text-start"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary,#059669)] text-white shadow-xs">

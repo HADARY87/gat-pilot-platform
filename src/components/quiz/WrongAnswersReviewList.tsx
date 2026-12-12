@@ -1,3 +1,4 @@
+import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -165,7 +166,7 @@ export function WrongAnswersReviewList({
                       </span>
                       {skill?.title_ar ? (
                         <Badge variant="neutral" size="sm">
-                          {skill.title_ar}
+                          {stripAnswerHintSuffix(skill.title_ar)}
                         </Badge>
                       ) : null}
                     </div>
@@ -323,7 +324,7 @@ export function WrongAnswersReviewList({
                             setActiveVideo({
                               url: videoUrl,
                               title: skill?.title_ar
-                                ? `شرح فيديو: ${skill.title_ar}`
+                                ? `شرح فيديو: ${stripAnswerHintSuffix(skill.title_ar)}`
                                 : 'الشرح بالفيديو',
                             })
                           }

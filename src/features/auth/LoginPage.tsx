@@ -1,3 +1,4 @@
+import { applyPageSeo } from '../../lib/pageSeo';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass, Eye, EyeOff } from 'lucide-react';
@@ -25,6 +26,7 @@ function resolveSafeRedirectTarget(rawState: unknown): string {
 }
 
 export function LoginPage() {
+  useEffect(() => { applyPageSeo({ title: 'تسجيل الدخول | منصة الصفوة التعليمية', description: 'سجّل الدخول إلى حسابك في منصة الصفوة التعليمية لمتابعة خطتك التدريبية ونتائجك.', path: '/login' }); }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const { sessionConflictMessage, clearSessionConflictMessage } = useAuth();
