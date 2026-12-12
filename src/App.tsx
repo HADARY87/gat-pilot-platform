@@ -18,7 +18,6 @@ import { AdminRoute } from './features/admin';
 import { NotFoundPage } from './components/NotFoundPage';
 
 // Lazy-load heavy & secondary route modules to keep the initial bundle lean
-const PublicParentReportPage = lazy(() => import('./features/parent-report/PublicParentReportPage'));
 const QuizSessionPage = lazy(() =>
   import('./features/quiz-engine/QuizSessionPage').then((m) => ({
     default: m.QuizSessionPage,
@@ -93,7 +92,6 @@ function AppRoutesWithActiveExam() {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/guarantee" element={<GuaranteeTermsPage />} />
-            <Route path="/report/:token" element={<PublicParentReportPage />} />
 
           {/* Unauthenticated-only routes */}
           <Route element={<PublicOnlyRoute />}>

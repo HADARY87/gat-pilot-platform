@@ -15,7 +15,7 @@ npm run verify
 $verifyExit = $LASTEXITCODE
 
 Write-Host '=== 4. Live Production Headers Audit ===' -ForegroundColor Cyan
-$endpoints = @('/', '/report/expired-test-token', '/media/healthcheck.mp3')
+$endpoints = @('/', '/dashboard', '/media/healthcheck.mp3')
 $headerResults = @()
 
 foreach ($ep in $endpoints) {

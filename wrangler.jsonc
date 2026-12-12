@@ -1,11 +1,8 @@
 {
   "name": "alsafwa-platform",
-  "main": "workers/parent-report-cron.ts",
+  "main": "workers/index.ts",
   "compatibility_date": "2026-12-04",
   "observability": { "enabled": true },
-  "triggers": {
-    "crons": ["0 6 * * *"]
-  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "none",
