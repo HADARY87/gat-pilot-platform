@@ -55,9 +55,8 @@ export const analyticsService = {
       query = query.eq('session_id', options.sessionId);
     }
 
-    if (options?.limit && options.limit > 0) {
-      query = query.limit(options.limit);
-    }
+    const effectiveLimit = options?.limit && options.limit > 0 ? options.limit : 500;
+    query = query.limit(effectiveLimit);
 
     const { data, error } = await query;
 
@@ -85,9 +84,8 @@ export const analyticsService = {
       query = query.eq('exam_id', options.examId);
     }
 
-    if (options?.limit && options.limit > 0) {
-      query = query.limit(options.limit);
-    }
+    const effectiveLimit = options?.limit && options.limit > 0 ? options.limit : 500;
+    query = query.limit(effectiveLimit);
 
     const { data, error } = await query;
 

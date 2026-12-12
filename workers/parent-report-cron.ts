@@ -160,7 +160,7 @@ async function runDailyParentReports(env: WorkerEnv): Promise<void> {
   };
 
   const subsRes = await fetch(
-    `${env.SUPABASE_URL}/rest/v1/parent_report_subscriptions?is_enabled=eq.true&pdpl_consent_accepted=eq.true&select=*`,
+    `${env.SUPABASE_URL}/rest/v1/parent_report_subscriptions?is_enabled=eq.true&pdpl_consent_accepted=eq.true&select=id,user_id,parent_name,parent_whatsapp,parent_email,is_locked_by_parent,daily_send_hour_ksa,last_sent_at&limit=15`,
     { headers }
   );
 

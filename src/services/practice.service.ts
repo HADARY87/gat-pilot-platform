@@ -729,6 +729,8 @@ export const practiceService = {
       query = query.lte('next_review_at', new Date().toISOString());
     }
 
+    query = query.limit(500);
+
     const { data, error } = await query;
 
     if (error) {
