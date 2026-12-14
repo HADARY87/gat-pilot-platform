@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FileWarning,
+  RefreshCw,
   Rocket,
   Save,
   Sparkles,
@@ -392,6 +393,126 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
 
   return (
     <div className="space-y-6">
+      {/* =====================================================================
+          PINNED TOP CARD: Weighted Missing Replacement Slots Backfill
+         ===================================================================== */}
+      <Card padding="md" className="border-emerald-200 bg-emerald-50/40 space-y-4">
+        <CardHeader>
+          <div className="space-y-1 text-start">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+              <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                تعويض الفتحات الناقصة تلقائياً حسب الأوزان (Fill Missing Slots by Weight)
+              </h2>
+            </div>
+            <p className="text-xs text-slate-600">
+              فحص وتوليد الأسئلة البديلة للفتحات الناقصة بدقة وفق {exam.title_ar} ومعايير الجودة وبوابة النشر.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {missingSlotsQuery.isLoading ? (
+              <Badge variant="default" size="sm">
+                جارٍ فحص الفتحات الناقصة...
+              </Badge>
+            ) : missingSlotsQuery.isError ? (
+              <Badge variant="warning" size="sm">
+                تعذّر فحص الفتحات
+              </Badge>
+            ) : (
+              <Badge variant={totalMissingSlotsCount > 0 ? 'warning' : 'success'} size="sm">
+                إجمالي النقص: {totalMissingSlotsCount} سؤال ({missingSlots.length} شريحة)
+              </Badge>
+            )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-[40px]"
+              isLoading={missingSlotsQuery.isFetching && !isFillingSlots}
+              disabled={isFillingSlots}
+              startIcon={<RefreshCw className="h-3.5 w-3.5" />}
+              onClick={() => void missingSlotsQuery.refetch()}
+            >
+              إعادة الفحص
+            </Button>
+
+            {isFillingSlots ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-[40px] border-rose-300 text-rose-700 hover:bg-rose-50"
+                onClick={() => {
+                  cancelFillRef.current = true;
+                }}
+              >
+                إيقاف / إلغاء
+              </Button>
+            ) : null}
+
+            <Button
+              variant="primary"
+              size="sm"
+              className="min-h-[40px]"
+              isLoading={isFillingSlots}
+              disabled={totalMissingSlotsCount === 0 || isFillingSlots || missingSlotsQuery.isLoading}
+              startIcon={<Sparkles className="h-4 w-4" />}
+              onClick={() => void handleFillMissingSlotsByWeight()}
+            >
+              بدء تعويض الفتحات الناقصة تلقائياً
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-3">
+          {missingSlotsQuery.isError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
+            >
+              <span>
+                {missingSlotsQuery.error instanceof Error
+                  ? missingSlotsQuery.error.message
+                  : 'تعذّر جلب الفتحات الناقصة من الخادم.'}
+              </span>
+            </div>
+          ) : null}
+
+          {fillProgress ? (
+            <div className="space-y-2 rounded-xl border border-emerald-200 bg-white px-3.5 py-3 text-xs font-bold text-emerald-950">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  الشريحة الحالية: {fillProgress.currentSlot} / {fillProgress.totalSlots}
+                </span>
+                <span>
+                  المولّد: {fillProgress.generated} / {fillProgress.totalMissing} | متخطّى:{' '}
+                  {fillProgress.skipped} | فشل: {fillProgress.failed}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                  style={{
+                    width: `${
+                      fillProgress.totalMissing > 0
+                        ? Math.min(
+                            100,
+                            Math.round(
+                              ((fillProgress.generated + fillProgress.skipped + fillProgress.failed) /
+                                fillProgress.totalMissing) *
+                                100
+                            )
+                          )
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
       {banner ? (
         <div
           role="status"
@@ -428,61 +549,19 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={totalMissingSlotsCount > 0 ? 'warning' : 'success'} size="sm">
-              الفتحات الناقصة: {totalMissingSlotsCount} ({missingSlots.length} شريحة)
-            </Badge>
-
-            {isFillingSlots ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-[42px] border-rose-300 text-rose-700 hover:bg-rose-50"
-                onClick={() => {
-                  cancelFillRef.current = true;
-                }}
-              >
-                إيقاف / إلغاء
-              </Button>
-            ) : null}
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-[42px]"
-              isLoading={isFillingSlots}
-              disabled={totalMissingSlotsCount === 0}
-              startIcon={<Sparkles className="h-4 w-4" />}
-              onClick={() => void handleFillMissingSlotsByWeight()}
-            >
-              تعويض الفتحات الناقصة تلقائياً حسب الأوزان (Fill Missing Slots by Weight)
-            </Button>
-
-            <Button
-              variant="primary"
-              size="sm"
-              className="min-h-[42px]"
-              isLoading={isAutoPublishing}
-              startIcon={<Rocket className="h-4 w-4" />}
-              onClick={() => void handleAutoPublishReady()}
-            >
-              نشر تلقائي للمكتمل 100%
-            </Button>
-          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            className="min-h-[42px]"
+            isLoading={isAutoPublishing}
+            startIcon={<Rocket className="h-4 w-4" />}
+            onClick={() => void handleAutoPublishReady()}
+          >
+            نشر تلقائي للمكتمل 100%
+          </Button>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {fillProgress ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-bold text-emerald-950">
-              <span>
-                الشريحة الحالية: {fillProgress.currentSlot} / {fillProgress.totalSlots}
-              </span>
-              <span>
-                المولّد: {fillProgress.generated} / {fillProgress.totalMissing} | متخطّى:{' '}
-                {fillProgress.skipped} | فشل: {fillProgress.failed}
-              </span>
-            </div>
-          ) : null}
           {/* 4 Instant KPI Cards */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-start">
