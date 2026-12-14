@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -39,28 +39,95 @@ const ISSUE_LABELS: Record<Exclude<QuestionIssueType, 'all'>, string> = {
   invalid_correct_option: 'إجابة صحيحة غير صالحة',
 };
 
+export type FaultFieldKey =
+  | 'stem_ar'
+  | 'option_a'
+  | 'option_b'
+  | 'option_c'
+  | 'option_d'
+  | 'correct_option'
+  | 'explanation_ar'
+  | 'quick_trick'
+  | 'distractors';
+
+export interface FaultTarget {
+  field: FaultFieldKey;
+  label: string;
+  reason: string;
+}
+
 const VALID_OPTIONS: readonly OptionKey[] = ['A', 'B', 'C', 'D'];
+const OPTION_FIELDS: readonly { field: 'option_a' | 'option_b' | 'option_c' | 'option_d'; key: OptionKey; label: string }[] = [
+  { field: 'option_a', key: 'A', label: 'الخيار A' },
+  { field: 'option_b', key: 'B', label: 'الخيار B' },
+  { field: 'option_c', key: 'C', label: 'الخيار C' },
+  { field: 'option_d', key: 'D', label: 'الخيار D' },
+];
 
-function detectQuestionIssues(q: AdminQuestion): Exclude<QuestionIssueType, 'all'>[] {
-  const issues: Exclude<QuestionIssueType, 'all'>[] = [];
+function analyzeQuestionFaults(q: AdminQuestion): {
+  issues: Exclude<QuestionIssueType, 'all'>[];
+  fieldTargets: FaultTarget[];
+  faultByField: Partial<Record<FaultFieldKey, FaultTarget>>;
+} {
+  const issues = new Set<Exclude<QuestionIssueType, 'all'>>();
+  const fieldTargets: FaultTarget[] = [];
+  const faultByField: Partial<Record<FaultFieldKey, FaultTarget>> = {};
 
-  if (!q.explanation_ar || !q.explanation_ar.trim()) {
-    issues.push('missing_explanation');
+  const addFault = (field: FaultFieldKey, label: string, reason: string) => {
+    if (faultByField[field]) return;
+    const target: FaultTarget = { field, label, reason };
+    faultByField[field] = target;
+    fieldTargets.push(target);
+  };
+
+  if (!q.stem_ar || !q.stem_ar.trim()) {
+    issues.add('incomplete_question_or_options');
+    addFault('stem_ar', 'نص السؤال', 'نص السؤال فارغ');
+  }
+
+  const normalizedOpts = OPTION_FIELDS.map(({ field, label }) => ({
+    field,
+    label,
+    val: String(q[field] ?? '').trim(),
+  }));
+
+  const seenOptCounts = new Map<string, number>();
+  for (const item of normalizedOpts) {
+    if (item.val) {
+      const lower = item.val.toLowerCase();
+      seenOptCounts.set(lower, (seenOptCounts.get(lower) ?? 0) + 1);
+    }
+  }
+
+  for (const item of normalizedOpts) {
+    if (!item.val) {
+      issues.add('incomplete_question_or_options');
+      addFault(item.field, item.label, `${item.label} فارغ`);
+    } else if ((seenOptCounts.get(item.val.toLowerCase()) ?? 0) > 1) {
+      issues.add('incomplete_question_or_options');
+      addFault(item.field, item.label, `${item.label} مكرر ومطابق لخيار آخر`);
+    }
   }
 
   const normalizedCorrect = String(q.correct_option ?? '').trim().toUpperCase();
   const isValidCorrect = VALID_OPTIONS.includes(normalizedCorrect as OptionKey);
   if (!isValidCorrect) {
-    issues.push('invalid_correct_option');
+    issues.add('invalid_correct_option');
+    addFault(
+      'correct_option',
+      'الإجابة الصحيحة',
+      'الإجابة الصحيحة غير صالحة (يجب أن تكون A أو B أو C أو D)'
+    );
   }
 
-  const opts = [q.option_a, q.option_b, q.option_c, q.option_d].map((v) =>
-    String(v ?? '').trim()
-  );
-  const hasEmptyOption = opts.some((v) => !v);
-  const hasDuplicateOptions = new Set(opts.map((v) => v.toLowerCase())).size < 4;
-  if (!q.stem_ar?.trim() || hasEmptyOption || hasDuplicateOptions) {
-    issues.push('incomplete_question_or_options');
+  if (!q.explanation_ar || !q.explanation_ar.trim()) {
+    issues.add('missing_explanation');
+    addFault('explanation_ar', 'الشرح التفصيلي', 'الشرح التفصيلي فارغ');
+  }
+
+  if (!q.quick_trick || !q.quick_trick.trim()) {
+    issues.add('missing_trick_or_distractors');
+    addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة (quick_trick) فارغة');
   }
 
   const distractors = q.distractor_explanations ?? {};
@@ -70,11 +137,20 @@ function detectQuestionIssues(q: AdminQuestion): Exclude<QuestionIssueType, 'all
     return typeof val === 'string' && val.trim().length > 0;
   });
 
-  if (!q.quick_trick?.trim() || !hasAnyDistractor) {
-    issues.push('missing_trick_or_distractors');
+  if (!hasAnyDistractor) {
+    issues.add('missing_trick_or_distractors');
+    addFault(
+      'distractors',
+      'شروح المشتتات',
+      'شروح المشتتات (distractor_explanations) غير مكتملة للخيارات الخاطئة'
+    );
   }
 
-  return issues;
+  return {
+    issues: Array.from(issues),
+    fieldTargets,
+    faultByField,
+  };
 }
 
 function buildInitialDraft(q: AdminQuestion): QuestionDraft {
@@ -120,6 +196,7 @@ export function QuestionIssuesWorkbench({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const examIdsKey = useMemo(
     () => (selectedExamId === 'all' ? exams.map((e) => e.id).join(',') : selectedExamId),
@@ -148,7 +225,15 @@ export function QuestionIssuesWorkbench({
   const flaggedItems = useMemo(() => {
     const all = questionsQuery.data ?? [];
     return all
-      .map((q) => ({ question: q, issues: detectQuestionIssues(q) }))
+      .map((q) => {
+        const analysis = analyzeQuestionFaults(q);
+        return {
+          question: q,
+          issues: analysis.issues,
+          fieldTargets: analysis.fieldTargets,
+          faultByField: analysis.faultByField,
+        };
+      })
       .filter((entry) => entry.issues.length > 0);
   }, [questionsQuery.data]);
 
@@ -199,6 +284,19 @@ export function QuestionIssuesWorkbench({
   function openEditor(q: AdminQuestion) {
     setEditingId((prev) => (prev === q.id ? null : q.id));
     setDrafts((prev) => (prev[q.id] ? prev : { ...prev, [q.id]: buildInitialDraft(q) }));
+  }
+
+  function jumpToFaultField(q: AdminQuestion, field: FaultFieldKey) {
+    setEditingId(q.id);
+    setDrafts((prev) => (prev[q.id] ? prev : { ...prev, [q.id]: buildInitialDraft(q) }));
+    window.setTimeout(() => {
+      const targetKey = field === 'distractors' ? 'explanation_ar' : field;
+      const el = fieldRefs.current[`${q.id}:${targetKey}`] ?? fieldRefs.current[`${q.id}:${field}`];
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+      }
+    }, 45);
   }
 
   function updateDraftField<K extends keyof QuestionDraft>(
@@ -403,7 +501,7 @@ export function QuestionIssuesWorkbench({
                 النتائج المعروضة: {visibleItems.length} من أصل {filteredItems.length} سؤال
               </p>
 
-              {visibleItems.map(({ question: q, issues }) => {
+              {visibleItems.map(({ question: q, issues, fieldTargets, faultByField }) => {
                 const isEditing = editingId === q.id;
                 const draft = drafts[q.id] ?? buildInitialDraft(q);
 
@@ -435,6 +533,26 @@ export function QuestionIssuesWorkbench({
                         <p className="line-clamp-2 text-xs font-bold text-slate-900 sm:text-sm">
                           {q.stem_ar || '— (نص السؤال فارغ) —'}
                         </p>
+
+                        {fieldTargets.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="text-[11px] font-extrabold text-rose-800">
+                              موضع الخلل:
+                            </span>
+                            {fieldTargets.map((target) => (
+                              <button
+                                key={target.field}
+                                type="button"
+                                onClick={() => jumpToFaultField(q, target.field)}
+                                title={target.reason}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-800 transition-colors hover:bg-rose-100"
+                              >
+                                <span>{target.label}:</span>
+                                <span className="font-medium text-rose-700">{target.reason}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -464,62 +582,82 @@ export function QuestionIssuesWorkbench({
                     {isEditing ? (
                       <div className="space-y-3 border-t border-slate-200 pt-3">
                         <div className="space-y-1">
-                          <label className="block text-xs font-bold text-slate-700">
-                            نص السؤال (stem_ar)
-                          </label>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="block text-xs font-bold text-slate-700">
+                              نص السؤال (stem_ar)
+                            </label>
+                            {faultByField.stem_ar ? (
+                              <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800">
+                                خلل: {faultByField.stem_ar.reason}
+                              </span>
+                            ) : null}
+                          </div>
                           <textarea
+                            ref={(el) => {
+                              fieldRefs.current[`${q.id}:stem_ar`] = el;
+                            }}
                             rows={2}
                             value={draft.stem_ar}
                             onChange={(e) => updateDraftField(q.id, 'stem_ar', e.target.value)}
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                            className={[
+                              'w-full rounded-xl border px-3 py-2 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none',
+                              faultByField.stem_ar
+                                ? 'border-rose-400 bg-rose-50/40 ring-1 ring-rose-200'
+                                : 'border-slate-300 bg-white',
+                            ].join(' ')}
                           />
                         </div>
 
                         <div className="grid gap-2 sm:grid-cols-2">
-                          <div className="space-y-1">
-                            <label className="block text-xs font-bold text-slate-700">الخيار A</label>
-                            <input
-                              type="text"
-                              value={draft.option_a}
-                              onChange={(e) => updateDraftField(q.id, 'option_a', e.target.value)}
-                              className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="block text-xs font-bold text-slate-700">الخيار B</label>
-                            <input
-                              type="text"
-                              value={draft.option_b}
-                              onChange={(e) => updateDraftField(q.id, 'option_b', e.target.value)}
-                              className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="block text-xs font-bold text-slate-700">الخيار C</label>
-                            <input
-                              type="text"
-                              value={draft.option_c}
-                              onChange={(e) => updateDraftField(q.id, 'option_c', e.target.value)}
-                              className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="block text-xs font-bold text-slate-700">الخيار D</label>
-                            <input
-                              type="text"
-                              value={draft.option_d}
-                              onChange={(e) => updateDraftField(q.id, 'option_d', e.target.value)}
-                              className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
-                            />
-                          </div>
+                          {OPTION_FIELDS.map(({ field, label }) => {
+                            const fault = faultByField[field];
+                            return (
+                              <div key={field} className="space-y-1">
+                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                  <label className="block text-xs font-bold text-slate-700">
+                                    {label}
+                                  </label>
+                                  {fault ? (
+                                    <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                                      خلل: {fault.reason}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <input
+                                  ref={(el) => {
+                                    fieldRefs.current[`${q.id}:${field}`] = el;
+                                  }}
+                                  type="text"
+                                  value={draft[field]}
+                                  onChange={(e) => updateDraftField(q.id, field, e.target.value)}
+                                  className={[
+                                    'min-h-[38px] w-full rounded-xl border px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none',
+                                    fault
+                                      ? 'border-rose-400 bg-rose-50/40 ring-1 ring-rose-200'
+                                      : 'border-slate-300 bg-white',
+                                  ].join(' ')}
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div className="space-y-1">
-                            <label className="block text-xs font-bold text-slate-700">
-                              الإجابة الصحيحة (correct_option)
-                            </label>
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <label className="block text-xs font-bold text-slate-700">
+                                الإجابة الصحيحة (correct_option)
+                              </label>
+                              {faultByField.correct_option ? (
+                                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                                  خلل: {faultByField.correct_option.reason}
+                                </span>
+                              ) : null}
+                            </div>
                             <select
+                              ref={(el) => {
+                                fieldRefs.current[`${q.id}:correct_option`] = el;
+                              }}
                               value={draft.correct_option}
                               onChange={(e) =>
                                 updateDraftField(
@@ -528,7 +666,12 @@ export function QuestionIssuesWorkbench({
                                   e.target.value as OptionKey
                                 )
                               }
-                              className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                              className={[
+                                'min-h-[38px] w-full rounded-xl border px-3 text-xs font-bold text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none',
+                                faultByField.correct_option
+                                  ? 'border-rose-400 bg-rose-50/40 ring-1 ring-rose-200'
+                                  : 'border-slate-300 bg-white',
+                              ].join(' ')}
                             >
                               {VALID_OPTIONS.map((opt) => (
                                 <option key={opt} value={opt}>
@@ -554,30 +697,66 @@ export function QuestionIssuesWorkbench({
                         </div>
 
                         <div className="space-y-1">
-                          <label className="block text-xs font-bold text-slate-700">
-                            الشرح التفصيلي (explanation_ar)
-                          </label>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="block text-xs font-bold text-slate-700">
+                              الشرح التفصيلي (explanation_ar)
+                            </label>
+                            {faultByField.explanation_ar ? (
+                              <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800">
+                                خلل: {faultByField.explanation_ar.reason}
+                              </span>
+                            ) : null}
+                          </div>
                           <textarea
+                            ref={(el) => {
+                              fieldRefs.current[`${q.id}:explanation_ar`] = el;
+                            }}
                             rows={3}
                             value={draft.explanation_ar}
                             onChange={(e) =>
                               updateDraftField(q.id, 'explanation_ar', e.target.value)
                             }
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                            className={[
+                              'w-full rounded-xl border px-3 py-2 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none',
+                              faultByField.explanation_ar
+                                ? 'border-rose-400 bg-rose-50/40 ring-1 ring-rose-200'
+                                : 'border-slate-300 bg-white',
+                            ].join(' ')}
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="block text-xs font-bold text-slate-700">
-                            الحيلة السريعة (quick_trick / quick_trick_ar)
-                          </label>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="block text-xs font-bold text-slate-700">
+                              الحيلة السريعة (quick_trick / quick_trick_ar)
+                            </label>
+                            {faultByField.quick_trick ? (
+                              <span className="rounded bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800">
+                                خلل: {faultByField.quick_trick.reason}
+                              </span>
+                            ) : null}
+                          </div>
                           <input
+                            ref={(el) => {
+                              fieldRefs.current[`${q.id}:quick_trick`] = el;
+                            }}
                             type="text"
                             value={draft.quick_trick}
                             onChange={(e) => updateDraftField(q.id, 'quick_trick', e.target.value)}
-                            className="min-h-[38px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none"
+                            className={[
+                              'min-h-[38px] w-full rounded-xl border px-3 text-xs text-slate-900 focus:border-[var(--brand-primary)] focus:outline-none',
+                              faultByField.quick_trick
+                                ? 'border-rose-400 bg-rose-50/40 ring-1 ring-rose-200'
+                                : 'border-slate-300 bg-white',
+                            ].join(' ')}
                           />
                         </div>
+
+                        {faultByField.distractors ? (
+                          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                            ملاحظة المشتتات: {faultByField.distractors.reason}
+                          </div>
+                        ) : null}
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                           <Button
