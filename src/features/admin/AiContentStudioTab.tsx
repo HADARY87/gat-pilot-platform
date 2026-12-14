@@ -15,6 +15,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { aiMediaService } from '../../services';
+import { sanitizeMixedRtlEnglishText } from '../../services/aiMediaService';
 import type { Exam, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 
@@ -123,7 +124,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     setBanner(null);
     try {
       await aiMediaService.updateQuestionAiMedia(questionId, {
-        quick_trick: draft.quick_trick,
+        quick_trick: sanitizeMixedRtlEnglishText(draft.quick_trick),
         audio_url: draft.audio_url,
         audio_lang: exam.slug === 'step' ? 'en-US' : 'ar-SA',
       });

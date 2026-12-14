@@ -264,6 +264,181 @@ export async function listQuestionsNeedingMedia(
   return (data ?? []) as StudioIncompleteQuestionRow[];
 }
 
+const OPTION_KEYS: readonly OptionKey[] = ['A', 'B', 'C', 'D'];
+const INFERENCE_MISSING_PASSAGE_RE =
+  /(?:according to the passage|based on the passage|from the passage|in the passage|في القطعة|من النص|في النص أعلاه|وفقاً للقطعة|بناءً على النص)/i;
+const DISTRACTOR_CORRECT_CLAIM_RE =
+  /(?:الإجابة الصحيحة|خيار صحيح|هو الصحيح|تعد صحيحة|يعد صحيحاً|صحيحة لأنها|صحيح لأن|this is correct|is the correct answer|correct option|correct answer|\bcorrect\b|صحيح)/gi;
+
+/**
+ * Strips stray leading `?` or `.` at the start of English strings caused by RTL/LTR mixing.
+ */
+export function sanitizeMixedRtlEnglishText(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  const match = /^([?.،؛!]+)\s*([A-Za-z0-9"'(\[].*)$/.exec(trimmed);
+  if (!match) return trimmed;
+  const [, leadingPunct, rest] = match;
+  const cleanRest = rest.trim();
+  if (!cleanRest) return '';
+  if (/[?.!]$/.test(cleanRest)) return cleanRest;
+  const asciiPunct = leadingPunct.includes('?') ? '?' : '.';
+  return `${cleanRest}${asciiPunct}`;
+}
+
+export function sanitizeDistractorExplanations(
+  raw: Record<string, unknown> | null | undefined,
+  correctOption: OptionKey
+): {
+  cleaned: Partial<Record<OptionKey, string>>;
+  hadCorrectClaim: boolean;
+} {
+  const cleaned: Partial<Record<OptionKey, string>> = {};
+  let hadCorrectClaim = false;
+  if (!raw || typeof raw !== 'object') {
+    return { cleaned, hadCorrectClaim };
+  }
+
+  for (const key of OPTION_KEYS) {
+    if (key === correctOption) continue;
+    const val = raw[key];
+    if (typeof val !== 'string') continue;
+    const trimmed = sanitizeMixedRtlEnglishText(val);
+    if (!trimmed) continue;
+    if (DISTRACTOR_CORRECT_CLAIM_RE.test(trimmed)) {
+      hadCorrectClaim = true;
+    }
+    DISTRACTOR_CORRECT_CLAIM_RE.lastIndex = 0;
+    const sanitized = trimmed
+      .replace(DISTRACTOR_CORRECT_CLAIM_RE, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[,،.\-:\s]+/, '')
+      .trim();
+    if (sanitized) {
+      cleaned[key] = sanitized;
+    }
+  }
+
+  return { cleaned, hadCorrectClaim };
+}
+
+export interface QuestionQualityCandidate {
+  id?: UUID;
+  exam_id: UUID;
+  section_id: UUID;
+  skill_id: UUID | null;
+  question_type?: string | null;
+  stem_ar: string;
+  passage_text?: string | null;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correct_option: string;
+  difficulty_level?: number | null;
+  explanation_ar?: string | null;
+  distractor_explanations?: Record<string, unknown> | null;
+  is_explanation_complete?: boolean | null;
+  skill_title?: string | null;
+}
+
+export function preserveReplacementSlot<T extends Partial<QuestionQualityCandidate>>(
+  sourceSlot: Pick<
+    QuestionQualityCandidate,
+    'exam_id' | 'section_id' | 'skill_id' | 'difficulty_level' | 'question_type'
+  >,
+  generated: T
+): T & {
+  exam_id: UUID;
+  section_id: UUID;
+  skill_id: UUID | null;
+  difficulty_level: 1 | 2 | 3;
+  question_type: string;
+} {
+  const rawDiff = Number(sourceSlot.difficulty_level ?? 2);
+  const difficulty_level: 1 | 2 | 3 = rawDiff === 1 ? 1 : rawDiff === 3 ? 3 : 2;
+  return {
+    ...generated,
+    exam_id: sourceSlot.exam_id,
+    section_id: sourceSlot.section_id,
+    skill_id: sourceSlot.skill_id,
+    difficulty_level,
+    question_type: sourceSlot.question_type || 'mcq',
+  };
+}
+
+export function validateQuestionQuality(candidate: QuestionQualityCandidate): {
+  valid: boolean;
+  isExplanationComplete: boolean;
+  sanitizedStem: string;
+  sanitizedOptions: Record<OptionKey, string>;
+  sanitizedDistractors: Partial<Record<OptionKey, string>>;
+  reasons: string[];
+} {
+  const reasons: string[] = [];
+  const sanitizedStem = sanitizeMixedRtlEnglishText(candidate.stem_ar ?? '');
+  const sanitizedPassage = sanitizeMixedRtlEnglishText(candidate.passage_text ?? '');
+  const sanitizedExplanation = sanitizeMixedRtlEnglishText(candidate.explanation_ar ?? '');
+
+  const sanitizedOptions: Record<OptionKey, string> = {
+    A: sanitizeMixedRtlEnglishText(candidate.option_a ?? ''),
+    B: sanitizeMixedRtlEnglishText(candidate.option_b ?? ''),
+    C: sanitizeMixedRtlEnglishText(candidate.option_c ?? ''),
+    D: sanitizeMixedRtlEnglishText(candidate.option_d ?? ''),
+  };
+
+  const upperCorrect = String(candidate.correct_option ?? '').trim().toUpperCase();
+  const validCorrectOption = OPTION_KEYS.includes(upperCorrect as OptionKey)
+    ? (upperCorrect as OptionKey)
+    : null;
+
+  if (!validCorrectOption || !sanitizedOptions[validCorrectOption]) {
+    reasons.push('missing_or_unaligned_correct_option');
+  }
+
+  const nonEmptyOptions = OPTION_KEYS.map((k) => sanitizedOptions[k].toLowerCase()).filter(Boolean);
+  if (nonEmptyOptions.length < 4 || new Set(nonEmptyOptions).size < 4) {
+    reasons.push('invalid_or_duplicate_options');
+  }
+
+  const isInference =
+    /inference|استنتاج/i.test(candidate.skill_title ?? '') ||
+    /inference|infer|imply|conclude|استنتاج|يُستنتج/i.test(sanitizedStem);
+  if (isInference && !sanitizedPassage) {
+    if (INFERENCE_MISSING_PASSAGE_RE.test(sanitizedStem) || sanitizedStem.length < 45) {
+      reasons.push('inference_missing_passage_or_facts');
+    }
+  }
+
+  const { cleaned: sanitizedDistractors, hadCorrectClaim } = sanitizeDistractorExplanations(
+    candidate.distractor_explanations,
+    validCorrectOption ?? 'A'
+  );
+  if (hadCorrectClaim) {
+    reasons.push('distractor_contains_correct_claim');
+  }
+
+  const hasAllNonAnswerDistractors = validCorrectOption
+    ? OPTION_KEYS.filter((k) => k !== validCorrectOption).every(
+        (k) => typeof sanitizedDistractors[k] === 'string' && sanitizedDistractors[k]!.length > 0
+      )
+    : false;
+
+  const isExplanationComplete =
+    Boolean(sanitizedExplanation) &&
+    reasons.length === 0 &&
+    (hasAllNonAnswerDistractors || Object.keys(sanitizedDistractors).length > 0);
+
+  return {
+    valid: reasons.length === 0,
+    isExplanationComplete,
+    sanitizedStem,
+    sanitizedOptions,
+    sanitizedDistractors,
+    reasons,
+  };
+}
+
 export async function updateQuestionAiMedia(
   questionId: UUID,
   updates: {
@@ -274,7 +449,8 @@ export async function updateQuestionAiMedia(
 ): Promise<void> {
   const payload: Record<string, unknown> = {};
   if (updates.quick_trick !== undefined) {
-    payload.quick_trick = updates.quick_trick?.trim() || null;
+    const cleanTrick = updates.quick_trick ? sanitizeMixedRtlEnglishText(updates.quick_trick) : '';
+    payload.quick_trick = cleanTrick || null;
   }
   if (updates.audio_url !== undefined) {
     payload.audio_url = updates.audio_url?.trim() || null;
@@ -294,13 +470,53 @@ export async function updateQuestionAiMedia(
 }
 
 export async function autoPublishReadyQuestions(examId: UUID): Promise<number> {
-  const { data, error } = await supabase
+  const { data: candidates, error: fetchError } = await supabase
     .from('questions')
-    .update({ is_published: true })
+    .select(
+      'id, exam_id, section_id, skill_id, question_type, stem_ar, passage_text, option_a, option_b, option_c, option_d, correct_option, difficulty_level, explanation_ar, distractor_explanations, is_explanation_complete'
+    )
     .eq('exam_id', examId)
     .eq('is_published', false)
     .eq('is_explanation_complete', true)
     .not('skill_id', 'is', null)
+    .limit(200);
+
+  if (fetchError) {
+    throw new Error(fetchError.message);
+  }
+
+  const rows = (candidates ?? []) as Array<QuestionQualityCandidate & { id: UUID }>;
+  if (rows.length === 0) {
+    return 0;
+  }
+
+  const readyIds: UUID[] = [];
+  const invalidIds: UUID[] = [];
+
+  for (const row of rows) {
+    const check = validateQuestionQuality(row);
+    if (check.valid && check.isExplanationComplete) {
+      readyIds.push(row.id);
+    } else {
+      invalidIds.push(row.id);
+    }
+  }
+
+  if (invalidIds.length > 0) {
+    await supabase
+      .from('questions')
+      .update({ is_explanation_complete: false })
+      .in('id', invalidIds);
+  }
+
+  if (readyIds.length === 0) {
+    return 0;
+  }
+
+  const { data, error } = await supabase
+    .from('questions')
+    .update({ is_published: true })
+    .in('id', readyIds)
     .select('id');
 
   if (error) {
