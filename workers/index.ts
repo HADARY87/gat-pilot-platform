@@ -245,8 +245,8 @@ function buildRangeNotSatisfiableResponse(contentRange = 'bytes */*'): Response 
 
 const FALLBACK_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const FALLBACK_LOGIN_MAX_ATTEMPTS = 8;
-const FALLBACK_RESET_WINDOW_MS = 15 * 60 * 1000;
-const FALLBACK_RESET_MAX_ATTEMPTS = 5;
+const FALLBACK_RESET_WINDOW_MS = 5 * 60 * 1000;
+const FALLBACK_RESET_MAX_ATTEMPTS = 15;
 const fallbackLoginAttempts = new Map<string, { count: number; resetAt: number }>();
 const fallbackResetAttempts = new Map<string, { count: number; resetAt: number }>();
 
