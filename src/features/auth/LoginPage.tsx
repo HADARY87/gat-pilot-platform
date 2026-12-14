@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../../services';
+import { hasRecoveryUrlParams } from '../../services/auth.service';
 import { Button } from '../../components/ui';
 import { useAuth } from './AuthContext';
 import { AuthLayout } from './AuthLayout';
@@ -30,11 +31,28 @@ export function LoginPage() {
   useEffect(() => { applyPageSeo({ title: 'تسجيل الدخول | منصة الصفوة التعليمية', description: 'سجّل الدخول إلى حسابك في منصة الصفوة التعليمية لمتابعة خطتك التدريبية ونتائجك.', path: '/login' }); }, []);
   const location = useLocation();
   const navigate = useNavigate();
-  const { sessionConflictMessage, clearSessionConflictMessage } = useAuth();
+  const {
+    sessionConflictMessage,
+    clearSessionConflictMessage,
+    isPasswordRecovery,
+    clearPasswordRecovery,
+  } = useAuth();
+  const isRecoveryMode =
+    isPasswordRecovery ||
+    (typeof window !== 'undefined' &&
+      hasRecoveryUrlParams(window.location.search, window.location.hash));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [recoveryFeedback, setRecoveryFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const captchaTokenRef = useRef<string | null>(null);
   const submitInFlightRef = useRef(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -43,7 +61,6 @@ export function LoginPage() {
   const handleTurnstileToken = useCallback((token: string | null) => {
     const clean = typeof token === 'string' && token.trim() ? token.trim() : null;
     captchaTokenRef.current = clean;
-    setCaptchaToken(clean);
     // A real token proves Turnstile works now, even if an earlier transient
     // error-callback flagged it unavailable. Without this, a valid token was
     // silently dropped and Supabase saw "no captcha_token found".
@@ -140,6 +157,49 @@ export function LoginPage() {
     }
   }
 
+  async function handleUpdateRecoveredPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isUpdatingPassword) return;
+    setRecoveryFeedback(null);
+    setErrorMessage(null);
+
+    if (newPassword.length < 8) {
+      setRecoveryFeedback({
+        type: 'error',
+        text: 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.',
+      });
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setRecoveryFeedback({
+        type: 'error',
+        text: 'كلمتا المرور غير متطابقتين.',
+      });
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      await authService.updatePassword(newPassword);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(null, '', '/login');
+      }
+      setNewPassword('');
+      setConfirmNewPassword('');
+      clearPasswordRecovery();
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setRecoveryFeedback({
+        type: 'error',
+        text: mapAuthErrorToArabic(msg) || 'تعذّر تحديث كلمة المرور حالياً. يرجى المحاولة مرة أخرى.',
+      });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // Turnstile tokens are single-use: a double submit would spend the token on the
@@ -158,7 +218,7 @@ export function LoginPage() {
     // Snapshot the token synchronously from the ref so a re-render or widget reset
     // cannot clear it before signInWithPassword consumes it. Always forward a held
     // token, regardless of the unavailability flag.
-    const activeCaptchaToken = captchaTokenRef.current ?? captchaToken ?? undefined;
+    const activeCaptchaToken = captchaTokenRef.current ?? undefined;
 
     if (isTurnstileEnabled && !turnstileUnavailable && !activeCaptchaToken) {
       setErrorMessage('يرجى إكمال التحقق الأمني قبل تسجيل الدخول.');
@@ -192,10 +252,138 @@ export function LoginPage() {
       // then request a fresh one for any retry.
       if (isTurnstileEnabled && activeCaptchaToken) {
         captchaTokenRef.current = null;
-        setCaptchaToken(null);
         setTurnstileResetKey((k) => k + 1);
       }
     }
+  }
+
+  if (isRecoveryMode) {
+    return (
+      <AuthLayout
+        title="تعيين كلمة مرور جديدة"
+        subtitle="أدخل كلمة المرور الجديدة لحسابك في منصة الصفوة التعليمية وأكّدها للمتابعة"
+        footer={
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.history.replaceState(null, '', '/login');
+              }
+              clearPasswordRecovery();
+            }}
+            className="font-bold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:underline"
+          >
+            العودة إلى تسجيل الدخول
+          </button>
+        }
+      >
+        <form onSubmit={handleUpdateRecoveredPassword} className="space-y-4" noValidate>
+          {recoveryFeedback ? (
+            <div
+              role="alert"
+              className={[
+                'flex items-start gap-2.5 rounded-xl border ps-3.5 pe-3.5 py-3 text-xs font-medium sm:text-sm',
+                recoveryFeedback.type === 'success'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-rose-200 bg-rose-50 text-rose-800',
+              ].join(' ')}
+            >
+              {recoveryFeedback.type === 'success' ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+              )}
+              <span>{recoveryFeedback.text}</span>
+            </div>
+          ) : null}
+
+          <div className="space-y-1.5">
+            <label htmlFor="recovery-new-password" className="block text-sm font-semibold text-slate-800">
+              كلمة المرور الجديدة
+            </label>
+            <div className="relative">
+              <Lock
+                className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="recovery-new-password"
+                type={showNewPassword ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••••"
+                className="min-h-[52px] w-full rounded-xl border border-slate-300 bg-white ps-10 pe-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                aria-label={showNewPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                aria-pressed={showNewPassword}
+                className="absolute end-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+              >
+                {showNewPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="recovery-confirm-password" className="block text-sm font-semibold text-slate-800">
+              تأكيد كلمة المرور الجديدة
+            </label>
+            <div className="relative">
+              <Lock
+                className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="recovery-confirm-password"
+                type={showConfirmNewPassword ? 'text' : 'password'}
+                dir="ltr"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                placeholder="••••••••"
+                className="min-h-[52px] w-full rounded-xl border border-slate-300 bg-white ps-10 pe-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ring)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmNewPassword((prev) => !prev)}
+                aria-label={showConfirmNewPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
+                aria-pressed={showConfirmNewPassword}
+                className="absolute end-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+              >
+                {showConfirmNewPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            fullWidth
+            isLoading={isUpdatingPassword}
+            startIcon={<CheckCircle2 className="h-4 w-4" />}
+          >
+            حفظ كلمة المرور الجديدة
+          </Button>
+        </form>
+      </AuthLayout>
+    );
   }
 
   return (

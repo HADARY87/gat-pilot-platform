@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { authService, subscriptionService } from '../../services';
-import { SESSION_KICKED_MESSAGE_AR } from '../../services/auth.service';
+import { hasRecoveryUrlParams, SESSION_KICKED_MESSAGE_AR } from '../../services/auth.service';
 import type { AuthSessionInfo, AuthUser, Profile, Subscription } from '../../types/domain';
 
 export interface AuthContextValue {
@@ -20,6 +20,8 @@ export interface AuthContextValue {
   hasActiveSubscription: boolean;
   isLoading: boolean;
   isProfileComplete: boolean;
+  isPasswordRecovery: boolean;
+  clearPasswordRecovery: () => void;
   sessionConflictMessage: string | null;
   clearSessionConflictMessage: () => void;
   refreshProfile: () => Promise<Profile | null>;
@@ -35,8 +37,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [hasActiveSub, setHasActiveSub] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(() =>
+    typeof window !== 'undefined'
+      ? hasRecoveryUrlParams(window.location.search, window.location.hash)
+      : false
+  );
   const [sessionConflictMessage, setSessionConflictMessage] = useState<string | null>(null);
   const isCheckingSessionRef = useRef(false);
+
+  const clearPasswordRecovery = useCallback(() => {
+    setIsPasswordRecovery(false);
+  }, []);
 
   const clearSessionConflictMessage = useCallback(() => {
     setSessionConflictMessage(null);
@@ -101,8 +112,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void bootstrapAuth();
 
-    const { unsubscribe } = authService.onAuthStateChange((nextSession) => {
+    const { unsubscribe } = authService.onAuthStateChange((nextSession, event) => {
       if (!isMounted) return;
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (event === 'SIGNED_OUT') {
+        setIsPasswordRecovery(false);
+      }
 
       setSession(nextSession);
       if (nextSession?.user?.id) {
@@ -225,6 +242,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasActiveSubscription: hasActiveSub,
       isLoading,
       isProfileComplete,
+      isPasswordRecovery,
+      clearPasswordRecovery,
       sessionConflictMessage,
       clearSessionConflictMessage,
       refreshProfile,
@@ -238,6 +257,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasActiveSub,
       isLoading,
       isProfileComplete,
+      isPasswordRecovery,
+      clearPasswordRecovery,
       sessionConflictMessage,
       clearSessionConflictMessage,
       refreshProfile,

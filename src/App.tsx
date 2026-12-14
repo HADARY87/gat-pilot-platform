@@ -9,6 +9,7 @@ import {
   PublicOnlyRoute,
   useAuth,
 } from './features/auth';
+import { hasRecoveryUrlParams } from './services/auth.service';
 import { LandingPage } from './features/landing/LandingPage';
 
 const NotFoundPage = lazy(() =>
@@ -113,6 +114,24 @@ function RouteLoadingFallback() {
   );
 }
 
+function LoginEntryRoute() {
+  const { session, isLoading, isProfileComplete, isPasswordRecovery } = useAuth();
+  const recoveryInUrl =
+    typeof window !== 'undefined' &&
+    hasRecoveryUrlParams(window.location.search, window.location.hash);
+
+  if (isPasswordRecovery || recoveryInUrl) {
+    return <LoginPage />;
+  }
+  if (isLoading) {
+    return <RouteLoadingFallback />;
+  }
+  if (session) {
+    return <Navigate to={isProfileComplete ? '/dashboard' : '/onboarding'} replace />;
+  }
+  return <LoginPage />;
+}
+
 function AppRoutesWithActiveExam() {
   const { profile } = useAuth();
 
@@ -133,9 +152,11 @@ function AppRoutesWithActiveExam() {
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/guarantee" element={<GuaranteeTermsPage />} />
 
+          {/* Login route (allows staying on /login during password recovery) */}
+          <Route path="/login" element={<LoginEntryRoute />} />
+
           {/* Unauthenticated-only routes */}
           <Route element={<PublicOnlyRoute />}>
-            <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
           </Route>
 

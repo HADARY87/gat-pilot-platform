@@ -245,35 +245,67 @@ function buildRangeNotSatisfiableResponse(contentRange = 'bytes */*'): Response 
 
 const FALLBACK_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const FALLBACK_LOGIN_MAX_ATTEMPTS = 8;
+const FALLBACK_RESET_WINDOW_MS = 15 * 60 * 1000;
+const FALLBACK_RESET_MAX_ATTEMPTS = 5;
 const fallbackLoginAttempts = new Map<string, { count: number; resetAt: number }>();
+const fallbackResetAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function checkFallbackLoginRateLimit(clientIp: string, normalizedEmail: string): {
-  allowed: boolean;
-  retryAfterSec: number;
-} {
+function checkScopedRateLimit(
+  store: Map<string, { count: number; resetAt: number }>,
+  clientIp: string,
+  normalizedEmail: string,
+  windowMs: number,
+  maxAttempts: number
+): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
-  if (fallbackLoginAttempts.size > 2000) {
-    for (const [k, entry] of fallbackLoginAttempts.entries()) {
+  if (store.size > 2000) {
+    for (const [k, entry] of store.entries()) {
       if (entry.resetAt <= now) {
-        fallbackLoginAttempts.delete(k);
+        store.delete(k);
       }
     }
   }
 
   const key = `${clientIp}::${normalizedEmail}`;
-  const current = fallbackLoginAttempts.get(key);
+  const current = store.get(key);
   if (!current || current.resetAt <= now) {
-    fallbackLoginAttempts.set(key, { count: 1, resetAt: now + FALLBACK_LOGIN_WINDOW_MS });
+    store.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, retryAfterSec: 0 };
   }
 
-  if (current.count >= FALLBACK_LOGIN_MAX_ATTEMPTS) {
-    const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
-    return { allowed: false, retryAfterSec };
+  if (current.count >= maxAttempts) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
+    };
   }
 
   current.count += 1;
   return { allowed: true, retryAfterSec: 0 };
+}
+
+function getClientIp(request: Request): string {
+  return (
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown'
+  );
+}
+
+async function parseJsonObject(request: Request): Promise<Record<string, unknown> | Response> {
+  if (request.method !== 'POST') {
+    return jsonNoStoreResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST' });
+  }
+  let parsedBody: unknown;
+  try {
+    parsedBody = await request.json();
+  } catch {
+    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
+  }
+  if (!parsedBody || typeof parsedBody !== 'object') {
+    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
+  }
+  return parsedBody as Record<string, unknown>;
 }
 
 function jsonNoStoreResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
@@ -341,21 +373,12 @@ function resolveAnonKey(env: WorkerEnv): string {
   return readEnvString(env, ANON_KEY_NAMES);
 }
 
-function isJwtLike(key: string): boolean {
-  return key.split('.').length === 3;
-}
-
-/**
- * Builds Supabase auth headers. New-format keys (`sb_secret_...` / `sb_publishable_...`)
- * are NOT JWTs and must only be sent via `apikey`; sending them as a Bearer token
- * makes the gateway reject the request. Legacy JWT keys are sent in both headers.
- */
 function buildSupabaseKeyHeaders(key: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     apikey: key,
   };
-  if (isJwtLike(key)) {
+  if (key.split('.').length === 3) {
     headers.Authorization = `Bearer ${key}`;
   }
   return headers;
@@ -370,23 +393,11 @@ function resolveServerSupabaseUrl(env: WorkerEnv): string {
 }
 
 async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonNoStoreResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST' });
-  }
+  const bodyOrError = await parseJsonObject(request);
+  if (bodyOrError instanceof Response) return bodyOrError;
 
-  let parsedBody: unknown;
-  try {
-    parsedBody = await request.json();
-  } catch {
-    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
-  }
-
-  if (!parsedBody || typeof parsedBody !== 'object') {
-    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
-  }
-
-  const rawEmail = (parsedBody as { email?: unknown }).email;
-  const rawPassword = (parsedBody as { password?: unknown }).password;
+  const rawEmail = bodyOrError.email;
+  const rawPassword = bodyOrError.password;
   if (typeof rawEmail !== 'string' || typeof rawPassword !== 'string') {
     return jsonNoStoreResponse({ error: 'Email and password are required' }, 400);
   }
@@ -396,12 +407,13 @@ async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Re
     return jsonNoStoreResponse({ error: 'Valid email and password are required' }, 400);
   }
 
-  const clientIp =
-    request.headers.get('cf-connecting-ip') ||
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    'unknown';
-
-  const rate = checkFallbackLoginRateLimit(clientIp, normalizedEmail);
+  const rate = checkScopedRateLimit(
+    fallbackLoginAttempts,
+    getClientIp(request),
+    normalizedEmail,
+    FALLBACK_LOGIN_WINDOW_MS,
+    FALLBACK_LOGIN_MAX_ATTEMPTS
+  );
   if (!rate.allowed) {
     return jsonNoStoreResponse(
       { error: 'Too many login attempts. Please try again later.' },
@@ -478,41 +490,9 @@ async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Re
   );
 }
 
-const FALLBACK_RESET_WINDOW_MS = 15 * 60 * 1000;
-const FALLBACK_RESET_MAX_ATTEMPTS = 5;
-const fallbackResetAttempts = new Map<string, { count: number; resetAt: number }>();
 const ALLOWED_APP_ORIGINS = new Set<string>([
   'https://alsafwa-platform.alsafwa-platform.workers.dev',
 ]);
-
-function checkFallbackResetRateLimit(clientIp: string, normalizedEmail: string): {
-  allowed: boolean;
-  retryAfterSec: number;
-} {
-  const now = Date.now();
-  if (fallbackResetAttempts.size > 2000) {
-    for (const [k, entry] of fallbackResetAttempts.entries()) {
-      if (entry.resetAt <= now) {
-        fallbackResetAttempts.delete(k);
-      }
-    }
-  }
-
-  const key = `${clientIp}::${normalizedEmail}`;
-  const current = fallbackResetAttempts.get(key);
-  if (!current || current.resetAt <= now) {
-    fallbackResetAttempts.set(key, { count: 1, resetAt: now + FALLBACK_RESET_WINDOW_MS });
-    return { allowed: true, retryAfterSec: 0 };
-  }
-
-  if (current.count >= FALLBACK_RESET_MAX_ATTEMPTS) {
-    const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
-    return { allowed: false, retryAfterSec };
-  }
-
-  current.count += 1;
-  return { allowed: true, retryAfterSec: 0 };
-}
 
 function resolveSafeResetRedirectTo(rawRedirectTo: unknown, requestOrigin: string): string | undefined {
   if (typeof rawRedirectTo !== 'string') return undefined;
@@ -533,23 +513,11 @@ function resolveSafeResetRedirectTo(rawRedirectTo: unknown, requestOrigin: strin
 }
 
 async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Promise<Response> {
-  if (request.method !== 'POST') {
-    return jsonNoStoreResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST' });
-  }
+  const bodyOrError = await parseJsonObject(request);
+  if (bodyOrError instanceof Response) return bodyOrError;
 
-  let parsedBody: unknown;
-  try {
-    parsedBody = await request.json();
-  } catch {
-    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
-  }
-
-  if (!parsedBody || typeof parsedBody !== 'object') {
-    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
-  }
-
-  const rawEmail = (parsedBody as { email?: unknown }).email;
-  const rawRedirectTo = (parsedBody as { redirectTo?: unknown }).redirectTo;
+  const rawEmail = bodyOrError.email;
+  const rawRedirectTo = bodyOrError.redirectTo;
   if (typeof rawEmail !== 'string') {
     return jsonNoStoreResponse({ error: 'Valid email is required' }, 400);
   }
@@ -559,12 +527,13 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
     return jsonNoStoreResponse({ error: 'Valid email is required' }, 400);
   }
 
-  const clientIp =
-    request.headers.get('cf-connecting-ip') ||
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    'unknown';
-
-  const rate = checkFallbackResetRateLimit(clientIp, normalizedEmail);
+  const rate = checkScopedRateLimit(
+    fallbackResetAttempts,
+    getClientIp(request),
+    normalizedEmail,
+    FALLBACK_RESET_WINDOW_MS,
+    FALLBACK_RESET_MAX_ATTEMPTS
+  );
   if (!rate.allowed) {
     return jsonNoStoreResponse(
       { error: 'Too many requests. Please try again later.' },

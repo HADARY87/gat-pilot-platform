@@ -196,6 +196,22 @@ function isCaptchaAuthError(rawMessage: string | null | undefined): boolean {
   );
 }
 
+export function hasRecoveryUrlParams(search: string, hash: string): boolean {
+  try {
+    const searchParams = new URLSearchParams(search);
+    const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+    if (searchParams.get('type') === 'recovery' || hashParams.get('type') === 'recovery') {
+      return true;
+    }
+    if (searchParams.has('code')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export const authService = {
   async signUp({
     email,
@@ -211,7 +227,7 @@ export const authService = {
     const cleanFullName = fullName.trim();
     const cleanCaptchaToken = normalizeCaptchaToken(captchaToken);
 
-    let { data, error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
       options: {
@@ -221,20 +237,6 @@ export const authService = {
         ...(cleanCaptchaToken ? { captchaToken: cleanCaptchaToken } : {}),
       },
     });
-
-    if (error && cleanCaptchaToken && isCaptchaAuthError(error.message)) {
-      const retry = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          data: {
-            full_name: cleanFullName,
-          },
-        },
-      });
-      data = retry.data;
-      error = retry.error;
-    }
 
     if (error) {
       if (isCaptchaAuthError(error.message)) {
@@ -330,7 +332,7 @@ export const authService = {
     }
 
     const cleanCaptchaToken = normalizeCaptchaToken(params.captchaToken);
-    let { error } = cleanPhone
+    const { error } = cleanPhone
       ? await supabase.auth.signInWithOtp({
           phone: cleanPhone,
           ...(cleanCaptchaToken ? { options: { captchaToken: cleanCaptchaToken } } : {}),
@@ -339,13 +341,6 @@ export const authService = {
           email: cleanEmail!,
           ...(cleanCaptchaToken ? { options: { captchaToken: cleanCaptchaToken } } : {}),
         });
-
-    if (error && cleanCaptchaToken && isCaptchaAuthError(error.message)) {
-      const retry = cleanPhone
-        ? await supabase.auth.signInWithOtp({ phone: cleanPhone })
-        : await supabase.auth.signInWithOtp({ email: cleanEmail! });
-      error = retry.error;
-    }
 
     if (error) {
       if (isCaptchaAuthError(error.message)) {
@@ -466,12 +461,12 @@ export const authService = {
   },
 
   onAuthStateChange(
-    callback: (session: AuthSessionInfo | null) => void
+    callback: (session: AuthSessionInfo | null, event?: string) => void
   ): { unsubscribe: () => void } {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      callback(session ? mapSession(session) : null);
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      callback(session ? mapSession(session) : null, event);
     });
 
     return {
@@ -581,6 +576,22 @@ export const authService = {
 
     if (error) {
       throw new Error(error.message || 'تعذّر إرسال رابط استعادة كلمة المرور.');
+    }
+  },
+
+  async updatePassword(newPassword: string): Promise<void> {
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`يجب أن تتكون كلمة المرور من ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`);
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (error) {
+      throw new Error(
+        translateDbErrorToArabic(error.message, 'تعذّر تحديث كلمة المرور حالياً. يرجى المحاولة مرة أخرى.')
+      );
     }
   },
 };
