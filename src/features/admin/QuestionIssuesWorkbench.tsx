@@ -64,11 +64,71 @@ const OPTION_FIELDS: readonly { field: 'option_a' | 'option_b' | 'option_c' | 'o
   { field: 'option_d', key: 'D', label: 'الخيار D' },
 ];
 
+function readQuestionFields(q: AdminQuestion): {
+  stem: string;
+  option_a: string;
+  option_b: string;
+  option_c: string;
+  option_d: string;
+  correctOption: string;
+  explanation: string;
+  quickTrick: string;
+  distractors: Record<string, unknown>;
+} {
+  const raw = q as unknown as Record<string, unknown>;
+
+  let optA = String(raw.option_a ?? '').trim();
+  let optB = String(raw.option_b ?? '').trim();
+  let optC = String(raw.option_c ?? '').trim();
+  let optD = String(raw.option_d ?? '').trim();
+
+  const rawOptions = raw.options;
+  if (Array.isArray(rawOptions)) {
+    optA = optA || String(rawOptions[0] ?? '').trim();
+    optB = optB || String(rawOptions[1] ?? '').trim();
+    optC = optC || String(rawOptions[2] ?? '').trim();
+    optD = optD || String(rawOptions[3] ?? '').trim();
+  } else if (rawOptions && typeof rawOptions === 'object') {
+    const optMap = rawOptions as Record<string, unknown>;
+    optA = optA || String(optMap.A ?? optMap.a ?? '').trim();
+    optB = optB || String(optMap.B ?? optMap.b ?? '').trim();
+    optC = optC || String(optMap.C ?? optMap.c ?? '').trim();
+    optD = optD || String(optMap.D ?? optMap.d ?? '').trim();
+  }
+
+  let distractors: Record<string, unknown> = {};
+  if (raw.distractor_explanations && typeof raw.distractor_explanations === 'object') {
+    distractors = raw.distractor_explanations as Record<string, unknown>;
+  } else if (typeof raw.distractor_explanations === 'string' && raw.distractor_explanations.trim()) {
+    try {
+      const parsed = JSON.parse(raw.distractor_explanations) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        distractors = parsed as Record<string, unknown>;
+      }
+    } catch {
+      distractors = {};
+    }
+  }
+
+  return {
+    stem: String(raw.stem_ar ?? raw.question_ar ?? raw.prompt ?? ''),
+    option_a: optA,
+    option_b: optB,
+    option_c: optC,
+    option_d: optD,
+    correctOption: String(raw.correct_option ?? raw.correct_answer ?? ''),
+    explanation: String(raw.explanation_ar ?? raw.explanation ?? ''),
+    quickTrick: String(raw.quick_trick ?? raw.quick_trick_ar ?? raw.trick ?? ''),
+    distractors,
+  };
+}
+
 function analyzeQuestionFaults(q: AdminQuestion): {
   issues: Exclude<QuestionIssueType, 'all'>[];
   fieldTargets: FaultTarget[];
   faultByField: Partial<Record<FaultFieldKey, FaultTarget>>;
 } {
+  const fields = readQuestionFields(q);
   const issues = new Set<Exclude<QuestionIssueType, 'all'>>();
   const fieldTargets: FaultTarget[] = [];
   const faultByField: Partial<Record<FaultFieldKey, FaultTarget>> = {};
@@ -80,7 +140,7 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     fieldTargets.push(target);
   };
 
-  if (!q.stem_ar || !q.stem_ar.trim()) {
+  if (!fields.stem.trim()) {
     issues.add('incomplete_question_or_options');
     addFault('stem_ar', 'نص السؤال', 'نص السؤال فارغ');
   }
@@ -88,7 +148,7 @@ function analyzeQuestionFaults(q: AdminQuestion): {
   const normalizedOpts = OPTION_FIELDS.map(({ field, label }) => ({
     field,
     label,
-    val: String(q[field] ?? '').trim(),
+    val: fields[field].trim(),
   }));
 
   const seenOptCounts = new Map<string, number>();
@@ -109,7 +169,7 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     }
   }
 
-  const normalizedCorrect = String(q.correct_option ?? '').trim().toUpperCase();
+  const normalizedCorrect = fields.correctOption.trim().toUpperCase();
   const isValidCorrect = VALID_OPTIONS.includes(normalizedCorrect as OptionKey);
   if (!isValidCorrect) {
     issues.add('invalid_correct_option');
@@ -120,7 +180,7 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     );
   }
 
-  const trimmedExplanation = (q.explanation_ar ?? '').trim();
+  const trimmedExplanation = fields.explanation.trim();
   if (!trimmedExplanation) {
     issues.add('missing_explanation');
     addFault('explanation_ar', 'الشرح التفصيلي', 'الشرح التفصيلي فارغ');
@@ -133,7 +193,7 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     );
   }
 
-  const trimmedQuickTrick = (q.quick_trick ?? '').trim();
+  const trimmedQuickTrick = fields.quickTrick.trim();
   if (!trimmedQuickTrick) {
     issues.add('missing_trick_or_distractors');
     addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة (quick_trick) فارغة');
@@ -142,7 +202,7 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة قصيرة جداً (أقل من 8 أحرف)');
   }
 
-  const distractors = q.distractor_explanations ?? {};
+  const distractors = fields.distractors;
   const hasAnyDistractor = VALID_OPTIONS.some((key) => {
     if (key === normalizedCorrect) return false;
     const val = distractors[key];
@@ -166,20 +226,21 @@ function analyzeQuestionFaults(q: AdminQuestion): {
 }
 
 function buildInitialDraft(q: AdminQuestion): QuestionDraft {
-  const rawCorrect = String(q.correct_option ?? 'A').trim().toUpperCase();
+  const fields = readQuestionFields(q);
+  const rawCorrect = fields.correctOption.trim().toUpperCase();
   const correct_option: OptionKey = VALID_OPTIONS.includes(rawCorrect as OptionKey)
     ? (rawCorrect as OptionKey)
     : 'A';
 
   return {
-    stem_ar: q.stem_ar ?? '',
-    option_a: q.option_a ?? '',
-    option_b: q.option_b ?? '',
-    option_c: q.option_c ?? '',
-    option_d: q.option_d ?? '',
+    stem_ar: fields.stem,
+    option_a: fields.option_a,
+    option_b: fields.option_b,
+    option_c: fields.option_c,
+    option_d: fields.option_d,
     correct_option,
-    explanation_ar: q.explanation_ar ?? '',
-    quick_trick: q.quick_trick ?? '',
+    explanation_ar: fields.explanation,
+    quick_trick: fields.quickTrick,
     is_published: Boolean(q.is_published),
   };
 }
@@ -196,7 +257,9 @@ export function QuestionIssuesWorkbench({
   onQuestionsChanged,
 }: QuestionIssuesWorkbenchProps) {
   const queryClient = useQueryClient();
-  const [selectedExamId, setSelectedExamId] = useState<string>(initialExamId || 'all');
+  const safeInitialExamId =
+    initialExamId && !initialExamId.startsWith('fallback-') ? initialExamId : 'all';
+  const [selectedExamId, setSelectedExamId] = useState<string>(safeInitialExamId);
   const [issueFilter, setIssueFilter] = useState<QuestionIssueType>('all');
   const [searchText, setSearchText] = useState('');
   const [visibleCount, setVisibleCount] = useState(50);
@@ -210,17 +273,27 @@ export function QuestionIssuesWorkbench({
   } | null>(null);
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
 
+  const realExams = useMemo(
+    () => exams.filter((e) => e.id && !e.id.startsWith('fallback-')),
+    [exams]
+  );
+
   const examIdsKey = useMemo(
-    () => (selectedExamId === 'all' ? exams.map((e) => e.id).join(',') : selectedExamId),
-    [exams, selectedExamId]
+    () => (selectedExamId === 'all' ? realExams.map((e) => e.id).join(',') : selectedExamId),
+    [realExams, selectedExamId]
   );
 
   const questionsQuery = useQuery({
     queryKey: ['workbench-questions', examIdsKey],
-    enabled: exams.length > 0,
     staleTime: 30_000,
     queryFn: async () => {
-      const targetIds = selectedExamId === 'all' ? exams.map((e) => e.id) : [selectedExamId];
+      const sourceExams =
+        realExams.length > 0 ? realExams : await examService.getActiveExams();
+      const targetIds =
+        selectedExamId === 'all' || selectedExamId.startsWith('fallback-')
+          ? sourceExams.map((e) => e.id).filter((id) => !id.startsWith('fallback-'))
+          : [selectedExamId];
+      if (targetIds.length === 0) return [];
       const batches = await Promise.all(targetIds.map((id) => examService.listAdminQuestions(id)));
       return batches.flat();
     },
@@ -272,9 +345,8 @@ export function QuestionIssuesWorkbench({
         return false;
       }
       if (qNorm) {
-        const hay = `${question.id} ${question.stem_ar} ${question.explanation_ar} ${
-          question.quick_trick ?? ''
-        }`.toLowerCase();
+        const fields = readQuestionFields(question);
+        const hay = `${question.id} ${fields.stem} ${fields.explanation} ${fields.quickTrick}`.toLowerCase();
         if (!hay.includes(qNorm)) {
           return false;
         }
@@ -425,6 +497,21 @@ export function QuestionIssuesWorkbench({
               <span>{statusBanner.text}</span>
             </div>
           ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>إجمالي المجلوب: {(questionsQuery.data ?? []).length}</span>
+              <span>المعلّم بمشاكل: {flaggedItems.length}</span>
+              <span>الاختبارات: {realExams.length}</span>
+            </div>
+            <span className="text-[11px] font-semibold text-slate-500">
+              {questionsQuery.isFetching
+                ? 'جارٍ الجلب...'
+                : questionsQuery.isError
+                  ? `خطأ في الجلب: ${questionsQuery.error instanceof Error ? questionsQuery.error.message : 'فشل الاستعلام'}`
+                  : 'محدّث'}
+            </span>
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
