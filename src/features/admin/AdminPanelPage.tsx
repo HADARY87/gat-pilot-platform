@@ -491,6 +491,10 @@ export function AdminPanelPage() {
               const localTarget = allQuestions.find((item) => item.id === questionId);
               if (localTarget) {
                 setWorkbenchFocusExamId(localTarget.exam_id);
+                const matched = (examsQuery.data ?? []).find((ex) => ex.id === localTarget.exam_id);
+                if (matched && matched.id !== activeExam?.id) {
+                  setActiveExam(matched);
+                }
                 setActiveTab('issues_workbench');
                 return;
               }
@@ -502,6 +506,12 @@ export function AdminPanelPage() {
                   }
                   const targetExamId = typeof row.exam_id === 'string' ? row.exam_id : null;
                   setWorkbenchFocusExamId(targetExamId);
+                  if (targetExamId) {
+                    const matched = (examsQuery.data ?? []).find((ex) => ex.id === targetExamId);
+                    if (matched && matched.id !== activeExam?.id) {
+                      setActiveExam(matched);
+                    }
+                  }
                   setActiveTab('issues_workbench');
                 })
                 .catch((err) => {
@@ -516,7 +526,6 @@ export function AdminPanelPage() {
           <QuestionIssuesWorkbench
             key="question-issues-workbench"
             exams={examsQuery.data ?? (resolvedExam ? [resolvedExam] : [])}
-            initialExamId={resolvedExam?.id ?? null}
             focusedQuestionId={workbenchFocusQuestionId}
             focusedExamId={workbenchFocusExamId}
             onQuestionsChanged={async () => {

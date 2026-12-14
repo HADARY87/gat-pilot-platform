@@ -255,20 +255,16 @@ export interface QuestionIssuesWorkbenchProps {
 
 export function QuestionIssuesWorkbench({
   exams,
-  initialExamId,
   focusedQuestionId,
   focusedExamId,
   onQuestionsChanged,
 }: QuestionIssuesWorkbenchProps) {
   const queryClient = useQueryClient();
-  const safeInitialExamId =
-    focusedExamId && !focusedExamId.startsWith('fallback-')
-      ? focusedExamId
-      : initialExamId && !initialExamId.startsWith('fallback-')
-        ? initialExamId
-        : 'all';
-  const [selectedExamId, setSelectedExamId] = useState<string>(safeInitialExamId);
+  const safeFocusedExamId =
+    focusedExamId && !focusedExamId.startsWith('fallback-') ? focusedExamId : 'all';
+  const [selectedExamId, setSelectedExamId] = useState<string>(safeFocusedExamId);
   const lastFocusedRef = useRef<string | null>(null);
+  const userSelectedExamRef = useRef(false);
   const [loadedExams, setLoadedExams] = useState<Exam[]>([]);
   const [issueFilter, setIssueFilter] = useState<QuestionIssueType>('all');
   const [searchText, setSearchText] = useState('');
@@ -326,7 +322,11 @@ export function QuestionIssuesWorkbench({
   }, [realExams]);
 
   useEffect(() => {
-    if (focusedExamId && !focusedExamId.startsWith('fallback-')) {
+    if (
+      !userSelectedExamRef.current &&
+      focusedExamId &&
+      !focusedExamId.startsWith('fallback-')
+    ) {
       setSelectedExamId(focusedExamId);
     }
   }, [focusedExamId]);
@@ -560,6 +560,7 @@ export function QuestionIssuesWorkbench({
               <select
                 value={selectedExamId}
                 onChange={(e) => {
+                  userSelectedExamRef.current = true;
                   setSelectedExamId(e.target.value);
                   setVisibleCount(50);
                 }}
