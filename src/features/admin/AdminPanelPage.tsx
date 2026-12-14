@@ -35,9 +35,10 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { QuickQuestionImporter } from './QuickQuestionImporter';
 import { AiContentStudioTab } from './AiContentStudioTab';
 import { AuditAndAdminSuitePanel } from './AuditAndAdminSuitePanel';
+import { QuestionIssuesWorkbench } from './QuestionIssuesWorkbench';
 import { getQuestionByIdForAdminEdit, resolveAuditFindingById } from '../../services/adminSuite.service';
 
-type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite';
+type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite' | 'issues_workbench';
 type PublishFilter = 'all' | 'published' | 'draft';
 
 function generateRandomPilotCode(): string {
@@ -449,6 +450,18 @@ export function AdminPanelPage() {
             >
               <span>فحص الأسئلة والصلاحيات</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('issues_workbench')}
+              className={[
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                activeTab === 'issues_workbench'
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+              ].join(' ')}
+            >
+              <span>مصلح أخطاء الأسئلة</span>
+            </button>
           </div>
         </div>
       </header>
@@ -506,6 +519,14 @@ export function AdminPanelPage() {
                     text: err instanceof Error ? err.message : 'تعذّر تحميل بيانات السؤال للتعديل.',
                   });
                 });
+            }}
+          />
+        ) : activeTab === 'issues_workbench' ? (
+          <QuestionIssuesWorkbench
+            exams={examsQuery.data ?? (resolvedExam ? [resolvedExam] : [])}
+            initialExamId={resolvedExam?.id ?? null}
+            onQuestionsChanged={async () => {
+              await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
             }}
           />
         ) : activeTab === 'ai_studio' ? (
