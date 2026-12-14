@@ -35,7 +35,7 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { QuickQuestionImporter } from './QuickQuestionImporter';
 import { AiContentStudioTab } from './AiContentStudioTab';
 import { AuditAndAdminSuitePanel } from './AuditAndAdminSuitePanel';
-import { resolveAuditFindingById } from '../../services/adminSuite.service';
+import { getQuestionByIdForAdminEdit, resolveAuditFindingById } from '../../services/adminSuite.service';
 
 type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite';
 type PublishFilter = 'all' | 'published' | 'draft';
@@ -463,12 +463,38 @@ export function AdminPanelPage() {
         {activeTab === 'audit_suite' ? (
           <AuditAndAdminSuitePanel
             onOpenQuestionForManualFix={(questionId, findingId) => {
-              const target = allQuestions.find((item) => item.id === questionId);
               setActiveFindingId(findingId);
-              if (target) {
-                loadQuestionForEdit(target);
-              }
               setActiveTab('questions');
+              const localTarget = allQuestions.find((item) => item.id === questionId);
+              if (localTarget) {
+                loadQuestionForEdit(localTarget);
+                return;
+              }
+              void getQuestionByIdForAdminEdit(questionId)
+                .then((row) => {
+                  if (!row) {
+                    setQStatus({ type: 'error', text: 'تعذّر العثور على السؤال المحدد في قاعدة البيانات.' });
+                    return;
+                  }
+                  const matchedExam = (examsQuery.data ?? []).find((ex) => ex.id === row.exam_id);
+                  if (matchedExam) {
+                    setActiveExam(matchedExam);
+                  }
+                  const rawDistractors =
+                    row.distractor_explanations && typeof row.distractor_explanations === 'object'
+                      ? (row.distractor_explanations as DistractorExplanations)
+                      : {};
+                  loadQuestionForEdit({
+                    ...(row as unknown as AdminQuestion),
+                    distractor_explanations: rawDistractors,
+                  });
+                })
+                .catch((err) => {
+                  setQStatus({
+                    type: 'error',
+                    text: err instanceof Error ? err.message : 'تعذّر تحميل بيانات السؤال للتعديل.',
+                  });
+                });
             }}
           />
         ) : activeTab === 'ai_studio' && activeExam ? (
@@ -1122,5 +1148,6 @@ export function AdminPanelPage() {
     </div>
   );
 }
+
 
 

@@ -90,3 +90,13 @@ export async function grantManualSubscriptionForAdmin(params: {
   });
   if (error) throw error;
 }
+
+export async function getQuestionByIdForAdminEdit(questionId: UUID): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase
+    .from('questions')
+    .select('*')
+    .eq('id', questionId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as Record<string, unknown> | null) ?? null;
+}
