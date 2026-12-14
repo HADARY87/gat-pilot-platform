@@ -15,6 +15,8 @@ interface WorkerEnv {
   SUPABASE_ANON_KEY?: string;
   VITE_SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
   MOYASAR_SECRET_KEY?: string;
   MOYASAR_WEBHOOK_SECRET?: string;
 }
@@ -680,6 +682,283 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
   return jsonNoStoreResponse({ ok: true }, 200);
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseGeminiJsonPayload(rawText: string): Record<string, unknown> | null {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    const parsed = JSON.parse(cleaned) as unknown;
+    if (Array.isArray(parsed) && parsed[0] && typeof parsed[0] === 'object') {
+      return parsed[0] as Record<string, unknown>;
+    }
+    if (parsed && typeof parsed === 'object') {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        const sliced = JSON.parse(cleaned.slice(start, end + 1)) as unknown;
+        if (sliced && typeof sliced === 'object') {
+          return sliced as Record<string, unknown>;
+        }
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+async function handleAdminGenerateReplacementQuestion(
+  request: Request,
+  env: WorkerEnv
+): Promise<Response> {
+  const bodyOrError = await parseJsonObject(request);
+  if (bodyOrError instanceof Response) return bodyOrError;
+
+  const authHeader = request.headers.get('authorization') || '';
+  const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+  const userJwt = bearerMatch?.[1]?.trim() || '';
+  if (!userJwt) {
+    return jsonNoStoreResponse({ error: 'Unauthorized: missing Bearer token' }, 401);
+  }
+
+  const supabaseUrl = resolveServerSupabaseUrl(env);
+  const serviceRoleKey = resolveServiceRoleKey(env);
+  const anonKey = resolveAnonKey(env);
+  if (!serviceRoleKey) {
+    return jsonNoStoreResponse(
+      { error: 'Server configuration missing SUPABASE_SERVICE_ROLE_KEY' },
+      500
+    );
+  }
+
+  // 1. Verify authenticated user via Supabase Auth
+  let userId = '';
+  try {
+    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        apikey: anonKey || serviceRoleKey,
+        Authorization: `Bearer ${userJwt}`,
+      },
+    });
+    if (!userRes.ok) {
+      return jsonNoStoreResponse({ error: 'Unauthorized: invalid or expired session' }, 401);
+    }
+    const userJson = (await userRes.json()) as { id?: unknown };
+    userId = typeof userJson?.id === 'string' ? userJson.id.trim() : '';
+    if (!userId) {
+      return jsonNoStoreResponse({ error: 'Unauthorized: user not found' }, 401);
+    }
+  } catch {
+    return jsonNoStoreResponse({ error: 'Failed to verify session with Supabase Auth' }, 500);
+  }
+
+  // 2. Confirm admin authorization via public.is_admin RPC
+  try {
+    const adminCheckRes = await fetch(`${supabaseUrl}/rest/v1/rpc/is_admin`, {
+      method: 'POST',
+      headers: buildSupabaseKeyHeaders(serviceRoleKey),
+      body: JSON.stringify({ p_user_id: userId }),
+    });
+    if (!adminCheckRes.ok) {
+      return jsonNoStoreResponse({ error: 'Failed to verify admin authorization' }, 500);
+    }
+    const isAdmin = (await adminCheckRes.json()) as unknown;
+    if (isAdmin !== true) {
+      return jsonNoStoreResponse({ error: 'Forbidden: admin access required' }, 403);
+    }
+  } catch {
+    return jsonNoStoreResponse({ error: 'Failed to verify admin authorization' }, 500);
+  }
+
+  // 3. Validate slot parameters
+  const examId = typeof bodyOrError.exam_id === 'string' ? bodyOrError.exam_id.trim() : '';
+  const sectionId = typeof bodyOrError.section_id === 'string' ? bodyOrError.section_id.trim() : '';
+  const skillId = typeof bodyOrError.skill_id === 'string' ? bodyOrError.skill_id.trim() : '';
+  const rawDifficulty = Number(bodyOrError.difficulty_level ?? 2);
+  const difficultyLevel: 1 | 2 | 3 = rawDifficulty === 1 ? 1 : rawDifficulty === 3 ? 3 : 2;
+  const questionType =
+    typeof bodyOrError.question_type === 'string' && bodyOrError.question_type.trim()
+      ? bodyOrError.question_type.trim()
+      : 'mcq';
+
+  if (!UUID_RE.test(examId) || !UUID_RE.test(sectionId) || !UUID_RE.test(skillId)) {
+    return jsonNoStoreResponse(
+      { error: 'Valid exam_id, section_id, and skill_id UUIDs are required' },
+      400
+    );
+  }
+
+  const geminiApiKey = readEnvString(env, ['GEMINI_API_KEY']);
+  if (!geminiApiKey) {
+    return jsonNoStoreResponse(
+      { error: 'GEMINI_API_KEY is not configured on Worker' },
+      500
+    );
+  }
+
+  // 4. Fetch exam / section / skill context & sample stems from Supabase
+  const adminHeaders = buildSupabaseKeyHeaders(serviceRoleKey);
+  const fetchRest = async (path: string) => {
+    const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
+      method: 'GET',
+      headers: adminHeaders,
+    });
+    if (!res.ok) return [];
+    const json = (await res.json().catch(() => [])) as unknown;
+    return Array.isArray(json) ? (json as Record<string, unknown>[]) : [];
+  };
+
+  const [examRows, sectionRows, skillRows, sampleRows] = await Promise.all([
+    fetchRest(`exams?id=eq.${examId}&select=id,slug,title_ar&limit=1`),
+    fetchRest(`sections?id=eq.${sectionId}&select=id,slug,title_ar&limit=1`),
+    fetchRest(`skills?id=eq.${skillId}&select=id,slug,title_ar,axis_ar&limit=1`),
+    fetchRest(
+      `questions?skill_id=eq.${skillId}&is_published=eq.true&select=stem_ar,question_type,difficulty_level&limit=2`
+    ),
+  ]);
+
+  const examInfo = examRows[0];
+  const sectionInfo = sectionRows[0];
+  const skillInfo = skillRows[0];
+  if (!examInfo || !sectionInfo || !skillInfo) {
+    return jsonNoStoreResponse({ error: 'Target exam, section, or skill not found' }, 400);
+  }
+
+  const examSlug = String(examInfo.slug ?? 'gat').toLowerCase();
+  const difficultyLabel = difficultyLevel === 1 ? 'Easy (1)' : difficultyLevel === 3 ? 'Hard (3)' : 'Medium (2)';
+  const sampleText =
+    sampleRows.length > 0
+      ? sampleRows
+          .map((s, idx) => `Example ${idx + 1}: ${String(s.stem_ar ?? '').slice(0, 220)}`)
+          .join('\n')
+      : 'No sample available.';
+
+  const prompt = `You are a senior Saudi assessment item writer for ${String(examInfo.title_ar ?? examSlug.toUpperCase())} (${examSlug.toUpperCase()}).
+Generate EXACTLY ONE high-quality replacement question matching this exact slot:
+- Exam: ${String(examInfo.title_ar ?? '')} (slug: ${examSlug})
+- Section: ${String(sectionInfo.title_ar ?? '')} (slug: ${String(sectionInfo.slug ?? '')})
+- Skill: ${String(skillInfo.title_ar ?? '')} (slug: ${String(skillInfo.slug ?? '')}, axis: ${String(skillInfo.axis_ar ?? '')})
+- Difficulty Level: ${difficultyLabel}
+- Question Type: ${questionType}
+
+Style reference from existing published items in this skill:
+${sampleText}
+
+Strict Quality Rules:
+1. For STEP questions: write the stem, passage (if reading/inference), and options in clear, natural English; NEVER place a leading "?" or "." at the start of an English sentence. For STEP Inference questions, ALWAYS include either a complete self-contained passage_text (60-140 words) OR a self-contained analytical prompt with clear facts—never refer to a missing passage.
+2. For GAT / Tahsili questions: write clear Saudi assessment Arabic with KaTeX $...$ math formatting where needed. If question_type is "comparison", include "القيمة الأولى" and "القيمة الثانية" clearly in stem_ar and standard comparison options.
+3. All 4 options (option_a, option_b, option_c, option_d) MUST be distinct, plausible, and non-empty.
+4. "correct_option" MUST be exactly one of "A", "B", "C", or "D", and MUST strictly match the correct option text.
+5. "distractor_explanations" MUST contain concise Arabic explanations ONLY for the 3 incorrect options (keys from A/B/C/D excluding correct_option). NEVER write "صحيح" or "correct" inside distractor_explanations—explain strictly why each wrong option is a trap or incorrect.
+6. Provide a clear step-by-step Arabic "explanation_ar" and a concise 1-line "quick_trick_ar".
+
+Return ONLY a valid JSON object with these exact keys:
+{
+  "stem_ar": "...",
+  "passage_text": null,
+  "option_a": "...",
+  "option_b": "...",
+  "option_c": "...",
+  "option_d": "...",
+  "correct_option": "A",
+  "difficulty_level": ${difficultyLevel},
+  "question_type": "${questionType}",
+  "explanation_ar": "...",
+  "quick_trick_ar": "...",
+  "distractor_explanations": {
+    "B": "...",
+    "C": "...",
+    "D": "..."
+  }
+}`;
+
+  const configuredModel = readEnvString(env, ['GEMINI_MODEL']);
+  const models = configuredModel
+    ? [configuredModel]
+    : ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+  let generatedObj: Record<string, unknown> | null = null;
+  let lastUpstreamErr = 'Gemini generation failed';
+
+  for (const model of models) {
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.65,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      );
+
+      if (!geminiRes.ok) {
+        const errBody = await geminiRes.text().catch(() => '');
+        lastUpstreamErr = `Gemini ${model} HTTP ${geminiRes.status}: ${errBody.slice(0, 200)}`;
+        continue;
+      }
+
+      const geminiJson = (await geminiRes.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+      const parsed = parseGeminiJsonPayload(rawText);
+      if (parsed) {
+        generatedObj = parsed;
+        break;
+      }
+      lastUpstreamErr = `Gemini ${model} returned unparseable JSON`;
+    } catch (err) {
+      lastUpstreamErr = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  if (!generatedObj) {
+    return jsonNoStoreResponse({ error: lastUpstreamErr }, 500);
+  }
+
+  return jsonNoStoreResponse(
+    {
+      question: {
+        stem_ar: String(generatedObj.stem_ar ?? ''),
+        passage_text:
+          generatedObj.passage_text && generatedObj.passage_text !== 'null'
+            ? String(generatedObj.passage_text)
+            : null,
+        option_a: String(generatedObj.option_a ?? ''),
+        option_b: String(generatedObj.option_b ?? ''),
+        option_c: String(generatedObj.option_c ?? ''),
+        option_d: String(generatedObj.option_d ?? ''),
+        correct_option: String(generatedObj.correct_option ?? 'A'),
+        difficulty_level: difficultyLevel,
+        question_type: questionType,
+        explanation_ar: String(generatedObj.explanation_ar ?? ''),
+        quick_trick_ar: String(generatedObj.quick_trick_ar ?? ''),
+        distractor_explanations:
+          generatedObj.distractor_explanations &&
+          typeof generatedObj.distractor_explanations === 'object'
+            ? generatedObj.distractor_explanations
+            : {},
+      },
+    },
+    200
+  );
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const __reqUrl = new URL(request.url);
@@ -689,6 +968,9 @@ export default {
       return Response.redirect(__reqUrl.toString(), 301);
     }
     const url = new URL(request.url);
+    if (url.pathname === '/api/admin/generate-replacement-question') {
+      return handleAdminGenerateReplacementQuestion(request, env);
+    }
     if (url.pathname === '/api/auth/fallback-login') {
       return handleFallbackLogin(request, env);
     }

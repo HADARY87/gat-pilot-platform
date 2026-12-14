@@ -698,34 +698,69 @@ export async function fetchMissingReplacementSlots(
   return examId ? mapped.filter((slot) => slot.exam_id === examId) : mapped;
 }
 
+const REPLACEMENT_ENDPOINT = '/api/admin/generate-replacement-question';
+
 export async function generateAndSaveReplacementForSlot(
   slot: MissingReplacementSlot
 ): Promise<{ status: 'inserted' | 'skipped' | 'failed'; reason?: string }> {
   try {
-    const { data, error } = await supabase.functions.invoke('generate-replacement-question', {
-      body: {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token?.trim();
+    if (sessionError || !accessToken) {
+      return {
+        status: 'failed',
+        reason: `fn=${REPLACEMENT_ENDPOINT} | Missing authenticated admin session`,
+      };
+    }
+
+    const res = await fetch(REPLACEMENT_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
         exam_id: slot.exam_id,
         section_id: slot.section_id,
         skill_id: slot.skill_id,
         difficulty_level: slot.difficulty_level,
         question_type: slot.question_type,
-      },
+      }),
     });
 
-    if (error) {
-      const payloadErr =
+    const rawText = await res.text().catch(() => '');
+    let data: unknown = null;
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = null;
+      }
+    }
+
+    if (!res.ok) {
+      const serverErr =
         data && typeof data === 'object' && 'error' in data && (data as { error?: unknown }).error
-          ? `: ${String((data as { error?: unknown }).error)}`
-          : '';
-      return { status: 'failed', reason: `${error.message}${payloadErr}` };
+          ? String((data as { error?: unknown }).error)
+          : rawText.trim().slice(0, 240);
+      return {
+        status: 'failed',
+        reason: `fn=${REPLACEMENT_ENDPOINT} | status=${res.status}${res.statusText ? ` ${res.statusText}` : ''}${serverErr ? ` | ${serverErr}` : ''}`,
+      };
     }
 
     if (!data || typeof data !== 'object') {
-      return { status: 'failed', reason: 'empty_generation_response' };
+      return {
+        status: 'failed',
+        reason: `fn=${REPLACEMENT_ENDPOINT} | empty_generation_response`,
+      };
     }
 
     if ('error' in data && (data as { error?: unknown }).error) {
-      return { status: 'failed', reason: String((data as { error?: unknown }).error) };
+      return {
+        status: 'failed',
+        reason: `fn=${REPLACEMENT_ENDPOINT} | ${String((data as { error?: unknown }).error)}`,
+      };
     }
 
     const rawCandidate = (
@@ -734,7 +769,10 @@ export async function generateAndSaveReplacementForSlot(
       typeof (data as Record<string, unknown>).question === 'object'
         ? (data as Record<string, unknown>).question
         : data
-    ) as Partial<QuestionQualityCandidate> & { quick_trick?: string | null };
+    ) as Partial<QuestionQualityCandidate> & {
+      quick_trick?: string | null;
+      quick_trick_ar?: string | null;
+    };
 
     const slotted = preserveReplacementSlot(slot, {
       stem_ar: String(rawCandidate.stem_ar ?? ''),
@@ -763,8 +801,9 @@ export async function generateAndSaveReplacementForSlot(
     const cleanPassage = slotted.passage_text
       ? sanitizeMixedRtlEnglishText(slotted.passage_text)
       : null;
-    const cleanQuickTrick = rawCandidate.quick_trick
-      ? sanitizeMixedRtlEnglishText(String(rawCandidate.quick_trick))
+    const rawQuickTrick = rawCandidate.quick_trick ?? rawCandidate.quick_trick_ar ?? null;
+    const cleanQuickTrick = rawQuickTrick
+      ? sanitizeMixedRtlEnglishText(String(rawQuickTrick))
       : null;
 
     const { error: insertError } = await supabase.from('questions').insert({
@@ -794,7 +833,10 @@ export async function generateAndSaveReplacementForSlot(
 
     return { status: 'inserted' };
   } catch (err) {
-    return { status: 'failed', reason: err instanceof Error ? err.message : String(err) };
+    return {
+      status: 'failed',
+      reason: `fn=${REPLACEMENT_ENDPOINT} | ${err instanceof Error ? err.message : String(err)}`,
+    };
   }
 }
 
