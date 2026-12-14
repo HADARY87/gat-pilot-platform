@@ -412,7 +412,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
 
           <div className="flex flex-wrap items-center gap-2">
             {missingSlotsQuery.isLoading ? (
-              <Badge variant="default" size="sm">
+              <Badge size="sm">
                 جارٍ فحص الفتحات الناقصة...
               </Badge>
             ) : missingSlotsQuery.isError ? (
