@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -248,18 +248,27 @@ function buildInitialDraft(q: AdminQuestion): QuestionDraft {
 export interface QuestionIssuesWorkbenchProps {
   exams: Exam[];
   initialExamId?: UUID | null;
+  focusedQuestionId?: UUID | null;
+  focusedExamId?: UUID | null;
   onQuestionsChanged?: () => Promise<void> | void;
 }
 
 export function QuestionIssuesWorkbench({
   exams,
   initialExamId,
+  focusedQuestionId,
+  focusedExamId,
   onQuestionsChanged,
 }: QuestionIssuesWorkbenchProps) {
   const queryClient = useQueryClient();
   const safeInitialExamId =
-    initialExamId && !initialExamId.startsWith('fallback-') ? initialExamId : 'all';
+    focusedExamId && !focusedExamId.startsWith('fallback-')
+      ? focusedExamId
+      : initialExamId && !initialExamId.startsWith('fallback-')
+        ? initialExamId
+        : 'all';
   const [selectedExamId, setSelectedExamId] = useState<string>(safeInitialExamId);
+  const lastFocusedRef = useRef<string | null>(null);
   const [loadedExams, setLoadedExams] = useState<Exam[]>([]);
   const [issueFilter, setIssueFilter] = useState<QuestionIssueType>('all');
   const [searchText, setSearchText] = useState('');
@@ -315,6 +324,25 @@ export function QuestionIssuesWorkbench({
     }
     return map;
   }, [realExams]);
+
+  useEffect(() => {
+    if (focusedExamId && !focusedExamId.startsWith('fallback-')) {
+      setSelectedExamId(focusedExamId);
+    }
+  }, [focusedExamId]);
+
+  useEffect(() => {
+    if (!focusedQuestionId || lastFocusedRef.current === focusedQuestionId) return;
+    const match = (questionsQuery.data ?? []).find((item) => item.id === focusedQuestionId);
+    if (!match) return;
+    lastFocusedRef.current = focusedQuestionId;
+    setEditingId(match.id);
+    setDrafts((prev) => (prev[match.id] ? prev : { ...prev, [match.id]: buildInitialDraft(match) }));
+    window.setTimeout(() => {
+      const cardEl = fieldRefs.current[`card:${match.id}`];
+      cardEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  }, [focusedQuestionId, questionsQuery.data]);
 
   const flaggedItems = useMemo(() => {
     const all = questionsQuery.data ?? [];

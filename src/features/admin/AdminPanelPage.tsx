@@ -59,6 +59,8 @@ export function AdminPanelPage() {
   const [visibleCount, setVisibleCount] = useState(40);
   const [publishingId, setPublishingId] = useState<UUID | null>(null);
   const [activeFindingId, setActiveFindingId] = useState<UUID | null>(null);
+  const [workbenchFocusQuestionId, setWorkbenchFocusQuestionId] = useState<UUID | null>(null);
+  const [workbenchFocusExamId, setWorkbenchFocusExamId] = useState<UUID | null>(null);
   const pendingEditRef = useRef<AdminQuestion | null>(null);
 
   // Exam & Catalog
@@ -485,10 +487,11 @@ export function AdminPanelPage() {
           <AuditAndAdminSuitePanel
             onOpenQuestionForManualFix={(questionId, findingId) => {
               setActiveFindingId(findingId);
-              setActiveTab('questions');
+              setWorkbenchFocusQuestionId(questionId);
               const localTarget = allQuestions.find((item) => item.id === questionId);
               if (localTarget) {
-                loadQuestionForEdit(localTarget);
+                setWorkbenchFocusExamId(localTarget.exam_id);
+                setActiveTab('issues_workbench');
                 return;
               }
               void getQuestionByIdForAdminEdit(questionId)
@@ -497,21 +500,9 @@ export function AdminPanelPage() {
                     setQStatus({ type: 'error', text: 'تعذّر العثور على السؤال المحدد في قاعدة البيانات.' });
                     return;
                   }
-                  const rawDistractors =
-                    row.distractor_explanations && typeof row.distractor_explanations === 'object'
-                      ? (row.distractor_explanations as DistractorExplanations)
-                      : {};
-                  const hydratedQuestion: AdminQuestion = {
-                    ...(row as unknown as AdminQuestion),
-                    distractor_explanations: rawDistractors,
-                  };
-                  pendingEditRef.current = hydratedQuestion;
-                  const matchedExam = (examsQuery.data ?? []).find((ex) => ex.id === hydratedQuestion.exam_id);
-                  if (matchedExam && matchedExam.id !== activeExam?.id) {
-                    setActiveExam(matchedExam);
-                  } else {
-                    loadQuestionForEdit(hydratedQuestion);
-                  }
+                  const targetExamId = typeof row.exam_id === 'string' ? row.exam_id : null;
+                  setWorkbenchFocusExamId(targetExamId);
+                  setActiveTab('issues_workbench');
                 })
                 .catch((err) => {
                   setQStatus({
@@ -526,6 +517,8 @@ export function AdminPanelPage() {
             key="question-issues-workbench"
             exams={examsQuery.data ?? (resolvedExam ? [resolvedExam] : [])}
             initialExamId={resolvedExam?.id ?? null}
+            focusedQuestionId={workbenchFocusQuestionId}
+            focusedExamId={workbenchFocusExamId}
             onQuestionsChanged={async () => {
               await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
             }}
@@ -1187,8 +1180,9 @@ export function AdminPanelPage() {
                           type="button"
                           size="sm"
                           onClick={() => {
-                            setActiveTab('questions');
-                            loadQuestionForEdit(matchedQ);
+                            setWorkbenchFocusExamId(matchedQ.exam_id);
+                            setWorkbenchFocusQuestionId(matchedQ.id);
+                            setActiveTab('issues_workbench');
                           }}
                         >
                           <Pencil className="ml-1.5 h-3.5 w-3.5" />
