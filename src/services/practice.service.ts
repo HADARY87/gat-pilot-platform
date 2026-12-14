@@ -1017,41 +1017,25 @@ export const practiceService = {
     const nextStage = isFastCorrect ? Math.min(3, prevStage + 1) : 0;
     const nextReviewDays = isMastered ? 30 : nextStage === 2 ? 7 : nextStage === 1 ? 3 : 1;
 
-    const nextReviewDate = new Date(
-      Date.now() + nextReviewDays * 24 * 60 * 60 * 1000
-    ).toISOString();
-
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const { error } = await supabase
-          .from('student_mistakes')
-          .update({
-            srs_stage: nextStage,
-            review_stage: nextStage,
-            consecutive_correct: nextConsecutive,
-            is_mastered: isMastered,
-            next_review_at: nextReviewDate,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', user.id)
-          .eq('question_id', questionId);
+      const { data, error } = await supabase.rpc('sync_spaced_repetition_progress', {
+        p_question_id: questionId,
+        p_is_correct: isCorrect,
+        p_time_spent_sec: Math.round(timeSpentSec),
+        p_target_time_sec: Math.round(targetTimeSec),
+        p_prev_consecutive: prevConsecutive,
+        p_prev_stage: prevStage,
+      });
 
-        // Fallback if Phase 4 optional columns haven't been migrated yet
-        if (error) {
-          await supabase
-            .from('student_mistakes')
-            .update({
-              srs_stage: nextStage,
-              is_mastered: isMastered,
-              next_review_at: nextReviewDate,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('user_id', user.id)
-            .eq('question_id', questionId);
-        }
+      const resolved = Array.isArray(data) ? data[0] : data;
+      if (!error && resolved && typeof resolved === 'object') {
+        const row = resolved as Record<string, unknown>;
+        return {
+          nextConsecutive: Number(row.next_consecutive ?? row.nextConsecutive ?? nextConsecutive),
+          nextStage: Number(row.next_stage ?? row.nextStage ?? nextStage),
+          isMastered: Boolean(row.is_mastered ?? row.isMastered ?? isMastered),
+          nextReviewDays: Number(row.next_review_days ?? row.nextReviewDays ?? nextReviewDays),
+        };
       }
     } catch {
       // Never block UI progression on optional sync
@@ -1060,3 +1044,35 @@ export const practiceService = {
     return { nextConsecutive, nextStage, isMastered, nextReviewDays };
   },
 };
+
+
+export type AdminQuestionReportRow = Record<string, unknown>;
+
+export async function listQuestionReportsForAdmin(limit = 100): Promise<AdminQuestionReportRow[]> {
+  const { data, error } = await supabase
+    .from('question_reports')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []) as AdminQuestionReportRow[];
+}
+
+export function subscribeToQuestionReportsInsert(
+  onInsert: (payload: { new?: Record<string, unknown> }) => void
+): () => void {
+  const channel = supabase
+    .channel('admin-live-question-reports')
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'question_reports' },
+      (payload) => {
+        onInsert({ new: (payload?.new ?? {}) as Record<string, unknown> });
+      }
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}

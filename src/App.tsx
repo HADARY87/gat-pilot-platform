@@ -4,20 +4,58 @@ import { Loader2 } from 'lucide-react';
 import { ActiveExamProvider } from './context/ActiveExamContext';
 import {
   AuthProvider,
-  LoginPage,
-  OnboardingPage,
   OnboardingRoute,
   ProtectedRoute,
   PublicOnlyRoute,
-  RegisterPage,
   useAuth,
 } from './features/auth';
-import { DashboardPage, PracticeHubPage } from './features/dashboard';
 import { LandingPage } from './features/landing/LandingPage';
-import { AdminRoute } from './features/admin';
-import { NotFoundPage } from './components/NotFoundPage';
+
+const NotFoundPage = lazy(() =>
+  import('./components/NotFoundPage').then((m) => ({
+    default: m.NotFoundPage,
+  }))
+);
+
+// Lazy-load non-landing routes & secondary UI to minimize initial FCP/LCP bundle
+const PwaInstallPrompt = lazy(() =>
+  import('./components/ui/PwaInstallPrompt').then((m) => ({
+    default: m.PwaInstallPrompt,
+  }))
+);
+const LoginPage = lazy(() =>
+  import('./features/auth/LoginPage').then((m) => ({
+    default: m.LoginPage,
+  }))
+);
+const RegisterPage = lazy(() =>
+  import('./features/auth/RegisterPage').then((m) => ({
+    default: m.RegisterPage,
+  }))
+);
+const OnboardingPage = lazy(() =>
+  import('./features/auth/OnboardingPage').then((m) => ({
+    default: m.OnboardingPage,
+  }))
+);
+const DashboardPage = lazy(() =>
+  import('./features/dashboard/DashboardPage').then((m) => ({
+    default: m.DashboardPage,
+  }))
+);
+const PracticeHubPage = lazy(() =>
+  import('./features/dashboard/PracticeHubPage').then((m) => ({
+    default: m.PracticeHubPage,
+  }))
+);
+const AdminRoute = lazy(() =>
+  import('./features/admin/AdminRoute').then((m) => ({
+    default: m.AdminRoute,
+  }))
+);
 
 // Lazy-load heavy & secondary route modules to keep the initial bundle lean
+const PublicSkillsPage = lazy(() => import('./features/skills/PublicSkillsPage'));
 const QuizSessionPage = lazy(() =>
   import('./features/quiz-engine/QuizSessionPage').then((m) => ({
     default: m.QuizSessionPage,
@@ -87,6 +125,8 @@ function AppRoutesWithActiveExam() {
 
           {/* Public Free Diagnostic Exam (No Login Required) */}
           <Route path="/diagnostic" element={<PublicDiagnosticPage />} />
+          <Route path="/skills" element={<PublicSkillsPage />} />
+          <Route path="/skills/:slug" element={<PublicSkillsPage />} />
 
           {/* Public Trust, Pricing & Legal Compliance Routes */}
           <Route path="/pricing" element={<PricingPage />} />
@@ -140,6 +180,9 @@ export default function App() {
   return (
     <AuthProvider>
       <AppRoutesWithActiveExam />
+      <Suspense fallback={null}>
+        <PwaInstallPrompt />
+      </Suspense>
     </AuthProvider>
   );
 }

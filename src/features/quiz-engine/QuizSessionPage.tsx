@@ -94,6 +94,73 @@ export interface QuizSessionPageProps {
 }
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+const QUIZ_STORAGE_PREFIX = 'alsafwa_quiz_active_session_v1:';
+
+interface SavedQuizSnapshot {
+  examSlug: string;
+  mode: Extract<QuizMode, 'diagnostic' | 'daily_plan'>;
+  session: QuizSession;
+  questions: PublicQuestion[];
+  skillsById: Record<UUID, Skill>;
+  currentIndex: number;
+  selectedOption: OptionKey | null;
+  currentFeedback: SubmitAnswerResult | null;
+  elapsedSec: number;
+  attempts: SessionAttemptRecord[];
+  savedAt: string;
+}
+
+function getQuizStorageKey(
+  examSlug: string,
+  mode: Extract<QuizMode, 'diagnostic' | 'daily_plan'>,
+  userId?: string | null
+): string {
+  return `${QUIZ_STORAGE_PREFIX}${userId || 'anon'}:${examSlug.toLowerCase()}:${mode}`;
+}
+
+function readSavedQuizSnapshot(
+  examSlug: string,
+  mode: Extract<QuizMode, 'diagnostic' | 'daily_plan'>,
+  userId?: string | null
+): SavedQuizSnapshot | null {
+  if (typeof window === 'undefined' || !examSlug) return null;
+  try {
+    const raw = window.localStorage.getItem(getQuizStorageKey(examSlug, mode, userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedQuizSnapshot;
+    if (!parsed?.session?.id || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedQuizSnapshot(snapshot: SavedQuizSnapshot, userId?: string | null): void {
+  if (typeof window === 'undefined' || !snapshot.examSlug) return;
+  try {
+    window.localStorage.setItem(
+      getQuizStorageKey(snapshot.examSlug, snapshot.mode, userId),
+      JSON.stringify(snapshot)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearSavedQuizSnapshot(
+  examSlug?: string | null,
+  mode?: Extract<QuizMode, 'diagnostic' | 'daily_plan'>,
+  userId?: string | null
+): void {
+  if (typeof window === 'undefined' || !examSlug || !mode) return;
+  try {
+    window.localStorage.removeItem(getQuizStorageKey(examSlug, mode, userId));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function getOptionText(question: PublicQuestion, key: OptionKey): string {
   switch (key) {
@@ -179,6 +246,26 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     setElapsedSec(0);
 
     try {
+      const resolvedExamSlug = routeState?.examSlug ?? contextExam?.slug ?? '';
+      if (sessionRunKey > 0 && resolvedExamSlug) {
+        clearSavedQuizSnapshot(resolvedExamSlug, mode, user?.id);
+      } else if (sessionRunKey === 0 && resolvedExamSlug) {
+        const restored = readSavedQuizSnapshot(resolvedExamSlug, mode, user?.id);
+        if (restored) {
+          setSkillsById(restored.skillsById ?? {});
+          setQuestions(restored.questions);
+          setSession(restored.session);
+          setCurrentIndex(
+            Math.max(0, Math.min(restored.questions.length - 1, restored.currentIndex))
+          );
+          setSelectedOption(restored.selectedOption ?? null);
+          setCurrentFeedback(restored.currentFeedback ?? null);
+          setElapsedSec(restored.elapsedSec ?? 0);
+          setAttempts(Array.isArray(restored.attempts) ? restored.attempts : []);
+          return;
+        }
+      }
+
       // 1. Resolve exam dynamically (Guardrail 5: no hardcoded GAT ID)
       let examSlug = routeState?.examSlug ?? contextExam?.slug;
       if (!examSlug) {
@@ -287,11 +374,52 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     routeState?.examSlug,
     routeState?.focusSkillIds,
     routeState?.quickDiagnosticLimit,
+    sessionRunKey,
+    user?.id,
   ]);
 
   useEffect(() => {
     void initializeSession();
-  }, [initializeSession, sessionRunKey]);
+  }, [initializeSession]);
+
+  // Persist active quiz session state locally so student can resume automatically after reload
+  useEffect(() => {
+    const activeSlug = routeState?.examSlug ?? contextExam?.slug;
+    if (!activeSlug || !session || questions.length === 0 || completedSession || isInitializing) {
+      return;
+    }
+    writeSavedQuizSnapshot(
+      {
+        examSlug: activeSlug,
+        mode,
+        session,
+        questions,
+        skillsById,
+        currentIndex,
+        selectedOption,
+        currentFeedback,
+        elapsedSec,
+        attempts,
+        savedAt: new Date().toISOString(),
+      },
+      user?.id
+    );
+  }, [
+    attempts,
+    completedSession,
+    contextExam?.slug,
+    currentFeedback,
+    currentIndex,
+    elapsedSec,
+    isInitializing,
+    mode,
+    questions,
+    routeState?.examSlug,
+    selectedOption,
+    session,
+    skillsById,
+    user?.id,
+  ]);
 
   const currentQuestion = questions[currentIndex] ?? null;
 
@@ -396,6 +524,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     setIsCompleting(true);
     try {
       const finalized = await practiceService.completeQuizSession(session.id, questions.length);
+      clearSavedQuizSnapshot(routeState?.examSlug ?? contextExam?.slug ?? 'gat', mode, user?.id);
       setCompletedSession(finalized);
 
       // Sync diagnostic accuracy into active-exam StudyPlan so readiness & plan update immediately

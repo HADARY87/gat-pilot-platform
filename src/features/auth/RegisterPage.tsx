@@ -19,6 +19,7 @@ export function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileUnavailable, setTurnstileUnavailable] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,7 +82,7 @@ export function RegisterPage() {
       return;
     }
 
-    if (isTurnstileEnabled && !captchaToken) {
+    if (isTurnstileEnabled && !turnstileUnavailable && !captchaToken) {
       setErrorMessage('يرجى إكمال التحقق الأمني قبل إنشاء الحساب.');
       return;
     }
@@ -92,7 +93,7 @@ export function RegisterPage() {
         email: email.trim(),
         password,
         fullName: '',
-        captchaToken: captchaToken ?? undefined,
+        captchaToken: turnstileUnavailable ? undefined : (captchaToken ?? undefined),
       });
 
       if (result.session) {
@@ -321,7 +322,7 @@ export function RegisterPage() {
             </div>
           </div>
 
-          <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} />
+          <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} onUnavailable={setTurnstileUnavailable} />
 
           <div className="space-y-2.5 pt-2">
             <Button

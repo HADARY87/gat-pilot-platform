@@ -1,4 +1,4 @@
-﻿name: CI Build Check
+﻿name: CI Build & Quality Check
 on:
   push:
     branches: [ main ]
@@ -19,8 +19,21 @@ jobs:
             echo "ERROR: Potential hardcoded private secret detected in tracked files!"
             exit 1
           fi
+      - name: Migrations sanity check
+        run: |
+          test -d supabase/migrations && ls -1 supabase/migrations/*.sql | head -n 10
+      - name: Question bank quality audit (when DB env is configured)
+        run: |
+          if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            node scripts/audit-questions.mjs
+          else
+            echo "Skipping DB audit in unconfigured CI env; script syntax check only."
+            node --check scripts/audit-questions.mjs
+          fi
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npm run typecheck
+      - run: npm run lint:eslint
+      - run: npm test
       - run: npm run build
-      - name: Production dependency security audit
-        run: npm audit --omit=dev --audit-level=high
+      - name: Dependency security audit
+        run: npm run security:audit

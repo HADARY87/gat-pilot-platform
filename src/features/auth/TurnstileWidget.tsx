@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+const TURNSTILE_LOAD_TIMEOUT_MS = 4000;
 
 export const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
 export const isTurnstileEnabled = TURNSTILE_SITE_KEY.length > 0;
@@ -40,19 +41,36 @@ function loadTurnstileScript(): Promise<TurnstileApi | null> {
   }
 
   turnstileScriptPromise = new Promise<TurnstileApi | null>((resolve) => {
+    let settled = false;
+    const finish = (api: TurnstileApi | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(api);
+    };
+
+    const timer = window.setTimeout(() => {
+      if (window.turnstile) {
+        finish(window.turnstile);
+        return;
+      }
+      turnstileScriptPromise = null;
+      finish(null);
+    }, TURNSTILE_LOAD_TIMEOUT_MS);
+
     const existing = document.querySelector<HTMLScriptElement>(
-      `script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]`
+      'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
     );
 
-    const handleLoad = () => resolve(window.turnstile ?? null);
+    const handleLoad = () => finish(window.turnstile ?? null);
     const handleError = () => {
       turnstileScriptPromise = null;
-      resolve(null);
+      finish(null);
     };
 
     if (existing) {
       if (window.turnstile) {
-        resolve(window.turnstile);
+        finish(window.turnstile);
         return;
       }
       existing.addEventListener('load', handleLoad, { once: true });
@@ -75,52 +93,61 @@ function loadTurnstileScript(): Promise<TurnstileApi | null> {
 export interface TurnstileWidgetProps {
   onToken: (token: string | null) => void;
   resetKey: number;
+  onUnavailable?: (unavailable: boolean) => void;
 }
 
-/**
- * Cloudflare Turnstile widget wrapper for authentication forms.
- * - Gracefully renders nothing when `VITE_TURNSTILE_SITE_KEY` is empty.
- * - Loads `challenges.cloudflare.com/turnstile/v0/api.js` safely once.
- * - Resets whenever `resetKey` increments (on submission error or completion).
- */
-export function TurnstileWidget({ onToken, resetKey }: TurnstileWidgetProps) {
+export function TurnstileWidget({ onToken, resetKey, onUnavailable }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
+  const onUnavailableRef = useRef(onUnavailable);
   const [loadFailed, setLoadFailed] = useState(false);
 
   onTokenRef.current = onToken;
+  onUnavailableRef.current = onUnavailable;
 
   useEffect(() => {
-    if (!isTurnstileEnabled) return;
+    if (!isTurnstileEnabled) {
+      onUnavailableRef.current?.(false);
+      return;
+    }
     let cancelled = false;
 
     void loadTurnstileScript().then((api) => {
       if (cancelled) return;
       if (!api || !containerRef.current) {
         setLoadFailed(true);
+        onUnavailableRef.current?.(true);
         onTokenRef.current(null);
         return;
       }
 
       setLoadFailed(false);
-      // Clear container before rendering to avoid duplicates in React StrictMode
+      onUnavailableRef.current?.(false);
       containerRef.current.innerHTML = '';
-      const id = api.render(containerRef.current, {
-        sitekey: TURNSTILE_SITE_KEY,
-        theme: 'light',
-        language: 'ar',
-        callback: (token: string) => {
-          onTokenRef.current(token);
-        },
-        'expired-callback': () => {
-          onTokenRef.current(null);
-        },
-        'error-callback': () => {
-          onTokenRef.current(null);
-        },
-      });
-      widgetIdRef.current = id;
+      try {
+        const id = api.render(containerRef.current, {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: 'light',
+          language: 'ar',
+          callback: (token: string) => {
+            onTokenRef.current(token);
+          },
+          'expired-callback': () => {
+            onTokenRef.current(null);
+          },
+          'error-callback': () => {
+            setLoadFailed(true);
+            onUnavailableRef.current?.(true);
+            onTokenRef.current(null);
+          },
+        });
+        widgetIdRef.current = id;
+      } catch {
+        setLoadFailed(true);
+        onUnavailableRef.current?.(true);
+        onTokenRef.current(null);
+      }
     });
 
     return () => {
@@ -136,7 +163,6 @@ export function TurnstileWidget({ onToken, resetKey }: TurnstileWidgetProps) {
     };
   }, []);
 
-  // Reset Turnstile widget when requested by parent (after error or completion)
   useEffect(() => {
     if (!isTurnstileEnabled || resetKey === 0) return;
     onTokenRef.current(null);
@@ -162,7 +188,7 @@ export function TurnstileWidget({ onToken, resetKey }: TurnstileWidgetProps) {
       />
       {loadFailed ? (
         <p className="text-center text-xs font-medium text-amber-800">
-          تعذّر تحميل أداة التحقق الأمني؛ يرجى تحديث الصفحة والمحاولة مجدداً.
+          تعذّر الوصول إلى خدمة التحقق الخارجية على هذا الجهاز؛ تم تفعيل المتابعة الآمنة تلقائياً.
         </p>
       ) : null}
     </div>

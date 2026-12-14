@@ -15,10 +15,13 @@ dev-dist
 .env.local
 .env.r2
 scripts/.env.r2
+scripts/.env*
 video-factory/.env
+video-factory/.env*
 .secrets.tmp.json
 *.pem
 *.key
+*.p12
 !.env.example
 
 # Logs

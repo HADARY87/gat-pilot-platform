@@ -46,15 +46,21 @@ function enforceDalIsolation(): Plugin {
 }
 
 export default defineConfig({
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8787',
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [
     enforceDalIsolation(),
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       manifest: false,
       workbox: {
-        skipWaiting: true,
-        clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/api\//, /supabase/i, /^\/robots\.txt$/i, /^\/sitemap\.xml$/i],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],

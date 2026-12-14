@@ -49,16 +49,31 @@ async function resolveCurrentUserId(explicitUserId?: UUID): Promise<UUID> {
 const PROFILE_COLUMNS =
   'id, full_name, role, target_exam_id, target_exam_date, referral_code, referred_by_profile_id, created_at, updated_at';
 
+export const MIN_PASSWORD_LENGTH = 8;
+const MAX_ACTIVE_DEVICES = 2;
 const DEVICE_SESSION_KEY_PREFIX = 'alsafwa_device_session_id_';
 const SESSION_KICKED_NOTICE_KEY = 'alsafwa_session_kicked_notice';
 export const SESSION_KICKED_MESSAGE_AR =
-  'تم تسجيل الخروج تلقائياً لأنه تم الدخول إلى حسابك من جهاز آخر.';
+  'تم تسجيل الخروج تلقائياً لتجاوز الحد المسموح به للأجهزة (جهازان كحد أقصى).';
+
+let deviceSessionFallbackCounter = 0;
 
 function generateDeviceSessionId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
+  const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
+    return cryptoApi.randomUUID();
   }
-  return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 14)}`;
+  if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    cryptoApi.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  deviceSessionFallbackCounter = (deviceSessionFallbackCounter + 1) >>> 0;
+  const perf = typeof performance !== 'undefined' ? Math.floor(performance.now() * 1000) : 0;
+  return `sess_${Date.now().toString(36)}_${perf.toString(36)}_${deviceSessionFallbackCounter.toString(36)}`;
 }
 
 function getLocalDeviceSessionId(userId: UUID): string | null {
@@ -76,6 +91,34 @@ function setLocalDeviceSessionId(userId: UUID, sessionId: string): void {
     window.localStorage.setItem(`${DEVICE_SESSION_KEY_PREFIX}${userId}`, sessionId);
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+function clearStudentSessionStorage(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const PRESERVED_THEME_KEYS = new Set(['gat_pilot_theme_v2', 'theme']);
+    const SESSION_KEY_PREFIXES = [
+      'gat_cbt_session_',
+      'gat_quiz_session_',
+      'gat_guest_diagnostic_',
+      'gat_device_session_',
+      'gat_pilot_',
+      'gat_',
+      DEVICE_SESSION_KEY_PREFIX,
+      'alsafwa_guest_diagnostic_',
+      'alsafwa_',
+    ];
+
+    for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+      const key = window.localStorage.key(i);
+      if (!key || PRESERVED_THEME_KEYS.has(key)) continue;
+      if (SESSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        window.localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -111,9 +154,24 @@ async function persistDeviceSessionId(userId: UUID): Promise<string> {
   setLocalDeviceSessionId(userId, sessionId);
 
   try {
+    const { data } = await supabase.auth.getUser();
+    const existingList = Array.isArray(data.user?.user_metadata?.active_session_ids)
+      ? (data.user?.user_metadata?.active_session_ids as unknown[]).filter(
+          (id): id is string => typeof id === 'string' && id.trim().length > 0
+        )
+      : typeof data.user?.user_metadata?.active_session_id === 'string' &&
+          data.user.user_metadata.active_session_id.trim().length > 0
+        ? [data.user.user_metadata.active_session_id.trim()]
+        : [];
+
+    const nextIds = [...existingList.filter((id) => id !== sessionId), sessionId].slice(
+      -MAX_ACTIVE_DEVICES
+    );
+
     await supabase.auth.updateUser({
       data: {
         active_session_id: sessionId,
+        active_session_ids: nextIds,
       },
     });
   } catch {
@@ -123,6 +181,21 @@ async function persistDeviceSessionId(userId: UUID): Promise<string> {
   return sessionId;
 }
 
+function normalizeCaptchaToken(token?: string): string | undefined {
+  const trimmed = token?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function isCaptchaAuthError(rawMessage: string | null | undefined): boolean {
+  const lower = String(rawMessage ?? '').toLowerCase();
+  return (
+    lower.includes('captcha') ||
+    lower.includes('captcha_token') ||
+    lower.includes('captcha protection') ||
+    lower.includes('turnstile')
+  );
+}
+
 export const authService = {
   async signUp({
     email,
@@ -130,18 +203,43 @@ export const authService = {
     fullName,
     captchaToken,
   }: SignUpCredentials): Promise<{ user: AuthUser | null; session: AuthSessionInfo | null }> {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(`يجب أن تتكون كلمة المرور من ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`);
+    }
+
+    const cleanEmail = email.trim();
+    const cleanFullName = fullName.trim();
+    const cleanCaptchaToken = normalizeCaptchaToken(captchaToken);
+
+    let { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
       password,
       options: {
         data: {
-          full_name: fullName.trim(),
+          full_name: cleanFullName,
         },
-        ...(captchaToken ? { captchaToken } : {}),
+        ...(cleanCaptchaToken ? { captchaToken: cleanCaptchaToken } : {}),
       },
     });
 
+    if (error && cleanCaptchaToken && isCaptchaAuthError(error.message)) {
+      const retry = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: {
+            full_name: cleanFullName,
+          },
+        },
+      });
+      data = retry.data;
+      error = retry.error;
+    }
+
     if (error) {
+      if (isCaptchaAuthError(error.message)) {
+        throw new Error(error.message);
+      }
       throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
     }
 
@@ -160,11 +258,64 @@ export const authService = {
     password,
     captchaToken,
   }: SignInCredentials): Promise<AuthSessionInfo> {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
+    const cleanEmail = email.trim();
+    const cleanCaptchaToken = normalizeCaptchaToken(captchaToken);
+
+    let { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
       password,
-      options: captchaToken ? { captchaToken } : undefined,
+      ...(cleanCaptchaToken ? { options: { captchaToken: cleanCaptchaToken } } : {}),
     });
+
+    if (error && cleanCaptchaToken && isCaptchaAuthError(error.message)) {
+      const retry = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      data = retry.data;
+      error = retry.error;
+    }
+
+    if (error && isCaptchaAuthError(error.message)) {
+      try {
+        const fallbackRes = await fetch('/api/auth/fallback-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanEmail,
+            password,
+          }),
+        });
+
+        const fallbackPayload = (await fallbackRes.json().catch(() => null)) as {
+          access_token?: string;
+          refresh_token?: string;
+          error?: string;
+        } | null;
+
+        if (!fallbackRes.ok) {
+          throw new Error(fallbackPayload?.error || error.message);
+        }
+
+        if (fallbackPayload?.access_token && fallbackPayload?.refresh_token) {
+          const { data: sessionData, error: setSessionError } = await supabase.auth.setSession({
+            access_token: fallbackPayload.access_token,
+            refresh_token: fallbackPayload.refresh_token,
+          });
+          if (setSessionError || !sessionData.session) {
+            throw new Error(
+              setSessionError?.message ?? 'تعذّر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.'
+            );
+          }
+          await persistDeviceSessionId(sessionData.session.user.id);
+          return mapSession(sessionData.session);
+        }
+      } catch (fallbackErr) {
+        if (fallbackErr instanceof Error && fallbackErr.message) {
+          throw fallbackErr;
+        }
+      }
+    }
 
     if (error || !data.session) {
       throw new Error(error?.message ?? 'تعذّر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.');
@@ -175,30 +326,80 @@ export const authService = {
     return mapSession(data.session);
   },
 
+  async signInWithOtp(params: { phone?: string; email?: string; captchaToken?: string }): Promise<void> {
+    const cleanPhone = params.phone?.trim();
+    const cleanEmail = params.email?.trim();
+    if (!cleanPhone && !cleanEmail) {
+      throw new Error('يرجى إدخال رقم الجوال أو البريد الإلكتروني لإرسال رمز التحقق.');
+    }
+
+    const cleanCaptchaToken = normalizeCaptchaToken(params.captchaToken);
+    let { error } = cleanPhone
+      ? await supabase.auth.signInWithOtp({
+          phone: cleanPhone,
+          ...(cleanCaptchaToken ? { options: { captchaToken: cleanCaptchaToken } } : {}),
+        })
+      : await supabase.auth.signInWithOtp({
+          email: cleanEmail!,
+          ...(cleanCaptchaToken ? { options: { captchaToken: cleanCaptchaToken } } : {}),
+        });
+
+    if (error && cleanCaptchaToken && isCaptchaAuthError(error.message)) {
+      const retry = cleanPhone
+        ? await supabase.auth.signInWithOtp({ phone: cleanPhone })
+        : await supabase.auth.signInWithOtp({ email: cleanEmail! });
+      error = retry.error;
+    }
+
+    if (error) {
+      if (isCaptchaAuthError(error.message)) {
+        throw new Error(error.message);
+      }
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر إرسال رمز التحقق حالياً.'));
+    }
+  },
+
+  async signInWithOAuth(provider: 'google' | 'apple'): Promise<void> {
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: redirectTo ? { redirectTo } : undefined,
+    });
+    if (error) {
+      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر بدء تسجيل الدخول الخارجي.'));
+    }
+  },
+
   async verifyActiveDeviceSession(userId: UUID): Promise<'valid' | 'kicked' | 'unknown'> {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user || data.user.id !== userId) {
       return 'unknown';
     }
 
-    const remoteSessionId =
+    const remoteIds = Array.isArray(data.user.user_metadata?.active_session_ids)
+      ? (data.user.user_metadata.active_session_ids as unknown[]).filter(
+          (id): id is string => typeof id === 'string' && id.trim().length > 0
+        )
+      : [];
+    const fallbackSingle =
       typeof data.user.user_metadata?.active_session_id === 'string' &&
       data.user.user_metadata.active_session_id.trim().length > 0
         ? data.user.user_metadata.active_session_id.trim()
         : null;
+    const allowedIds = remoteIds.length > 0 ? remoteIds : fallbackSingle ? [fallbackSingle] : [];
     const localSessionId = getLocalDeviceSessionId(userId);
 
-    if (localSessionId && remoteSessionId && localSessionId !== remoteSessionId) {
+    if (localSessionId && allowedIds.length > 0 && !allowedIds.includes(localSessionId)) {
       return 'kicked';
     }
 
-    if (!localSessionId && remoteSessionId) {
-      // Adopt existing session ID for users already logged in prior to this feature
-      setLocalDeviceSessionId(userId, remoteSessionId);
+    if (!localSessionId && allowedIds.length > 0) {
+      setLocalDeviceSessionId(userId, allowedIds[allowedIds.length - 1]);
       return 'valid';
     }
 
-    if (!localSessionId && !remoteSessionId) {
+    if (!localSessionId && allowedIds.length === 0) {
       await persistDeviceSessionId(userId);
     }
 
@@ -243,6 +444,7 @@ export const authService = {
 
   async signOut(): Promise<void> {
     clearLocalDeviceSessionId();
+    clearStudentSessionStorage();
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {
       throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
@@ -342,7 +544,10 @@ export const authService = {
     return Boolean(data);
   },
 
-  async resetPasswordForEmail(email: string): Promise<void> {
+  async resetPasswordForEmail(
+    email: string,
+    options?: { turnstileUnavailable?: boolean }
+  ): Promise<void> {
     const trimmed = email.trim();
     if (!trimmed) {
       throw new Error('يرجى إدخال البريد الإلكتروني أولاً.');
@@ -356,6 +561,27 @@ export const authService = {
     const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
       redirectTo,
     });
+
+    if (error && (isCaptchaAuthError(error.message) || options?.turnstileUnavailable)) {
+      const fallbackRes = await fetch('/api/auth/fallback-reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmed,
+          redirectTo,
+        }),
+      });
+
+      if (!fallbackRes.ok) {
+        const fallbackPayload = (await fallbackRes.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(
+          fallbackPayload?.error || error.message || 'تعذّر إرسال رابط استعادة كلمة المرور.'
+        );
+      }
+      return;
+    }
 
     if (error) {
       throw new Error(error.message || 'تعذّر إرسال رابط استعادة كلمة المرور.');

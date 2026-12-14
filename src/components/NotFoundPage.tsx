@@ -6,7 +6,7 @@ export function NotFoundPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#FAF8F5] px-4 py-10 text-[#090D16]">
+    <div className="flex min-h-dvh items-center justify-center overflow-x-hidden bg-[#FAF8F5] px-4 py-10 text-[#090D16]">
       <Card padding="lg" className="w-full max-w-md space-y-5 border-[#E2E8F0] bg-white text-center shadow-sm">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-primary)]">
           <Compass className="h-7 w-7" aria-hidden="true" />
@@ -21,7 +21,7 @@ export function NotFoundPage() {
           <h1 className="text-xl font-extrabold text-[#090D16]">
             الصفحة المطلوبة غير موجودة
           </h1>
-          <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+          <p className="text-sm leading-relaxed text-slate-600">
             ربما تغيّر رابط هذه الصفحة أو أُدخل عنوان غير صحيح. يمكنك العودة إلى مسار الشروحات أو
             الأسئلة للمتابعة.
           </p>

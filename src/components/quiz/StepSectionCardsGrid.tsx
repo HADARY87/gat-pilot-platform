@@ -56,8 +56,8 @@ export function StepSectionCardsGrid({
     0
   );
   const countSourceLabel = hasLiveCounts
-    ? 'المصدر: عداد البنك النشط المباشر • محدّث 11 ديسمبر 2026'
-    : 'المصدر: سجل البنك المرجعي (مؤهل للمحاكاة الموزونة / منشور) • محدّث 10 ديسمبر 2026';
+    ? 'المصدر: عداد البنك النشط المباشر'
+    : 'المصدر: سجل البنك المرجعي (مؤهل للمحاكاة الموزونة / منشور)';
 
   return (
     <div className="space-y-5">
@@ -172,7 +172,7 @@ export function StepSectionCardsGrid({
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500">
                   <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-700">
                     {questionCountsByBucket?.[bucket.key] ?? bucket.targetBankCount} سؤال منشور (
-                    {hasLiveCounts ? 'بيانات مباشرة • 11/12/2026' : 'سجل مرجعي • 10/12/2026'})
+                    {hasLiveCounts ? 'بيانات مباشرة' : 'سجل مرجعي'})
                   </span>
                   {totalAttempts > 0 ? (
                     <span className="rounded-lg bg-[var(--brand-soft)] px-2.5 py-1 text-[var(--brand-text)]">
@@ -195,12 +195,11 @@ export function StepSectionCardsGrid({
                   </div>
                 ) : null}
 
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex min-w-0 flex-wrap items-stretch gap-2">
                   <Button
                     variant={isSelected ? 'primary' : 'outline'}
                     size="md"
-                    fullWidth
-                    className="min-h-[44px] whitespace-nowrap"
+                    className="min-h-[44px] min-w-[140px] flex-1 whitespace-nowrap"
                     startIcon={<Play className="h-4 w-4 shrink-0" />}
                     onClick={() => onSelectSection(bucket)}
                   >
@@ -212,7 +211,7 @@ export function StepSectionCardsGrid({
                       type="button"
                       aria-expanded={isCompositionalOpen}
                       onClick={() => setIsCompositionalOpen((prev) => !prev)}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+                      className="inline-flex min-h-[44px] min-w-[150px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 sm:flex-initial"
                     >
                       <span>
                         {isCompositionalOpen ? 'إخفاء المهارات الفرعية' : 'عرض المهارات الفرعية'}

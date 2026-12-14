@@ -235,7 +235,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
   return (
     <Card
       padding="md"
-      className={`border border-[#E2E8F0] bg-white shadow-sm rounded-2xl ${className}`}
+      className={`overflow-x-hidden border border-[#E2E8F0] bg-white shadow-sm rounded-2xl ${className}`}
     >
       {/* Header scoped strictly to the active exam */}
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
@@ -381,7 +381,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
             <div className="mt-1 text-sm font-bold text-[#090D16] tabular-nums">
               {formatDailyStudyDurationAr(recommendedMinutes)}
             </div>
-            <div className="text-[11px] text-[#64748B] tabular-nums">
+            <div className="text-xs text-[#64748B] tabular-nums">
               ({recommendedMinutes} دقيقة / يوم)
             </div>
           </div>
@@ -391,7 +391,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
             <div className="mt-1 text-base font-extrabold text-[#090D16]">
               {plan.targetDays} يوماً
             </div>
-            <div className="text-[11px] text-[#64748B]">
+            <div className="text-xs text-[#64748B]">
               {plan.targetExamDate ? `موعد اختبارك: ${plan.targetExamDate}` : 'خطة مرنة قابلة للتعديل'}
             </div>
           </div>
@@ -491,7 +491,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
               onChange={(e) => handleReminderTimeChange(e.target.value)}
               className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 font-en text-sm text-[#090D16] focus:border-[var(--brand-primary)] focus:outline-none"
             />
-            <p className="text-[11px] text-[#64748B]">
+            <p className="text-xs text-[#64748B]">
               يُستخدم هذا التوقيت للتذكيرات داخل التطبيق ولإنشاء موعدك في تقويم Google.
             </p>
           </div>
@@ -525,7 +525,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                   className="h-4 w-4 accent-[var(--brand-primary)]"
                 />
               </div>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-xs text-[#64748B]">
                 {currentPushState === 'granted'
                   ? 'إشعارات المتصفح مفعّلة بنجاح.'
                   : currentPushState === 'denied'
@@ -557,7 +557,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                 <CalendarPlus className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                 <span>تقويم Google اليومي</span>
               </div>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-xs text-[#64748B]">
                 أضف جلسة يومية متكررة مدتها {plan.dailyMinutes} دقيقة الساعة{' '}
                 <span className="font-en" dir="ltr">
                   {plan.reminderTime}
@@ -593,7 +593,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                   className="h-4 w-4 accent-[var(--brand-primary)]"
                 />
               </div>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-xs text-[#64748B]">
                 {plan.emailReminderEnabled
                   ? `سيتم حفظ تفضيل التذكير لبريدك الشخصي${
                       plan.emailAddress ? ` (${plan.emailAddress})` : ''

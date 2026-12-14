@@ -19,6 +19,14 @@ export function mapAuthErrorToArabic(rawMessage: string): string {
   if (lower.includes('invalid login credentials')) {
     return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
   }
+  if (
+    lower.includes('captcha protection') ||
+    lower.includes('captcha_token') ||
+    lower.includes('captcha') ||
+    lower.includes('turnstile')
+  ) {
+    return 'تعذّر إتمام التحقق الأمني الخارجي (Captcha) لعدم توفر خدمة التحقق على هذا الاتصال. يرجى التحقق من الوصول إلى الشبكة أو مراجعة إعدادات Captcha في Supabase Auth.';
+  }
   if (lower.includes('email not confirmed')) {
     return 'يرجى تأكيد بريدك الإلكتروني أولاً عبر الرابط المرسل إليك، ثم المحاولة مجدداً.';
   }
@@ -27,6 +35,19 @@ export function mapAuthErrorToArabic(rawMessage: string): string {
   }
   if (lower.includes('password should be at least')) {
     return 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.';
+  }
+  if (
+    lower.includes('password recovery service unavailable') ||
+    lower.includes('password recovery service unreachable') ||
+    lower.includes('unable to process password recovery request')
+  ) {
+    return 'خدمة استعادة كلمة المرور الاحتياطية غير متاحة حالياً بسبب إعدادات الخادم أو الاتصال. يرجى المحاولة لاحقاً أو التحقق من إعدادات Supabase Auth.';
+  }
+  if (
+    lower.includes('authentication service unavailable') ||
+    lower.includes('authentication service unreachable')
+  ) {
+    return 'خدمة تسجيل الدخول الاحتياطية غير متاحة حالياً. يرجى المحاولة لاحقاً أو التحقق من الاتصال.';
   }
   if (lower.includes('rate limit') || lower.includes('too many requests')) {
     return 'تم إرسال محاولات كثيرة مؤخراً؛ يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';

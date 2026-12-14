@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { examService } from '../services';
+import { useAuth } from '../features/auth';
 import type { Exam } from '../types/domain';
 
 const STORAGE_ID_KEY = 'gat_pilot_selected_exam_id';
@@ -54,6 +55,8 @@ export const ActiveExamProvider: React.FC<{
   profileTargetExamId?: string | null;
 }> = ({ children, profileTargetExamId }) => {
   const queryClient = useQueryClient();
+  const { session } = useAuth();
+  const hasSession = Boolean(session?.user?.id);
   const [overrideExamId, setOverrideExamId] = useState<string | null>(() => {
     try {
       return localStorage.getItem(STORAGE_ID_KEY);
@@ -70,8 +73,9 @@ export const ActiveExamProvider: React.FC<{
   });
 
   const { data: dbExams = [], isLoading } = useQuery<Exam[]>({
-    queryKey: ['active-exams'],
+    queryKey: ['active-exams', hasSession],
     queryFn: () => examService.getActiveExams(),
+    enabled: hasSession,
   });
 
   const exams = useMemo(() => mergeWithDefaultExams(dbExams), [dbExams]);

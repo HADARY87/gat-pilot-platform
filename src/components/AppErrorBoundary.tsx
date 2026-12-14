@@ -54,7 +54,7 @@ export class AppErrorBoundary extends Component<
     }
 
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] ps-4 pe-4 py-10 text-slate-900">
+      <div className="flex min-h-dvh items-center justify-center overflow-x-hidden bg-[#F8FAFC] ps-4 pe-4 py-10 text-slate-900">
         <Card
           padding="lg"
           className="w-full max-w-md border-slate-200 bg-white text-center shadow-sm space-y-5"
@@ -67,7 +67,7 @@ export class AppErrorBoundary extends Component<
             <h1 className="text-lg font-extrabold text-slate-900">
               حدث انقطاع مؤقت أو خطأ غير متوقع
             </h1>
-            <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <p className="text-sm leading-relaxed text-slate-600">
               لا تقلق، تقدمك محفوظ بالكامل. تحقق من اتصالك بالإنترنت ثم اضغط على «إعادة المحاولة»
               للمتابعة فوراً.
             </p>

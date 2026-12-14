@@ -1,3 +1,4 @@
+import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
 import type {
   CreateQuestionInput,
   DifficultyLevel,
@@ -234,13 +235,13 @@ export function parseQuestionsImport({
   const rows: ParsedImportRow[] = rawRecords.map((rec, index) => {
     const errors: string[] = [];
 
-    const stemAr = pickField(rec, ['stem_ar', 'stem', 'question', 'question_text']);
-    const optionA = pickField(rec, ['option_a', 'a', 'choice_a']);
-    const optionB = pickField(rec, ['option_b', 'b', 'choice_b']);
-    const optionC = pickField(rec, ['option_c', 'c', 'choice_c']);
-    const optionD = pickField(rec, ['option_d', 'd', 'choice_d']);
+    const stemAr = sanitizeQuestionText(pickField(rec, ['stem_ar', 'stem', 'question', 'question_text']));
+    const optionA = sanitizeQuestionText(pickField(rec, ['option_a', 'a', 'choice_a']));
+    const optionB = sanitizeQuestionText(pickField(rec, ['option_b', 'b', 'choice_b']));
+    const optionC = sanitizeQuestionText(pickField(rec, ['option_c', 'c', 'choice_c']));
+    const optionD = sanitizeQuestionText(pickField(rec, ['option_d', 'd', 'choice_d']));
     const correctRaw = pickField(rec, ['correct_option', 'correct', 'answer']).toUpperCase();
-    const explanationAr = pickField(rec, ['explanation_ar', 'explanation']);
+    const explanationAr = sanitizeQuestionText(pickField(rec, ['explanation_ar', 'explanation']));
     const difficultyRaw = pickField(rec, ['difficulty_level', 'difficulty']);
     const targetTimeRaw = pickField(rec, ['target_time_sec', 'target_time']);
     const questionTypeRaw = pickField(rec, ['question_type', 'type']).toLowerCase();
@@ -259,6 +260,14 @@ export function parseQuestionsImport({
     if (!optionB) errors.push('الخيار B مفقود');
     if (!optionC) errors.push('الخيار C مفقود');
     if (!optionD) errors.push('الخيار D مفقود');
+    if (optionA && optionB && optionC && optionD) {
+      const uniqueOpts = new Set(
+        [optionA, optionB, optionC, optionD].map((o) => o.trim().toLowerCase().replace(/\s+/g, ' '))
+      );
+      if (uniqueOpts.size < 4) {
+        errors.push('توجد خيارات متطابقة داخل نفس السؤال؛ يجب أن تكون الخيارات الأربعة مميزة');
+      }
+    }
     if (!VALID_OPTIONS.has(correctRaw as OptionKey)) {
       errors.push('الإجابة الصحيحة يجب أن تكون A أو B أو C أو D');
     }
@@ -294,6 +303,9 @@ export function parseQuestionsImport({
     }
     if (!resolvedSection) {
       errors.push(`تعذّر مطابقة القسم (${sectionRef || 'غير محدد'})`);
+    }
+    if (resolvedSkill && resolvedSection && resolvedSkill.section_id !== resolvedSection.id) {
+      errors.push('تضارب: المهارة المختارة لا تتبع القسم المحدد');
     }
 
     const parsedDifficulty = difficultyRaw ? Number(difficultyRaw) : 2;

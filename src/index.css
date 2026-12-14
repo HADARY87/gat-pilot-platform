@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: local('IBM Plex Sans Arabic'), local('IBM Plex Sans Arabic Regular');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: local('IBM Plex Sans Arabic Bold');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Daytime-First Bright Saudi Identity — Default: GAT Bright Emerald (#059669) */
   --brand-primary: #059669;
@@ -31,6 +47,7 @@
 @layer base {
   html {
     direction: rtl;
+    overflow-x: hidden;
     overflow-x: clip; max-width: 100%;
     font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
@@ -40,7 +57,9 @@
 
   body {
     margin: 0;
+    min-height: 100vh;
     min-height: 100dvh;
+    overflow-x: hidden;
     overflow-x: clip; max-width: 100%;
     text-align: start;
     background: linear-gradient(180deg, #faf8f5 0%, #f8fafc 100%);
@@ -51,6 +70,31 @@
 /* Safe-area bottom padding utility for iOS / Android notched screens */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Dark mode contrast refinements (preserves bright daytime default) */
+.dark body {
+  background: #0b1220;
+  color: #f1f5f9;
+}
+
+.dark .bg-white {
+  background-color: #111827;
+}
+
+.dark .text-slate-900,
+.dark .text-\[\#090D16\] {
+  color: #f8fafc;
+}
+
+.dark .text-slate-700,
+.dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+.dark .border-slate-200,
+.dark .border-\[\#E2E8F0\] {
+  border-color: #1e293b;
 }
 
 /* Zen Exam Mode: hide top & mobile bottom navigation bars and distractions */

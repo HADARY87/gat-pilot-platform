@@ -70,10 +70,34 @@ export function deduplicateQuestionsByStem<
   return result;
 }
 
+let shuffleFallbackState = 0;
+
+function secureRandomIndex(maxExclusive: number): number {
+  if (maxExclusive <= 1) return 0;
+  const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+    let value = 0;
+    do {
+      cryptoApi.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= limit);
+    return value % maxExclusive;
+  }
+
+  if (shuffleFallbackState === 0) {
+    const perf = typeof performance !== 'undefined' ? Math.floor(performance.now() * 1000) : 0;
+    shuffleFallbackState = (Date.now() ^ perf ^ 0x9e3779b9) >>> 0 || 1;
+  }
+  shuffleFallbackState = (Math.imul(shuffleFallbackState, 1664525) + 1013904223) >>> 0;
+  return shuffleFallbackState % maxExclusive;
+}
+
 function shuffleArray<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = secureRandomIndex(i + 1);
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;

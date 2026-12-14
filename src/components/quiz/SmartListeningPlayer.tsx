@@ -8,9 +8,12 @@ import {
   Pause,
   Play,
   RotateCcw,
+  SkipBack,
+  SkipForward,
   Square,
   Volume2,
 } from 'lucide-react';
+import { normalizeAudioMediaUrl } from '../../lib/media';
 
 export interface SmartListeningPlayerProps {
   audioUrl?: string | null;
@@ -83,7 +86,7 @@ export function SmartListeningPlayer({
     }
   }
 
-  const cleanAudioUrl = audioUrl?.trim() || '';
+  const cleanAudioUrl = normalizeAudioMediaUrl(audioUrl) || '';
   const effectiveAudioUrl =
     cleanAudioUrl && audioRetryCount > 0
       ? `${cleanAudioUrl}${cleanAudioUrl.includes('?') ? '&' : '?'}retry=${audioRetryCount}`
@@ -299,6 +302,33 @@ export function SmartListeningPlayer({
     }
   }
 
+  function handleAudioPlayPause() {
+    const el = audioRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.playbackRate = speed;
+      void el.play().then(
+        () => setPlaybackState('playing'),
+        () => {
+          setAudioFailed(true);
+          if (hasScript) {
+            speakScript(speed);
+          }
+        }
+      );
+    } else {
+      el.pause();
+      setPlaybackState('paused');
+    }
+  }
+
+  function handleAudioSeek(deltaSec: number) {
+    const el = audioRef.current;
+    if (!el) return;
+    const duration = Number.isFinite(el.duration) ? el.duration : el.currentTime + Math.max(0, deltaSec);
+    el.currentTime = Math.max(0, Math.min(duration, el.currentTime + deltaSec));
+  }
+
   function handleReplay() {
     if (useAudioElement && audioRef.current) {
       audioRef.current.currentTime = 0;
@@ -374,7 +404,7 @@ export function SmartListeningPlayer({
 
       {/* Mode A: Direct Audio File (auto-falls back to TTS on load error or play() rejection) */}
       {useAudioElement ? (
-        <div className="space-y-2 rounded-xl border border-[var(--brand-border)]/70 bg-white p-3">
+        <div className="space-y-2.5 rounded-xl border border-[var(--brand-border)]/70 bg-white p-3">
           <audio
             ref={audioRef}
             key={`${cleanAudioUrl}-${audioRetryCount}`}
@@ -393,6 +423,44 @@ export function SmartListeningPlayer({
           >
             متصفحك لا يدعم تشغيل الصوت.
           </audio>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAudioPlayPause}
+              aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل المقطع الصوتي'}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-white transition-colors hover:bg-[var(--brand-primary-hover)]"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>إيقاف مؤقت</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>تشغيل</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAudioSeek(-5)}
+              aria-label="رجوع 5 ثوانٍ"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>-5 ث</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAudioSeek(5)}
+              aria-label="تقديم 5 ثوانٍ"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>+5 ث</span>
+            </button>
+          </div>
         </div>
       ) : hasScript ? (
         /* Mode B: Built-in English Web Speech API Synthesis */

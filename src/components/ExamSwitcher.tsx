@@ -16,7 +16,7 @@ function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
     return (
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <span>قدرات</span>
-        <span dir="ltr" className="hidden font-en text-[11px] opacity-90 sm:inline-block">
+        <span dir="ltr" className="hidden font-en text-xs opacity-90 sm:inline-block">
           GAT
         </span>
       </span>
@@ -26,7 +26,7 @@ function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
     return (
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
         <span>ستيب</span>
-        <span dir="ltr" className="hidden font-en text-[11px] opacity-90 sm:inline-block">
+        <span dir="ltr" className="hidden font-en text-xs opacity-90 sm:inline-block">
           STEP
         </span>
       </span>
@@ -51,7 +51,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
 
   return (
     <div
-      className="inline-flex items-center gap-0.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:gap-1 sm:rounded-xl sm:p-1"
+      className="inline-flex max-w-full items-center gap-0.5 overflow-hidden rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:gap-1 sm:rounded-xl sm:p-1"
       dir="rtl"
       role="group"
       aria-label="التبديل بين الاختبارات"
@@ -66,7 +66,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
             type="button"
             aria-pressed={active}
             onClick={() => onSelectExam(exam)}
-            className={`min-h-[30px] cursor-pointer rounded-full px-2 py-1 text-[11px] font-bold leading-none whitespace-nowrap transition-all sm:min-h-[36px] sm:rounded-lg sm:px-3 sm:py-1.5 sm:text-xs ${
+            className={`min-h-[32px] cursor-pointer rounded-full px-2.5 py-1 text-xs font-bold leading-none whitespace-nowrap transition-all sm:min-h-[36px] sm:rounded-lg sm:px-3 sm:py-1.5 ${
               active
                 ? 'bg-[var(--brand-primary)] text-white shadow-xs'
                 : 'text-[var(--brand-text)] hover:bg-white/70'

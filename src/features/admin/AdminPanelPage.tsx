@@ -13,8 +13,13 @@ import {
   Search,
   Upload,
   Check,
+  AlertTriangle,
 } from 'lucide-react';
 import { examService, subscriptionService } from '../../services';
+import {
+  listQuestionReportsForAdmin,
+  subscribeToQuestionReportsInsert,
+} from '../../services/practice.service';
 import type {
   AdminQuestion,
   DifficultyLevel,
@@ -30,7 +35,7 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { QuickQuestionImporter } from './QuickQuestionImporter';
 import { AiContentStudioTab } from './AiContentStudioTab';
 
-type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes';
+type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports';
 type PublishFilter = 'all' | 'published' | 'draft';
 
 function generateRandomPilotCode(): string {
@@ -92,6 +97,28 @@ export function AdminPanelPage() {
     queryFn: () => subscriptionService.listAccessCodes(),
     enabled: activeTab === 'codes',
   });
+
+  const [liveReportToast, setLiveReportToast] = useState<string | null>(null);
+
+  const reportsQuery = useQuery({
+    queryKey: ['admin-question-reports'],
+    queryFn: () => listQuestionReportsForAdmin(100),
+  });
+
+  useEffect(() => {
+    return subscribeToQuestionReportsInsert((payload) => {
+      const rec = (payload?.new ?? {}) as Record<string, unknown>;
+      const qid = String(rec.question_id ?? '').slice(0, 8);
+      const reason = String(rec.reason ?? rec.category ?? rec.details ?? 'بلاغ جديد من طالب');
+      setLiveReportToast(
+        qid
+          ? "بلاغ جديد على السؤال #" + qid + " — " + reason
+          : "وصل بلاغ جديد: " + reason
+      );
+      void queryClient.invalidateQueries({ queryKey: ['admin-question-reports'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+    });
+  }, [queryClient]);
 
   // Question Form State
   const [editingQuestionId, setEditingQuestionId] = useState<UUID | null>(null);
@@ -938,6 +965,114 @@ export function AdminPanelPage() {
             </Card>
           </>
         )}
+              {liveReportToast ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>{liveReportToast}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('reports');
+                  setLiveReportToast(null);
+                }}
+                className="rounded-lg bg-amber-600 px-2.5 py-1 text-white hover:bg-amber-700"
+              >
+                عرض البلاغات
+              </button>
+              <button
+                type="button"
+                onClick={() => setLiveReportToast(null)}
+                className="text-amber-800 hover:underline"
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {activeTab === 'reports' ? (
+          <Card padding="md">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-amber-600" />
+                  <h2 className="text-base font-bold text-slate-900">
+                    بلاغات الطلاب والمراجعة الإدارية ({reportsQuery.data?.length ?? 0})
+                  </h2>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void reportsQuery.refetch()}
+                >
+                  تحديث القائمة
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {reportsQuery.isLoading ? (
+                <p className="text-xs text-slate-500">جاري تحميل البلاغات...</p>
+              ) : (reportsQuery.data?.length ?? 0) === 0 ? (
+                <p className="text-xs text-slate-500">لا توجد بلاغات مسجلة حالياً.</p>
+              ) : (
+                (reportsQuery.data ?? []).map((rep, idx) => {
+                  const repId = String(rep.id ?? idx);
+                  const qId = String(rep.question_id ?? '');
+                  const matchedQ = (questionsQuery.data ?? []).find((q) => q.id === qId);
+                  const reasonText = String(
+                    rep.reason ?? rep.category ?? rep.details ?? rep.comment ?? 'بلاغ على السؤال'
+                  );
+                  const createdText = rep.created_at ? String(rep.created_at) : '';
+                  return (
+                    <div
+                      key={repId}
+                      className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
+                          <span>بلاغ #{repId.slice(0, 8)}</span>
+                          {qId ? (
+                            <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-800">
+                              Q:{qId.slice(0, 8)}
+                            </span>
+                          ) : null}
+                          {createdText ? (
+                            <span className="text-[11px] font-normal text-slate-500">
+                              {createdText}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-slate-700">{reasonText}</p>
+                        {matchedQ ? (
+                          <p className="line-clamp-1 text-[11px] text-slate-500">
+                            السؤال: {matchedQ.stem_ar}
+                          </p>
+                        ) : null}
+                      </div>
+                      {matchedQ ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => {
+                            setActiveTab('questions');
+                            loadQuestionForEdit(matchedQ);
+                          }}
+                        >
+                          <Pencil className="ml-1.5 h-3.5 w-3.5" />
+                          تعديل السؤال وإعادة رفعه
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
       </main>
     </div>
   );

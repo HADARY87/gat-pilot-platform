@@ -11,6 +11,9 @@ interface AssetFetcher {
 interface WorkerEnv {
   ASSETS: AssetFetcher;
   SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   MOYASAR_SECRET_KEY?: string;
   MOYASAR_WEBHOOK_SECRET?: string;
@@ -35,6 +38,7 @@ const VALID_SPA_ROUTES = new Set<string>([
   '/practice/cbt',
   '/cbt',
   '/practice/sprint',
+  '/skills',
   '/admin',
 ]);
 
@@ -47,7 +51,16 @@ function normalizePathname(pathname: string): string {
 
 function isValidSpaRoute(pathname: string): boolean {
   const normalized = normalizePathname(pathname);
-  return VALID_SPA_ROUTES.has(normalized);
+  if (VALID_SPA_ROUTES.has(normalized)) {
+    return true;
+  }
+  if (/^\/skills\/[^/]+$/.test(normalized)) {
+    return true;
+  }
+  if (/^\/report\/[^/]+$/.test(normalized)) {
+    return true;
+  }
+  return false;
 }
 
 function generateNonce(): string {
@@ -60,6 +73,8 @@ function generateNonce(): string {
   return btoa(binary);
 }
 
+const R2_PUBLIC_ORIGIN = 'https://pub-e5a38e70269e406893e6500fa83a298e.r2.dev';
+
 function buildContentSecurityPolicy(scriptNonce?: string): string {
   const scriptSrc = scriptNonce
     ? `script-src 'self' 'nonce-${scriptNonce}' https://challenges.cloudflare.com`
@@ -69,10 +84,10 @@ function buildContentSecurityPolicy(scriptNonce?: string): string {
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob: https://nujlcdpzzcxpsoaculfk.supabase.co https://*.r2.dev",
-    "media-src 'self' blob: https://*.r2.dev",
+    `img-src 'self' data: blob: https://nujlcdpzzcxpsoaculfk.supabase.co ${R2_PUBLIC_ORIGIN}`,
+    `media-src 'self' blob: ${R2_PUBLIC_ORIGIN}`,
     "frame-src https://challenges.cloudflare.com",
-    "connect-src 'self' https://nujlcdpzzcxpsoaculfk.supabase.co wss://nujlcdpzzcxpsoaculfk.supabase.co https://*.r2.dev https://challenges.cloudflare.com",
+    `connect-src 'self' https://nujlcdpzzcxpsoaculfk.supabase.co wss://nujlcdpzzcxpsoaculfk.supabase.co ${R2_PUBLIC_ORIGIN} https://challenges.cloudflare.com`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "form-action 'self'",
@@ -169,6 +184,403 @@ function guessMediaContentType(key: string): string {
   return 'application/octet-stream';
 }
 
+function resolveMediaCacheControl(key: string): string {
+  const lower = key.toLowerCase();
+  if (
+    lower.endsWith('.mp3') ||
+    lower.endsWith('.m4a') ||
+    lower.endsWith('.wav') ||
+    lower.endsWith('.mp4')
+  ) {
+    return 'public, max-age=300, must-revalidate';
+  }
+  if (
+    lower.endsWith('.svg') ||
+    lower.endsWith('.png') ||
+    lower.endsWith('.jpg') ||
+    lower.endsWith('.jpeg') ||
+    lower.endsWith('.webp')
+  ) {
+    return 'public, max-age=31536000, immutable';
+  }
+  return 'public, max-age=86400, stale-while-revalidate=604800';
+}
+
+function parseByteRangeHeader(
+  rangeHeader: string
+): { valid: true; start: number; end: number | null; normalized: string } | { valid: false } {
+  const match = /^bytes=(\d+)-(\d*)$/i.exec(rangeHeader.trim());
+  if (!match) {
+    return { valid: false };
+  }
+  const start = Number(match[1]);
+  const end = match[2] !== '' ? Number(match[2]) : null;
+  if (!Number.isSafeInteger(start) || start < 0) {
+    return { valid: false };
+  }
+  if (end !== null && (!Number.isSafeInteger(end) || end < start)) {
+    return { valid: false };
+  }
+  return {
+    valid: true,
+    start,
+    end,
+    normalized: end !== null ? `bytes=${start}-${end}` : `bytes=${start}-`,
+  };
+}
+
+function buildRangeNotSatisfiableResponse(contentRange = 'bytes */*'): Response {
+  const headers = new Headers({
+    'Content-Range': contentRange,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'no-store',
+  });
+  applySecurityHeaders(headers);
+  return new Response('Range Not Satisfiable', {
+    status: 416,
+    statusText: 'Range Not Satisfiable',
+    headers,
+  });
+}
+
+const FALLBACK_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const FALLBACK_LOGIN_MAX_ATTEMPTS = 8;
+const fallbackLoginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkFallbackLoginRateLimit(clientIp: string, normalizedEmail: string): {
+  allowed: boolean;
+  retryAfterSec: number;
+} {
+  const now = Date.now();
+  if (fallbackLoginAttempts.size > 2000) {
+    for (const [k, entry] of fallbackLoginAttempts.entries()) {
+      if (entry.resetAt <= now) {
+        fallbackLoginAttempts.delete(k);
+      }
+    }
+  }
+
+  const key = `${clientIp}::${normalizedEmail}`;
+  const current = fallbackLoginAttempts.get(key);
+  if (!current || current.resetAt <= now) {
+    fallbackLoginAttempts.set(key, { count: 1, resetAt: now + FALLBACK_LOGIN_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  if (current.count >= FALLBACK_LOGIN_MAX_ATTEMPTS) {
+    const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+
+  current.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function jsonNoStoreResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
+  const headers = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
+  });
+  applySecurityHeaders(headers);
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonNoStoreResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST' });
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await request.json();
+  } catch {
+    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
+  }
+
+  if (!parsedBody || typeof parsedBody !== 'object') {
+    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
+  }
+
+  const rawEmail = (parsedBody as { email?: unknown }).email;
+  const rawPassword = (parsedBody as { password?: unknown }).password;
+  if (typeof rawEmail !== 'string' || typeof rawPassword !== 'string') {
+    return jsonNoStoreResponse({ error: 'Email and password are required' }, 400);
+  }
+
+  const normalizedEmail = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || rawPassword.length === 0) {
+    return jsonNoStoreResponse({ error: 'Valid email and password are required' }, 400);
+  }
+
+  const clientIp =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+
+  const rate = checkFallbackLoginRateLimit(clientIp, normalizedEmail);
+  if (!rate.allowed) {
+    return jsonNoStoreResponse(
+      { error: 'Too many login attempts. Please try again later.' },
+      429,
+      { 'Retry-After': String(rate.retryAfterSec) }
+    );
+  }
+
+  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseKey = (
+    env.SUPABASE_SERVICE_ROLE_KEY ||
+    env.SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+  if (!supabaseUrl || !supabaseKey) {
+    return jsonNoStoreResponse({ error: 'Authentication service unavailable' }, 503);
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+      body: JSON.stringify({
+        email: normalizedEmail,
+        password: rawPassword,
+      }),
+    });
+  } catch {
+    return jsonNoStoreResponse({ error: 'Authentication service unreachable' }, 502);
+  }
+
+  let upstreamData: Record<string, unknown> | null = null;
+  try {
+    upstreamData = (await upstreamRes.json()) as Record<string, unknown>;
+  } catch {
+    upstreamData = null;
+  }
+
+  if (!upstreamRes.ok || !upstreamData) {
+    const rawMsg = String(
+      upstreamData?.error_description || upstreamData?.msg || upstreamData?.error || ''
+    );
+    const lower = rawMsg.toLowerCase();
+    if (lower.includes('invalid login credentials') || lower.includes('invalid_grant')) {
+      return jsonNoStoreResponse({ error: 'Invalid login credentials' }, 401);
+    }
+    if (lower.includes('email not confirmed')) {
+      return jsonNoStoreResponse({ error: 'Email not confirmed' }, 400);
+    }
+    if (lower.includes('captcha')) {
+      return jsonNoStoreResponse({ error: 'captcha protection: request disallowed' }, 403);
+    }
+    return jsonNoStoreResponse({ error: 'Authentication failed' }, upstreamRes.status >= 400 ? upstreamRes.status : 401);
+  }
+
+  if (
+    typeof upstreamData.access_token !== 'string' ||
+    typeof upstreamData.refresh_token !== 'string' ||
+    !upstreamData.user ||
+    typeof upstreamData.user !== 'object'
+  ) {
+    return jsonNoStoreResponse({ error: 'Authentication failed' }, 502);
+  }
+
+  return jsonNoStoreResponse(
+    {
+      access_token: upstreamData.access_token,
+      refresh_token: upstreamData.refresh_token,
+      expires_in: upstreamData.expires_in,
+      token_type: upstreamData.token_type,
+      user: upstreamData.user,
+    },
+    200
+  );
+}
+
+const FALLBACK_RESET_WINDOW_MS = 15 * 60 * 1000;
+const FALLBACK_RESET_MAX_ATTEMPTS = 5;
+const fallbackResetAttempts = new Map<string, { count: number; resetAt: number }>();
+const ALLOWED_APP_ORIGINS = new Set<string>([
+  'https://alsafwa-platform.alsafwa-platform.workers.dev',
+]);
+
+function checkFallbackResetRateLimit(clientIp: string, normalizedEmail: string): {
+  allowed: boolean;
+  retryAfterSec: number;
+} {
+  const now = Date.now();
+  if (fallbackResetAttempts.size > 2000) {
+    for (const [k, entry] of fallbackResetAttempts.entries()) {
+      if (entry.resetAt <= now) {
+        fallbackResetAttempts.delete(k);
+      }
+    }
+  }
+
+  const key = `${clientIp}::${normalizedEmail}`;
+  const current = fallbackResetAttempts.get(key);
+  if (!current || current.resetAt <= now) {
+    fallbackResetAttempts.set(key, { count: 1, resetAt: now + FALLBACK_RESET_WINDOW_MS });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  if (current.count >= FALLBACK_RESET_MAX_ATTEMPTS) {
+    const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+
+  current.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function resolveSafeResetRedirectTo(rawRedirectTo: unknown, requestOrigin: string): string | undefined {
+  if (typeof rawRedirectTo !== 'string') return undefined;
+  const trimmed = rawRedirectTo.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return undefined;
+    }
+    if (parsed.origin === requestOrigin || ALLOWED_APP_ORIGINS.has(parsed.origin)) {
+      return parsed.toString();
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonNoStoreResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST' });
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await request.json();
+  } catch {
+    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
+  }
+
+  if (!parsedBody || typeof parsedBody !== 'object') {
+    return jsonNoStoreResponse({ error: 'Invalid request payload' }, 400);
+  }
+
+  const rawEmail = (parsedBody as { email?: unknown }).email;
+  const rawRedirectTo = (parsedBody as { redirectTo?: unknown }).redirectTo;
+  if (typeof rawEmail !== 'string') {
+    return jsonNoStoreResponse({ error: 'Valid email is required' }, 400);
+  }
+
+  const normalizedEmail = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return jsonNoStoreResponse({ error: 'Valid email is required' }, 400);
+  }
+
+  const clientIp =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+
+  const rate = checkFallbackResetRateLimit(clientIp, normalizedEmail);
+  if (!rate.allowed) {
+    return jsonNoStoreResponse(
+      { error: 'Too many requests. Please try again later.' },
+      429,
+      { 'Retry-After': String(rate.retryAfterSec) }
+    );
+  }
+
+  const requestOrigin = new URL(request.url).origin;
+  const safeRedirectTo = resolveSafeResetRedirectTo(rawRedirectTo, requestOrigin);
+
+  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const anonKey = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const recoverKey = anonKey || serviceRoleKey;
+  if (!supabaseUrl || !recoverKey) {
+    return jsonNoStoreResponse({ error: 'Password recovery service unavailable' }, 503);
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await fetch(`${supabaseUrl}/auth/v1/recover`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: recoverKey,
+        Authorization: `Bearer ${recoverKey}`,
+      },
+      body: JSON.stringify({
+        email: normalizedEmail,
+        ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
+      }),
+    });
+  } catch {
+    return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
+  }
+
+  if (!upstreamRes.ok) {
+    let upstreamData: Record<string, unknown> | null = null;
+    try {
+      upstreamData = (await upstreamRes.json()) as Record<string, unknown>;
+    } catch {
+      upstreamData = null;
+    }
+    const rawMsg = String(
+      upstreamData?.error_description || upstreamData?.msg || upstreamData?.error || ''
+    );
+    const lower = rawMsg.toLowerCase();
+    if (upstreamRes.status === 429 || lower.includes('rate limit') || lower.includes('too many')) {
+      return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
+    }
+    if (lower.includes('captcha')) {
+      if (serviceRoleKey) {
+        try {
+          const adminRes = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: serviceRoleKey,
+              Authorization: `Bearer ${serviceRoleKey}`,
+            },
+            body: JSON.stringify({
+              type: 'recovery',
+              email: normalizedEmail,
+              ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
+            }),
+          });
+
+          if (adminRes.status === 429) {
+            return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
+          }
+
+          if (adminRes.ok || adminRes.status === 400 || adminRes.status === 404 || adminRes.status === 422) {
+            return jsonNoStoreResponse({ ok: true }, 200);
+          }
+        } catch {
+          return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
+        }
+      }
+      return jsonNoStoreResponse({ error: 'captcha protection: request disallowed' }, 403);
+    }
+    if (lower.includes('user not found') || lower.includes('email not found')) {
+      return jsonNoStoreResponse({ ok: true }, 200);
+    }
+    return jsonNoStoreResponse(
+      { error: 'Unable to process password recovery request' },
+      upstreamRes.status >= 400 ? upstreamRes.status : 400
+    );
+  }
+
+  return jsonNoStoreResponse({ ok: true }, 200);
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const __reqUrl = new URL(request.url);
@@ -178,6 +590,12 @@ export default {
       return Response.redirect(__reqUrl.toString(), 301);
     }
     const url = new URL(request.url);
+    if (url.pathname === '/api/auth/fallback-login') {
+      return handleFallbackLogin(request, env);
+    }
+    if (url.pathname === '/api/auth/fallback-reset-password') {
+      return handleFallbackResetPassword(request, env);
+    }
     if (url.pathname === '/api/payments/webhook') {
       const paymentRes = await handleMoyasarPaymentVerification(request, {
         SUPABASE_URL: env.SUPABASE_URL,
@@ -200,15 +618,43 @@ export default {
         applySecurityHeaders(methodHeaders);
         return new Response('Method Not Allowed', { status: 405, headers: methodHeaders });
       }
-      const key = url.pathname.replace(/^\/media\/+/, '');
-      if (!key || key.includes('..') || !ALLOWED_MEDIA_EXT_RE.test(key)) {
+      const rawKey = url.pathname.replace(/^\/media\/+/, '');
+      const UNSAFE_PATH_RE = /(?:%2e|%2f|%5c|\\|\.\.)/i;
+      if (!rawKey || UNSAFE_PATH_RE.test(rawKey)) {
         return buildNotFoundResponse(request, url.pathname);
       }
-      const r2Url = `https://pub-e5a38e70269e406893e6500fa83a298e.r2.dev/${key}`;
+
+      let decodedKey = '';
+      try {
+        decodedKey = decodeURIComponent(rawKey);
+      } catch {
+        return buildNotFoundResponse(request, url.pathname);
+      }
+
+      if (
+        !decodedKey ||
+        decodedKey.includes('%') ||
+        UNSAFE_PATH_RE.test(decodedKey) ||
+        decodedKey.startsWith('/') ||
+        !ALLOWED_MEDIA_EXT_RE.test(decodedKey)
+      ) {
+        return buildNotFoundResponse(request, url.pathname);
+      }
+
+      const key = decodedKey
+        .split('/')
+        .map((segment) => encodeURIComponent(segment))
+        .join('/');
+      const r2Url = `${R2_PUBLIC_ORIGIN}/${key}`;
       const upstreamReqHeaders = new Headers();
       const rangeHeader = request.headers.get('range');
+      let parsedRange: ReturnType<typeof parseByteRangeHeader> | null = null;
       if (rangeHeader) {
-        upstreamReqHeaders.set('Range', rangeHeader);
+        parsedRange = parseByteRangeHeader(rangeHeader);
+        if (!parsedRange.valid) {
+          return buildRangeNotSatisfiableResponse('bytes */*');
+        }
+        upstreamReqHeaders.set('Range', parsedRange.normalized);
       }
       const ifNoneMatch = request.headers.get('if-none-match');
       if (ifNoneMatch) {
@@ -220,12 +666,17 @@ export default {
         headers: upstreamReqHeaders,
       });
 
+      if (upstream.status === 416) {
+        const upstreamContentRange = upstream.headers.get('content-range') || 'bytes */*';
+        return buildRangeNotSatisfiableResponse(upstreamContentRange);
+      }
+
       const headers = new Headers(upstream.headers);
       if (upstream.status !== 304) {
         headers.set('Content-Type', guessMediaContentType(key));
       }
       headers.set('Accept-Ranges', 'bytes');
-      headers.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      headers.set('Cache-Control', resolveMediaCacheControl(key));
       if (!headers.get('etag')) {
         const len = headers.get('content-length') || '0';
         const mod = headers.get('last-modified') || '';
@@ -245,7 +696,17 @@ export default {
     let response = await env.ASSETS.fetch(request);
 
     if (response.status === 404) {
-      if ((request.method === 'GET' || request.method === 'HEAD') && isValidSpaRoute(url.pathname)) {
+      const accept = request.headers.get('accept') || '';
+      const isApiPath = url.pathname === '/api' || url.pathname.startsWith('/api/');
+      const hasStaticExtension = /\.[a-z0-9]{1,8}$/i.test(url.pathname);
+      const acceptsHtml = accept.includes('text/html');
+      if (
+        (request.method === 'GET' || request.method === 'HEAD') &&
+        !isApiPath &&
+        !hasStaticExtension &&
+        acceptsHtml &&
+        isValidSpaRoute(url.pathname)
+      ) {
         const indexRequest = new Request(new URL('/index.html', url.origin), {
           method: request.method,
           headers: request.headers,

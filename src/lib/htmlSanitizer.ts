@@ -2,15 +2,57 @@ import DOMPurify from 'dompurify';
 
 const KATEX_CONFIG = {
   USE_PROFILES: { html: true, mathMl: true },
-  FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style'],
-  FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur'],
+  ALLOW_UNKNOWN_PROTOCOLS: false,
+  ALLOWED_URI_REGEXP: /^(?:https?:|\/|#)/i,
+  FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style'],
+  FORBID_ATTR: [
+    'xlink:href',
+    'onerror',
+    'onload',
+    'onclick',
+    'onmouseover',
+    'onmouseout',
+    'onmouseenter',
+    'onmouseleave',
+    'onfocus',
+    'onblur',
+    'onchange',
+    'onsubmit',
+  ],
 };
 
 const SVG_CONFIG = {
   USE_PROFILES: { svg: true, svgFilters: false },
-  FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'object', 'embed'],
-  FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur'],
+  ALLOW_UNKNOWN_PROTOCOLS: false,
+  ALLOWED_URI_REGEXP: /^(?:https?:|\/|#)/i,
+  FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'style'],
+  FORBID_ATTR: [
+    'xlink:href',
+    'href',
+    'onerror',
+    'onload',
+    'onclick',
+    'onmouseover',
+    'onmouseout',
+    'onmouseenter',
+    'onmouseleave',
+    'onfocus',
+    'onblur',
+  ],
 };
+
+function fallbackSanitize(raw: string): string {
+  return raw
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<script[^>]*\/?>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/<foreignObject[^>]*\/?>/gi, '')
+    .replace(/<(iframe|object|embed|form|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(iframe|object|embed|form|style)[^>]*\/?>/gi, '')
+    .replace(/\s+xlink:href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(?:javascript|vbscript|data)\s*:/gi, 'blocked:');
+}
 
 function getPurifier() {
   const dp = DOMPurify as unknown as {
@@ -30,9 +72,7 @@ export function sanitizeKatexHtml(rawHtml: string): string {
   if (!rawHtml) return '';
   const purifier = getPurifier();
   if (!purifier || typeof purifier.sanitize !== 'function') {
-    return rawHtml
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    return fallbackSanitize(rawHtml);
   }
   return String(purifier.sanitize(rawHtml, KATEX_CONFIG));
 }
@@ -41,10 +81,7 @@ export function sanitizeSvgHtml(rawSvg: string): string {
   if (!rawSvg) return '';
   const purifier = getPurifier();
   if (!purifier || typeof purifier.sanitize !== 'function') {
-    return rawSvg
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
-      .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    return fallbackSanitize(rawSvg);
   }
   return String(purifier.sanitize(rawSvg, SVG_CONFIG));
 }

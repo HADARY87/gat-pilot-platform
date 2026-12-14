@@ -58,3 +58,21 @@ export function normalizeMediaRelPath(input: string | null | undefined): string 
 
   return trimmed.replace(/^\/+/, '');
 }
+
+const UNSUPPORTED_IOS_AUDIO_EXT_RE = /\.(?:webm|ogg|opus)(?=($|[?#]))/i;
+
+/**
+ * Normalizes audio URLs/paths to prefer `.mp3` (universally supported on iOS Safari)
+ * instead of `.webm` / `.ogg` / `.opus`.
+ */
+export function normalizeAudioMediaUrl(rawAudio: string | null | undefined): string | null {
+  if (!rawAudio) return null;
+  const trimmed = rawAudio.trim();
+  if (!trimmed) return null;
+
+  const normalized = trimmed.replace(UNSUPPORTED_IOS_AUDIO_EXT_RE, '.mp3');
+  if (ABSOLUTE_URL_PATTERN.test(normalized)) {
+    return normalized;
+  }
+  return buildMediaUrl(normalized);
+}

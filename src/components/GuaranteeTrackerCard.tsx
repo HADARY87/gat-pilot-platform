@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Award, CheckCircle2, Circle, Filter, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Award, CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
 import { analyticsService } from '../services';
 import { useActiveExam } from '../context/ActiveExamContext';
 import { useAuth } from '../features/auth';
@@ -16,16 +16,6 @@ const MIN_GENUINE_TIME_SEC = 3;
 export function GuaranteeTrackerCard() {
   const { user } = useAuth();
   const { activeExam } = useActiveExam();
-  const [excludeRushed, setExcludeRushed] = useState(true);
-  const [baselineResetAt, setBaselineResetAt] = useState<string | null>(() => {
-    try {
-      return typeof window !== 'undefined'
-        ? window.localStorage.getItem('alsafwa_guarantee_baseline_at')
-        : null;
-    } catch {
-      return null;
-    }
-  });
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
 
@@ -62,18 +52,11 @@ export function GuaranteeTrackerCard() {
       (hasResolvedExamId && overviewQuery.isLoading));
 
   const stats = useMemo(() => {
-    const cutoffMs = baselineResetAt ? new Date(baselineResetAt).getTime() : 0;
-    const sessions = (sessionsQuery.data ?? []).filter(
-      (s) => !cutoffMs || new Date(s.started_at).getTime() >= cutoffMs
-    );
-    const allAttempts = (attemptsQuery.data ?? []).filter(
-      (a) => !cutoffMs || new Date(a.created_at).getTime() >= cutoffMs
-    );
+    const sessions = sessionsQuery.data ?? [];
+    const allAttempts = attemptsQuery.data ?? [];
 
     const rushedCount = allAttempts.filter((a) => a.time_spent_sec < MIN_GENUINE_TIME_SEC).length;
-    const countedAttempts = excludeRushed
-      ? allAttempts.filter((a) => a.time_spent_sec >= MIN_GENUINE_TIME_SEC)
-      : allAttempts;
+    const countedAttempts = allAttempts.filter((a) => a.time_spent_sec >= MIN_GENUINE_TIME_SEC);
 
     const hasDiagnostic = sessions.some(
       (s) => s.mode === 'diagnostic' && s.completed_at !== null
@@ -146,28 +129,7 @@ export function GuaranteeTrackerCard() {
     sessionsQuery.data,
     attemptsQuery.data,
     overviewQuery.data?.due_mistakes_count,
-    excludeRushed,
-    baselineResetAt,
   ]);
-
-  function handleResetTrialBaseline() {
-    const nowIso = new Date().toISOString();
-    setBaselineResetAt(nowIso);
-    try {
-      window.localStorage.setItem('alsafwa_guarantee_baseline_at', nowIso);
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function handleClearBaselineReset() {
-    setBaselineResetAt(null);
-    try {
-      window.localStorage.removeItem('alsafwa_guarantee_baseline_at');
-    } catch {
-      // Ignore storage errors
-    }
-  }
 
   const items = [
     {
@@ -213,7 +175,7 @@ export function GuaranteeTrackerCard() {
   ];
 
   return (
-    <Card padding="md" className="border-amber-200 bg-gradient-to-b from-amber-50/45 to-white">
+    <Card padding="md" className="overflow-x-hidden border-amber-200 bg-gradient-to-b from-amber-50/45 to-white">
       <CardHeader className="flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-amber-600" aria-hidden="true" />
@@ -266,40 +228,12 @@ export function GuaranteeTrackerCard() {
           ))}
         </div>
 
-        {/* Genuine-effort filter & trial reset controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[11px] text-slate-600">
-          <button
-            type="button"
-            onClick={() => setExcludeRushed((v) => !v)}
-            className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-[#090D16]"
-          >
-            <Filter className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-            <span>
-              {excludeRushed
-                ? `تم استبعاد ${stats.rushedCount} محاولة فائقة السرعة (< ${MIN_GENUINE_TIME_SEC} ث)`
-                : 'تضمين جميع المحاولات'}
-            </span>
-          </button>
-
-          {baselineResetAt ? (
-            <button
-              type="button"
-              onClick={handleClearBaselineReset}
-              className="inline-flex items-center gap-1 font-bold text-[var(--brand-primary)] hover:underline"
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              <span>استعادة السجل الكامل</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleResetTrialBaseline}
-              className="inline-flex items-center gap-1 font-semibold text-slate-500 hover:text-slate-800 hover:underline"
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              <span>تصفير عدّاد المحاولات التجريبية</span>
-            </button>
-          )}
+        {/* Server-verified genuine-effort notice */}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600">
+          <span>
+            تُحتسب الأهلية تلقائياً من سجلات الخادم للمحاولات الجادة (≥ {MIN_GENUINE_TIME_SEC} ثوانٍ للسؤال
+            {stats.rushedCount > 0 ? ` — تم استبعاد ${stats.rushedCount} محاولة متسرعة` : ''}).
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-slate-600">

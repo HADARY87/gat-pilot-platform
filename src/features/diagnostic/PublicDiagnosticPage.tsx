@@ -663,6 +663,17 @@ export function PublicDiagnosticPage() {
               >
                 إعادة التشخيص أو تجربة اختبار آخر
               </Button>
+
+              {!session ? (
+                <Button
+                  variant="ghost"
+                  fullWidth
+                  className="min-h-[44px] text-slate-600"
+                  onClick={() => navigate('/pricing')}
+                >
+                  المتابعة كضيف واستعراض الباقات
+                </Button>
+              ) : null}
             </div>
           </div>
         ) : null}

@@ -102,42 +102,91 @@ function mapFallbackQuestion(q: FallbackDiagnosticQuestion): PublicDiagnosticQue
   };
 }
 
+let activePublicDiagnosticSessionId: string | null = null;
+
+function extractStartDiagnosticPayload(data: unknown): {
+  sessionId: string | null;
+  rawQuestions: Record<string, unknown>[];
+} {
+  if (!data) {
+    return { sessionId: null, rawQuestions: [] };
+  }
+
+  if (Array.isArray(data)) {
+    if (data.length === 1 && data[0] && typeof data[0] === 'object') {
+      const first = data[0] as Record<string, unknown>;
+      if (Array.isArray(first.questions)) {
+        return {
+          sessionId: typeof first.session_id === 'string' && first.session_id.trim() ? first.session_id : null,
+          rawQuestions: first.questions.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object')),
+        };
+      }
+    }
+
+    const firstRow = data[0] && typeof data[0] === 'object' ? (data[0] as Record<string, unknown>) : null;
+    return {
+      sessionId: firstRow && typeof firstRow.session_id === 'string' && firstRow.session_id.trim() ? firstRow.session_id : null,
+      rawQuestions: data.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object')),
+    };
+  }
+
+  if (typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    const rawQuestions = Array.isArray(obj.questions)
+      ? obj.questions.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      : [];
+    return {
+      sessionId: typeof obj.session_id === 'string' && obj.session_id.trim() ? obj.session_id : null,
+      rawQuestions,
+    };
+  }
+
+  return { sessionId: null, rawQuestions: [] };
+}
+
 export const diagnosticService = {
   /**
-   * Fetches 20 published active diagnostic questions via public RPC.
-   * Gracefully falls back to the built-in curated 20-question bank if the RPC
+   * Starts a public diagnostic session and fetches published active diagnostic questions via RPC.
+   * Gracefully falls back to the built-in curated bank if the RPC
    * hasn't been deployed yet or returns no rows.
    */
   async getPublicDiagnosticQuestions(
     examSlug: DiagnosticExamSlug,
     limit = 20
-  ): Promise<{ questions: PublicDiagnosticQuestion[]; source: 'supabase' | 'fallback' }> {
+  ): Promise<{
+    questions: PublicDiagnosticQuestion[];
+    source: 'supabase' | 'fallback';
+    sessionId?: string | null;
+  }> {
+    activePublicDiagnosticSessionId = null;
+
     try {
-      const { data, error } = await supabase.rpc('get_public_diagnostic_questions', {
+      const { data, error } = await supabase.rpc('start_public_diagnostic', {
         p_exam_slug: examSlug,
         p_limit: limit,
       });
 
-      if (!error && Array.isArray(data) && data.length >= 5) {
-        const mapped: PublicDiagnosticQuestion[] = (data as Record<string, unknown>[]).map(
-          (row) => ({
-            id: String(row.id ?? ''),
-            skill_id: String(row.skill_id ?? ''),
-            skill_title_ar: String(row.skill_title_ar ?? 'مهارة عامة'),
-            question_type: row.question_type === 'comparison' ? 'comparison' : 'mcq',
-            stem_ar: String(row.stem_ar ?? ''),
-            media_rel_path: row.media_rel_path ? String(row.media_rel_path) : null,
-            option_a: String(row.option_a ?? ''),
-            option_b: String(row.option_b ?? ''),
-            option_c: String(row.option_c ?? ''),
-            option_d: String(row.option_d ?? ''),
-            target_time_sec: Number(row.target_time_sec ?? 45),
-            passage_text: row.passage_text ? String(row.passage_text) : null,
-            audio_url: row.audio_url ? String(row.audio_url) : null,
-            listening_script: row.listening_script ? String(row.listening_script) : null,
-          })
-        );
-        return { questions: mapped.slice(0, limit), source: 'supabase' };
+      const { sessionId, rawQuestions } = extractStartDiagnosticPayload(data);
+
+      if (!error && rawQuestions.length >= 5) {
+        activePublicDiagnosticSessionId = sessionId;
+        const mapped: PublicDiagnosticQuestion[] = rawQuestions.map((row) => ({
+          id: String(row.id ?? ''),
+          skill_id: String(row.skill_id ?? ''),
+          skill_title_ar: String(row.skill_title_ar ?? 'مهارة عامة'),
+          question_type: row.question_type === 'comparison' ? 'comparison' : 'mcq',
+          stem_ar: String(row.stem_ar ?? ''),
+          media_rel_path: row.media_rel_path ? String(row.media_rel_path) : null,
+          option_a: String(row.option_a ?? ''),
+          option_b: String(row.option_b ?? ''),
+          option_c: String(row.option_c ?? ''),
+          option_d: String(row.option_d ?? ''),
+          target_time_sec: Number(row.target_time_sec ?? 45),
+          passage_text: row.passage_text ? String(row.passage_text) : null,
+          audio_url: row.audio_url ? String(row.audio_url) : null,
+          listening_script: row.listening_script ? String(row.listening_script) : null,
+        }));
+        return { questions: mapped.slice(0, limit), source: 'supabase', sessionId };
       }
     } catch {
       // Fall through to built-in curated bank
@@ -147,6 +196,7 @@ export const diagnosticService = {
     return {
       questions: bank.slice(0, limit).map(mapFallbackQuestion),
       source: 'fallback',
+      sessionId: null,
     };
   },
 
@@ -159,8 +209,10 @@ export const diagnosticService = {
     questions: PublicDiagnosticQuestion[];
     answersByQuestionId: Record<string, OptionKey>;
     source: 'supabase' | 'fallback';
+    sessionId?: string | null;
   }): Promise<PublicDiagnosticResult> {
     const { examSlug, questions, answersByQuestionId, source } = params;
+    const sessionId = params.sessionId ?? activePublicDiagnosticSessionId;
     const examTitleAr =
       examSlug === 'step' ? 'اختبار كفايات اللغة الإنجليزية (STEP)' : 'اختبار القدرات العامة (GAT)';
     const totalQuestions = questions.length;
@@ -173,11 +225,15 @@ export const diagnosticService = {
       }));
 
       const { data, error } = await supabase.rpc('grade_public_diagnostic', {
+        p_session_id: sessionId,
         p_answers: payload,
       });
 
-      if (!error && data) {
-        const raw = data as Record<string, unknown>;
+      const resolvedData = Array.isArray(data) ? data[0] : data;
+
+      if (!error && resolvedData && typeof resolvedData === 'object') {
+        activePublicDiagnosticSessionId = null;
+        const raw = resolvedData as Record<string, unknown>;
         const correctCount = Number(raw.correct_count ?? 0);
         const accuracyPct =
           totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;

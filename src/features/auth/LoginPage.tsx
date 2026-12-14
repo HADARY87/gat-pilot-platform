@@ -36,6 +36,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileUnavailable, setTurnstileUnavailable] = useState(false);
   const [kickedNotice, setKickedNotice] = useState<string | null>(
     () => sessionConflictMessage || authService.consumeSessionKickedNotice()
   );
@@ -81,7 +82,7 @@ export function LoginPage() {
 
     setIsSendingReset(true);
     try {
-      await authService.resetPasswordForEmail(email.trim());
+      await authService.resetPasswordForEmail(email.trim(), { turnstileUnavailable });
       setResetFeedback({
         type: 'success',
         text: 'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني. تفقد البريد الوارد ومجلد الرسائل غير المرغوب فيها (Spam).',
@@ -131,7 +132,7 @@ export function LoginPage() {
       return;
     }
 
-    if (isTurnstileEnabled && !captchaToken) {
+    if (isTurnstileEnabled && !turnstileUnavailable && !captchaToken) {
       setErrorMessage('يرجى إكمال التحقق الأمني قبل تسجيل الدخول.');
       return;
     }
@@ -141,7 +142,7 @@ export function LoginPage() {
       await authService.signInWithPassword({
         email: email.trim(),
         password,
-        captchaToken: captchaToken ?? undefined,
+        captchaToken: turnstileUnavailable ? undefined : (captchaToken ?? undefined),
       });
       const redirectTarget = resolveSafeRedirectTarget(location.state);
       navigate(redirectTarget, { replace: true });
@@ -327,7 +328,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} />
+        <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} onUnavailable={setTurnstileUnavailable} />
 
         <div className="space-y-2.5 pt-2">
           <Button
