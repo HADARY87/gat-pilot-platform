@@ -660,6 +660,132 @@ export async function deleteDailyLesson(lessonId: UUID): Promise<void> {
   }
 }
 
+export interface MissingReplacementSlot {
+  exam_id: UUID;
+  section_id: UUID;
+  skill_id: UUID;
+  difficulty_level: 1 | 2 | 3;
+  question_type: string;
+  backup_count: number;
+  missing_count: number;
+}
+
+export async function fetchMissingReplacementSlots(
+  examId?: UUID
+): Promise<MissingReplacementSlot[]> {
+  const { data, error } = await supabase.rpc('get_missing_replacement_slots');
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+  const mapped: MissingReplacementSlot[] = rows
+    .map((row) => {
+      const rawDiff = Number(row.difficulty_level ?? 2);
+      const difficulty_level: 1 | 2 | 3 = rawDiff === 1 ? 1 : rawDiff === 3 ? 3 : 2;
+      return {
+        exam_id: String(row.exam_id ?? ''),
+        section_id: String(row.section_id ?? ''),
+        skill_id: String(row.skill_id ?? ''),
+        difficulty_level,
+        question_type: String(row.question_type ?? 'mcq'),
+        backup_count: Math.max(0, Number(row.backup_count ?? 0)),
+        missing_count: Math.max(0, Number(row.missing_count ?? 0)),
+      };
+    })
+    .filter((slot) => Boolean(slot.exam_id && slot.section_id && slot.skill_id && slot.missing_count > 0));
+
+  return examId ? mapped.filter((slot) => slot.exam_id === examId) : mapped;
+}
+
+export async function generateAndSaveReplacementForSlot(
+  slot: MissingReplacementSlot
+): Promise<{ status: 'inserted' | 'skipped' | 'failed'; reason?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke('generate-replacement-question', {
+      body: {
+        exam_id: slot.exam_id,
+        section_id: slot.section_id,
+        skill_id: slot.skill_id,
+        difficulty_level: slot.difficulty_level,
+        question_type: slot.question_type,
+      },
+    });
+
+    if (error || !data || typeof data !== 'object') {
+      return { status: 'failed', reason: error?.message ?? 'empty_generation_response' };
+    }
+
+    const rawCandidate = (
+      'question' in (data as Record<string, unknown>) &&
+      (data as Record<string, unknown>).question &&
+      typeof (data as Record<string, unknown>).question === 'object'
+        ? (data as Record<string, unknown>).question
+        : data
+    ) as Partial<QuestionQualityCandidate> & { quick_trick?: string | null };
+
+    const slotted = preserveReplacementSlot(slot, {
+      stem_ar: String(rawCandidate.stem_ar ?? ''),
+      passage_text: rawCandidate.passage_text ?? null,
+      option_a: String(rawCandidate.option_a ?? ''),
+      option_b: String(rawCandidate.option_b ?? ''),
+      option_c: String(rawCandidate.option_c ?? ''),
+      option_d: String(rawCandidate.option_d ?? ''),
+      correct_option: String(rawCandidate.correct_option ?? ''),
+      explanation_ar: rawCandidate.explanation_ar ?? null,
+      distractor_explanations: rawCandidate.distractor_explanations ?? {},
+      skill_title: rawCandidate.skill_title ?? null,
+    });
+
+    const quality = validateQuestionQuality(slotted);
+    if (!quality.valid || !quality.isExplanationComplete) {
+      return { status: 'skipped', reason: quality.reasons.join(',') || 'quality_gate_failed' };
+    }
+
+    const cleanCorrect = String(slotted.correct_option).trim().toUpperCase() as OptionKey;
+    const { cleaned: cleanDistractors } = sanitizeDistractorExplanations(
+      slotted.distractor_explanations,
+      cleanCorrect
+    );
+    const cleanExplanation = sanitizeMixedRtlEnglishText(slotted.explanation_ar ?? '');
+    const cleanPassage = slotted.passage_text
+      ? sanitizeMixedRtlEnglishText(slotted.passage_text)
+      : null;
+    const cleanQuickTrick = rawCandidate.quick_trick
+      ? sanitizeMixedRtlEnglishText(String(rawCandidate.quick_trick))
+      : null;
+
+    const { error: insertError } = await supabase.from('questions').insert({
+      exam_id: slotted.exam_id,
+      section_id: slotted.section_id,
+      skill_id: slotted.skill_id,
+      difficulty_level: slotted.difficulty_level,
+      question_type: slotted.question_type,
+      stem_ar: quality.sanitizedStem,
+      passage_text: cleanPassage,
+      option_a: quality.sanitizedOptions.A,
+      option_b: quality.sanitizedOptions.B,
+      option_c: quality.sanitizedOptions.C,
+      option_d: quality.sanitizedOptions.D,
+      correct_option: cleanCorrect,
+      explanation_ar: cleanExplanation,
+      quick_trick: cleanQuickTrick,
+      distractor_explanations: cleanDistractors,
+      is_explanation_complete: true,
+      is_published: true,
+      lifecycle_status: 'active',
+    });
+
+    if (insertError) {
+      return { status: 'failed', reason: insertError.message };
+    }
+
+    return { status: 'inserted' };
+  } catch (err) {
+    return { status: 'failed', reason: err instanceof Error ? err.message : 'unexpected_error' };
+  }
+}
+
 export const aiMediaService = {
   fetchTodayLesson,
   fetchQuestionSolution,
@@ -668,6 +794,8 @@ export const aiMediaService = {
   listQuestionsNeedingMedia,
   updateQuestionAiMedia,
   autoPublishReadyQuestions,
+  fetchMissingReplacementSlots,
+  generateAndSaveReplacementForSlot,
   listSkillsForVideoBinder,
   updateSkillVideoMetadata,
   listSkillQuestionSummaries,

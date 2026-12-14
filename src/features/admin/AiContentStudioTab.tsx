@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -66,12 +66,31 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     staleTime: 30_000,
   });
 
+  // 5. Missing Replacement Slots (Weighted Backfill)
+  const missingSlotsQuery = useQuery({
+    queryKey: ['admin-missing-slots', exam.id],
+    queryFn: () => aiMediaService.fetchMissingReplacementSlots(exam.id),
+    staleTime: 30_000,
+  });
+
   // Inline edit drafts for incomplete questions
   const [qDrafts, setQDrafts] = useState<
     Record<UUID, { quick_trick: string; audio_url: string }>
   >({});
   const [savingQuestionId, setSavingQuestionId] = useState<UUID | null>(null);
   const [isAutoPublishing, setIsAutoPublishing] = useState(false);
+
+  // Controlled batch fill-missing-slots state
+  const cancelFillRef = useRef(false);
+  const [isFillingSlots, setIsFillingSlots] = useState(false);
+  const [fillProgress, setFillProgress] = useState<{
+    currentSlot: number;
+    totalSlots: number;
+    generated: number;
+    totalMissing: number;
+    skipped: number;
+    failed: number;
+  } | null>(null);
 
   // Inline edit drafts for skill videos
   const [skillDrafts, setSkillDrafts] = useState<
@@ -110,6 +129,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
       queryClient.invalidateQueries({ queryKey: ['admin-studio-incomplete', exam.id] }),
       queryClient.invalidateQueries({ queryKey: ['admin-studio-skills-video', exam.id] }),
       queryClient.invalidateQueries({ queryKey: ['admin-studio-daily-lessons', exam.id] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-missing-slots', exam.id] }),
       queryClient.invalidateQueries({ queryKey: ['admin-questions', exam.id] }),
     ]);
   }
@@ -160,6 +180,103 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
       });
     } finally {
       setIsAutoPublishing(false);
+    }
+  }
+
+  async function handleFillMissingSlotsByWeight() {
+    if (isFillingSlots) return;
+    const slots = missingSlotsQuery.data ?? [];
+    const totalMissing = slots.reduce((sum, slot) => sum + slot.missing_count, 0);
+    if (slots.length === 0 || totalMissing === 0) {
+      setBanner({
+        type: 'success',
+        text: 'لا توجد فتحات ناقصة حالياً لهذا الاختبار.',
+      });
+      return;
+    }
+
+    cancelFillRef.current = false;
+    setIsFillingSlots(true);
+    setBanner(null);
+
+    let generated = 0;
+    let skipped = 0;
+    let failed = 0;
+    const BATCH_LIMIT_PER_RUN = 15;
+    let processedInRun = 0;
+
+    setFillProgress({
+      currentSlot: 1,
+      totalSlots: slots.length,
+      generated: 0,
+      totalMissing,
+      skipped: 0,
+      failed: 0,
+    });
+
+    try {
+      for (let slotIndex = 0; slotIndex < slots.length; slotIndex += 1) {
+        const slot = slots[slotIndex];
+        for (let i = 0; i < slot.missing_count; i += 1) {
+          if (cancelFillRef.current || processedInRun >= BATCH_LIMIT_PER_RUN) {
+            break;
+          }
+
+          setFillProgress({
+            currentSlot: slotIndex + 1,
+            totalSlots: slots.length,
+            generated,
+            totalMissing,
+            skipped,
+            failed,
+          });
+
+          const outcome = await aiMediaService.generateAndSaveReplacementForSlot(slot);
+          processedInRun += 1;
+
+          if (outcome.status === 'inserted') {
+            generated += 1;
+          } else if (outcome.status === 'skipped') {
+            skipped += 1;
+          } else {
+            failed += 1;
+          }
+
+          setFillProgress({
+            currentSlot: slotIndex + 1,
+            totalSlots: slots.length,
+            generated,
+            totalMissing,
+            skipped,
+            failed,
+          });
+
+          // Small controlled pause to avoid rate-limit spikes
+          await new Promise((resolve) => window.setTimeout(resolve, 180));
+        }
+        if (cancelFillRef.current || processedInRun >= BATCH_LIMIT_PER_RUN) {
+          break;
+        }
+      }
+
+      await refreshStudioData();
+      const wasCancelled = cancelFillRef.current;
+      const reachedBatchCap = !wasCancelled && processedInRun >= BATCH_LIMIT_PER_RUN && processedInRun < totalMissing;
+      setBanner({
+        type: failed > 0 && generated === 0 ? 'error' : 'success',
+        text: wasCancelled
+          ? `تم إيقاف التعويض يدوياً — تم توليد ${generated} سؤالاً، وتخطي ${skipped}، وفشل ${failed}.`
+          : reachedBatchCap
+            ? `اكتملت الدفعة الآمنة (${processedInRun} محاولة): تم توليد ${generated} سؤالاً، تخطي ${skipped}، فشل ${failed}. اضغط مجدداً لإكمال البقية.`
+            : `اكتمل تعويض الفتحات: تم توليد ونشر ${generated} سؤالاً، تخطي ${skipped}، فشل ${failed}.`,
+      });
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر إكمال تعويض الفتحات الناقصة.',
+      });
+    } finally {
+      setIsFillingSlots(false);
     }
   }
 
@@ -268,6 +385,8 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
 
   const stats = statsQuery.data;
   const incompleteQuestions = incompleteQuery.data ?? [];
+  const missingSlots = missingSlotsQuery.data ?? [];
+  const totalMissingSlotsCount = missingSlots.reduce((sum, s) => sum + s.missing_count, 0);
   const skills = skillsQuery.data ?? [];
   const lessons = lessonsQuery.data ?? [];
 
@@ -309,19 +428,61 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
             </p>
           </div>
 
-          <Button
-            variant="primary"
-            size="sm"
-            className="min-h-[42px]"
-            isLoading={isAutoPublishing}
-            startIcon={<Rocket className="h-4 w-4" />}
-            onClick={() => void handleAutoPublishReady()}
-          >
-            نشر تلقائي للمكتمل 100%
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={totalMissingSlotsCount > 0 ? 'warning' : 'success'} size="sm">
+              الفتحات الناقصة: {totalMissingSlotsCount} ({missingSlots.length} شريحة)
+            </Badge>
+
+            {isFillingSlots ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-[42px] border-rose-300 text-rose-700 hover:bg-rose-50"
+                onClick={() => {
+                  cancelFillRef.current = true;
+                }}
+              >
+                إيقاف / إلغاء
+              </Button>
+            ) : null}
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-[42px]"
+              isLoading={isFillingSlots}
+              disabled={totalMissingSlotsCount === 0}
+              startIcon={<Sparkles className="h-4 w-4" />}
+              onClick={() => void handleFillMissingSlotsByWeight()}
+            >
+              تعويض الفتحات الناقصة تلقائياً حسب الأوزان (Fill Missing Slots by Weight)
+            </Button>
+
+            <Button
+              variant="primary"
+              size="sm"
+              className="min-h-[42px]"
+              isLoading={isAutoPublishing}
+              startIcon={<Rocket className="h-4 w-4" />}
+              onClick={() => void handleAutoPublishReady()}
+            >
+              نشر تلقائي للمكتمل 100%
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
+          {fillProgress ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-bold text-emerald-950">
+              <span>
+                الشريحة الحالية: {fillProgress.currentSlot} / {fillProgress.totalSlots}
+              </span>
+              <span>
+                المولّد: {fillProgress.generated} / {fillProgress.totalMissing} | متخطّى:{' '}
+                {fillProgress.skipped} | فشل: {fillProgress.failed}
+              </span>
+            </div>
+          ) : null}
           {/* 4 Instant KPI Cards */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-start">
