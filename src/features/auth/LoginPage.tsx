@@ -36,12 +36,26 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const captchaTokenRef = useRef<string | null>(null);
+  const submitInFlightRef = useRef(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [turnstileUnavailable, setTurnstileUnavailable] = useState(false);
 
   const handleTurnstileToken = useCallback((token: string | null) => {
-    captchaTokenRef.current = token;
-    setCaptchaToken(token);
+    const clean = typeof token === 'string' && token.trim() ? token.trim() : null;
+    captchaTokenRef.current = clean;
+    setCaptchaToken(clean);
+    // A real token proves Turnstile works now, even if an earlier transient
+    // error-callback flagged it unavailable. Without this, a valid token was
+    // silently dropped and Supabase saw "no captcha_token found".
+    if (clean) {
+      setTurnstileUnavailable(false);
+    }
+  }, []);
+
+  const handleTurnstileUnavailable = useCallback((unavailable: boolean) => {
+    // Never discard a token we already hold because of a late unavailability signal.
+    if (unavailable && captchaTokenRef.current) return;
+    setTurnstileUnavailable(unavailable);
   }, []);
   const [kickedNotice, setKickedNotice] = useState<string | null>(
     () => sessionConflictMessage || authService.consumeSessionKickedNotice()
@@ -128,6 +142,9 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Turnstile tokens are single-use: a double submit would spend the token on the
+    // first request and send an already-consumed token on the second.
+    if (submitInFlightRef.current) return;
     setErrorMessage(null);
     setKickedNotice(null);
     setNeedsEmailConfirm(false);
@@ -138,15 +155,17 @@ export function LoginPage() {
       return;
     }
 
-    const activeCaptchaToken = turnstileUnavailable
-      ? undefined
-      : (captchaTokenRef.current ?? captchaToken ?? undefined);
+    // Snapshot the token synchronously from the ref so a re-render or widget reset
+    // cannot clear it before signInWithPassword consumes it. Always forward a held
+    // token, regardless of the unavailability flag.
+    const activeCaptchaToken = captchaTokenRef.current ?? captchaToken ?? undefined;
 
     if (isTurnstileEnabled && !turnstileUnavailable && !activeCaptchaToken) {
       setErrorMessage('يرجى إكمال التحقق الأمني قبل تسجيل الدخول.');
       return;
     }
 
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
     try {
       await authService.signInWithPassword({
@@ -167,8 +186,11 @@ export function LoginPage() {
         setErrorMessage(mapAuthErrorToArabic(msg));
       }
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
-      if (isTurnstileEnabled && !turnstileUnavailable) {
+      // Clear only AFTER the request has consumed the token (it is single-use),
+      // then request a fresh one for any retry.
+      if (isTurnstileEnabled && activeCaptchaToken) {
         captchaTokenRef.current = null;
         setCaptchaToken(null);
         setTurnstileResetKey((k) => k + 1);
@@ -339,7 +361,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <TurnstileWidget onToken={handleTurnstileToken} resetKey={turnstileResetKey} onUnavailable={setTurnstileUnavailable} />
+        <TurnstileWidget onToken={handleTurnstileToken} resetKey={turnstileResetKey} onUnavailable={handleTurnstileUnavailable} />
 
         <div className="space-y-2.5 pt-2">
           <Button

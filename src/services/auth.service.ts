@@ -261,22 +261,18 @@ export const authService = {
     const cleanEmail = email.trim();
     const cleanCaptchaToken = normalizeCaptchaToken(captchaToken);
 
-    let { data, error } = await supabase.auth.signInWithPassword({
+    // The Turnstile token is always forwarded when present. There is intentionally
+    // NO token-less retry here: with Captcha enforced it can never succeed, and it
+    // overwrote the real verification error with "no captcha_token found".
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: cleanEmail,
       password,
       ...(cleanCaptchaToken ? { options: { captchaToken: cleanCaptchaToken } } : {}),
     });
 
-    if (error && cleanCaptchaToken && isCaptchaAuthError(error.message)) {
-      const retry = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
-      });
-      data = retry.data;
-      error = retry.error;
-    }
-
-    if (error && isCaptchaAuthError(error.message)) {
+    // Server-side fallback is only for clients that could not obtain a token at all
+    // (Turnstile blocked/unreachable). A rejected real token is surfaced as-is.
+    if (error && !cleanCaptchaToken && isCaptchaAuthError(error.message)) {
       try {
         const fallbackRes = await fetch('/api/auth/fallback-login', {
           method: 'POST',

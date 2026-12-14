@@ -19,9 +19,19 @@ export function mapAuthErrorToArabic(rawMessage: string): string {
   if (lower.includes('invalid login credentials')) {
     return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
   }
+  if (lower.includes('no captcha_token found') || lower.includes('captcha_token not found')) {
+    return 'لم يصل رمز التحقق الأمني (Captcha) إلى الخادم. يرجى إكمال التحقق الأمني مجدداً ثم الضغط على دخول، أو تحديث الصفحة إذا استمرت المشكلة.';
+  }
+  if (
+    lower.includes('captcha verification') ||
+    lower.includes('captcha_token') ||
+    lower.includes('invalid captcha') ||
+    lower.includes('timeout-or-duplicate')
+  ) {
+    return 'انتهت صلاحية رمز التحقق الأمني أو استُخدم مسبقاً. يرجى إكمال التحقق مجدداً ثم إعادة المحاولة.';
+  }
   if (
     lower.includes('captcha protection') ||
-    lower.includes('captcha_token') ||
     lower.includes('captcha') ||
     lower.includes('turnstile')
   ) {
