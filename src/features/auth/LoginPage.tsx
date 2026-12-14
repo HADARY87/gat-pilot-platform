@@ -1,5 +1,5 @@
 import { applyPageSeo } from '../../lib/pageSeo';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, Mail, Lock, AlertCircle, RefreshCw, CheckCircle2, Compass, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../../services';
@@ -35,8 +35,14 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaTokenRef = useRef<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [turnstileUnavailable, setTurnstileUnavailable] = useState(false);
+
+  const handleTurnstileToken = useCallback((token: string | null) => {
+    captchaTokenRef.current = token;
+    setCaptchaToken(token);
+  }, []);
   const [kickedNotice, setKickedNotice] = useState<string | null>(
     () => sessionConflictMessage || authService.consumeSessionKickedNotice()
   );
@@ -132,7 +138,11 @@ export function LoginPage() {
       return;
     }
 
-    if (isTurnstileEnabled && !turnstileUnavailable && !captchaToken) {
+    const activeCaptchaToken = turnstileUnavailable
+      ? undefined
+      : (captchaTokenRef.current ?? captchaToken ?? undefined);
+
+    if (isTurnstileEnabled && !turnstileUnavailable && !activeCaptchaToken) {
       setErrorMessage('يرجى إكمال التحقق الأمني قبل تسجيل الدخول.');
       return;
     }
@@ -142,7 +152,7 @@ export function LoginPage() {
       await authService.signInWithPassword({
         email: email.trim(),
         password,
-        captchaToken: turnstileUnavailable ? undefined : (captchaToken ?? undefined),
+        captchaToken: activeCaptchaToken,
       });
       const redirectTarget = resolveSafeRedirectTarget(location.state);
       navigate(redirectTarget, { replace: true });
@@ -158,7 +168,8 @@ export function LoginPage() {
       }
     } finally {
       setIsSubmitting(false);
-      if (isTurnstileEnabled) {
+      if (isTurnstileEnabled && !turnstileUnavailable) {
+        captchaTokenRef.current = null;
         setCaptchaToken(null);
         setTurnstileResetKey((k) => k + 1);
       }
@@ -328,7 +339,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <TurnstileWidget onToken={setCaptchaToken} resetKey={turnstileResetKey} onUnavailable={setTurnstileUnavailable} />
+        <TurnstileWidget onToken={handleTurnstileToken} resetKey={turnstileResetKey} onUnavailable={setTurnstileUnavailable} />
 
         <div className="space-y-2.5 pt-2">
           <Button
