@@ -58,6 +58,7 @@ export function AdminPanelPage() {
   const [visibleCount, setVisibleCount] = useState(40);
   const [publishingId, setPublishingId] = useState<UUID | null>(null);
   const [activeFindingId, setActiveFindingId] = useState<UUID | null>(null);
+  const pendingEditRef = useRef<AdminQuestion | null>(null);
 
   // Exam & Catalog
   const examsQuery = useQuery({
@@ -476,18 +477,16 @@ export function AdminPanelPage() {
                     setQStatus({ type: 'error', text: 'تعذّر العثور على السؤال المحدد في قاعدة البيانات.' });
                     return;
                   }
-                  const matchedExam = (examsQuery.data ?? []).find((ex) => ex.id === row.exam_id);
-                  if (matchedExam) {
-                    setActiveExam(matchedExam);
-                  }
                   const rawDistractors =
                     row.distractor_explanations && typeof row.distractor_explanations === 'object'
                       ? (row.distractor_explanations as DistractorExplanations)
                       : {};
-                  loadQuestionForEdit({
+                  const hydratedQuestion: AdminQuestion = {
                     ...(row as unknown as AdminQuestion),
                     distractor_explanations: rawDistractors,
-                  });
+                  };
+                  pendingEditRef.current = hydratedQuestion;
+                  loadQuestionForEdit(hydratedQuestion);
                 })
                 .catch((err) => {
                   setQStatus({
@@ -1148,6 +1147,7 @@ export function AdminPanelPage() {
     </div>
   );
 }
+
 
 
 
