@@ -92,11 +92,18 @@ export async function grantManualSubscriptionForAdmin(params: {
 }
 
 export async function getQuestionByIdForAdminEdit(questionId: UUID): Promise<Record<string, unknown> | null> {
+  const cleanId = String(questionId ?? '').trim();
+  if (!cleanId) {
+    throw new Error('معرّف السؤال فارغ.');
+  }
   const { data, error } = await supabase
     .from('questions')
     .select('*')
-    .eq('id', questionId)
+    .eq('id', cleanId)
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    throw new Error(error.message || 'تعذّر قراءة السؤال من قاعدة البيانات.');
+  }
   return (data as Record<string, unknown> | null) ?? null;
 }
+
