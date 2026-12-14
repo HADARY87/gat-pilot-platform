@@ -78,6 +78,8 @@ export function AdminPanelPage() {
     return list[0] ?? null;
   }, [examsQuery.data, contextExam]);
 
+  const resolvedExam = activeExam ?? contextExam ?? null;
+
   const catalogQuery = useQuery({
     queryKey: ['admin-catalog', activeExam?.slug],
     queryFn: () => examService.getExamCatalog(activeExam!.slug),
@@ -406,7 +408,12 @@ export function AdminPanelPage() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('ai_studio')}
+              role="tab"
+              aria-selected={activeTab === 'ai_studio'}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTab('ai_studio');
+              }}
               className={[
                 'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
                 activeTab === 'ai_studio'
@@ -501,17 +508,42 @@ export function AdminPanelPage() {
                 });
             }}
           />
-        ) : activeTab === 'ai_studio' && activeExam ? (
-          <AiContentStudioTab exam={activeExam} />
-        ) : activeTab === 'import' && activeExam ? (
+        ) : activeTab === 'ai_studio' ? (
+          resolvedExam ? (
+            <AiContentStudioTab key={resolvedExam.id} exam={resolvedExam} />
+          ) : (
+            <Card padding="md">
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-slate-600">
+                <span>
+                  {examsQuery.isLoading
+                    ? 'جارٍ تحميل بيانات الاختبار لمصنع المحتوى والشروحات الذكية...'
+                    : 'تعذّر تحديد الاختبار النشط لمصنع المحتوى.'}
+                </span>
+                {!examsQuery.isLoading ? (
+                  <Button variant="outline" size="sm" onClick={() => void examsQuery.refetch()}>
+                    إعادة المحاولة
+                  </Button>
+                ) : null}
+              </CardContent>
+            </Card>
+          )
+        ) : activeTab === 'import' ? (
+          resolvedExam ? (
           <QuickQuestionImporter
-            exam={activeExam}
+            exam={resolvedExam}
             sections={catalogQuery.data?.sections ?? []}
             skills={skills}
             onImportSuccess={async () => {
               await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
             }}
           />
+          ) : (
+            <Card padding="md">
+              <CardContent className="py-6 text-sm text-slate-600">
+                جارٍ تحميل بيانات الاختبار لأداة الاستيراد السريع...
+              </CardContent>
+            </Card>
+          )
         ) : activeTab === 'questions' ? (
           <>
             <Card padding="md">
@@ -935,7 +967,7 @@ export function AdminPanelPage() {
               </CardContent>
             </Card>
           </>
-        ) : (
+        ) : activeTab === 'codes' ? (
           <>
             <Card padding="md">
               <CardHeader>
@@ -1039,7 +1071,7 @@ export function AdminPanelPage() {
               </CardContent>
             </Card>
           </>
-        )}
+        ) : null}
               {liveReportToast ? (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950">
             <div className="flex items-center gap-2">
