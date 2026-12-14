@@ -33,7 +33,7 @@ interface QuestionDraft {
 }
 
 const ISSUE_LABELS: Record<Exclude<QuestionIssueType, 'all'>, string> = {
-  missing_explanation: 'شرح مفقود',
+  missing_explanation: 'شرح مفقود أو قصير',
   missing_trick_or_distractors: 'حيلة أو مشتتات ناقصة',
   incomplete_question_or_options: 'نص أو خيارات ناقصة',
   invalid_correct_option: 'إجابة صحيحة غير صالحة',
@@ -120,14 +120,26 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     );
   }
 
-  if (!q.explanation_ar || !q.explanation_ar.trim()) {
+  const trimmedExplanation = (q.explanation_ar ?? '').trim();
+  if (!trimmedExplanation) {
     issues.add('missing_explanation');
     addFault('explanation_ar', 'الشرح التفصيلي', 'الشرح التفصيلي فارغ');
+  } else if (trimmedExplanation.length < 25) {
+    issues.add('missing_explanation');
+    addFault(
+      'explanation_ar',
+      'الشرح التفصيلي',
+      `الشرح التفصيلي قصير جداً (${trimmedExplanation.length} حرفاً — الحد الأدنى 25 حرفاً)`
+    );
   }
 
-  if (!q.quick_trick || !q.quick_trick.trim()) {
+  const trimmedQuickTrick = (q.quick_trick ?? '').trim();
+  if (!trimmedQuickTrick) {
     issues.add('missing_trick_or_distractors');
     addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة (quick_trick) فارغة');
+  } else if (trimmedQuickTrick.length < 8) {
+    issues.add('missing_trick_or_distractors');
+    addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة قصيرة جداً (أقل من 8 أحرف)');
   }
 
   const distractors = q.distractor_explanations ?? {};
@@ -187,7 +199,7 @@ export function QuestionIssuesWorkbench({
   const [selectedExamId, setSelectedExamId] = useState<string>(initialExamId || 'all');
   const [issueFilter, setIssueFilter] = useState<QuestionIssueType>('all');
   const [searchText, setSearchText] = useState('');
-  const [visibleCount, setVisibleCount] = useState(30);
+  const [visibleCount, setVisibleCount] = useState(50);
   const [editingId, setEditingId] = useState<UUID | null>(null);
   const [drafts, setDrafts] = useState<Record<UUID, QuestionDraft>>({});
   const [savingId, setSavingId] = useState<UUID | null>(null);
@@ -446,7 +458,7 @@ export function QuestionIssuesWorkbench({
               >
                 <option value="all">الكل ({countsByIssue.all})</option>
                 <option value="missing_explanation">
-                  شرح مفقود ({countsByIssue.missing_explanation})
+                  شرح مفقود أو قصير ({countsByIssue.missing_explanation})
                 </option>
                 <option value="missing_trick_or_distractors">
                   حيلة أو مشتتات ناقصة ({countsByIssue.missing_trick_or_distractors})
@@ -497,9 +509,21 @@ export function QuestionIssuesWorkbench({
             </p>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs font-bold text-slate-600">
-                النتائج المعروضة: {visibleItems.length} من أصل {filteredItems.length} سؤال
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-slate-600">
+                  النتائج المعروضة: {visibleItems.length} من أصل {filteredItems.length} سؤال (من إجمالي{' '}
+                  {(questionsQuery.data ?? []).length} سؤال في القاعدة)
+                </p>
+                {filteredItems.length > visibleItems.length ? (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(filteredItems.length)}
+                    className="text-xs font-bold text-[var(--brand-primary)] hover:underline"
+                  >
+                    عرض جميع النتائج ({filteredItems.length})
+                  </button>
+                ) : null}
+              </div>
 
               {visibleItems.map(({ question: q, issues, fieldTargets, faultByField }) => {
                 const isEditing = editingId === q.id;
@@ -513,8 +537,11 @@ export function QuestionIssuesWorkbench({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-1.5 text-start">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-800">
-                            #{q.id.slice(0, 8)}
+                          <span
+                            dir="ltr"
+                            className="select-all rounded bg-slate-200 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800"
+                          >
+                            {q.id}
                           </span>
                           <Badge variant={q.is_published ? 'success' : 'warning'} size="sm">
                             {q.is_published ? 'منشور' : 'مسودة'}
@@ -777,14 +804,22 @@ export function QuestionIssuesWorkbench({
               })}
 
               {filteredItems.length > visibleItems.length ? (
-                <div className="pt-2 text-center">
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setVisibleCount((c) => c + 30)}
+                    onClick={() => setVisibleCount((c) => c + 50)}
                   >
-                    عرض المزيد ({filteredItems.length - visibleItems.length} متبقٍ)
+                    عرض 50 إضافية ({filteredItems.length - visibleItems.length} متبقٍ)
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setVisibleCount(filteredItems.length)}
+                  >
+                    عرض الكل ({filteredItems.length})
                   </Button>
                 </div>
               ) : null}
