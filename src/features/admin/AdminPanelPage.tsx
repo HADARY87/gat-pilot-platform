@@ -486,7 +486,12 @@ export function AdminPanelPage() {
                     distractor_explanations: rawDistractors,
                   };
                   pendingEditRef.current = hydratedQuestion;
-                  loadQuestionForEdit(hydratedQuestion);
+                  const matchedExam = (examsQuery.data ?? []).find((ex) => ex.id === hydratedQuestion.exam_id);
+                  if (matchedExam && matchedExam.id !== activeExam?.id) {
+                    setActiveExam(matchedExam);
+                  } else {
+                    loadQuestionForEdit(hydratedQuestion);
+                  }
                 })
                 .catch((err) => {
                   setQStatus({
@@ -1147,6 +1152,7 @@ export function AdminPanelPage() {
     </div>
   );
 }
+
 
 
 

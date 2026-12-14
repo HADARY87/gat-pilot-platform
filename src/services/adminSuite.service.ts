@@ -96,6 +96,10 @@ export async function getQuestionByIdForAdminEdit(questionId: UUID): Promise<Rec
   if (!cleanId) {
     throw new Error('معرّف السؤال فارغ.');
   }
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session) {
+    throw new Error('انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول بحساب المشرف ثم إعادة المحاولة.');
+  }
   const { data, error } = await supabase
     .from('questions')
     .select('*')
@@ -106,4 +110,5 @@ export async function getQuestionByIdForAdminEdit(questionId: UUID): Promise<Rec
   }
   return (data as Record<string, unknown> | null) ?? null;
 }
+
 
