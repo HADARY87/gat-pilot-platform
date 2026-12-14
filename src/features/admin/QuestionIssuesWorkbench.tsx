@@ -260,6 +260,7 @@ export function QuestionIssuesWorkbench({
   const safeInitialExamId =
     initialExamId && !initialExamId.startsWith('fallback-') ? initialExamId : 'all';
   const [selectedExamId, setSelectedExamId] = useState<string>(safeInitialExamId);
+  const [loadedExams, setLoadedExams] = useState<Exam[]>([]);
   const [issueFilter, setIssueFilter] = useState<QuestionIssueType>('all');
   const [searchText, setSearchText] = useState('');
   const [visibleCount, setVisibleCount] = useState(50);
@@ -273,10 +274,15 @@ export function QuestionIssuesWorkbench({
   } | null>(null);
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
 
-  const realExams = useMemo(
-    () => exams.filter((e) => e.id && !e.id.startsWith('fallback-')),
-    [exams]
-  );
+  const realExams = useMemo(() => {
+    const merged = new Map<string, Exam>();
+    for (const ex of [...exams, ...loadedExams]) {
+      if (ex?.id && !ex.id.startsWith('fallback-')) {
+        merged.set(ex.id, ex);
+      }
+    }
+    return Array.from(merged.values());
+  }, [exams, loadedExams]);
 
   const examIdsKey = useMemo(
     () => (selectedExamId === 'all' ? realExams.map((e) => e.id).join(',') : selectedExamId),
@@ -289,6 +295,9 @@ export function QuestionIssuesWorkbench({
     queryFn: async () => {
       const sourceExams =
         realExams.length > 0 ? realExams : await examService.getActiveExams();
+      if (realExams.length === 0 && sourceExams.length > 0) {
+        setLoadedExams(sourceExams);
+      }
       const targetIds =
         selectedExamId === 'all' || selectedExamId.startsWith('fallback-')
           ? sourceExams.map((e) => e.id).filter((id) => !id.startsWith('fallback-'))
@@ -301,11 +310,11 @@ export function QuestionIssuesWorkbench({
 
   const examTitleById = useMemo(() => {
     const map: Record<string, string> = {};
-    for (const ex of exams) {
+    for (const ex of realExams) {
       map[ex.id] = ex.title_ar;
     }
     return map;
-  }, [exams]);
+  }, [realExams]);
 
   const flaggedItems = useMemo(() => {
     const all = questionsQuery.data ?? [];
@@ -368,6 +377,10 @@ export function QuestionIssuesWorkbench({
   function openEditor(q: AdminQuestion) {
     setEditingId((prev) => (prev === q.id ? null : q.id));
     setDrafts((prev) => (prev[q.id] ? prev : { ...prev, [q.id]: buildInitialDraft(q) }));
+    window.setTimeout(() => {
+      const cardEl = fieldRefs.current[`card:${q.id}`];
+      cardEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 35);
   }
 
   function jumpToFaultField(q: AdminQuestion, field: FaultFieldKey) {
@@ -520,12 +533,12 @@ export function QuestionIssuesWorkbench({
                 value={selectedExamId}
                 onChange={(e) => {
                   setSelectedExamId(e.target.value);
-                  setVisibleCount(30);
+                  setVisibleCount(50);
                 }}
                 className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 focus:border-[var(--brand-primary)] focus:outline-none"
               >
                 <option value="all">جميع الاختبارات</option>
-                {exams.map((ex) => (
+                {realExams.map((ex) => (
                   <option key={ex.id} value={ex.id}>
                     {ex.title_ar}
                   </option>
@@ -539,7 +552,7 @@ export function QuestionIssuesWorkbench({
                 value={issueFilter}
                 onChange={(e) => {
                   setIssueFilter(e.target.value as QuestionIssueType);
-                  setVisibleCount(30);
+                  setVisibleCount(50);
                 }}
                 className="min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 focus:border-[var(--brand-primary)] focus:outline-none"
               >
@@ -619,6 +632,9 @@ export function QuestionIssuesWorkbench({
                 return (
                   <div
                     key={q.id}
+                    ref={(el) => {
+                      fieldRefs.current[`card:${q.id}`] = el;
+                    }}
                     className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">

@@ -523,6 +523,7 @@ export function AdminPanelPage() {
           />
         ) : activeTab === 'issues_workbench' ? (
           <QuestionIssuesWorkbench
+            key="question-issues-workbench"
             exams={examsQuery.data ?? (resolvedExam ? [resolvedExam] : [])}
             initialExamId={resolvedExam?.id ?? null}
             onQuestionsChanged={async () => {
