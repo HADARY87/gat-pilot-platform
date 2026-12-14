@@ -286,6 +286,30 @@ function jsonNoStoreResponse(body: unknown, status: number, extraHeaders?: Recor
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function deriveSupabaseUrlFromServiceRoleJwt(jwt: string): string {
+  const trimmed = jwt.trim();
+  if (!trimmed) return '';
+  const parts = trimmed.split('.');
+  if (parts.length !== 3 || !parts[1]) return '';
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { ref?: unknown };
+    if (typeof payload.ref === 'string' && /^[a-z0-9]{10,40}$/i.test(payload.ref)) {
+      return `https://${payload.ref}.supabase.co`;
+    }
+  } catch {
+    // Ignore malformed JWT
+  }
+  return '';
+}
+
+function resolveServerSupabaseUrl(env: WorkerEnv): string {
+  const direct = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  if (direct) return direct;
+  return deriveSupabaseUrlFromServiceRoleJwt(env.SUPABASE_SERVICE_ROLE_KEY || '');
+}
+
 async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonNoStoreResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST' });
@@ -327,7 +351,7 @@ async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Re
     );
   }
 
-  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseUrl = resolveServerSupabaseUrl(env);
   const supabaseKey = (
     env.SUPABASE_SERVICE_ROLE_KEY ||
     env.SUPABASE_ANON_KEY ||
@@ -499,12 +523,50 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
   const requestOrigin = new URL(request.url).origin;
   const safeRedirectTo = resolveSafeResetRedirectTo(rawRedirectTo, requestOrigin);
 
-  const supabaseUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseUrl = resolveServerSupabaseUrl(env);
   const anonKey = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
   const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const recoverKey = anonKey || serviceRoleKey;
-  if (!supabaseUrl || !recoverKey) {
+  if (!supabaseUrl || (!anonKey && !serviceRoleKey)) {
     return jsonNoStoreResponse({ error: 'Password recovery service unavailable' }, 503);
+  }
+
+  const runAdminRecovery = async (): Promise<Response> => {
+    try {
+      const adminRes = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+        },
+        body: JSON.stringify({
+          type: 'recovery',
+          email: normalizedEmail,
+          ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
+        }),
+      });
+
+      if (adminRes.status === 429) {
+        return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
+      }
+
+      if (
+        adminRes.ok ||
+        adminRes.status === 400 ||
+        adminRes.status === 404 ||
+        adminRes.status === 422
+      ) {
+        return jsonNoStoreResponse({ ok: true }, 200);
+      }
+
+      return jsonNoStoreResponse({ error: 'Password recovery service unavailable' }, 503);
+    } catch {
+      return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
+    }
+  };
+
+  if (!anonKey && serviceRoleKey) {
+    return runAdminRecovery();
   }
 
   let upstreamRes: Response;
@@ -513,8 +575,8 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: recoverKey,
-        Authorization: `Bearer ${recoverKey}`,
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
       },
       body: JSON.stringify({
         email: normalizedEmail,
@@ -522,6 +584,9 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
       }),
     });
   } catch {
+    if (serviceRoleKey) {
+      return runAdminRecovery();
+    }
     return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
   }
 
@@ -541,31 +606,7 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
     }
     if (lower.includes('captcha')) {
       if (serviceRoleKey) {
-        try {
-          const adminRes = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: serviceRoleKey,
-              Authorization: `Bearer ${serviceRoleKey}`,
-            },
-            body: JSON.stringify({
-              type: 'recovery',
-              email: normalizedEmail,
-              ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
-            }),
-          });
-
-          if (adminRes.status === 429) {
-            return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
-          }
-
-          if (adminRes.ok || adminRes.status === 400 || adminRes.status === 404 || adminRes.status === 422) {
-            return jsonNoStoreResponse({ ok: true }, 200);
-          }
-        } catch {
-          return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
-        }
+        return runAdminRecovery();
       }
       return jsonNoStoreResponse({ error: 'captcha protection: request disallowed' }, 403);
     }
