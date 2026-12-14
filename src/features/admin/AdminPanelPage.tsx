@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -34,8 +34,10 @@ import { MathText } from '../../components/math/MathText';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { QuickQuestionImporter } from './QuickQuestionImporter';
 import { AiContentStudioTab } from './AiContentStudioTab';
+import { AuditAndAdminSuitePanel } from './AuditAndAdminSuitePanel';
+import { resolveAuditFindingById } from '../../services/adminSuite.service';
 
-type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports';
+type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite';
 type PublishFilter = 'all' | 'published' | 'draft';
 
 function generateRandomPilotCode(): string {
@@ -55,6 +57,7 @@ export function AdminPanelPage() {
   const [filterSkillId, setFilterSkillId] = useState<string>('all');
   const [visibleCount, setVisibleCount] = useState(40);
   const [publishingId, setPublishingId] = useState<UUID | null>(null);
+  const [activeFindingId, setActiveFindingId] = useState<UUID | null>(null);
 
   // Exam & Catalog
   const examsQuery = useQuery({
@@ -245,6 +248,11 @@ export function AdminPanelPage() {
         setQStatus({ type: 'success', text: 'تمت إضافة السؤال ونشره بنجاح.' });
       }
 
+      if (activeFindingId) {
+        await resolveAuditFindingById(activeFindingId);
+        setActiveFindingId(null);
+        await queryClient.invalidateQueries({ queryKey: ['admin-question-audit-findings'] });
+      }
       resetQuestionForm();
       await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
     } catch (err) {
@@ -421,12 +429,49 @@ export function AdminPanelPage() {
               <KeyRound className="h-4 w-4" />
               <span>أكواد التفعيل</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('audit_suite')}
+              className={[
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                activeTab === 'audit_suite'
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+              ].join(' ')}
+            >
+              <span>فحص الأسئلة والصلاحيات</span>
+            </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {activeTab === 'ai_studio' && activeExam ? (
+        {activeTab !== 'audit_suite' && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-bold text-amber-950">
+              أداة الفحص التلقائي لأخطاء الأسئلة (كل 3 أيام — أول فحص اليوم 14 ديسمبر 2026 الساعة 15:24 بتوقيت السعودية / 12:24 UTC)
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('audit_suite')}
+              className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-bold text-white"
+            >
+              فتح لوحة الفحص والتعديل اليدوي
+            </button>
+          </div>
+        )}
+        {activeTab === 'audit_suite' ? (
+          <AuditAndAdminSuitePanel
+            onOpenQuestionForManualFix={(questionId, findingId) => {
+              const target = allQuestions.find((item) => item.id === questionId);
+              setActiveFindingId(findingId);
+              if (target) {
+                loadQuestionForEdit(target);
+              }
+              setActiveTab('questions');
+            }}
+          />
+        ) : activeTab === 'ai_studio' && activeExam ? (
           <AiContentStudioTab exam={activeExam} />
         ) : activeTab === 'import' && activeExam ? (
           <QuickQuestionImporter
@@ -1077,3 +1122,5 @@ export function AdminPanelPage() {
     </div>
   );
 }
+
+
