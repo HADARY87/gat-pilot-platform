@@ -822,7 +822,6 @@ export async function generateAndSaveReplacementForSlot(
       explanation_ar: cleanExplanation,
       quick_trick: cleanQuickTrick,
       distractor_explanations: cleanDistractors,
-      is_explanation_complete: true,
       is_published: true,
       lifecycle_status: 'active',
     });
