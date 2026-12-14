@@ -304,10 +304,69 @@ function deriveSupabaseUrlFromServiceRoleJwt(jwt: string): string {
   return '';
 }
 
+// Public project URL (non-secret; already present in the CSP). Used only as a last resort.
+const DEFAULT_SUPABASE_PROJECT_URL = 'https://nujlcdpzzcxpsoaculfk.supabase.co';
+
+function readEnvString(env: WorkerEnv, names: readonly string[]): string {
+  const bag = env as unknown as Record<string, unknown>;
+  for (const name of names) {
+    const value = bag[name];
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim();
+    }
+  }
+  return '';
+}
+
+const SERVICE_ROLE_KEY_NAMES = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'SUPABASE_SERVICE_KEY',
+  'SUPABASE_SECRET_KEY',
+  'SERVICE_ROLE_KEY',
+  'SUPABASE_SERVICE_ROLE',
+] as const;
+
+const ANON_KEY_NAMES = [
+  'SUPABASE_ANON_KEY',
+  'SUPABASE_PUBLISHABLE_KEY',
+  'VITE_SUPABASE_ANON_KEY',
+  'VITE_SUPABASE_PUBLISHABLE_KEY',
+] as const;
+
+function resolveServiceRoleKey(env: WorkerEnv): string {
+  return readEnvString(env, SERVICE_ROLE_KEY_NAMES);
+}
+
+function resolveAnonKey(env: WorkerEnv): string {
+  return readEnvString(env, ANON_KEY_NAMES);
+}
+
+function isJwtLike(key: string): boolean {
+  return key.split('.').length === 3;
+}
+
+/**
+ * Builds Supabase auth headers. New-format keys (`sb_secret_...` / `sb_publishable_...`)
+ * are NOT JWTs and must only be sent via `apikey`; sending them as a Bearer token
+ * makes the gateway reject the request. Legacy JWT keys are sent in both headers.
+ */
+function buildSupabaseKeyHeaders(key: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    apikey: key,
+  };
+  if (isJwtLike(key)) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 function resolveServerSupabaseUrl(env: WorkerEnv): string {
-  const direct = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  if (direct) return direct;
-  return deriveSupabaseUrlFromServiceRoleJwt(env.SUPABASE_SERVICE_ROLE_KEY || '');
+  const direct = readEnvString(env, ['SUPABASE_URL', 'VITE_SUPABASE_URL']).replace(/\/+$/, '');
+  if (/^https:\/\//i.test(direct)) return direct;
+  const derived = deriveSupabaseUrlFromServiceRoleJwt(resolveServiceRoleKey(env));
+  if (derived) return derived;
+  return DEFAULT_SUPABASE_PROJECT_URL;
 }
 
 async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Response> {
@@ -352,25 +411,19 @@ async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Re
   }
 
   const supabaseUrl = resolveServerSupabaseUrl(env);
-  const supabaseKey = (
-    env.SUPABASE_SERVICE_ROLE_KEY ||
-    env.SUPABASE_ANON_KEY ||
-    env.VITE_SUPABASE_ANON_KEY ||
-    ''
-  ).trim();
-  if (!supabaseUrl || !supabaseKey) {
-    return jsonNoStoreResponse({ error: 'Authentication service unavailable' }, 503);
+  const supabaseKey = resolveServiceRoleKey(env) || resolveAnonKey(env);
+  if (!supabaseKey) {
+    return jsonNoStoreResponse(
+      { error: 'Authentication service unavailable', code: 'server_auth_key_missing' },
+      503
+    );
   }
 
   let upstreamRes: Response;
   try {
     upstreamRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-      },
+      headers: buildSupabaseKeyHeaders(supabaseKey),
       body: JSON.stringify({
         email: normalizedEmail,
         password: rawPassword,
@@ -524,21 +577,27 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
   const safeRedirectTo = resolveSafeResetRedirectTo(rawRedirectTo, requestOrigin);
 
   const supabaseUrl = resolveServerSupabaseUrl(env);
-  const anonKey = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
-  const serviceRoleKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!supabaseUrl || (!anonKey && !serviceRoleKey)) {
-    return jsonNoStoreResponse({ error: 'Password recovery service unavailable' }, 503);
+  const anonKey = resolveAnonKey(env);
+  const serviceRoleKey = resolveServiceRoleKey(env);
+  if (!anonKey && !serviceRoleKey) {
+    // Non-leaking config diagnostic: names the missing setting category only, never values.
+    return jsonNoStoreResponse(
+      { error: 'Password recovery service unavailable', code: 'server_auth_key_missing' },
+      503
+    );
   }
 
   const runAdminRecovery = async (): Promise<Response> => {
+    if (!serviceRoleKey) {
+      return jsonNoStoreResponse(
+        { error: 'Password recovery service unavailable', code: 'server_admin_key_missing' },
+        503
+      );
+    }
     try {
       const adminRes = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-        },
+        headers: buildSupabaseKeyHeaders(serviceRoleKey),
         body: JSON.stringify({
           type: 'recovery',
           email: normalizedEmail,
@@ -546,10 +605,12 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
         }),
       });
 
+      // Never forward the upstream body: it contains the action link / OTP.
       if (adminRes.status === 429) {
         return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
       }
 
+      // Non-enumerating: success and "user not found"-style responses look identical.
       if (
         adminRes.ok ||
         adminRes.status === 400 ||
@@ -559,9 +620,22 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
         return jsonNoStoreResponse({ ok: true }, 200);
       }
 
-      return jsonNoStoreResponse({ error: 'Password recovery service unavailable' }, 503);
+      if (adminRes.status === 401 || adminRes.status === 403) {
+        return jsonNoStoreResponse(
+          { error: 'Password recovery service unavailable', code: 'server_admin_key_rejected' },
+          503
+        );
+      }
+
+      return jsonNoStoreResponse(
+        { error: 'Password recovery service unreachable', code: 'upstream_error' },
+        502
+      );
     } catch {
-      return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
+      return jsonNoStoreResponse(
+        { error: 'Password recovery service unreachable', code: 'upstream_unreachable' },
+        502
+      );
     }
   };
 
@@ -573,11 +647,7 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
   try {
     upstreamRes = await fetch(`${supabaseUrl}/auth/v1/recover`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
-      },
+      headers: buildSupabaseKeyHeaders(anonKey),
       body: JSON.stringify({
         email: normalizedEmail,
         ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
@@ -587,7 +657,10 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
     if (serviceRoleKey) {
       return runAdminRecovery();
     }
-    return jsonNoStoreResponse({ error: 'Password recovery service unreachable' }, 502);
+    return jsonNoStoreResponse(
+      { error: 'Password recovery service unreachable', code: 'upstream_unreachable' },
+      502
+    );
   }
 
   if (!upstreamRes.ok) {
@@ -613,10 +686,26 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
     if (lower.includes('user not found') || lower.includes('email not found')) {
       return jsonNoStoreResponse({ ok: true }, 200);
     }
-    return jsonNoStoreResponse(
-      { error: 'Unable to process password recovery request' },
-      upstreamRes.status >= 400 ? upstreamRes.status : 400
-    );
+    // Anon/publishable key rejected by the gateway: try the server admin path before failing.
+    if (upstreamRes.status === 401 || upstreamRes.status === 403) {
+      if (serviceRoleKey) {
+        return runAdminRecovery();
+      }
+      return jsonNoStoreResponse(
+        { error: 'Password recovery service unavailable', code: 'server_anon_key_rejected' },
+        503
+      );
+    }
+    if (upstreamRes.status >= 500) {
+      if (serviceRoleKey) {
+        return runAdminRecovery();
+      }
+      return jsonNoStoreResponse(
+        { error: 'Password recovery service unreachable', code: 'upstream_error' },
+        502
+      );
+    }
+    return jsonNoStoreResponse({ error: 'Unable to process password recovery request' }, 400);
   }
 
   return jsonNoStoreResponse({ ok: true }, 200);
