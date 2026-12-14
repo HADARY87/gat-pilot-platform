@@ -712,8 +712,20 @@ export async function generateAndSaveReplacementForSlot(
       },
     });
 
-    if (error || !data || typeof data !== 'object') {
-      return { status: 'failed', reason: error?.message ?? 'empty_generation_response' };
+    if (error) {
+      const payloadErr =
+        data && typeof data === 'object' && 'error' in data && (data as { error?: unknown }).error
+          ? `: ${String((data as { error?: unknown }).error)}`
+          : '';
+      return { status: 'failed', reason: `${error.message}${payloadErr}` };
+    }
+
+    if (!data || typeof data !== 'object') {
+      return { status: 'failed', reason: 'empty_generation_response' };
+    }
+
+    if ('error' in data && (data as { error?: unknown }).error) {
+      return { status: 'failed', reason: String((data as { error?: unknown }).error) };
     }
 
     const rawCandidate = (
@@ -782,7 +794,7 @@ export async function generateAndSaveReplacementForSlot(
 
     return { status: 'inserted' };
   } catch (err) {
-    return { status: 'failed', reason: err instanceof Error ? err.message : 'unexpected_error' };
+    return { status: 'failed', reason: err instanceof Error ? err.message : String(err) };
   }
 }
 

@@ -92,6 +92,8 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     skipped: number;
     failed: number;
   } | null>(null);
+  const [firstFailureReason, setFirstFailureReason] = useState<string | null>(null);
+  const [lastFailureReason, setLastFailureReason] = useState<string | null>(null);
 
   // Inline edit drafts for skill videos
   const [skillDrafts, setSkillDrafts] = useState<
@@ -199,12 +201,28 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     cancelFillRef.current = false;
     setIsFillingSlots(true);
     setBanner(null);
+    setFirstFailureReason(null);
+    setLastFailureReason(null);
 
     let generated = 0;
     let skipped = 0;
     let failed = 0;
+    let firstErr: string | null = null;
     const BATCH_LIMIT_PER_RUN = 15;
     let processedInRun = 0;
+
+    const recordFailure = (
+      slotInfo: { skill_id: UUID; difficulty_level: number; question_type: string },
+      rawReason: string
+    ) => {
+      const cleanReason = rawReason.trim() || 'فشل غير محدد أثناء التوليد أو الحفظ';
+      const formatted = `[skill:${slotInfo.skill_id} | diff:${slotInfo.difficulty_level} | type:${slotInfo.question_type}] ${cleanReason}`;
+      if (!firstErr) {
+        firstErr = formatted;
+        setFirstFailureReason(formatted);
+      }
+      setLastFailureReason(formatted);
+    };
 
     setFillProgress({
       currentSlot: 1,
@@ -232,15 +250,22 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
             failed,
           });
 
-          const outcome = await aiMediaService.generateAndSaveReplacementForSlot(slot);
-          processedInRun += 1;
+          try {
+            const outcome = await aiMediaService.generateAndSaveReplacementForSlot(slot);
+            processedInRun += 1;
 
-          if (outcome.status === 'inserted') {
-            generated += 1;
-          } else if (outcome.status === 'skipped') {
-            skipped += 1;
-          } else {
+            if (outcome.status === 'inserted') {
+              generated += 1;
+            } else if (outcome.status === 'skipped') {
+              skipped += 1;
+            } else {
+              failed += 1;
+              recordFailure(slot, outcome.reason ?? 'فشل غير محدد');
+            }
+          } catch (slotErr) {
+            processedInRun += 1;
             failed += 1;
+            recordFailure(slot, slotErr instanceof Error ? slotErr.message : String(slotErr));
           }
 
           setFillProgress({
@@ -272,9 +297,14 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
             : `اكتمل تعويض الفتحات: تم توليد ونشر ${generated} سؤالاً، تخطي ${skipped}، فشل ${failed}.`,
       });
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!firstErr) {
+        setFirstFailureReason(msg);
+      }
+      setLastFailureReason(msg);
       setBanner({
         type: 'error',
-        text: err instanceof Error ? err.message : 'تعذّر إكمال تعويض الفتحات الناقصة.',
+        text: msg || 'تعذّر إكمال تعويض الفتحات الناقصة.',
       });
     } finally {
       setIsFillingSlots(false);
@@ -508,6 +538,38 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
                   }}
                 />
               </div>
+            </div>
+          ) : null}
+          {firstFailureReason || lastFailureReason ? (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-extrabold">تشخيص أسباب الفشل أثناء التعويض:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFirstFailureReason(null);
+                    setLastFailureReason(null);
+                  }}
+                  className="font-bold text-rose-700 hover:underline"
+                >
+                  مسح التشخيص
+                </button>
+              </div>
+              {firstFailureReason ? (
+                <p className="break-all font-mono text-[11px] leading-relaxed" dir="ltr">
+                  <strong className="font-sans" dir="rtl">أول سبب فشل: </strong>
+                  {firstFailureReason}
+                </p>
+              ) : null}
+              {lastFailureReason && lastFailureReason !== firstFailureReason ? (
+                <p className="break-all font-mono text-[11px] leading-relaxed" dir="ltr">
+                  <strong className="font-sans" dir="rtl">آخر سبب فشل: </strong>
+                  {lastFailureReason}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </CardContent>
