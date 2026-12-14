@@ -882,9 +882,14 @@ Return ONLY a valid JSON object with these exact keys:
 }`;
 
   const configuredModel = readEnvString(env, ['GEMINI_MODEL']);
-  const models = configuredModel
-    ? [configuredModel]
-    : ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const primaryModel =
+    configuredModel && configuredModel.toLowerCase() !== 'gemini-2.0-flash'
+      ? configuredModel
+      : 'gemini-3.8-flash';
+  const models =
+    primaryModel === 'gemini-3.5-flash-lite'
+      ? ['gemini-3.5-flash-lite']
+      : [primaryModel, 'gemini-3.5-flash-lite'];
 
   let generatedObj: Record<string, unknown> | null = null;
   let lastUpstreamErr = 'Gemini generation failed';
