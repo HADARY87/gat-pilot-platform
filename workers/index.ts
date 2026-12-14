@@ -886,49 +886,60 @@ Return ONLY a valid JSON object with these exact keys:
     configuredModel && configuredModel.toLowerCase() !== 'gemini-2.0-flash'
       ? configuredModel
       : 'gemini-3.8-flash';
-  const models =
-    primaryModel === 'gemini-3.5-flash-lite'
-      ? ['gemini-3.5-flash-lite']
-      : [primaryModel, 'gemini-3.5-flash-lite'];
+  const models = Array.from(new Set([primaryModel, 'gemini-3.5-flash-lite']));
 
   let generatedObj: Record<string, unknown> | null = null;
   let lastUpstreamErr = 'Gemini generation failed';
 
   for (const model of models) {
-    try {
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.65,
-              responseMimeType: 'application/json',
-            },
-          }),
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.65,
+                responseMimeType: 'application/json',
+              },
+            }),
+          }
+        );
+
+        if (!geminiRes.ok) {
+          const errBody = await geminiRes.text().catch(() => '');
+          lastUpstreamErr = `Gemini ${model} HTTP ${geminiRes.status}: ${errBody.slice(0, 200)}`;
+          if ((geminiRes.status === 503 || geminiRes.status === 429) && attempt === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 450));
+            continue;
+          }
+          break;
         }
-      );
 
-      if (!geminiRes.ok) {
-        const errBody = await geminiRes.text().catch(() => '');
-        lastUpstreamErr = `Gemini ${model} HTTP ${geminiRes.status}: ${errBody.slice(0, 200)}`;
-        continue;
-      }
-
-      const geminiJson = (await geminiRes.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-      const parsed = parseGeminiJsonPayload(rawText);
-      if (parsed) {
-        generatedObj = parsed;
+        const geminiJson = (await geminiRes.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+        const parsed = parseGeminiJsonPayload(rawText);
+        if (parsed) {
+          generatedObj = parsed;
+          break;
+        }
+        lastUpstreamErr = `Gemini ${model} returned unparseable JSON`;
         break;
+      } catch (err) {
+        lastUpstreamErr = err instanceof Error ? err.message : String(err);
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 450));
+          continue;
+        }
       }
-      lastUpstreamErr = `Gemini ${model} returned unparseable JSON`;
-    } catch (err) {
-      lastUpstreamErr = err instanceof Error ? err.message : String(err);
+    }
+    if (generatedObj) {
+      break;
     }
   }
 
