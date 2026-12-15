@@ -346,7 +346,7 @@ export function QuestionIssuesWorkbench({
 
   const flaggedItems = useMemo(() => {
     const all = questionsQuery.data ?? [];
-    return all
+    const mapped = all
       .map((q) => {
         const analysis = analyzeQuestionFaults(q);
         return {
@@ -356,8 +356,15 @@ export function QuestionIssuesWorkbench({
           faultByField: analysis.faultByField,
         };
       })
-      .filter((entry) => entry.issues.length > 0);
-  }, [questionsQuery.data]);
+      .filter((entry) => entry.issues.length > 0 || entry.question.id === focusedQuestionId);
+
+    if (focusedQuestionId) {
+      mapped.sort((a, b) =>
+        a.question.id === focusedQuestionId ? -1 : b.question.id === focusedQuestionId ? 1 : 0
+      );
+    }
+    return mapped;
+  }, [questionsQuery.data, focusedQuestionId]);
 
   const countsByIssue = useMemo(() => {
     const counts: Record<QuestionIssueType, number> = {
@@ -392,10 +399,15 @@ export function QuestionIssuesWorkbench({
     });
   }, [flaggedItems, issueFilter, searchText]);
 
-  const visibleItems = useMemo(
-    () => filteredItems.slice(0, visibleCount),
-    [filteredItems, visibleCount]
-  );
+  const visibleItems = useMemo(() => {
+    if (focusedQuestionId) {
+      const idx = filteredItems.findIndex((item) => item.question.id === focusedQuestionId);
+      if (idx >= visibleCount) {
+        return [filteredItems[idx], ...filteredItems.slice(0, visibleCount - 1)];
+      }
+    }
+    return filteredItems.slice(0, visibleCount);
+  }, [filteredItems, visibleCount, focusedQuestionId]);
 
   async function refreshAfterMutation() {
     await queryClient.invalidateQueries({ queryKey: ['workbench-questions'] });

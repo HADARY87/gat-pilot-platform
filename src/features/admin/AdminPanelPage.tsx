@@ -500,11 +500,7 @@ export function AdminPanelPage() {
               }
               void getQuestionByIdForAdminEdit(questionId)
                 .then((row) => {
-                  if (!row) {
-                    setQStatus({ type: 'error', text: 'تعذّر العثور على السؤال المحدد في قاعدة البيانات.' });
-                    return;
-                  }
-                  const targetExamId = typeof row.exam_id === 'string' ? row.exam_id : null;
+                  const targetExamId = row && typeof row.exam_id === 'string' ? row.exam_id : null;
                   setWorkbenchFocusExamId(targetExamId);
                   if (targetExamId) {
                     const matched = (examsQuery.data ?? []).find((ex) => ex.id === targetExamId);
@@ -514,11 +510,8 @@ export function AdminPanelPage() {
                   }
                   setActiveTab('issues_workbench');
                 })
-                .catch((err) => {
-                  setQStatus({
-                    type: 'error',
-                    text: err instanceof Error ? err.message : 'تعذّر تحميل بيانات السؤال للتعديل.',
-                  });
+                .catch(() => {
+                  setActiveTab('issues_workbench');
                 });
             }}
           />
