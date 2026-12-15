@@ -491,23 +491,18 @@ export function AdminPanelPage() {
               const localTarget = allQuestions.find((item) => item.id === questionId);
               if (localTarget) {
                 setWorkbenchFocusExamId(localTarget.exam_id);
-                const matched = (examsQuery.data ?? []).find((ex) => ex.id === localTarget.exam_id);
-                if (matched && matched.id !== activeExam?.id) {
-                  setActiveExam(matched);
-                }
                 setActiveTab('issues_workbench');
                 return;
               }
               void getQuestionByIdForAdminEdit(questionId)
                 .then((row) => {
-                  const targetExamId = row && typeof row.exam_id === 'string' ? row.exam_id : null;
+                  const targetExamId =
+                    row && typeof row.exam_id === 'string'
+                      ? row.exam_id
+                      : resolvedExam && !resolvedExam.id.startsWith('fallback-')
+                        ? resolvedExam.id
+                        : null;
                   setWorkbenchFocusExamId(targetExamId);
-                  if (targetExamId) {
-                    const matched = (examsQuery.data ?? []).find((ex) => ex.id === targetExamId);
-                    if (matched && matched.id !== activeExam?.id) {
-                      setActiveExam(matched);
-                    }
-                  }
                   setActiveTab('issues_workbench');
                 })
                 .catch(() => {
@@ -521,6 +516,20 @@ export function AdminPanelPage() {
             exams={examsQuery.data ?? (resolvedExam ? [resolvedExam] : [])}
             focusedQuestionId={workbenchFocusQuestionId}
             focusedExamId={workbenchFocusExamId}
+            activeFindingId={activeFindingId}
+            onResolveFinding={async (findingId) => {
+              await resolveAuditFindingById(findingId);
+              setActiveFindingId(null);
+            }}
+            onBackToAuditSuite={
+              activeFindingId
+                ? () => {
+                    setActiveFindingId(null);
+                    setWorkbenchFocusQuestionId(null);
+                    setActiveTab('audit_suite');
+                  }
+                : undefined
+            }
             onQuestionsChanged={async () => {
               await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
             }}

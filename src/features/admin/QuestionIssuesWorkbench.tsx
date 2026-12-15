@@ -250,6 +250,9 @@ export interface QuestionIssuesWorkbenchProps {
   initialExamId?: UUID | null;
   focusedQuestionId?: UUID | null;
   focusedExamId?: UUID | null;
+  activeFindingId?: UUID | null;
+  onResolveFinding?: (findingId: UUID) => Promise<void>;
+  onBackToAuditSuite?: () => void;
   onQuestionsChanged?: () => Promise<void> | void;
 }
 
@@ -257,6 +260,9 @@ export function QuestionIssuesWorkbench({
   exams,
   focusedQuestionId,
   focusedExamId,
+  activeFindingId,
+  onResolveFinding,
+  onBackToAuditSuite,
   onQuestionsChanged,
 }: QuestionIssuesWorkbenchProps) {
   const queryClient = useQueryClient();
@@ -470,6 +476,10 @@ export function QuestionIssuesWorkbench({
         is_published: draft.is_published,
       });
 
+      if (activeFindingId && q.id === focusedQuestionId && onResolveFinding) {
+        await onResolveFinding(activeFindingId);
+      }
+
       setStatusBanner({ type: 'success', text: `تم حفظ تعديلات السؤال #${q.id.slice(0, 8)} بنجاح ✓` });
       setEditingId(null);
       await refreshAfterMutation();
@@ -519,16 +529,28 @@ export function QuestionIssuesWorkbench({
             </p>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            isLoading={questionsQuery.isFetching}
-            startIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={() => void questionsQuery.refetch()}
-          >
-            تحديث القائمة
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onBackToAuditSuite ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onBackToAuditSuite}
+              >
+                رجوع للوحة الفحص والتعديل اليدوي
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isLoading={questionsQuery.isFetching}
+              startIcon={<RefreshCw className="h-3.5 w-3.5" />}
+              onClick={() => void questionsQuery.refetch()}
+            >
+              تحديث القائمة
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
