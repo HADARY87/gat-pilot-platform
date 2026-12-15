@@ -20,6 +20,7 @@ export type QuestionIssueType =
   | 'wrong_solution'
   | 'illogical_question'
   | 'duplicate_question'
+  | 'step_non_english_or_quant'
   | 'missing_trick_or_distractors'
   | 'incomplete_question_or_options'
   | 'invalid_correct_option';
@@ -42,6 +43,7 @@ const ISSUE_LABELS: Record<Exclude<QuestionIssueType, 'all'>, string> = {
   wrong_solution: 'حل خاطئ أو متعارض',
   illogical_question: 'سؤال غير منطقي أو متناقض',
   duplicate_question: 'سؤال مكرر',
+  step_non_english_or_quant: 'مخالف لمعايير STEP (عربي أو كمي)',
   missing_trick_or_distractors: 'حيلة أو مشتتات ناقصة',
   incomplete_question_or_options: 'نص أو خيارات ناقصة',
   invalid_correct_option: 'إجابة صحيحة غير صالحة',
@@ -157,9 +159,15 @@ function readQuestionFields(q: AdminQuestion): {
   };
 }
 
+const ARABIC_CHAR_RE = /[\u0600-\u06FF]/;
+const ENGLISH_LETTER_RE = /[A-Za-z]/;
+const STEP_QUANT_MATH_RE =
+  /(?:المقارنة|القيمة الأولى|القيمة الثانية|مثلث|مربع|مستطيل|دائرة|زاوية|قياس الزوية|قياس الزاوية|محيط|مساحة|جذر|معادلة|نسبة مئوية|\\frac|\\sqrt|calculate the area|perimeter|triangle|rectangle|circle|equation|algebra|geometry)/i;
+
 function analyzeQuestionFaults(
   q: AdminQuestion,
-  duplicateStemCounts?: Map<string, number>
+  duplicateStemCounts?: Map<string, number>,
+  isStepExam = false
 ): {
   issues: Exclude<QuestionIssueType, 'all'>[];
   fieldTargets: FaultTarget[];
@@ -184,6 +192,23 @@ function analyzeQuestionFaults(
   } else if (LEAKED_AUTHORING_RE.test(fields.stem)) {
     issues.add('illogical_question');
     addFault('stem_ar', 'نص السؤال', 'نص السؤال يحتوي عبارة تأليف/تحرير متسربة');
+  }
+
+  if (isStepExam) {
+    if (
+      String(raw.question_type ?? '').toLowerCase() === 'comparison' ||
+      STEP_QUANT_MATH_RE.test(fields.stem)
+    ) {
+      issues.add('step_non_english_or_quant');
+      addFault('stem_ar', 'نص السؤال (STEP)', 'سؤال كمي/رياضيات أو مقارنة موضوع تحت اختبار STEP');
+    } else if (fields.stem.trim() && (ARABIC_CHAR_RE.test(fields.stem) || !ENGLISH_LETTER_RE.test(fields.stem))) {
+      issues.add('step_non_english_or_quant');
+      addFault(
+        'stem_ar',
+        'نص السؤال (STEP)',
+        'نص سؤال STEP يجب أن يكون باللغة الإنجليزية وليس بالعربية'
+      );
+    }
   }
 
   const normStem = normalizeStemForDuplicateCheck(fields.stem);
@@ -226,6 +251,9 @@ function analyzeQuestionFaults(
       issues.add('incomplete_question_or_options');
       issues.add('illogical_question');
       addFault(item.field, item.label, `${item.label} مكرر ومطابق لخيار آخر`);
+    } else if (isStepExam && ARABIC_CHAR_RE.test(item.val)) {
+      issues.add('step_non_english_or_quant');
+      addFault(item.field, item.label, `${item.label} في STEP مكتوب بالعربية بدلاً من الإنجليزية`);
     }
   }
 
@@ -438,6 +466,16 @@ export function QuestionIssuesWorkbench({
     }, 60);
   }, [focusedQuestionId, questionsQuery.data]);
 
+  const stepExamIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const ex of realExams) {
+      if (ex.slug?.toLowerCase() === 'step' || /\bstep\b|ستيب/i.test(ex.title_ar ?? '')) {
+        set.add(ex.id);
+      }
+    }
+    return set;
+  }, [realExams]);
+
   const flaggedItems = useMemo(() => {
     const all = questionsQuery.data ?? [];
     const duplicateStemCounts = new Map<string, number>();
@@ -450,7 +488,7 @@ export function QuestionIssuesWorkbench({
 
     const mapped = all
       .map((q) => {
-        const analysis = analyzeQuestionFaults(q, duplicateStemCounts);
+        const analysis = analyzeQuestionFaults(q, duplicateStemCounts, stepExamIds.has(q.exam_id));
         return {
           question: q,
           issues: analysis.issues,
@@ -466,7 +504,7 @@ export function QuestionIssuesWorkbench({
       );
     }
     return mapped;
-  }, [questionsQuery.data, focusedQuestionId]);
+  }, [questionsQuery.data, focusedQuestionId, stepExamIds]);
 
   const countsByIssue = useMemo(() => {
     const counts: Record<QuestionIssueType, number> = {
@@ -476,6 +514,7 @@ export function QuestionIssuesWorkbench({
       wrong_solution: 0,
       illogical_question: 0,
       duplicate_question: 0,
+      step_non_english_or_quant: 0,
       missing_trick_or_distractors: 0,
       incomplete_question_or_options: 0,
       invalid_correct_option: 0,
@@ -734,6 +773,9 @@ export function QuestionIssuesWorkbench({
                 </option>
                 <option value="duplicate_question">
                   سؤال مكرر ({countsByIssue.duplicate_question})
+                </option>
+                <option value="step_non_english_or_quant">
+                  مخالف لمعايير STEP ({countsByIssue.step_non_english_or_quant})
                 </option>
                 <option value="missing_trick_or_distractors">
                   حيلة أو مشتتات ناقصة ({countsByIssue.missing_trick_or_distractors})
