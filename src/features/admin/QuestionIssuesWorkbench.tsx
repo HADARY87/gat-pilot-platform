@@ -12,6 +12,7 @@ import {
 import { examService } from '../../services';
 import type { AdminQuestion, Exam, OptionKey, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
+import { BlueprintWeightGapPanel } from './BlueprintWeightGapPanel';
 
 export type QuestionIssueType =
   | 'all'
@@ -707,8 +708,29 @@ export function QuestionIssuesWorkbench({
     }
   }
 
+  const blueprintExam = useMemo(() => {
+    if (selectedExamId !== 'all') {
+      return realExams.find((ex) => ex.id === selectedExamId) ?? activeExam ?? null;
+    }
+    return activeExam ?? realExams[0] ?? null;
+  }, [selectedExamId, realExams, activeExam]);
+
+  const blueprintQuestions = useMemo(() => {
+    if (!blueprintExam || blueprintExam.id.startsWith('fallback-')) return undefined;
+    const all = questionsQuery.data;
+    if (!all) return undefined;
+    if (selectedExamId === blueprintExam.id) return all;
+    return all.filter((q) => q.exam_id === blueprintExam.id);
+  }, [blueprintExam, questionsQuery.data, selectedExamId]);
+
   return (
     <div className="space-y-4">
+      <BlueprintWeightGapPanel
+        activeExam={blueprintExam}
+        questions={blueprintQuestions}
+        isLoadingQuestions={questionsQuery.isFetching}
+      />
+
       <Card padding="md" className="space-y-4">
         <CardHeader>
           <div className="space-y-1 text-start">

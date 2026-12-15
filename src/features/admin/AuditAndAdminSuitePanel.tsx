@@ -7,6 +7,7 @@ import {
   listUnresolvedAuditFindings,
   runQuestionQualityAuditNow,
 } from '../../services/adminSuite.service';
+import { BlueprintWeightGapPanel } from './BlueprintWeightGapPanel';
 import {
   analyzeQuestionFaults,
   ISSUE_LABELS,
@@ -191,6 +192,12 @@ export function AuditAndAdminSuitePanel({
           {actionMsg}
         </div>
       )}
+
+      <BlueprintWeightGapPanel
+        activeExam={activeExam}
+        questions={examQuestionsQuery.data}
+        isLoadingQuestions={examQuestionsQuery.isLoading}
+      />
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
