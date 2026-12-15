@@ -37,7 +37,7 @@ interface QuestionDraft {
   is_published: boolean;
 }
 
-const ISSUE_LABELS: Record<Exclude<QuestionIssueType, 'all'>, string> = {
+export const ISSUE_LABELS: Record<Exclude<QuestionIssueType, 'all'>, string> = {
   missing_explanation: 'شرح مفقود',
   missing_passage: 'قطعة قراءة مفقودة',
   wrong_solution: 'حل خاطئ أو متعارض',
@@ -87,7 +87,12 @@ const ARABIC_LETTER_TO_OPTION: Record<string, OptionKey> = {
   د: 'D',
 };
 
-function normalizeStemForDuplicateCheck(rawStem: string): string {
+export function isStepExamRecord(exam?: Pick<Exam, 'slug' | 'title_ar'> | null): boolean {
+  if (!exam) return false;
+  return exam.slug?.toLowerCase() === 'step' || /\bstep\b|ستيب/i.test(exam.title_ar ?? '');
+}
+
+export function normalizeStemForDuplicateCheck(rawStem: string): string {
   return rawStem
     .trim()
     .replace(/[\u064B-\u065F\u0670]/g, '')
@@ -98,7 +103,7 @@ function normalizeStemForDuplicateCheck(rawStem: string): string {
     .toLowerCase();
 }
 
-function readQuestionFields(q: AdminQuestion): {
+export function readQuestionFields(q: AdminQuestion): {
   stem: string;
   passage: string;
   option_a: string;
@@ -164,7 +169,7 @@ const ENGLISH_LETTER_RE = /[A-Za-z]/;
 const STEP_QUANT_MATH_RE =
   /(?:المقارنة|القيمة الأولى|القيمة الثانية|مثلث|مربع|مستطيل|دائرة|زاوية|قياس الزوية|قياس الزاوية|محيط|مساحة|جذر|معادلة|نسبة مئوية|\\frac|\\sqrt|calculate the area|perimeter|triangle|rectangle|circle|equation|algebra|geometry)/i;
 
-function analyzeQuestionFaults(
+export function analyzeQuestionFaults(
   q: AdminQuestion,
   duplicateStemCounts?: Map<string, number>,
   isStepExam = false

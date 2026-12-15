@@ -26,15 +26,40 @@ export interface SubscriptionPlanRecord {
   duration_days: number;
 }
 
-export async function listUnresolvedAuditFindings(): Promise<AuditFindingRecord[]> {
-  const { data, error } = await supabase
+export function isShortExplanationAuditFinding(finding: {
+  issue_type?: string | null;
+  issue_detail?: string | null;
+}): boolean {
+  const typeNorm = String(finding.issue_type ?? '').trim().toLowerCase();
+  const detailNorm = String(finding.issue_detail ?? '').trim();
+  if (typeNorm === 'short_explanation' || typeNorm.includes('short_exp')) {
+    return true;
+  }
+  return /قصير\s*جد[ااً]|شرح\s*قصير/i.test(detailNorm);
+}
+
+export async function listUnresolvedAuditFindings(examId?: UUID | null): Promise<AuditFindingRecord[]> {
+  const hasRealExamId = Boolean(examId && !examId.startsWith('fallback-'));
+  let query = supabase
     .from('question_audit_findings')
-    .select('id, run_id, question_id, issue_type, severity, issue_detail, is_resolved, created_at')
+    .select(
+      hasRealExamId
+        ? 'id, run_id, question_id, issue_type, severity, issue_detail, is_resolved, created_at, questions!inner(exam_id)'
+        : 'id, run_id, question_id, issue_type, severity, issue_detail, is_resolved, created_at'
+    )
     .eq('is_resolved', false)
     .order('created_at', { ascending: false })
-    .limit(100);
+    .limit(200);
+
+  if (hasRealExamId && examId) {
+    query = query.eq('questions.exam_id', examId);
+  }
+
+  const { data, error } = await query;
   if (error) throw error;
-  return (data ?? []) as AuditFindingRecord[];
+  return ((data ?? []) as unknown as AuditFindingRecord[]).filter(
+    (item) => !isShortExplanationAuditFinding(item)
+  );
 }
 
 export async function runQuestionQualityAuditNow(triggerSource = 'manual_admin_trigger'): Promise<void> {
@@ -110,5 +135,3 @@ export async function getQuestionByIdForAdminEdit(questionId: UUID): Promise<Rec
   }
   return (data as Record<string, unknown> | null) ?? null;
 }
-
-

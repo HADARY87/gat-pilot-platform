@@ -485,6 +485,7 @@ export function AdminPanelPage() {
         )}
         {activeTab === 'audit_suite' ? (
           <AuditAndAdminSuitePanel
+            activeExam={resolvedExam}
             onOpenQuestionForManualFix={(questionId, findingId) => {
               setActiveFindingId(findingId);
               setWorkbenchFocusQuestionId(questionId);
@@ -531,7 +532,10 @@ export function AdminPanelPage() {
                 : undefined
             }
             onQuestionsChanged={async () => {
-              await queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+              await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['admin-questions'] }),
+                queryClient.invalidateQueries({ queryKey: ['admin-question-audit-findings'] }),
+              ]);
             }}
           />
         ) : activeTab === 'ai_studio' ? (
