@@ -368,6 +368,7 @@ function buildInitialDraft(q: AdminQuestion): QuestionDraft {
 
 export interface QuestionIssuesWorkbenchProps {
   exams: Exam[];
+  activeExam?: Exam | null;
   initialExamId?: UUID | null;
   focusedQuestionId?: UUID | null;
   focusedExamId?: UUID | null;
@@ -379,6 +380,7 @@ export interface QuestionIssuesWorkbenchProps {
 
 export function QuestionIssuesWorkbench({
   exams,
+  activeExam,
   focusedQuestionId,
   focusedExamId,
   activeFindingId,
@@ -388,12 +390,20 @@ export function QuestionIssuesWorkbench({
 }: QuestionIssuesWorkbenchProps) {
   const queryClient = useQueryClient();
   const safeFocusedExamId =
-    focusedExamId && !focusedExamId.startsWith('fallback-') ? focusedExamId : 'all';
+    focusedExamId && !focusedExamId.startsWith('fallback-')
+      ? focusedExamId
+      : activeExam?.id && !activeExam.id.startsWith('fallback-')
+        ? activeExam.id
+        : 'all';
   const [selectedExamId, setSelectedExamId] = useState<string>(safeFocusedExamId);
   const lastFocusedRef = useRef<string | null>(null);
+  const lastActiveExamIdRef = useRef<string | null>(
+    activeExam?.id && !activeExam.id.startsWith('fallback-') ? activeExam.id : null
+  );
   const userSelectedExamRef = useRef(false);
   const [loadedExams, setLoadedExams] = useState<Exam[]>([]);
   const [issueFilter, setIssueFilter] = useState<QuestionIssueType>('all');
+  const [includeUnpublished, setIncludeUnpublished] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [visibleCount, setVisibleCount] = useState(50);
   const [editingId, setEditingId] = useState<UUID | null>(null);
@@ -459,6 +469,15 @@ export function QuestionIssuesWorkbench({
   }, [focusedExamId]);
 
   useEffect(() => {
+    const nextId = activeExam?.id && !activeExam.id.startsWith('fallback-') ? activeExam.id : null;
+    if (!nextId || nextId === lastActiveExamIdRef.current) return;
+    lastActiveExamIdRef.current = nextId;
+    userSelectedExamRef.current = false;
+    setSelectedExamId(nextId);
+    setVisibleCount(50);
+  }, [activeExam?.id]);
+
+  useEffect(() => {
     if (!focusedQuestionId || lastFocusedRef.current === focusedQuestionId) return;
     const match = (questionsQuery.data ?? []).find((item) => item.id === focusedQuestionId);
     if (!match) return;
@@ -492,6 +511,7 @@ export function QuestionIssuesWorkbench({
     }
 
     const mapped = all
+      .filter((q) => includeUnpublished || q.is_published !== false || q.id === focusedQuestionId)
       .map((q) => {
         const analysis = analyzeQuestionFaults(q, duplicateStemCounts, stepExamIds.has(q.exam_id));
         return {
@@ -509,11 +529,32 @@ export function QuestionIssuesWorkbench({
       );
     }
     return mapped;
-  }, [questionsQuery.data, focusedQuestionId, stepExamIds]);
+  }, [questionsQuery.data, focusedQuestionId, stepExamIds, includeUnpublished]);
+
+  const remainingErrorItems = useMemo(
+    () =>
+      flaggedItems.filter(
+        (entry) => entry.issues.length > 0 && (includeUnpublished || entry.question.is_published !== false)
+      ),
+    [flaggedItems, includeUnpublished]
+  );
+
+  const remainingErrorCount = remainingErrorItems.length;
+
+  const countsByExam = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const ex of realExams) {
+      map[ex.id] = 0;
+    }
+    for (const item of remainingErrorItems) {
+      map[item.question.exam_id] = (map[item.question.exam_id] ?? 0) + 1;
+    }
+    return map;
+  }, [realExams, remainingErrorItems]);
 
   const countsByIssue = useMemo(() => {
     const counts: Record<QuestionIssueType, number> = {
-      all: flaggedItems.length,
+      all: remainingErrorItems.length,
       missing_explanation: 0,
       missing_passage: 0,
       wrong_solution: 0,
@@ -524,13 +565,13 @@ export function QuestionIssuesWorkbench({
       incomplete_question_or_options: 0,
       invalid_correct_option: 0,
     };
-    for (const item of flaggedItems) {
+    for (const item of remainingErrorItems) {
       for (const issue of item.issues) {
         counts[issue] += 1;
       }
     }
     return counts;
-  }, [flaggedItems]);
+  }, [remainingErrorItems]);
 
   const filteredItems = useMemo(() => {
     const qNorm = searchText.trim().toLowerCase();
@@ -598,6 +639,12 @@ export function QuestionIssuesWorkbench({
     });
   }
 
+  function applyQuestionUpdateToCache(updated: AdminQuestion) {
+    queryClient.setQueryData<AdminQuestion[]>(['workbench-questions', examIdsKey], (prev) =>
+      prev ? prev.map((item) => (item.id === updated.id ? updated : item)) : prev
+    );
+  }
+
   async function handleSaveQuestion(q: AdminQuestion) {
     const draft = drafts[q.id] ?? buildInitialDraft(q);
     if (!draft.stem_ar.trim()) {
@@ -608,7 +655,7 @@ export function QuestionIssuesWorkbench({
     setSavingId(q.id);
     setStatusBanner(null);
     try {
-      await examService.updateAdminQuestion(q.id, {
+      const updated = await examService.updateAdminQuestion(q.id, {
         stem_ar: draft.stem_ar.trim(),
         option_a: draft.option_a.trim(),
         option_b: draft.option_b.trim(),
@@ -619,6 +666,8 @@ export function QuestionIssuesWorkbench({
         quick_trick: draft.quick_trick.trim() || null,
         is_published: draft.is_published,
       });
+
+      applyQuestionUpdateToCache(updated);
 
       if (activeFindingId && q.id === focusedQuestionId && onResolveFinding) {
         await onResolveFinding(activeFindingId);
@@ -641,7 +690,8 @@ export function QuestionIssuesWorkbench({
     setUnpublishingId(q.id);
     setStatusBanner(null);
     try {
-      await examService.updateAdminQuestion(q.id, { is_published: false });
+      const updated = await examService.updateAdminQuestion(q.id, { is_published: false });
+      applyQuestionUpdateToCache(updated);
       setDrafts((prev) =>
         prev[q.id] ? { ...prev, [q.id]: { ...prev[q.id], is_published: false } } : prev
       );
@@ -717,19 +767,102 @@ export function QuestionIssuesWorkbench({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700">
-            <div className="flex flex-wrap items-center gap-3">
-              <span>إجمالي المجلوب: {(questionsQuery.data ?? []).length}</span>
-              <span>المعلّم بمشاكل: {flaggedItems.length}</span>
-              <span>الاختبارات: {realExams.length}</span>
+          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-800">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1 text-white">
+                  <span>الأسئلة المتبقية على خطأها:</span>
+                  <strong className="text-sm tabular-nums">{remainingErrorCount}</strong>
+                </span>
+                <span>إجمالي المجلوب: {(questionsQuery.data ?? []).length}</span>
+                <span>المطابق للفلتر: {filteredItems.length}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={includeUnpublished}
+                    onChange={(e) => setIncludeUnpublished(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-slate-300"
+                  />
+                  <span>تضمين الأسئلة غير المنشورة</span>
+                </label>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {questionsQuery.isFetching
+                    ? 'جارٍ الجلب...'
+                    : questionsQuery.isError
+                      ? `خطأ في الجلب: ${questionsQuery.error instanceof Error ? questionsQuery.error.message : 'فشل الاستعلام'}`
+                      : 'محدّث'}
+                </span>
+              </div>
             </div>
-            <span className="text-[11px] font-semibold text-slate-500">
-              {questionsQuery.isFetching
-                ? 'جارٍ الجلب...'
-                : questionsQuery.isError
-                  ? `خطأ في الجلب: ${questionsQuery.error instanceof Error ? questionsQuery.error.message : 'فشل الاستعلام'}`
-                  : 'محدّث'}
-            </span>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => {
+                  userSelectedExamRef.current = true;
+                  setSelectedExamId('all');
+                  setVisibleCount(50);
+                }}
+                className={[
+                  'rounded-full px-2.5 py-1 font-bold transition-colors',
+                  selectedExamId === 'all'
+                    ? 'bg-slate-900 text-white'
+                    : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100',
+                ].join(' ')}
+              >
+                الكل ({selectedExamId === 'all' ? remainingErrorCount : 'عرض الكل'})
+              </button>
+              {realExams.map((ex) => {
+                const isActivePill = selectedExamId === ex.id;
+                const countText =
+                  selectedExamId === 'all' || isActivePill ? ` (${countsByExam[ex.id] ?? 0})` : '';
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => {
+                      userSelectedExamRef.current = true;
+                      setSelectedExamId(ex.id);
+                      setVisibleCount(50);
+                    }}
+                    className={[
+                      'rounded-full px-2.5 py-1 font-bold transition-colors',
+                      isActivePill
+                        ? 'bg-[var(--brand-primary)] text-white'
+                        : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100',
+                    ].join(' ')}
+                  >
+                    {ex.title_ar}
+                    {countText}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              {(Object.keys(ISSUE_LABELS) as Exclude<QuestionIssueType, 'all'>[])
+                .filter((key) => countsByIssue[key] > 0 || issueFilter === key)
+                .map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setIssueFilter((prev) => (prev === key ? 'all' : key));
+                      setVisibleCount(50);
+                    }}
+                    className={[
+                      'rounded-full px-2.5 py-0.5 font-semibold transition-colors',
+                      issueFilter === key
+                        ? 'bg-rose-700 text-white'
+                        : 'border border-rose-200 bg-white text-rose-800 hover:bg-rose-50',
+                    ].join(' ')}
+                  >
+                    {ISSUE_LABELS[key]} ({countsByIssue[key]})
+                  </button>
+                ))}
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">

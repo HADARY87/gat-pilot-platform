@@ -35,10 +35,11 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { QuickQuestionImporter } from './QuickQuestionImporter';
 import { AiContentStudioTab } from './AiContentStudioTab';
 import { AuditAndAdminSuitePanel } from './AuditAndAdminSuitePanel';
+import { AdminPermissionsPanel } from './AdminPermissionsPanel';
 import { QuestionIssuesWorkbench } from './QuestionIssuesWorkbench';
 import { getQuestionByIdForAdminEdit, resolveAuditFindingById } from '../../services/adminSuite.service';
 
-type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite' | 'issues_workbench';
+type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite' | 'issues_workbench' | 'permissions';
 type PublishFilter = 'all' | 'published' | 'draft';
 
 function generateRandomPilotCode(): string {
@@ -450,7 +451,7 @@ export function AdminPanelPage() {
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
-              <span>فحص الأسئلة والصلاحيات</span>
+              <span>فحص الأسئلة</span>
             </button>
             <button
               type="button"
@@ -462,14 +463,26 @@ export function AdminPanelPage() {
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
-              <span>مصلح أخطاء الأسئلة</span>
+              <span>مصلح أخطاء ونواقص الأسئلة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('permissions')}
+              className={[
+                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors',
+                activeTab === 'permissions'
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
+              ].join(' ')}
+            >
+              <span>الصلاحيات والاشتراكات</span>
             </button>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {activeTab !== 'audit_suite' && (
+        {activeTab !== 'audit_suite' && activeTab !== 'issues_workbench' && activeTab !== 'permissions' && (
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-bold text-amber-950">
               أداة الفحص التلقائي لأخطاء الأسئلة (كل 3 أيام — أول فحص اليوم 14 ديسمبر 2026 الساعة 15:24 بتوقيت السعودية / 12:24 UTC)
@@ -483,9 +496,19 @@ export function AdminPanelPage() {
             </button>
           </div>
         )}
-        {activeTab === 'audit_suite' ? (
+        {activeTab === 'permissions' ? (
+          <AdminPermissionsPanel />
+        ) : activeTab === 'audit_suite' ? (
           <AuditAndAdminSuitePanel
             activeExam={resolvedExam}
+            onOpenWorkbench={() => {
+              setActiveFindingId(null);
+              setWorkbenchFocusQuestionId(null);
+              setWorkbenchFocusExamId(
+                resolvedExam && !resolvedExam.id.startsWith('fallback-') ? resolvedExam.id : null
+              );
+              setActiveTab('issues_workbench');
+            }}
             onOpenQuestionForManualFix={(questionId, findingId) => {
               setActiveFindingId(findingId);
               setWorkbenchFocusQuestionId(questionId);
@@ -515,6 +538,7 @@ export function AdminPanelPage() {
           <QuestionIssuesWorkbench
             key="question-issues-workbench"
             exams={examsQuery.data ?? (resolvedExam ? [resolvedExam] : [])}
+            activeExam={resolvedExam}
             focusedQuestionId={workbenchFocusQuestionId}
             focusedExamId={workbenchFocusExamId}
             activeFindingId={activeFindingId}

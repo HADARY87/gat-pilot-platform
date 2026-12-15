@@ -339,6 +339,7 @@ export const examService = {
     input: UpdateQuestionInput
   ): Promise<AdminQuestion> {
     const payload: Record<string, unknown> = { ...input };
+    delete payload.is_explanation_complete;
 
     if ('media_rel_path' in input) {
       payload.media_rel_path = normalizeMediaRelPath(input.media_rel_path);
