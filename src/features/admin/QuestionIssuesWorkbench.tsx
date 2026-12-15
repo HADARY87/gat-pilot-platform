@@ -16,6 +16,10 @@ import { Badge, Button, Card, CardContent, CardHeader } from '../../components/u
 export type QuestionIssueType =
   | 'all'
   | 'missing_explanation'
+  | 'missing_passage'
+  | 'wrong_solution'
+  | 'illogical_question'
+  | 'duplicate_question'
   | 'missing_trick_or_distractors'
   | 'incomplete_question_or_options'
   | 'invalid_correct_option';
@@ -33,7 +37,11 @@ interface QuestionDraft {
 }
 
 const ISSUE_LABELS: Record<Exclude<QuestionIssueType, 'all'>, string> = {
-  missing_explanation: 'شرح مفقود أو قصير',
+  missing_explanation: 'شرح مفقود',
+  missing_passage: 'قطعة قراءة مفقودة',
+  wrong_solution: 'حل خاطئ أو متعارض',
+  illogical_question: 'سؤال غير منطقي أو متناقض',
+  duplicate_question: 'سؤال مكرر',
   missing_trick_or_distractors: 'حيلة أو مشتتات ناقصة',
   incomplete_question_or_options: 'نص أو خيارات ناقصة',
   invalid_correct_option: 'إجابة صحيحة غير صالحة',
@@ -64,8 +72,33 @@ const OPTION_FIELDS: readonly { field: 'option_a' | 'option_b' | 'option_c' | 'o
   { field: 'option_d', key: 'D', label: 'الخيار D' },
 ];
 
+const PASSAGE_REFERENCE_RE =
+  /(?:according to the passage|based on the passage|from the passage|in the passage|the passage above|in the paragraph|according to the paragraph|في القطعة|من النص|في النص|القطعة أعلاه|النص أعلاه|النص التالي|وفقاً للقطعة|بناءً على النص|الفقرة السابقة|الفقرة أعلاه)/i;
+const LEAKED_AUTHORING_RE =
+  /(?:انتظر|عذراً|لنعدل|دعنا ن|لحظة|Let's|Actually|Wait,|I need to|sorry,)/i;
+const PLACEHOLDER_OPTION_RE = /^(?:\.{2,}|-{2,}|n\/a|none|null|undefined|غير محدد|لا يوجد)$/i;
+const ARABIC_LETTER_TO_OPTION: Record<string, OptionKey> = {
+  أ: 'A',
+  ا: 'A',
+  ب: 'B',
+  ج: 'C',
+  د: 'D',
+};
+
+function normalizeStemForDuplicateCheck(rawStem: string): string {
+  return rawStem
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
 function readQuestionFields(q: AdminQuestion): {
   stem: string;
+  passage: string;
   option_a: string;
   option_b: string;
   option_c: string;
@@ -112,6 +145,7 @@ function readQuestionFields(q: AdminQuestion): {
 
   return {
     stem: String(raw.stem_ar ?? raw.question_ar ?? raw.prompt ?? ''),
+    passage: String(raw.passage_text ?? raw.passage ?? raw.paragraph ?? raw.reading_passage ?? ''),
     option_a: optA,
     option_b: optB,
     option_c: optC,
@@ -123,12 +157,16 @@ function readQuestionFields(q: AdminQuestion): {
   };
 }
 
-function analyzeQuestionFaults(q: AdminQuestion): {
+function analyzeQuestionFaults(
+  q: AdminQuestion,
+  duplicateStemCounts?: Map<string, number>
+): {
   issues: Exclude<QuestionIssueType, 'all'>[];
   fieldTargets: FaultTarget[];
   faultByField: Partial<Record<FaultFieldKey, FaultTarget>>;
 } {
   const fields = readQuestionFields(q);
+  const raw = q as unknown as Record<string, unknown>;
   const issues = new Set<Exclude<QuestionIssueType, 'all'>>();
   const fieldTargets: FaultTarget[] = [];
   const faultByField: Partial<Record<FaultFieldKey, FaultTarget>> = {};
@@ -143,6 +181,24 @@ function analyzeQuestionFaults(q: AdminQuestion): {
   if (!fields.stem.trim()) {
     issues.add('incomplete_question_or_options');
     addFault('stem_ar', 'نص السؤال', 'نص السؤال فارغ');
+  } else if (LEAKED_AUTHORING_RE.test(fields.stem)) {
+    issues.add('illogical_question');
+    addFault('stem_ar', 'نص السؤال', 'نص السؤال يحتوي عبارة تأليف/تحرير متسربة');
+  }
+
+  const normStem = normalizeStemForDuplicateCheck(fields.stem);
+  if (normStem && duplicateStemCounts && (duplicateStemCounts.get(normStem) ?? 0) > 1) {
+    issues.add('duplicate_question');
+    addFault('stem_ar', 'نص السؤال', 'نص السؤال مكرر مع سؤال آخر في البنك');
+  }
+
+  const requiresPassage =
+    PASSAGE_REFERENCE_RE.test(fields.stem) ||
+    String(raw.question_type ?? '').toLowerCase() === 'reading' ||
+    Boolean(raw.passage_id);
+  if (requiresPassage && !fields.passage.trim()) {
+    issues.add('missing_passage');
+    addFault('stem_ar', 'نص السؤال / القطعة', 'السؤال يشير إلى قطعة/فقرة غير مرفقة أو فارغة');
   }
 
   const normalizedOpts = OPTION_FIELDS.map(({ field, label }) => ({
@@ -163,8 +219,12 @@ function analyzeQuestionFaults(q: AdminQuestion): {
     if (!item.val) {
       issues.add('incomplete_question_or_options');
       addFault(item.field, item.label, `${item.label} فارغ`);
+    } else if (PLACEHOLDER_OPTION_RE.test(item.val) || LEAKED_AUTHORING_RE.test(item.val)) {
+      issues.add('illogical_question');
+      addFault(item.field, item.label, `${item.label} غير منطقي أو يحتوي نصاً نائباً/متسرباً`);
     } else if ((seenOptCounts.get(item.val.toLowerCase()) ?? 0) > 1) {
       issues.add('incomplete_question_or_options');
+      issues.add('illogical_question');
       addFault(item.field, item.label, `${item.label} مكرر ومطابق لخيار آخر`);
     }
   }
@@ -173,33 +233,61 @@ function analyzeQuestionFaults(q: AdminQuestion): {
   const isValidCorrect = VALID_OPTIONS.includes(normalizedCorrect as OptionKey);
   if (!isValidCorrect) {
     issues.add('invalid_correct_option');
+    issues.add('wrong_solution');
     addFault(
       'correct_option',
       'الإجابة الصحيحة',
       'الإجابة الصحيحة غير صالحة (يجب أن تكون A أو B أو C أو D)'
     );
+  } else {
+    const correctField = OPTION_FIELDS.find((o) => o.key === normalizedCorrect)?.field;
+    if (correctField && !fields[correctField].trim()) {
+      issues.add('wrong_solution');
+      addFault(
+        'correct_option',
+        'الإجابة الصحيحة',
+        `الإجابة الصحيحة (${normalizedCorrect}) تشير إلى خيار فارغ`
+      );
+    }
   }
 
   const trimmedExplanation = fields.explanation.trim();
   if (!trimmedExplanation) {
     issues.add('missing_explanation');
     addFault('explanation_ar', 'الشرح التفصيلي', 'الشرح التفصيلي فارغ');
-  } else if (trimmedExplanation.length < 25) {
-    issues.add('missing_explanation');
-    addFault(
-      'explanation_ar',
-      'الشرح التفصيلي',
-      `الشرح التفصيلي قصير جداً (${trimmedExplanation.length} حرفاً — الحد الأدنى 25 حرفاً)`
-    );
+  } else {
+    if (LEAKED_AUTHORING_RE.test(trimmedExplanation)) {
+      issues.add('illogical_question');
+      addFault('explanation_ar', 'الشرح التفصيلي', 'الشرح يحتوي عبارة تأليف متسربة أو متناقضة');
+    }
+
+    if (isValidCorrect) {
+      const expMatch =
+        /(?:الإجابة الصحيحة|الخيار الصحيح|correct answer|correct option)\s*(?:هي|هو|is|:)?\s*\(?([A-Dأابجد])\)?/i.exec(
+          trimmedExplanation
+        );
+      if (expMatch?.[1]) {
+        const rawStated = expMatch[1].toUpperCase();
+        const statedOption = ARABIC_LETTER_TO_OPTION[expMatch[1]] ?? rawStated;
+        if (
+          VALID_OPTIONS.includes(statedOption as OptionKey) &&
+          statedOption !== normalizedCorrect
+        ) {
+          issues.add('wrong_solution');
+          addFault(
+            'explanation_ar',
+            'الشرح التفصيلي',
+            `الشرح يذكر (${statedOption}) كإجابة صحيحة بينما المفتاح المعتمد هو (${normalizedCorrect})`
+          );
+        }
+      }
+    }
   }
 
   const trimmedQuickTrick = fields.quickTrick.trim();
   if (!trimmedQuickTrick) {
     issues.add('missing_trick_or_distractors');
     addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة (quick_trick) فارغة');
-  } else if (trimmedQuickTrick.length < 8) {
-    issues.add('missing_trick_or_distractors');
-    addFault('quick_trick', 'الحيلة السريعة', 'الحيلة السريعة قصيرة جداً (أقل من 8 أحرف)');
   }
 
   const distractors = fields.distractors;
@@ -352,9 +440,17 @@ export function QuestionIssuesWorkbench({
 
   const flaggedItems = useMemo(() => {
     const all = questionsQuery.data ?? [];
+    const duplicateStemCounts = new Map<string, number>();
+    for (const q of all) {
+      const norm = normalizeStemForDuplicateCheck(readQuestionFields(q).stem);
+      if (norm) {
+        duplicateStemCounts.set(norm, (duplicateStemCounts.get(norm) ?? 0) + 1);
+      }
+    }
+
     const mapped = all
       .map((q) => {
-        const analysis = analyzeQuestionFaults(q);
+        const analysis = analyzeQuestionFaults(q, duplicateStemCounts);
         return {
           question: q,
           issues: analysis.issues,
@@ -376,6 +472,10 @@ export function QuestionIssuesWorkbench({
     const counts: Record<QuestionIssueType, number> = {
       all: flaggedItems.length,
       missing_explanation: 0,
+      missing_passage: 0,
+      wrong_solution: 0,
+      illogical_question: 0,
+      duplicate_question: 0,
       missing_trick_or_distractors: 0,
       incomplete_question_or_options: 0,
       invalid_correct_option: 0,
@@ -621,7 +721,19 @@ export function QuestionIssuesWorkbench({
               >
                 <option value="all">الكل ({countsByIssue.all})</option>
                 <option value="missing_explanation">
-                  شرح مفقود أو قصير ({countsByIssue.missing_explanation})
+                  شرح مفقود ({countsByIssue.missing_explanation})
+                </option>
+                <option value="missing_passage">
+                  قطعة قراءة مفقودة ({countsByIssue.missing_passage})
+                </option>
+                <option value="wrong_solution">
+                  حل خاطئ أو متعارض ({countsByIssue.wrong_solution})
+                </option>
+                <option value="illogical_question">
+                  سؤال غير منطقي أو متناقض ({countsByIssue.illogical_question})
+                </option>
+                <option value="duplicate_question">
+                  سؤال مكرر ({countsByIssue.duplicate_question})
                 </option>
                 <option value="missing_trick_or_distractors">
                   حيلة أو مشتتات ناقصة ({countsByIssue.missing_trick_or_distractors})
