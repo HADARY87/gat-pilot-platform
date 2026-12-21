@@ -44,3 +44,10 @@ out/
 reports/
 
 supabase/.temp/
+
+# Local backups and temporary voiceover artifacts
+video-factory/.audio_backup_*/
+video-factory/.tmp-voiceover/
+video-factory/src/.dir_backup/
+video-factory/src/data/*.bak
+*.bak
