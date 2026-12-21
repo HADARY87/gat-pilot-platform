@@ -51,3 +51,11 @@ video-factory/.tmp-voiceover/
 video-factory/src/.dir_backup/
 video-factory/src/data/*.bak
 *.bak
+# Local video batches, generated images, and temporary audio assets
+public/images/
+video-batches/
+video-factory/public/audio/gat-*/
+video-factory/public/audio/step-*/
+video-factory/public/audio/pct/
+video-factory/public/audio/raw_pct/
+video-factory/public/audio/scene*_ar*.mp3
