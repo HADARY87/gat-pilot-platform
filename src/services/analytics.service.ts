@@ -128,10 +128,14 @@ export const analyticsService = {
         .eq('user_id', targetUserId)
         .order('created_at', { ascending: false })
         .limit(1000),
-      supabase
-        .from('public_questions_view')
-        .select('id, lifecycle_status, batch_label')
-        .eq('exam_id', examId),
+      Promise.resolve({
+        data: [] as Array<{
+          id: UUID;
+          lifecycle_status?: string | null;
+          batch_label?: string | null;
+        }>,
+        error: null,
+      }),
     ]);
 
     if (skillsError) {
@@ -399,6 +403,77 @@ export const analyticsService = {
       };
     } catch {
       return { todayAttempts: 0, yesterdayAttempts: 0, hasPriorHistory: false };
+    }
+  },
+
+  /**
+   * Computes consecutive login/activity streak days for the rank progression badge.
+   */
+  async getConsecutiveLoginStreak(userId?: UUID): Promise<number> {
+    try {
+      const targetUserId = await resolveUserId(userId);
+      const dayKeys = new Set<string>();
+      const now = new Date();
+      const toLocalDayKey = (d: Date) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      dayKeys.add(toLocalDayKey(now));
+
+      const storageKey = `safwa_login_days_${targetUserId}`;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            for (const item of parsed) {
+              if (typeof item === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item)) {
+                dayKeys.add(item);
+              }
+            }
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+
+      try {
+        const lookbackStart = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000);
+        const { data } = await supabase
+          .from('question_attempts')
+          .select('created_at')
+          .eq('user_id', targetUserId)
+          .gte('created_at', lookbackStart.toISOString())
+          .limit(1000);
+
+        for (const row of data ?? []) {
+          const ts = new Date(String(row.created_at ?? ''));
+          if (!Number.isNaN(ts.getTime())) {
+            dayKeys.add(toLocalDayKey(ts));
+          }
+        }
+      } catch {
+        // Keep local login day history if attempts query fails
+      }
+
+      try {
+        const recentSorted = Array.from(dayKeys).sort().slice(-60);
+        localStorage.setItem(storageKey, JSON.stringify(recentSorted));
+      } catch {
+        // Ignore storage errors
+      }
+
+      let streak = 0;
+      for (let offset = 0; offset < 90; offset += 1) {
+        const probe = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+        if (dayKeys.has(toLocalDayKey(probe))) {
+          streak += 1;
+        } else {
+          break;
+        }
+      }
+      return streak;
+    } catch {
+      return 0;
     }
   },
 

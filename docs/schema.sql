@@ -574,12 +574,14 @@ BEGIN
     RAISE EXCEPTION 'Plan inactive';
   END IF;
 
-  SELECT GREATEST(COALESCE(MAX(ends_at), NOW()), NOW())
-  INTO v_start
-  FROM public.subscriptions
-  WHERE user_id = v_uid AND status = 'active' AND ends_at > NOW();
-
+  v_start := NOW();
   v_end := v_start + make_interval(days => v_plan.duration_days);
+
+  -- Latest-Wins policy: cancel any prior active subscriptions for this user before activating the new plan
+  UPDATE public.subscriptions
+  SET status = 'cancelled'
+  WHERE user_id = v_uid
+    AND status = 'active';
 
   UPDATE public.access_codes
   SET used_count = used_count + 1

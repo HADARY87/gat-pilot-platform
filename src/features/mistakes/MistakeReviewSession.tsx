@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -95,6 +96,7 @@ export function MistakeReviewSession({
   onExitToNotebook,
 }: MistakeReviewSessionProps) {
   const queryClient = useQueryClient();
+  const isGatExam = exam.slug.toLowerCase() === 'gat';
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<{ text: string; isLocked: boolean } | null>(null);
@@ -398,12 +400,12 @@ export function MistakeReviewSession({
           </div>
           <h2 className="text-xl font-bold text-slate-900">اكتملت جلسة مراجعة الأخطاء!</h2>
           <p className="text-sm text-slate-600">
-            أجبت بشكل صحيح على <strong>{correctCount}</strong> من أصل{' '}
-            <strong>{questions.length}</strong> سؤالاً، وتم تحديث جدول التكرار المتباعد (SRS) تلقائياً.
+            أجبت بشكل صحيح على <strong>{fmtGat(String(correctCount))}</strong> من أصل{' '}
+            <strong>{fmtGat(String(questions.length))}</strong> سؤالاً، وتم تحديث جدول التكرار المتباعد (SRS) تلقائياً.
           </p>
           {masteredInSession > 0 ? (
             <Badge variant="success" size="md">
-              أتممت إتقان {masteredInSession} سؤال بالكامل في هذه الجلسة!
+              {fmtGat(`أتممت إتقان ${masteredInSession} سؤال بالكامل في هذه الجلسة!`)}
             </Badge>
           ) : null}
           <div className="pt-2">
@@ -450,12 +452,13 @@ export function MistakeReviewSession({
 
         <div className="flex items-center gap-2">
           <Badge variant="warning">
-            المراجعة {currentIndex + 1} / {questions.length}
+            {fmtGat(`المراجعة ${currentIndex + 1} / ${questions.length}`)}
           </Badge>
           <TimerBadge
             seconds={elapsedSec}
             targetSeconds={currentQuestion.target_time_sec}
             mode="elapsed"
+            arabicNotation={isGatExam}
           />
         </div>
       </div>
@@ -466,7 +469,7 @@ export function MistakeReviewSession({
             <Badge variant="primary">
               {skillsById[currentQuestion.skill_id]?.title_ar ?? 'مهارة قدرات'}
             </Badge>
-            <Badge variant="info">المرحلة الحالية: {prevStage} / 3</Badge>
+            <Badge variant="info">{fmtGat(`المرحلة الحالية: ${prevStage} / 3`)}</Badge>
           </div>
 
           <button
@@ -488,10 +491,17 @@ export function MistakeReviewSession({
               as="div"
               className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
               text={currentQuestion.stem_ar}
+              arabicNotation={isGatExam && !isEnglishQuestion}
             />
           </div>
 
-          {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
+          {mediaUrl ? (
+            <ResilientMediaImage
+              src={mediaUrl}
+              alt="شكل توضيحي للسؤال"
+              arabicNotation={isGatExam && !isEnglishQuestion}
+            />
+          ) : null}
 
           <div className="space-y-2.5" role="radiogroup" aria-label="خيارات المراجعة">
             {OPTION_KEYS.map((key) => (
@@ -499,13 +509,17 @@ export function MistakeReviewSession({
                 key={key}
                 optionKey={key}
                 contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                arabicLabels={isGatExam && !isEnglishQuestion}
                 isStruck={struckOptions.has(key)}
                 onToggleStrike={!feedback ? () => toggleStrikeOption(key) : undefined}
                 state={resolveOptionState(key)}
                 disabled={Boolean(feedback) || isSubmitting}
                 onClick={() => setSelectedOption(key)}
               >
-                <MathText text={getOptionText(currentQuestion, key)} />
+                <MathText
+                  text={getOptionText(currentQuestion, key)}
+                  arabicNotation={isGatExam && !isEnglishQuestion}
+                />
               </OptionCard>
             ))}
           </div>
@@ -551,13 +565,14 @@ export function MistakeReviewSession({
         <>
           {srsOutcomeMessage ? (
             <div className="rounded-xl border border-[var(--brand-border)] bg-[var(--brand-soft)] ps-4 pe-4 py-3 text-xs font-semibold text-[var(--brand-text)] sm:text-sm">
-              {srsOutcomeMessage}
+              {fmtGat(srsOutcomeMessage)}
             </div>
           ) : null}
           <AnswerFeedbackPanel
             questionId={currentQuestion.id}
             selectedOption={selectedOption}
             result={feedback}
+            examSlug={exam.slug}
             videoUrl={
               currentQuestion.video_url ||
               skillsById[currentQuestion.skill_id]?.video_url ||

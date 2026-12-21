@@ -1,37 +1,121 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ImageOff, RefreshCw } from 'lucide-react';
+import { useActiveExam } from '../../context/ActiveExamContext';
+import { localizeGatSvgXml } from '../../lib/arabicNotation';
 
 export interface ResilientMediaImageProps {
   src: string;
   alt?: string;
   className?: string;
+  /** Optional GAT mode: localizes SVG diagram digits (`٠-٩`) & variables (`س, ص, ع`). Auto-enabled for GAT; never touches STEP. */
+  arabicNotation?: boolean;
+}
+
+function resolveStaticQuestionSvgFallback(src: string): string | null {
+  const marker = '/media/questions/svg/';
+  const idx = src.indexOf(marker);
+  if (idx === -1) return null;
+  const tail = src.slice(idx + '/media'.length); // "/questions/svg/..."
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}${tail}`;
+  }
+  return tail;
+}
+
+function isSvgUrl(url: string): boolean {
+  return /\.svg(?:$|[?#])/i.test(url);
 }
 
 /**
  * Resilient question diagram/image renderer:
  * - Never breaks a question when a remote media asset fails to load.
+ * - In GAT mode (`arabicNotation`), prefers bundled localized static SVGs (`/questions/svg/...`)
+ *   and dynamically localizes `<text>`/`<tspan>` nodes of any remote SVG diagram (`٠-٩`, `س, ص, ع`,
+ *   degree-sign bidi isolation) without touching STEP or non-SVG images.
  * - Displays a calm Arabic fallback notice with a working "إعادة المحاولة" retry button.
  */
 export function ResilientMediaImage({
   src,
   alt = 'شكل توضيحي للسؤال',
   className = 'mx-auto max-h-64 w-auto rounded-lg object-contain',
+  arabicNotation,
 }: ResilientMediaImageProps) {
+  const { activeExam } = useActiveExam();
+  const effectiveArabicNotation =
+    arabicNotation ?? (activeExam?.slug ?? '').toLowerCase() === 'gat';
+
+  const staticSvgUrl = useMemo(
+    () => (effectiveArabicNotation ? resolveStaticQuestionSvgFallback(src) : null),
+    [effectiveArabicNotation, src]
+  );
+
+  const [useUpstreamFallback, setUseUpstreamFallback] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [localizedBlobUrl, setLocalizedBlobUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    setUseUpstreamFallback(false);
     setHasError(false);
     setRetryCount(0);
-  }, [src]);
+  }, [src, effectiveArabicNotation]);
 
+  const baseCandidateSrc = !useUpstreamFallback && staticSvgUrl ? staticSvgUrl : src;
   const effectiveSrc =
     retryCount > 0
-      ? `${src}${src.includes('?') ? '&' : '?'}retry=${retryCount}`
-      : src;
+      ? `${baseCandidateSrc}${baseCandidateSrc.includes('?') ? '&' : '?'}retry=${retryCount}`
+      : baseCandidateSrc;
+
+  useEffect(() => {
+    if (!effectiveArabicNotation || !isSvgUrl(effectiveSrc)) {
+      setLocalizedBlobUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+    let createdObjectUrl: string | null = null;
+
+    async function fetchAndLocalizeSvg() {
+      try {
+        const resp = await fetch(effectiveSrc);
+        if (!resp.ok) {
+          throw new Error(`HTTP_${resp.status}`);
+        }
+        const rawXml = await resp.text();
+        if (cancelled || !/<svg\b/i.test(rawXml)) return;
+        const localizedXml = localizeGatSvgXml(rawXml);
+        createdObjectUrl = URL.createObjectURL(
+          new Blob([localizedXml], { type: 'image/svg+xml;charset=utf-8' })
+        );
+        if (!cancelled) {
+          setLocalizedBlobUrl(createdObjectUrl);
+        }
+      } catch {
+        if (!cancelled) {
+          if (!useUpstreamFallback && staticSvgUrl) {
+            setUseUpstreamFallback(true);
+          } else {
+            setLocalizedBlobUrl(null);
+          }
+        }
+      }
+    }
+
+    void fetchAndLocalizeSvg();
+
+    return () => {
+      cancelled = true;
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
+    };
+  }, [effectiveArabicNotation, effectiveSrc, staticSvgUrl, useUpstreamFallback]);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+    <div
+      dir={effectiveArabicNotation ? 'rtl' : undefined}
+      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3 text-center"
+    >
       {hasError ? (
         <div
           role="status"
@@ -56,11 +140,19 @@ export function ResilientMediaImage({
         </div>
       ) : (
         <img
-          key={`${src}-${retryCount}`}
-          src={effectiveSrc}
+          key={`${baseCandidateSrc}-${retryCount}`}
+          src={localizedBlobUrl ?? effectiveSrc}
           alt={alt}
           loading="eager"
-          onError={() => setHasError(true)}
+          style={{ unicodeBidi: 'isolate' }}
+          onError={() => {
+            if (!useUpstreamFallback && staticSvgUrl) {
+              setLocalizedBlobUrl(null);
+              setUseUpstreamFallback(true);
+            } else {
+              setHasError(true);
+            }
+          }}
           className={className}
         />
       )}

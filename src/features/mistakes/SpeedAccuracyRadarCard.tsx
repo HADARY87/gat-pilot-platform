@@ -1,4 +1,5 @@
 import { Gauge, CheckCircle2, Clock, Zap, AlertTriangle } from 'lucide-react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import type {
   QuestionAttempt,
   Skill,
@@ -70,6 +71,7 @@ export function SpeedAccuracyRadarCard({
   skillsById,
   overview,
 }: SpeedAccuracyRadarCardProps) {
+
   // Filter attempts strictly to the active exam's skills
   const examAttempts = attempts.filter((a) => Boolean(skillsById[a.skill_id]));
   const total = overview ? overview.total_attempts : examAttempts.length;
@@ -94,7 +96,7 @@ export function SpeedAccuracyRadarCard({
             تصنيف أدائك ومهاراتك ضمن المربعات الأربعة بناءً على الدقة وزمن الحل الفعلي.
           </p>
         </div>
-        <Badge variant="neutral">بناءً على {total} محاولة</Badge>
+        <Badge variant="neutral">{fmtGat(`بناءً على ${total} محاولة`)}</Badge>
       </CardHeader>
 
       <CardContent>
@@ -129,8 +131,8 @@ export function SpeedAccuracyRadarCard({
                     {cfg.titleAr}
                   </span>
                   <span className="font-en text-lg font-extrabold text-slate-900">
-                    {count}{' '}
-                    <span className="text-xs font-semibold text-slate-600">({pct}%)</span>
+                    {fmtGat(String(count))}{' '}
+                    <span className="text-xs font-semibold text-slate-600">{fmtGat(`(${pct}%)`)}</span>
                   </span>
                 </div>
 

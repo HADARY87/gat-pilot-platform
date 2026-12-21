@@ -5,7 +5,7 @@ import type {
   StepBucketKey,
   UnifiedStepSection,
 } from '../../lib/stepSections';
-import type { SkillPerformanceMetric, UUID } from '../../types/domain';
+import type { Skill, SkillPerformanceMetric, UUID } from '../../types/domain';
 import { Button } from '../ui';
 
 export interface StepSectionCardsGridProps {
@@ -47,7 +47,16 @@ export function StepSectionCardsGrid({
   onSelectSection,
   onSelectSubSkill,
 }: StepSectionCardsGridProps) {
-  const [isCompositionalOpen, setIsCompositionalOpen] = useState(false);
+  const [openBuckets, setOpenBuckets] = useState<Set<StepBucketKey>>(() => new Set());
+
+  function toggleBucketDropdown(key: StepBucketKey) {
+    setOpenBuckets((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const isFullSelected = selectedId === 'all';
   const hasLiveCounts = Boolean(questionCountsByBucket && Object.keys(questionCountsByBucket).length > 0);
@@ -105,6 +114,9 @@ export function StepSectionCardsGrid({
         {unifiedSections.map((bucket) => {
           const isSelected = selectedId === `step-bucket:${bucket.key}`;
           const isCompositional = bucket.key === 'compositional';
+          const subItemsCount = isCompositional ? bucket.subSkills.length : bucket.skills.length;
+          const hasDropdown = subItemsCount > 0;
+          const isBucketOpen = openBuckets.has(bucket.key);
 
           const bucketMetrics = metricsBySkillId
             ? bucket.skillIds
@@ -206,17 +218,19 @@ export function StepSectionCardsGrid({
                     {sectionCtaLabel}
                   </Button>
 
-                  {isCompositional ? (
+                  {hasDropdown ? (
                     <button
                       type="button"
-                      aria-expanded={isCompositionalOpen}
-                      onClick={() => setIsCompositionalOpen((prev) => !prev)}
+                      aria-expanded={isBucketOpen}
+                      onClick={() => toggleBucketDropdown(bucket.key)}
                       className="inline-flex min-h-[44px] min-w-[150px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 sm:flex-initial"
                     >
                       <span>
-                        {isCompositionalOpen ? 'إخفاء المهارات الفرعية' : 'عرض المهارات الفرعية'}
+                        {isBucketOpen
+                          ? 'إخفاء المهارات الفرعية'
+                          : `عرض المهارات الفرعية (${subItemsCount})`}
                       </span>
-                      {isCompositionalOpen ? (
+                      {isBucketOpen ? (
                         <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
                       ) : (
                         <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -225,40 +239,81 @@ export function StepSectionCardsGrid({
                   ) : null}
                 </div>
 
-                {/* Collapsible Dropdown for Compositional Analysis 4 Sub-Skills */}
-                {isCompositional && isCompositionalOpen ? (
-                  <div className="mt-2 space-y-2 rounded-xl border border-violet-200/80 bg-violet-50/40 p-3">
-                    <p className="text-[11px] font-bold text-violet-900">
-                      اختر مهارة فرعية للتدريب المركّز ضمن التحليل الكتابي:
+                {/* Collapsible Dropdown for STEP Section Sub-Skills */}
+                {hasDropdown && isBucketOpen ? (
+                  <div className="mt-2 space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <p className="text-[11px] font-bold text-slate-800">
+                      المهارات الفرعية ضمن {bucket.titleAr}:
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {bucket.subSkills.map((sub) => {
-                        const subKey = `step-sub:${sub.key}`;
-                        const isSubSelected = selectedId === subKey;
-                        return (
-                          <button
-                            key={sub.key}
-                            type="button"
-                            onClick={() => onSelectSubSkill(sub, bucket)}
-                            className={[
-                              'flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start transition-colors',
-                              isSubSelected
-                                ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                                : 'border-slate-200 bg-white text-slate-800 hover:border-violet-300 hover:bg-violet-50/60',
-                            ].join(' ')}
-                          >
-                            <span className="min-w-0 truncate text-xs font-bold text-slate-900">
-                              {sub.titleAr}
-                            </span>
-                            <span
-                              dir="ltr"
-                              className="shrink-0 font-en text-[11px] font-semibold text-slate-500"
-                            >
-                              {sub.titleEn}
-                            </span>
-                          </button>
-                        );
-                      })}
+                      {isCompositional
+                        ? bucket.subSkills.map((sub) => {
+                            const subKey = `step-sub:${sub.key}`;
+                            const isSubSelected = selectedId === subKey;
+                            return (
+                              <button
+                                key={sub.key}
+                                type="button"
+                                onClick={() => onSelectSubSkill(sub, bucket)}
+                                className={[
+                                  'flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start transition-colors',
+                                  isSubSelected
+                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                                    : 'border-slate-200 bg-white text-slate-800 hover:border-violet-300 hover:bg-violet-50/60',
+                                ].join(' ')}
+                              >
+                                <span className="min-w-0 truncate text-xs font-bold text-slate-900">
+                                  {sub.titleAr}
+                                </span>
+                                <span
+                                  dir="ltr"
+                                  className="shrink-0 font-en text-[11px] font-semibold text-slate-500"
+                                >
+                                  {sub.titleEn}
+                                </span>
+                              </button>
+                            );
+                          })
+                        : bucket.skills.map((sk: Skill) => {
+                            const skMetric = metricsBySkillId?.[sk.id];
+                            const skAcc =
+                              skMetric && skMetric.attempts_count > 0
+                                ? Math.round((skMetric.correct_count / skMetric.attempts_count) * 100)
+                                : null;
+                            return (
+                              <button
+                                key={sk.id}
+                                type="button"
+                                onClick={() => {
+                                  if (selectedId === undefined) {
+                                    onSelectSubSkill(
+                                      {
+                                        key: sk.id as CompositionalSubSkillItem['key'],
+                                        titleAr: sk.title_ar,
+                                        titleEn: '',
+                                        skillIds: [sk.id],
+                                      },
+                                      bucket
+                                    );
+                                  } else {
+                                    onSelectSection(bucket);
+                                  }
+                                }}
+                                className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-start transition-colors hover:border-[var(--brand-border)] hover:bg-[var(--brand-soft)]/50"
+                              >
+                                <span className="min-w-0 truncate text-xs font-bold text-slate-900">
+                                  {sk.title_ar}
+                                </span>
+                                {skAcc !== null ? (
+                                  <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                                    {skAcc}%
+                                  </span>
+                                ) : (
+                                  <Play className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+                                )}
+                              </button>
+                            );
+                          })}
                     </div>
                   </div>
                 ) : null}

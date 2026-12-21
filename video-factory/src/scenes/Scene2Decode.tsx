@@ -1,16 +1,74 @@
-import React from 'react';
+﻿import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { HandCircle } from '../components/HandDrawnMarks';
 import { MathExpr } from '../components/MathExpr';
-import { SEMANTIC_COLORS, type ExamPalette } from '../theme';
+import { formatArabicNotation } from '../lib/arabicNotation';
+import { FONT_ARABIC, FONT_LATIN, SEMANTIC_COLORS, type ExamPalette } from '../theme';
 import type { SkillLessonData } from '../types';
 
 export interface Scene2DecodeProps {
   data: SkillLessonData['scene2Decode'];
   palette: ExamPalette;
+  arabicNotation?: boolean;
 }
 
-export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => {
+const STEP_DECODE_TOKEN_RE = /('[^']+'|\b(?:would\s+[a-zA-Z]+|had|Past Simple)\b)/g;
+
+function renderStepDecodeExpr(
+  expr: string,
+  fontSize: number,
+  highlight: boolean
+): React.ReactNode {
+  const parts = expr.split(STEP_DECODE_TOKEN_RE);
+  return (
+    <span
+      dir="ltr"
+      style={{
+        display: 'block',
+        width: '100%',
+        textAlign: 'left',
+        fontFamily: FONT_LATIN,
+        fontSize,
+        fontWeight: 700,
+        lineHeight: 1.38,
+        color: SEMANTIC_COLORS.textPrimary,
+        overflowWrap: 'break-word',
+      }}
+    >
+      {parts.map((part, idx) => {
+        if (!part) return null;
+        if (highlight && STEP_DECODE_TOKEN_RE.test(part)) {
+          STEP_DECODE_TOKEN_RE.lastIndex = 0;
+          return (
+            <span
+              key={`hl-${idx}`}
+              style={{
+                padding: '1px 7px',
+                borderRadius: 7,
+                backgroundColor: 'rgba(124, 58, 237, 0.11)',
+                color: SEMANTIC_COLORS.violet,
+              }}
+            >
+              {part}
+            </span>
+          );
+        }
+        STEP_DECODE_TOKEN_RE.lastIndex = 0;
+        return <React.Fragment key={`tx-${idx}`}>{part}</React.Fragment>;
+      })}
+    </span>
+  );
+}
+
+export const Scene2Decode: React.FC<Scene2DecodeProps> = ({
+  data,
+  palette,
+  arabicNotation = true,
+}) => {
+  const fmt = (text: string) =>
+    arabicNotation ? formatArabicNotation(text, { enabled: true }) : text;
+  const activeFont = arabicNotation ? FONT_ARABIC : FONT_LATIN;
+  const textAlign: 'right' | 'left' = arabicNotation ? 'right' : 'left';
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const p = frame / Math.max(1, durationInFrames);
@@ -37,20 +95,25 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
   });
 
   return (
-    <div
+    <div dir={arabicNotation ? 'rtl' : 'ltr'}
       style={{
         width: '100%',
         maxWidth: 624,
+        minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 12,
+        fontFamily: activeFont,
+        textAlign,
       }}
     >
       {/* Compact Header */}
-      <div
+      <div dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
-          textAlign: 'center',
+          width: '100%',
+          minWidth: 0,
+          textAlign,
           opacity: headerSpring,
           transform: `translateY(${(1 - headerSpring) * 12}px)`,
         }}
@@ -64,7 +127,7 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
             lineHeight: 1.3,
           }}
         >
-          {data.headingAr}
+          {fmt(data.headingAr)}
         </h2>
         <p
           style={{
@@ -75,12 +138,12 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
             lineHeight: 1.35,
           }}
         >
-          {data.subheadingAr}
+          {fmt(data.subheadingAr)}
         </p>
       </div>
 
       {/* Step-by-Step Transformation Cards with Spotlight Focus */}
-      <div
+      <div dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
           width: '100%',
           display: 'flex',
@@ -104,20 +167,35 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
           // Spotlight Focus: completed earlier steps softly dim to 0.48 while active step shines
           const spotlightOpacity = isVisible ? (isActive ? s : Math.min(s, 0.48)) : 0;
 
-          const exprNode = (
-            <MathExpr
-              expr={step.expression}
-              fontSize={isFinal ? 30 : 26}
-              color={SEMANTIC_COLORS.textPrimary}
-              highlightExponents={Boolean(step.highlightExponents)}
-              exponentColor={SEMANTIC_COLORS.violet}
-            />
-          );
+          const exprNode =
+            arabicNotation || step.expression.includes('^') ? (
+              <span
+                dir="ltr"
+                style={{ unicodeBidi: 'isolate', display: 'inline-block', maxWidth: '100%' }}
+              >
+                <MathExpr
+                  expr={step.expression}
+                  fontSize={isFinal ? 27 : 23}
+                  color={SEMANTIC_COLORS.textPrimary}
+                  highlightExponents={Boolean(step.highlightExponents)}
+                  exponentColor={SEMANTIC_COLORS.violet}
+                  arabicNotation={arabicNotation}
+                />
+              </span>
+            ) : (
+              renderStepDecodeExpr(
+                step.expression,
+                isFinal ? 22 : 20,
+                Boolean(step.highlightExponents)
+              )
+            );
 
           return (
-            <div
+            <div dir={arabicNotation ? 'rtl' : 'ltr'}
               key={step.expression}
               style={{
+                width: '100%',
+                minWidth: 0,
                 borderRadius: 18,
                 padding: '12px 18px',
                 boxSizing: 'border-box',
@@ -130,8 +208,9 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
                   : `1.5px solid ${SEMANTIC_COLORS.borderSubtle}`,
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: 'center',
+                alignItems: arabicNotation ? 'center' : 'stretch',
                 gap: 6,
+                textAlign,
                 visibility: isVisible ? 'visible' : 'hidden',
                 opacity: spotlightOpacity,
                 transform: `translateY(${(1 - s) * 18}px) scale(${
@@ -142,38 +221,48 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
                   : '0 4px 12px rgba(15, 23, 42, 0.04)',
               }}
             >
-              <div
+              <div dir={arabicNotation ? 'rtl' : 'ltr'}
                 style={{
                   width: '100%',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 10,
+                  gap: 12,
                 }}
               >
-                  <span
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 9,
-                      backgroundColor: isFinal
-                        ? SEMANTIC_COLORS.emerald
-                        : isActive
-                          ? SEMANTIC_COLORS.violet
-                          : '#94A3B8',
-                      color: '#FFFFFF',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 14,
-                      fontWeight: 700,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {idx + 1}
+                <span
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 9,
+                    backgroundColor: isFinal
+                      ? SEMANTIC_COLORS.emerald
+                      : isActive
+                        ? SEMANTIC_COLORS.violet
+                        : '#94A3B8',
+                    color: '#FFFFFF',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 14,
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
+                >
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+                    {arabicNotation ? fmt(String(idx + 1)) : String(idx + 1)}
                   </span>
+                </span>
 
-                <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+                <div
+                  dir={arabicNotation ? 'rtl' : 'ltr'}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
+                    justifyContent: arabicNotation ? 'center' : 'flex-start',
+                  }}
+                >
                   {isFinal ? (
                     <HandCircle progress={circleProgress} color={SEMANTIC_COLORS.royalBlue}>
                       {exprNode}
@@ -184,19 +273,22 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
                 </div>
               </div>
 
-              <div
+              <div dir={arabicNotation ? 'rtl' : 'ltr'}
                 style={{
+                  width: '100%',
+                  minWidth: 0,
                   fontSize: 13.5,
                   fontWeight: isActive ? 700 : 500,
                   color:
                     isFinal && isActive
                       ? palette.accentText
                       : SEMANTIC_COLORS.textSecondary,
-                  textAlign: 'center',
+                  textAlign,
                   lineHeight: 1.35,
+                  overflowWrap: 'break-word',
                 }}
               >
-                {step.captionAr}
+                {fmt(step.captionAr)}
               </div>
             </div>
           );
@@ -205,3 +297,7 @@ export const Scene2Decode: React.FC<Scene2DecodeProps> = ({ data, palette }) => 
     </div>
   );
 };
+
+
+
+

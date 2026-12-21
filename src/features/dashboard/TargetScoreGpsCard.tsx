@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarClock,
@@ -179,10 +180,10 @@ export function TargetScoreGpsCard({
                 <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">
                   خريطتك اليومية الواضحة للوصول إلى{' '}
                   <strong className="text-[var(--brand-text)]">
-                    درجة {plan.settings.targetScore}
+                    {fmtGat(`درجة ${plan.settings.targetScore}`)}
                   </strong>{' '}
                   بمعدل{' '}
-                  <strong className="text-slate-900">{plan.settings.dailyMinutes} دقيقة</strong>{' '}
+                  <strong className="text-slate-900">{fmtGat(`${plan.settings.dailyMinutes} دقيقة`)}</strong>{' '}
                   يومياً.
                 </p>
               </div>
@@ -209,7 +210,7 @@ export function TargetScoreGpsCard({
               <div className="min-w-0">
                 <p className="text-xs font-medium text-slate-500">المتبقي على الاختبار</p>
                 <p className="mt-0.5 text-lg font-extrabold text-slate-900">
-                  {plan.daysRemaining !== null ? `${plan.daysRemaining} يوم` : 'حدد موعدك'}
+                  {plan.daysRemaining !== null ? fmtGat(`${plan.daysRemaining} يوم`) : 'حدد موعدك'}
                 </p>
               </div>
             </div>
@@ -231,15 +232,15 @@ export function TargetScoreGpsCard({
                   ) : null}
                 </div>
                 <p className="mt-0.5 flex items-baseline gap-1.5 text-lg font-extrabold text-slate-900">
-                  <span className="text-[var(--brand-primary)]">{plan.settings.targetScore}</span>
+                  <span className="text-[var(--brand-primary)]">{fmtGat(String(plan.settings.targetScore))}</span>
                   <span className="text-xs font-medium text-slate-400">/</span>
                   <span className="text-sm font-bold text-slate-700">
-                    {plan.hasScoreData ? `الحالية ${plan.predictedScore}` : 'بانتظار أول جولة'}
+                    {plan.hasScoreData ? fmtGat(`الحالية ${plan.predictedScore}`) : 'بانتظار أول جولة'}
                   </span>
                 </p>
                 {overview && overview.total_attempts > 0 ? (
                   <p className="text-[11px] text-slate-500">
-                    بناءً على {overview.total_attempts} محاولة
+                    {fmtGat(`بناءً على ${overview.total_attempts} محاولة`)}
                   </p>
                 ) : null}
               </div>
@@ -250,7 +251,7 @@ export function TargetScoreGpsCard({
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-slate-700">إنجاز مسار اليوم</span>
                 <span className="font-extrabold text-[var(--brand-text)]">
-                  {plan.dailyProgressPct}%
+                  {fmtGat(`${plan.dailyProgressPct}%`)}
                 </span>
               </div>
               <div
@@ -267,7 +268,7 @@ export function TargetScoreGpsCard({
                 />
               </div>
               <p className="mt-1.5 text-[11px] text-slate-600">
-                {plan.todayAttempts} من {plan.todayTargetQuestions} سؤال مستهدف اليوم
+                {fmtGat(`${plan.todayAttempts} من ${plan.todayTargetQuestions} سؤال مستهدف اليوم`)}
               </p>
             </div>
           </div>
@@ -284,7 +285,7 @@ export function TargetScoreGpsCard({
                     إعادة حساب ذكية للمسار
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-amber-800 sm:text-sm">
-                    {plan.recalculateMessageAr}
+                    {fmtGat(plan.recalculateMessageAr)}
                   </p>
                 </div>
               </div>
@@ -295,7 +296,7 @@ export function TargetScoreGpsCard({
                 startIcon={<Zap className="h-4 w-4" />}
                 onClick={onStartRescueSprint}
               >
-                جلسة إنقاذ (5 دقائق)
+                {fmtGat('جلسة إنقاذ (5 دقائق)')}
               </Button>
             </div>
           ) : null}
@@ -333,21 +334,21 @@ export function TargetScoreGpsCard({
                         {step.completed ? (
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         ) : (
-                          index + 1
+                          fmtGat(String(index + 1))
                         )}
                       </span>
                       <span className="text-xs font-bold text-slate-900 sm:text-sm">
-                        {step.titleAr}
+                        {fmtGat(step.titleAr)}
                       </span>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">
                       <Clock className="h-3 w-3" aria-hidden="true" />
-                      {step.minutes} د
+                      {fmtGat(`${step.minutes} د`)}
                     </span>
                   </div>
 
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                    {step.subtitleAr}
+                    {fmtGat(step.subtitleAr)}
                   </p>
                 </button>
               );
@@ -360,8 +361,8 @@ export function TargetScoreGpsCard({
               <Flame className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
               <span>
                 الخطوة التالية الموصى بها:{' '}
-                <strong className="text-slate-900">{plan.nextStep.titleAr}</strong> (
-                {plan.nextStep.minutes} دقائق)
+                <strong className="text-slate-900">{fmtGat(plan.nextStep.titleAr)}</strong> (
+                {fmtGat(`${plan.nextStep.minutes} دقائق`)})
               </span>
             </div>
 
@@ -410,7 +411,7 @@ export function TargetScoreGpsCard({
           {/* Target Score */}
           <div>
             <label className="block text-sm font-bold text-slate-800">
-              الدرجة المستهدفة (من 100)
+              {fmtGat('الدرجة المستهدفة (من 100)')}
             </label>
             <p className="mt-0.5 text-xs text-slate-500">
               اختر الدرجة التي تطمح لتحقيقها في الاختبار الفعلي.
@@ -430,7 +431,7 @@ export function TargetScoreGpsCard({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                     ].join(' ')}
                   >
-                    {score}+
+                    {fmtGat(`${score}+`)}
                   </button>
                 );
               })}
@@ -478,7 +479,7 @@ export function TargetScoreGpsCard({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                     ].join(' ')}
                   >
-                    {mins} د
+                    {fmtGat(`${mins} د`)}
                   </button>
                 );
               })}

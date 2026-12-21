@@ -1,4 +1,5 @@
-import React from 'react';
+﻿import React from 'react';
+import { formatArabicNotation } from '../lib/arabicNotation';
 import { FONT_ARABIC, FONT_LATIN } from '../theme';
 
 export interface MathExprProps {
@@ -8,13 +9,12 @@ export interface MathExprProps {
   highlightExponents?: boolean;
   exponentColor?: string;
   fontWeight?: number;
+  arabicNotation?: boolean;
 }
 
-/**
- * Renders mathematical expressions with clean `<sup>` exponents in `dir="ltr"`
- * using Inter font so bases, operators, and powers never flip inside RTL Arabic scenes.
- * Supports patterns like `2^10`, `2^(1+10)`, `a^(n+1)`.
- */
+const ARABIC_ALL_RE = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0660-\u0669]+)/g;
+const HAS_ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0660-\u0669]/;
+
 export const MathExpr: React.FC<MathExprProps> = ({
   expr,
   fontSize = 44,
@@ -22,51 +22,112 @@ export const MathExpr: React.FC<MathExprProps> = ({
   highlightExponents = false,
   exponentColor = '#34D399',
   fontWeight = 700,
+  arabicNotation = true,
 }) => {
-  // Split into tokens: base^exponent (either ^(group) or ^alphanumeric) vs plain text
-  const tokenRegex = /([A-Za-z0-9]+)\^(?:\(([^)]+)\)|([A-Za-z0-9+]+))/g;
+  const tokenRegex =
+    /([A-Za-z0-9\u0621-\u064A\u0660-\u0669]+)\^(?:\(([^)]+)\)|([A-Za-z0-9\u0621-\u064A\u0660-\u0669+]+))/g;
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let keyIdx = 0;
 
-  while ((match = tokenRegex.exec(expr)) !== null) {
-    if (match.index > lastIndex) {
-      const plain = expr.slice(lastIndex, match.index);
-      const hasArabic = /[\u0600-\u06FF]/.test(plain);
-      parts.push(
+  const formatChunk = (chunk: string) =>
+    arabicNotation ? formatArabicNotation(chunk, { enabled: true }) : chunk;
+
+  const renderIsolatedArabic = (
+    text: string,
+    prefix: string,
+    weightOverride?: number
+  ): React.ReactNode => {
+    if (!HAS_ARABIC_CHAR_RE.test(text)) {
+      return text;
+    }
+    const segs = text.split(ARABIC_ALL_RE);
+    return segs.map((seg, idx) => {
+      if (!seg) return null;
+      if (idx % 2 === 1) {
+        return (
+          <bdi
+            key={`${prefix}-ar-${idx}`}
+            dir="rtl"
+            style={{
+              unicodeBidi: 'isolate',
+              fontFamily: FONT_ARABIC,
+              fontWeight: weightOverride ?? fontWeight,
+            }}
+          >
+            {seg}
+          </bdi>
+        );
+      }
+      return (
         <span
-          key={`t-${keyIdx++}`}
+          key={`${prefix}-tx-${idx}`}
+          dir="ltr"
           style={{
-            fontFamily: hasArabic ? FONT_ARABIC : FONT_LATIN,
+            unicodeBidi: 'isolate',
+            fontFamily: FONT_LATIN,
           }}
         >
-          {plain}
+          {seg}
+        </span>
+      );
+    });
+  };
+
+  while ((match = tokenRegex.exec(expr)) !== null) {
+    if (match.index > lastIndex) {
+      const plain = formatChunk(expr.slice(lastIndex, match.index));
+      const hasArabic = HAS_ARABIC_CHAR_RE.test(plain);
+      const tokenKey = `t-${keyIdx++}`;
+      parts.push(
+        <span
+          key={tokenKey}
+          dir={hasArabic ? 'rtl' : 'ltr'}
+          style={{
+            unicodeBidi: 'isolate',
+            fontFamily: hasArabic ? FONT_ARABIC : FONT_LATIN,
+            paddingInline: 6,
+          }}
+        >
+          {renderIsolatedArabic(plain, tokenKey)}
         </span>
       );
     }
 
-    const base = match[1];
-    const exponent = match[2] ?? match[3] ?? '';
+    const base = formatChunk(match[1]);
+    const exponent = formatChunk(match[2] ?? match[3] ?? '');
+    const powerHasArabic = HAS_ARABIC_CHAR_RE.test(base) || HAS_ARABIC_CHAR_RE.test(exponent);
+    const powerKey = `p-${keyIdx++}`;
 
     parts.push(
       <span
-        key={`p-${keyIdx++}`}
+        key={powerKey}
+        dir="ltr"
         style={{
           display: 'inline-flex',
-          alignItems: 'baseline',
-          fontFamily: FONT_LATIN,
-          lineHeight: 1.4,
+          flexDirection: 'row-reverse',
+          alignItems: 'flex-start',
+          unicodeBidi: 'isolate',
+          fontFamily: powerHasArabic ? FONT_ARABIC : FONT_LATIN,
+          lineHeight: 1.15,
+          marginInline: 6,
         }}
       >
-        <span>{base}</span>
-        <sup
+        <span style={{ lineHeight: 1.15 }}>
+          {renderIsolatedArabic(base, `${powerKey}-b`, Math.max(fontWeight, 800))}
+        </span>
+        <span
+          dir="rtl"
           style={{
-            fontSize: Math.round(fontSize * 0.54),
-            fontWeight: 800,
+            position: 'relative',
+            top: '-0.48em',
+            marginRight: 3,
+            fontSize: Math.round(fontSize * 0.58),
+            fontWeight: 900,
             lineHeight: 1,
-            marginLeft: 2,
-            transform: 'translateY(-0.38em)',
+            unicodeBidi: 'isolate',
+            fontFamily: FONT_ARABIC,
             color: highlightExponents ? exponentColor : color,
             textShadow: highlightExponents ? `0 0 18px ${exponentColor}AA` : 'none',
             padding: highlightExponents ? '1px 5px' : 0,
@@ -74,8 +135,8 @@ export const MathExpr: React.FC<MathExprProps> = ({
             backgroundColor: highlightExponents ? 'rgba(52, 211, 153, 0.16)' : 'transparent',
           }}
         >
-          {exponent}
-        </sup>
+          {renderIsolatedArabic(exponent, `${powerKey}-e`, 900)}
+        </span>
       </span>
     );
 
@@ -83,37 +144,41 @@ export const MathExpr: React.FC<MathExprProps> = ({
   }
 
   if (lastIndex < expr.length) {
-    const tail = expr.slice(lastIndex);
-    const hasArabic = /[\u0600-\u06FF]/.test(tail);
+    const tail = formatChunk(expr.slice(lastIndex));
+    const hasArabic = HAS_ARABIC_CHAR_RE.test(tail);
+    const tailKey = `t-${keyIdx++}`;
     parts.push(
       <span
-        key={`t-${keyIdx++}`}
+        key={tailKey}
+        dir={hasArabic ? 'rtl' : 'ltr'}
         style={{
+          unicodeBidi: 'isolate',
           fontFamily: hasArabic ? FONT_ARABIC : FONT_LATIN,
+          paddingInline: 6,
         }}
       >
-        {tail}
+        {renderIsolatedArabic(tail, tailKey)}
       </span>
     );
   }
 
   return (
     <span
-      dir="ltr"
+      dir="rtl"
       style={{
         display: 'inline-flex',
-        flexWrap: 'wrap',
-        alignItems: 'baseline',
+        flexDirection: 'row',
+        flexWrap: 'nowrap',
+        alignItems: 'center',
         justifyContent: 'center',
-        gap: '0.16em',
+        gap: '0.28em',
         lineHeight: 1.4,
         marginInline: 6,
-        fontFamily: FONT_LATIN,
+        fontFamily: FONT_ARABIC,
         fontSize,
         fontWeight,
         color,
         unicodeBidi: 'isolate',
-        letterSpacing: '-0.01em',
       }}
     >
       {parts}

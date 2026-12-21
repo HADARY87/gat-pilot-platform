@@ -1,4 +1,5 @@
 import { applyPageSeo } from '../../lib/pageSeo';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
@@ -210,6 +211,8 @@ export function PublicDiagnosticPage() {
     [currentQuestion, selectedExam]
   );
 
+  const isGatDiagnostic = selectedExam.toLowerCase() === 'gat';
+
   const isEnglishQuestion = useMemo(
     () =>
       currentQuestion
@@ -260,9 +263,14 @@ export function PublicDiagnosticPage() {
           {phase === 'running' && currentQuestion ? (
             <div className="flex shrink-0 items-center gap-2">
               <Badge variant="neutral" size="md">
-                {currentIndex + 1} / {questions.length}
+                {fmtGat(`${currentIndex + 1} / ${questions.length}`)}
               </Badge>
-              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+              <TimerBadge
+                seconds={remainingSec}
+                mode="countdown"
+                label="المتبقي"
+                arabicNotation={isGatDiagnostic}
+              />
             </div>
           ) : (
             <Button
@@ -457,12 +465,12 @@ export function PublicDiagnosticPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="primary">{stripAnswerHintSuffix(currentQuestion.skill_title_ar)}</Badge>
                   <Badge variant="neutral">
-                    السؤال {currentIndex + 1} من {questions.length}
+                    {fmtGat(`السؤال ${currentIndex + 1} من ${questions.length}`)}
                   </Badge>
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  أُجيب: {answeredCount}/{questions.length}
+                  {fmtGat(`أُجيب: ${answeredCount}/${questions.length}`)}
                 </span>
               </CardHeader>
 
@@ -475,11 +483,16 @@ export function PublicDiagnosticPage() {
                     as="div"
                     className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
                     text={extractedAudio.cleanedStem || currentQuestion.stem_ar}
+                    arabicNotation={isGatDiagnostic && !isEnglishQuestion}
                   />
                 </div>
 
                 {currentMediaUrl ? (
-                  <ResilientMediaImage src={currentMediaUrl} alt="شكل توضيحي للسؤال" />
+                  <ResilientMediaImage
+                    src={currentMediaUrl}
+                    alt="شكل توضيحي للسؤال"
+                    arabicNotation={isGatDiagnostic && !isEnglishQuestion}
+                  />
                 ) : null}
 
                 <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
@@ -490,6 +503,7 @@ export function PublicDiagnosticPage() {
                         key={key}
                         optionKey={key}
                         contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                        arabicLabels={isGatDiagnostic && !isEnglishQuestion}
                         state={isSelected ? 'selected' : 'default'}
                         onClick={() =>
                           setAnswersByQuestionId((prev) => ({
@@ -498,7 +512,10 @@ export function PublicDiagnosticPage() {
                           }))
                         }
                       >
-                        <MathText text={getOptionText(currentQuestion, key)} />
+                        <MathText
+                          text={getOptionText(currentQuestion, key)}
+                          arabicNotation={isGatDiagnostic && !isEnglishQuestion}
+                        />
                       </OptionCard>
                     );
                   })}
@@ -561,7 +578,7 @@ export function PublicDiagnosticPage() {
                     {result.examTitleAr}
                   </Badge>
                   <Badge variant="warning" size="md">
-                    مؤشر تدريبي تقديري بناءً على {result.totalQuestions} سؤالاً (ليس درجة رسمية)
+                    {fmtGat(`مؤشر تدريبي تقديري بناءً على ${result.totalQuestions} سؤالاً (ليس درجة رسمية)`)}
                   </Badge>
                 </div>
 
@@ -569,9 +586,9 @@ export function PublicDiagnosticPage() {
                   <p className="text-xs font-bold text-slate-500">نطاق تقديرك التدريبي</p>
                   <p className="mt-1 text-3xl font-extrabold text-slate-900 sm:text-4xl">
                     بين{' '}
-                    <span className="font-en text-emerald-700">{result.scoreRangeMin}</span> و{' '}
-                    <span className="font-en text-emerald-700">{result.scoreRangeMax}</span>
-                    <span className="text-base font-semibold text-slate-400"> / 100</span>
+                    <span className="font-en text-emerald-700">{fmtGat(String(result.scoreRangeMin))}</span> و{' '}
+                    <span className="font-en text-emerald-700">{fmtGat(String(result.scoreRangeMax))}</span>
+                    <span className="text-base font-semibold text-slate-400"> {fmtGat('/ 100')}</span>
                   </p>
                 </div>
 
@@ -579,13 +596,13 @@ export function PublicDiagnosticPage() {
                   <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
                     <p className="text-xs text-slate-500">نسبة الدقة</p>
                     <p className="mt-0.5 font-en text-xl font-extrabold text-slate-900">
-                      {result.accuracyPct}%
+                      {fmtGat(`${result.accuracyPct}%`)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
                     <p className="text-xs text-slate-500">الإجابات الصحيحة</p>
                     <p className="mt-0.5 font-en text-xl font-extrabold text-emerald-700">
-                      {result.correctCount} / {result.totalQuestions}
+                      {fmtGat(`${result.correctCount} / ${result.totalQuestions}`)}
                     </p>
                   </div>
                 </div>
@@ -611,18 +628,18 @@ export function PublicDiagnosticPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700">
-                          {idx + 1}
+                          {fmtGat(String(idx + 1))}
                         </span>
                         <div>
                           <p className="text-sm font-bold text-slate-900">{stripAnswerHintSuffix(sk.skill_title_ar)}</p>
                           <p className="text-xs text-slate-500">
-                            أجبت بشكل صحيح على {sk.correct} من {sk.total} أسئلة
+                            {fmtGat(`أجبت بشكل صحيح على ${sk.correct} من ${sk.total} أسئلة`)}
                           </p>
                         </div>
                       </div>
 
                       <Badge variant={sk.accuracy_pct < 50 ? 'danger' : 'warning'}>
-                        الدقة {sk.accuracy_pct}%
+                        {fmtGat(`الدقة ${sk.accuracy_pct}%`)}
                       </Badge>
                     </div>
 

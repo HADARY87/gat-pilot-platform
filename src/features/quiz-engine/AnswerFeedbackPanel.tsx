@@ -1,5 +1,8 @@
+﻿import { ConceptLabPanel } from '../../components/ConceptLabPanel';
 import { useState } from 'react';
 import { BookOpen, CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
+import { useActiveExam } from '../../context/ActiveExamContext';
+import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
 import type {
   DistractorExplanations,
   OptionKey,
@@ -22,7 +25,11 @@ export interface AnswerFeedbackPanelProps {
   result: SubmitAnswerResult;
   question?: { distractor_explanations?: DistractorExplanations | null } | null;
   videoUrl?: string | null;
+  examSlug?: string | null;
   onReviewExplanation?: () => void;
+  labType?: string | null;
+  triggerHint?: string | null;
+  coreSolution?: string | null;
 }
 
 export function AnswerFeedbackPanel({
@@ -31,8 +38,21 @@ export function AnswerFeedbackPanel({
   result,
   question,
   videoUrl,
+  examSlug,
   onReviewExplanation,
+  labType,
+  triggerHint,
+  coreSolution,
 }: AnswerFeedbackPanelProps) {
+  const { activeExam } = useActiveExam();
+  const isGatExam = (examSlug ?? activeExam?.slug ?? '').toLowerCase() === 'gat';
+  const selectedOptionDisplay = isGatExam
+    ? GAT_ARABIC_OPTION_LABELS[selectedOption]
+    : ARABIC_OPTION_NAMES[selectedOption];
+  const correctOptionDisplay = isGatExam
+    ? GAT_ARABIC_OPTION_LABELS[result.correct_option]
+    : ARABIC_OPTION_NAMES[result.correct_option];
+
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const quadrant = SPEED_QUADRANT_META[result.speed_quadrant];
   const specificDistractorText =
@@ -60,7 +80,7 @@ export function AnswerFeedbackPanel({
               <p className="text-base font-bold text-slate-900">
                 {result.is_correct
                   ? 'أحسنت! إجابة صحيحة'
-                  : `إجابة غير صحيحة — الإجابة الصحيحة هي (${ARABIC_OPTION_NAMES[result.correct_option]})`}
+                  : `إجابة غير صحيحة — الإجابة الصحيحة هي (${correctOptionDisplay})`}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
                 {quadrant.shortDescAr}
@@ -77,11 +97,11 @@ export function AnswerFeedbackPanel({
         <div className="flex flex-col gap-1.5 rounded-xl border border-white/80 bg-white/80 ps-3 pe-3 py-2.5 text-xs text-slate-700 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <Clock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
           <span>
-            زمنك في هذا السؤال: <strong className="text-slate-900">{result.time_spent_sec} ثانية</strong>
+            زمنك في هذا السؤال: <strong className="text-slate-900">{fmtGat(`${result.time_spent_sec} ثانية`)}</strong>
           </span>
           <span className="text-slate-300">|</span>
           <span>
-            الزمن المعياري: <strong className="text-slate-900">{result.target_time_sec} ثانية</strong>
+            الزمن المعياري: <strong className="text-slate-900">{fmtGat(`${result.target_time_sec} ثانية`)}</strong>
           </span>
         </div>
 
@@ -91,7 +111,11 @@ export function AnswerFeedbackPanel({
         ) : null}
 
         {/* Quick Trick Card above Detailed Explanation */}
-        <QuickTrickCard questionId={questionId} explanationAr={result.explanation_ar} />
+        <QuickTrickCard
+          questionId={questionId}
+          explanationAr={result.explanation_ar}
+          arabicNotation={isGatExam}
+        />
 
         {/* Common Trap Alert («فخ شائع») — rendered ONLY when the answer is incorrect */}
         {!result.is_correct ? (
@@ -104,7 +128,7 @@ export function AnswerFeedbackPanel({
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
               <span>
                 {specificDistractorText
-                  ? `تنبيه فخ شائع — لماذا الخيار (${selectedOption}) مضلل؟`
+                  ? `تنبيه فخ شائع — لماذا الخيار (${selectedOptionDisplay}) مضلل؟`
                   : 'تنبيه فخ شائع'}
               </span>
             </div>
@@ -113,8 +137,9 @@ export function AnswerFeedbackPanel({
               className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
               text={
                 specificDistractorText ||
-                `فخ شائع يقع فيه كثير من الطلاب عند التسرّع في الخيار (${selectedOption}) — راجع مفتاح الحل أدناه لتتجنبه في الاختبار.`
+                `فخ شائع يقع فيه كثير من الطلاب عند التسرّع في الخيار (${selectedOptionDisplay}) — راجع مفتاح الحل أدناه لتتجنبه في الاختبار.`
               }
+              arabicNotation={isGatExam}
             />
           </div>
         ) : null}
@@ -131,10 +156,17 @@ export function AnswerFeedbackPanel({
               <WatchVideoButton onClick={() => setIsVideoOpen(true)} />
             ) : null}
           </div>
+          {triggerHint ? (
+            <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
+              <strong className="text-emerald-900">المفتاح الذهني: </strong>
+              <MathText as="span" text={triggerHint} arabicNotation={isGatExam} />
+            </div>
+          ) : null}
           <MathText
             as="div"
             className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
-            text={result.explanation_ar}
+            text={coreSolution || result.explanation_ar}
+            arabicNotation={isGatExam}
           />
           <div className="mt-3">
             <SmartSolutionMediaBox
@@ -142,6 +174,7 @@ export function AnswerFeedbackPanel({
               fallbackVideoUrl={cleanVideoUrl}
               hideQuickTrick
               explanationAr={result.explanation_ar}
+              arabicNotation={isGatExam}
             />
           </div>
 
@@ -159,6 +192,13 @@ export function AnswerFeedbackPanel({
             </div>
           ) : null}
         </div>
+        {labType ? (
+          <ConceptLabPanel
+            labType={labType}
+            defaultOpen={!result.is_correct}
+            isLtr={!isGatExam && labType === 'step-grammar-trap'}
+          />
+        ) : null}
       </CardContent>
 
       <VideoExplanationModal
@@ -169,3 +209,4 @@ export function AnswerFeedbackPanel({
     </Card>
   );
 }
+

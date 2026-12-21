@@ -27,18 +27,21 @@ export const HandStrike: React.FC<HandMarkProps> = ({
         position: 'relative',
         alignItems: 'center',
         justifyContent: 'center',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        lineHeight: 1.35,
       }}
     >
-      <span style={{ position: 'relative', zIndex: 1 }}>{children}</span>
+      <span style={{ position: 'relative', zIndex: 1, maxWidth: '100%' }}>{children}</span>
       {p > 0 ? (
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           style={{
             position: 'absolute',
-            inset: '-5px -8px',
+            inset: '-4px -8px',
             width: 'calc(100% + 16px)',
-            height: 'calc(100% + 10px)',
+            height: 'calc(100% + 8px)',
             pointerEvents: 'none',
             zIndex: 2,
             overflow: 'visible',
@@ -94,19 +97,22 @@ export const HandCircle: React.FC<HandMarkProps> = ({
         position: 'relative',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '4px 10px',
+        padding: '6px 14px',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        lineHeight: 1.35,
       }}
     >
-      <span style={{ position: 'relative', zIndex: 1 }}>{children}</span>
+      <span style={{ position: 'relative', zIndex: 1, maxWidth: '100%' }}>{children}</span>
       {p > 0 ? (
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           style={{
             position: 'absolute',
-            inset: '-10px -16px',
-            width: 'calc(100% + 32px)',
-            height: 'calc(100% + 20px)',
+            inset: '-8px -14px',
+            width: 'calc(100% + 28px)',
+            height: 'calc(100% + 16px)',
             pointerEvents: 'none',
             zIndex: 2,
             overflow: 'visible',
@@ -147,7 +153,9 @@ export const MarkerHighlight: React.FC<HandMarkProps> = ({
         position: 'relative',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '4px 14px',
+        padding: '5px 14px',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
       }}
     >
       {p > 0 ? (
@@ -190,10 +198,13 @@ export const HandUnderline: React.FC<HandMarkProps> = ({
         position: 'relative',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingBottom: 9,
+        paddingBottom: 10,
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        lineHeight: 1.35,
       }}
     >
-      <span style={{ position: 'relative', zIndex: 1 }}>{children}</span>
+      <span style={{ position: 'relative', zIndex: 1, maxWidth: '100%' }}>{children}</span>
       {p > 0 ? (
         <svg
           viewBox="0 0 100 100"

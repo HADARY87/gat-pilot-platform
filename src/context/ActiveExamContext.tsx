@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { examService } from '../services';
-import { useAuth } from '../features/auth';
+import { useAuth } from '../features/auth/AuthContext';
 import type { Exam } from '../types/domain';
 
 const STORAGE_ID_KEY = 'gat_pilot_selected_exam_id';
@@ -76,6 +76,7 @@ export const ActiveExamProvider: React.FC<{
     queryKey: ['active-exams', hasSession],
     queryFn: () => examService.getActiveExams(),
     enabled: hasSession,
+    staleTime: 10 * 60_000,
   });
 
   const exams = useMemo(() => mergeWithDefaultExams(dbExams), [dbExams]);
@@ -116,52 +117,58 @@ export const ActiveExamProvider: React.FC<{
     }
   }, [activeExam?.slug]);
 
-  const handleSelectExam = (exam: Exam) => {
-    const resolved =
-      dbExams.find((e) => e.slug.toLowerCase() === exam.slug.toLowerCase()) ?? exam;
+  const handleSelectExam = useCallback(
+    (exam: Exam) => {
+      const resolved =
+        dbExams.find((e) => e.slug.toLowerCase() === exam.slug.toLowerCase()) ?? exam;
 
-    setOverrideExamId(resolved.id);
-    setOverrideExamSlug(resolved.slug);
+      setOverrideExamId(resolved.id);
+      setOverrideExamSlug(resolved.slug);
 
-    try {
-      localStorage.setItem(STORAGE_ID_KEY, resolved.id);
-      localStorage.setItem(STORAGE_SLUG_KEY, resolved.slug);
-    } catch {
-      // تجاهل أخطاء التخزين المحلي
-    }
+      try {
+        localStorage.setItem(STORAGE_ID_KEY, resolved.id);
+        localStorage.setItem(STORAGE_SLUG_KEY, resolved.slug);
+      } catch {
+        // تجاهل أخطاء التخزين المحلي
+      }
 
-    // If a fallback entry was clicked before DB row loaded, resolve real UUID by slug
-    if (resolved.id.startsWith('fallback-')) {
-      void examService
-        .getExamBySlug(resolved.slug)
-        .then((dbExam) => {
-          setOverrideExamId(dbExam.id);
-          setOverrideExamSlug(dbExam.slug);
-          try {
-            localStorage.setItem(STORAGE_ID_KEY, dbExam.id);
-            localStorage.setItem(STORAGE_SLUG_KEY, dbExam.slug);
-          } catch {
-            // ignore
-          }
-          void queryClient.invalidateQueries();
-        })
-        .catch(() => {
-          void queryClient.invalidateQueries();
-        });
-    } else {
-      void queryClient.invalidateQueries();
-    }
-  };
+      // If a fallback entry was clicked before DB row loaded, resolve real UUID by slug
+      if (resolved.id.startsWith('fallback-')) {
+        void examService
+          .getExamBySlug(resolved.slug)
+          .then((dbExam) => {
+            setOverrideExamId(dbExam.id);
+            setOverrideExamSlug(dbExam.slug);
+            try {
+              localStorage.setItem(STORAGE_ID_KEY, dbExam.id);
+              localStorage.setItem(STORAGE_SLUG_KEY, dbExam.slug);
+            } catch {
+              // ignore
+            }
+            void queryClient.invalidateQueries();
+          })
+          .catch(() => {
+            void queryClient.invalidateQueries();
+          });
+      } else {
+        void queryClient.invalidateQueries();
+      }
+    },
+    [dbExams, queryClient]
+  );
+
+  const contextValue = useMemo<ActiveExamContextValue>(
+    () => ({
+      exams,
+      activeExam,
+      setActiveExam: handleSelectExam,
+      isLoading,
+    }),
+    [exams, activeExam, handleSelectExam, isLoading]
+  );
 
   return (
-    <ActiveExamContext.Provider
-      value={{
-        exams,
-        activeExam,
-        setActiveExam: handleSelectExam,
-        isLoading,
-      }}
-    >
+    <ActiveExamContext.Provider value={contextValue}>
       {children}
     </ActiveExamContext.Provider>
   );

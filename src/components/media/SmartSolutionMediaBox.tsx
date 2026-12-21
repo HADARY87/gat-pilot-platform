@@ -11,6 +11,7 @@ export interface QuickTrickCardProps {
   questionId?: UUID;
   explanationAr?: string | null;
   className?: string;
+  arabicNotation?: boolean;
 }
 
 function normalizeForOverlapCheck(input: string | null | undefined): string {
@@ -41,6 +42,7 @@ export function QuickTrickCard({
   questionId,
   explanationAr,
   className = '',
+  arabicNotation,
 }: QuickTrickCardProps) {
   const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
   const quickTrick = solutionQuery.data?.quick_trick?.trim() || null;
@@ -58,11 +60,14 @@ export function QuickTrickCard({
         <Sparkles className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
         <span>مفتاح الحل السريع</span>
       </div>
-      <MathText
-        as="div"
-        className="mt-1.5 text-xs font-semibold leading-relaxed text-[#090D16] sm:text-sm"
-        text={quickTrick}
-      />
+      <div dir="rtl" style={{ unicodeBidi: 'isolate' }} className="mt-1.5">
+        <MathText
+          as="div"
+          className="text-xs font-semibold leading-7 text-[#090D16] sm:text-sm"
+          text={quickTrick}
+          arabicNotation={arabicNotation}
+        />
+      </div>
     </div>
   );
 }
@@ -72,6 +77,7 @@ export interface SmartSolutionMediaBoxProps {
   fallbackVideoUrl?: string | null;
   hideQuickTrick?: boolean;
   explanationAr?: string | null;
+  arabicNotation?: boolean;
 }
 
 /**
@@ -85,6 +91,7 @@ export function SmartSolutionMediaBox({
   fallbackVideoUrl,
   hideQuickTrick = false,
   explanationAr,
+  arabicNotation,
 }: SmartSolutionMediaBoxProps) {
   const { user, profile } = useAuth();
   const [isVideoExpanded, setIsVideoExpanded] = useState(false);
@@ -121,11 +128,14 @@ export function SmartSolutionMediaBox({
             <Sparkles className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
             <span>مفتاح الحل السريع</span>
           </div>
-          <MathText
-            as="div"
-            className="mt-1.5 text-xs font-semibold leading-relaxed text-[#090D16] sm:text-sm"
-            text={quickTrick}
-          />
+          <div dir="rtl" style={{ unicodeBidi: 'isolate' }} className="mt-1.5">
+            <MathText
+              as="div"
+              className="text-xs font-semibold leading-7 text-[#090D16] sm:text-sm"
+              text={quickTrick}
+              arabicNotation={arabicNotation}
+            />
+          </div>
         </div>
       ) : null}
 

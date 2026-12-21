@@ -1,4 +1,4 @@
-// ============================================================================
+﻿// ============================================================================
 // Practice, Quiz Engine & SRS Mistake Service — Isolated Data Access Layer
 // GUARDRAIL 4: Zero-Leak Answer Protection via Server-Side SECURITY DEFINER RPCs
 // ============================================================================
@@ -162,6 +162,15 @@ const MISTAKE_COLUMNS =
 const REPORT_COLUMNS = 'id, question_id, user_id, reason, notes, status, created_at';
 
 export const practiceService = {
+  async getSkillsBySectionIds(sectionIds: string[]): Promise<Record<string, unknown>[]> {
+    if (!Array.isArray(sectionIds) || sectionIds.length === 0) return [];
+    const { data, error } = await supabase
+      .from('skills')
+      .select('*')
+      .in('section_id', sectionIds);
+    if (error) throw error;
+    return (data ?? []) as Record<string, unknown>[];
+  },
   /**
    * Fetches sanitized quiz questions via `get_quiz_questions` RPC.
    * Never exposes `correct_option`, `explanation_ar`, or `distractor_explanations`.
@@ -480,7 +489,7 @@ export const practiceService = {
       throw new Error(authError?.message ?? 'يرجى تسجيل الدخول لبدء الجلسة التدريبية.');
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('quiz_sessions')
       .insert({
         user_id: user.id,
@@ -492,6 +501,21 @@ export const practiceService = {
       })
       .select(QUIZ_SESSION_COLUMNS)
       .single();
+
+    if (error && /column .* does not exist|schema cache|400|bad request/i.test(error.message)) {
+      const minimalInsert = await supabase
+        .from('quiz_sessions')
+        .insert({
+          user_id: user.id,
+          exam_id: examId,
+          mode,
+          status: 'in_progress',
+        })
+        .select('id, user_id, exam_id, mode, status')
+        .single();
+      data = minimalInsert.data as typeof data;
+      error = minimalInsert.error;
+    }
 
     if (error || !data) {
       throw new Error(

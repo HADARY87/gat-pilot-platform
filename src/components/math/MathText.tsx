@@ -1,5 +1,7 @@
 import { Fragment, useMemo } from 'react';
 import katex from 'katex';
+import { useActiveExam } from '../../context/ActiveExamContext';
+import { formatArabicNotation } from '../../lib/arabicNotation';
 import { sanitizeKatexHtml } from '../../lib/htmlSanitizer';
 import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
 
@@ -7,6 +9,14 @@ export interface MathTextProps {
   text: string;
   className?: string;
   as?: 'span' | 'div' | 'p';
+  /** Optional GAT mode: formats digits (`0-9` -> `٠-٩`) and variables (`x, y, z` -> `س, ص, ع`). Auto-enabled for GAT when omitted; never affects STEP. */
+  arabicNotation?: boolean;
+}
+
+function isLikelyEnglishProse(input: string): boolean {
+  if (!input) return false;
+  const withoutLatexCmds = input.replace(/\\[A-Za-z]+/g, ' ');
+  return /[A-Za-z]{3,}\s+[A-Za-z]{3,}/.test(withoutLatexCmds);
 }
 
 type MathSegment =
@@ -17,57 +27,159 @@ type MathSegment =
 // Matches plain-text math inequalities, linear equations, division/arithmetic chains,
 // absolute-value expressions, algebraic sums, and standalone coefficient-variable terms
 // (e.g. -1 <= س <= 5, |2س - 4| <= 6, |2س - 4|, 2س - 4, 2س, -2/2 <= س <= 10/2, 12 ÷ 2 = 6)
-const NUM_SRC = '[-−–+]?\\s*\\d+(?:\\.\\d+)?';
-const VAR_CHAR_SRC = '[سصعأبجدهـكنمxyz](?![\\u0621-\\u064A\\u064B-\\u065FA-Za-z])';
-const COEFF_VAR_SRC = `${NUM_SRC}\\s*${VAR_CHAR_SRC}(?:\\^\\d+)?`;
-const SIMPLE_ATOM_SRC = `(?:${COEFF_VAR_SRC}|${VAR_CHAR_SRC}(?:\\^\\d+)?|${NUM_SRC}(?:\\^\\d+)?)`;
-const MATH_TERM_SRC = `(?:\\|[^|\\n]{1,40}\\||\\(${SIMPLE_ATOM_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${SIMPLE_ATOM_SRC})*\\)|${SIMPLE_ATOM_SRC})`;
+const DIGIT_SRC = '[0-9\\u0660-\\u0669]';
+const EXP_SRC = `(?:\\^(?:\\{${DIGIT_SRC}+\\}|${DIGIT_SRC}+)|[²³¹⁰⁴⁵⁶⁷⁸⁹]+)`;
+const NUM_SRC = `(?:[-−–+]\\s*)?${DIGIT_SRC}+(?:[.,٫]${DIGIT_SRC}+)?`;
+const FRAC_OR_NUM_SRC = `${NUM_SRC}(?:\\s*/\\s*${DIGIT_SRC}+)?`;
+const VAR_CHAR_SRC = `(?<![\\u0621-\\u064AA-Za-z])(?:نق|[سصعأبجدهـكنمرطلxyz])(?:${DIGIT_SRC})?(?![\\u0621-\\u064A\\u064B-\\u065FA-Za-z])`;
+const COEFF_VAR_SRC = `${NUM_SRC}\\s*${VAR_CHAR_SRC}${EXP_SRC}?`;
+const SIMPLE_ATOM_SRC = `(?:${COEFF_VAR_SRC}|${VAR_CHAR_SRC}${EXP_SRC}?|${FRAC_OR_NUM_SRC}${EXP_SRC}?)`;
+const PAREN_GROUP_SRC = `(?:(?:${COEFF_VAR_SRC}|${NUM_SRC}|${VAR_CHAR_SRC})\\s*)?\\(${SIMPLE_ATOM_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${SIMPLE_ATOM_SRC})*\\)`;
+const MATH_TERM_SRC = `(?:\\|[^|\\n]{1,40}\\||${PAREN_GROUP_SRC}|${SIMPLE_ATOM_SRC})`;
 const MATH_OPERAND_SRC = `(?:${MATH_TERM_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${MATH_TERM_SRC})*)`;
-const MATH_OP_SRC = '(?:<=|>=|[≤≥<>]=?|=|÷|\\s+/\\s+)';
+const MATH_OP_SRC = '(?:<=|>=|[≤≥≠<>]=?|=|÷|\\s+/\\s+)';
 const STANDALONE_ABS_SRC = '\\|[^|\\n]{1,40}\\|';
-const STANDALONE_ALGEBRA_SRC = `(?:${COEFF_VAR_SRC}(?:\\s*[+\\-−–×÷*/]\\s*${SIMPLE_ATOM_SRC})*)`;
+const STANDALONE_ALGEBRA_SRC = `(?:${COEFF_VAR_SRC}(?:\\s*[+\\-−–×÷*/^]\\s*${SIMPLE_ATOM_SRC})*)`;
+const STANDALONE_VAR_OP_SRC = `(?:(?:[-−–+]\\s*)?${VAR_CHAR_SRC}${EXP_SRC}?(?:\\s*[+\\-−–×÷*/^≤≥≠<>=]\\s*${SIMPLE_ATOM_SRC})+)`;
+const STANDALONE_ARITH_SRC = `(?:${SIMPLE_ATOM_SRC}(?:\\s*[+\\-−–×÷*/^]\\s*${SIMPLE_ATOM_SRC})+)`;
+const STANDALONE_POWER_OR_ROOT_SRC = `(?:√\\s*(?:\\([^()\\n]{1,40}\\)|${SIMPLE_ATOM_SRC})|(?:${FRAC_OR_NUM_SRC}|${VAR_CHAR_SRC})(?:\\s*√\\s*${SIMPLE_ATOM_SRC}|${EXP_SRC}))`;
+const STANDALONE_RATIO_SRC = `(?:${NUM_SRC}(?:(?:\\s+:\\s+|:)${NUM_SRC})+(?![\\s0-9\\u0660-\\u0669.,٫]*[/=+\\-−–×÷*]))`;
+const STANDALONE_FRAC_OR_SIGN_SRC = `(?:(?:[-−–+]\\s*)?${DIGIT_SRC}+(?:[.,٫]${DIGIT_SRC}+)?(?:\\s*/\\s*${DIGIT_SRC}+(?:[.,٫]${DIGIT_SRC}+)?)+)`;
 const PLAIN_MATH_EXPR_RE = new RegExp(
-  `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*|${STANDALONE_ABS_SRC}|${STANDALONE_ALGEBRA_SRC})`,
+  `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*|${STANDALONE_ABS_SRC}|${STANDALONE_POWER_OR_ROOT_SRC}|${STANDALONE_RATIO_SRC}|${STANDALONE_ALGEBRA_SRC}|${STANDALONE_VAR_OP_SRC}|${STANDALONE_ARITH_SRC}|${STANDALONE_FRAC_OR_SIGN_SRC})`,
   'g'
 );
-const ARABIC_VAR_TOKEN_RE = /([\u0600-\u06FF]+)/g;
+const RTL_EQUATION_ATOMIC_LTR_RE =
+  /((?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:(?<![0-9\u0660-\u0669])[-−–][0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?|[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
 const HAS_PLAIN_MATH_HINT_RE =
-  /[≤≥<>=÷]|(?:\s\/\s)|(?:\|[^|\n]+\|)|(?:\d\s*[سصعأبجدهـكنم](?![\u0621-\u064A\u064B-\u065F]))/;
+  /[≤≥≠<>=÷×^√²³¹⁰⁴⁵⁶⁷⁸⁹]|(?:\s\/\s)|(?:[0-9\u0660-\u0669](?:\s+:\s+|:)[0-9\u0660-\u0669])|(?:[0-9\u0660-\u0669]\s*[+\-−–×÷*/^]\s*[0-9\u0660-\u0669])|(?:[-−–][0-9\u0660-\u0669])|(?:\|[^|\n]+\|)|(?:[0-9\u0660-\u0669]\s*(?:نق|[سصعأبجدهـكنمرطل])(?![\u0621-\u064A\u064B-\u065F]))/;
+const HAS_GAT_VAR_OP_HINT_RE =
+  /(?:^|[\s(])(?<![\u0621-\u064AA-Za-z])(?:نق|[سصعأبجدهـكنمرطلxyz])(?:[0-9\u0660-\u0669])?(?![\u0621-\u064A\u064B-\u065FA-Za-z])\s*[+\-−–×÷*/^≤≥≠<>=]\s*[-−–+]?\s*(?:[0-9\u0660-\u0669]|نق|[سصعأبجدهـكنمرطلxyz]|\()/;
 
-function renderIsolatedLtrMathToken(expr: string, key: string) {
-  const subParts = expr.split(ARABIC_VAR_TOKEN_RE);
+function wrapBidiSafeNumericToken(token: string): string {
+  if (!/[\u0660-\u0669]/.test(token)) {
+    return token;
+  }
+  return `\u200E${token.replace(/([\u0660-\u0669]+(?:[.,٫][\u0660-\u0669]+)?)/g, '\u200E$1\u200E')}\u200E`;
+}
+
+function renderArabicRtlEquation(displayExpr: string, key: string) {
+  const parts = displayExpr.split(RTL_EQUATION_ATOMIC_LTR_RE);
   return (
-    <span
+    <bdi
+      key={key}
+      dir="rtl"
+      style={{ unicodeBidi: 'isolate' }}
+      className="mx-0.5 inline-block font-semibold tabular-nums"
+    >
+      {parts.map((chunk, i) => {
+        if (!chunk) return null;
+        if (i % 2 === 1) {
+          return (
+            <bdi
+              key={`${key}-num-${i}`}
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="inline-block tabular-nums"
+            >
+              {wrapBidiSafeNumericToken(chunk)}
+            </bdi>
+          );
+        }
+        return <Fragment key={`${key}-eq-${i}`}>{chunk}</Fragment>;
+      })}
+    </bdi>
+  );
+}
+
+function renderIsolatedLtrMathToken(expr: string, key: string, arabicNotation = false) {
+  const displayExpr = arabicNotation ? formatArabicNotation(expr, { enabled: true }) : expr;
+
+  // In GAT Arabic mode, keep algebraic/arithmetic equations dir="rtl" so expressions like
+  // `ص = -٢س + ٧`, `١٠٠ + ٣٢ = ١٣٢`, and `١٣٢/٦ = ٢٢` read naturally right-to-left while
+  // isolating only atomic numeric tokens, slash fractions, percentages, and negative numbers.
+  const hasArabicLetters = /[\u0621-\u064A]/.test(displayExpr);
+  const hasEquationOrBinaryOp =
+    /[=≤≥≠<>+×÷]/.test(displayExpr) ||
+    /[0-9\u0660-\u0669]\s*[-−–]\s*[0-9\u0660-\u0669]/.test(displayExpr);
+
+  if (arabicNotation && (hasArabicLetters || hasEquationOrBinaryOp)) {
+    return renderArabicRtlEquation(displayExpr, key);
+  }
+
+  return (
+    <bdi
       key={key}
       dir="ltr"
       style={{ unicodeBidi: 'isolate' }}
       className="mx-0.5 inline-block font-semibold tabular-nums"
     >
-      {subParts.map((chunk, i) => {
-        if (!chunk) return null;
-        if (i % 2 === 1) {
-          // Isolate strong-RTL Arabic variable letters inside the LTR span so UBA never
-          // reverses operands, division quotients, 2س terms, or mirrors comparison operators.
-          return (
-            <bdi key={`${key}-ar-${i}`} dir="rtl" style={{ unicodeBidi: 'isolate' }}>
-              {chunk}
-            </bdi>
-          );
-        }
-        return <Fragment key={`${key}-op-${i}`}>{chunk}</Fragment>;
-      })}
-    </span>
+      {arabicNotation ? wrapBidiSafeNumericToken(displayExpr) : displayExpr}
+    </bdi>
   );
 }
 
-function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
-  if (!HAS_PLAIN_MATH_HINT_RE.test(value)) {
-    return <Fragment key={keyPrefix}>{value}</Fragment>;
+const STANDALONE_NUMERIC_TOKEN_RE =
+  /((?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:[-−–+]?[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
+
+function renderProseWithIsolatedNumbers(
+  text: string,
+  keyPrefix: string,
+  arabicNotation: boolean
+) {
+  const formatted = arabicNotation ? formatArabicNotation(text, { enabled: true }) : text;
+  // Only isolate standalone numeric/fraction tokens inside Arabic prose (never alter pure English/STEP prose)
+  const normalizedFormatted = formatted.replace(
+    /([\u0621-\u064A]+)\s*([²³¹⁰⁴⁵⁶⁷⁸⁹]+)/g,
+    '<bdi dir="rtl" style="unicode-bidi:isolate">$1$2</bdi>'
+  );
+  void normalizedFormatted;
+  if (!/[\u0600-\u06FF]/.test(formatted) || !/[0-9\u0660-\u0669]/.test(formatted)) {
+    return <Fragment key={keyPrefix}>{formatted}</Fragment>;
+  }
+
+  const chunks = formatted.split(STANDALONE_NUMERIC_TOKEN_RE);
+  if (chunks.length === 1) {
+    return <Fragment key={keyPrefix}>{formatted}</Fragment>;
+  }
+
+  return (
+    <Fragment key={keyPrefix}>
+      {chunks.map((chunk, idx) => {
+        if (!chunk) return null;
+        if (idx % 2 === 1) {
+          return (
+            <bdi
+              key={`${keyPrefix}-num-${idx}`}
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="inline-block tabular-nums"
+            >
+              {wrapBidiSafeNumericToken(chunk)}
+            </bdi>
+          );
+        }
+        return <Fragment key={`${keyPrefix}-txt-${idx}`}>{chunk}</Fragment>;
+      })}
+    </Fragment>
+  );
+}
+
+function renderPlainTextWithIsolatedMath(
+  value: string,
+  keyPrefix: number,
+  arabicNotation = false
+) {
+  const hasMathHint =
+    HAS_PLAIN_MATH_HINT_RE.test(value) ||
+    (arabicNotation && HAS_GAT_VAR_OP_HINT_RE.test(value));
+  if (!hasMathHint) {
+    return renderProseWithIsolatedNumbers(value, String(keyPrefix), arabicNotation);
   }
 
   const parts = value.split(PLAIN_MATH_EXPR_RE);
   if (parts.length === 1) {
-    return <Fragment key={keyPrefix}>{value}</Fragment>;
+    return renderProseWithIsolatedNumbers(value, String(keyPrefix), arabicNotation);
   }
 
   return (
@@ -75,9 +187,9 @@ function renderPlainTextWithIsolatedMath(value: string, keyPrefix: number) {
       {parts.map((part, idx) => {
         if (!part) return null;
         if (idx % 2 === 1) {
-          return renderIsolatedLtrMathToken(part, `${keyPrefix}-${idx}`);
+          return renderIsolatedLtrMathToken(part, `${keyPrefix}-${idx}`, arabicNotation);
         }
-        return <Fragment key={`${keyPrefix}-${idx}`}>{part}</Fragment>;
+        return renderProseWithIsolatedNumbers(part, `${keyPrefix}-${idx}`, arabicNotation);
       })}
     </Fragment>
   );
@@ -101,10 +213,17 @@ function findClosingInlineDollar(input: string, startIndex: number): number {
   return -1;
 }
 
+function repairControlCharCorruptedLatex(input: string): string {
+  return input
+    .replace(/\x09(ext\s*\{|imes\b|heta\b|riangle\b)/g, '\\t$1')
+    .replace(/\x0c(rac\s*\{)/g, '\\f$1')
+    .replace(/\x08(egin\s*\{|eta\b)/g, '\\b$1');
+}
+
 function normalizeRawLatexInText(input: string): string {
   if (!input) return '';
 
-  let cleaned = input;
+  let cleaned = repairControlCharCorruptedLatex(input);
 
   // Fix malformed backslash-as-division after sqrt (e.g. sqrt{3}\10 or \sqrt{3}\10 -> \frac{\sqrt{3}}{10})
   cleaned = cleaned.replace(
@@ -213,17 +332,19 @@ export function tokenizeMathText(input: string): MathSegment[] {
   return segments;
 }
 
-function normalizeLatexEscapes(latex: string): string {
+function normalizeLatexEscapes(latex: string, arabicNotation = false): string {
   // Collapse double-escaped LaTeX commands coming from JSON/DB strings (e.g. \\frac -> \frac, \\pi -> \pi)
-  return latex.replace(/\\\\([A-Za-z]+)/g, '\\$1');
+  const unescaped = repairControlCharCorruptedLatex(latex).replace(/\\\\([A-Za-z]+)/g, '\\$1');
+  return arabicNotation ? unescaped.replace(/\\pi\b/g, 'ط') : unescaped;
 }
 
 function isolateArabicInKatexHtml(sanitizedHtml: string): string {
   if (!/[\u0600-\u06FF]/.test(sanitizedHtml)) {
     return sanitizedHtml;
   }
-  // Isolate strong-RTL Arabic variable letters inside KaTeX visual HTML (excluding raw TeX
-  // <annotation> blocks) so UBA never mirrors <= / >= or flips bounds around س in LTR math.
+  // Isolate strong-RTL Arabic variable letters (never Arabic-Indic digits) inside KaTeX
+  // visual HTML (excluding raw TeX <annotation> blocks) so UBA keeps digits, signs, and
+  // coefficients like 2س or fractions in strict mathematical LTR order.
   return sanitizedHtml
     .split(/(<annotation\b[^>]*>[\s\S]*?<\/annotation>)/gi)
     .map((part, idx) => {
@@ -231,10 +352,15 @@ function isolateArabicInKatexHtml(sanitizedHtml: string): string {
       return part.replace(
         /(>)([^<]*[\u0600-\u06FF][^<]*)(<)/g,
         (_m, open: string, text: string, close: string) => {
-          const isolated = text.replace(
-            /([\u0600-\u06FF]+)/g,
-            '<span dir="rtl" style="unicode-bidi:isolate">$1</span>'
-          );
+          const isolated = text
+            .replace(
+              /([\u0621-\u064A\u064B-\u065F]+)/g,
+              '<bdi dir="rtl" style="unicode-bidi:isolate">$1</bdi>'
+            )
+            .replace(
+              /([\u0660-\u0669]+(?:[.,٫][\u0660-\u0669]+)*)/g,
+              '\u200E$1\u200E'
+            );
           return `${open}${isolated}${close}`;
         }
       );
@@ -242,15 +368,37 @@ function isolateArabicInKatexHtml(sanitizedHtml: string): string {
     .join('');
 }
 
-function renderLatexSafely(latex: string, displayMode: boolean): string {
-  const rendered = katex.renderToString(normalizeLatexEscapes(latex), {
+const HTML_ENTITY_SPLIT_RE = /(&(?:#[0-9]+|#x[0-9a-fA-F]+|[A-Za-z]+);)/g;
+
+function applyArabicNotationToKatexHtml(sanitizedHtml: string): string {
+  return sanitizedHtml
+    .split(/(<annotation\b[^>]*>[\s\S]*?<\/annotation>)/gi)
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part;
+      return part.replace(/(>)([^<]+)(<)/g, (_m, open: string, text: string, close: string) => {
+        const formatted = text
+          .split(HTML_ENTITY_SPLIT_RE)
+          .map((chunk, chunkIdx) =>
+            chunkIdx % 2 === 1 ? chunk : formatArabicNotation(chunk, { enabled: true })
+          )
+          .join('');
+        return `${open}${formatted}${close}`;
+      });
+    })
+    .join('');
+}
+
+function renderLatexSafely(latex: string, displayMode: boolean, arabicNotation = false): string {
+  const rendered = katex.renderToString(normalizeLatexEscapes(latex, arabicNotation), {
     displayMode,
     throwOnError: false,
     strict: false,
     trust: false,
     output: 'htmlAndMathml',
   });
-  return isolateArabicInKatexHtml(sanitizeKatexHtml(rendered));
+  const sanitized = sanitizeKatexHtml(rendered);
+  const formatted = arabicNotation ? applyArabicNotationToKatexHtml(sanitized) : sanitized;
+  return isolateArabicInKatexHtml(formatted);
 }
 
 /**
@@ -258,7 +406,17 @@ function renderLatexSafely(latex: string, displayMode: boolean): string {
  * Every math expression (both LaTeX and plain-text inequalities) is isolated in
  * `dir="ltr"` + `unicode-bidi: isolate` to prevent RTL sign or inequality inversion.
  */
-export function MathText({ text, className = '', as: Component = 'span' }: MathTextProps) {
+export function MathText({
+  text,
+  className = '',
+  as: Component = 'span',
+  arabicNotation,
+}: MathTextProps) {
+  const { activeExam } = useActiveExam();
+  const effectiveArabicNotation =
+    arabicNotation ??
+    ((activeExam?.slug ?? '').toLowerCase() === 'gat' && !isLikelyEnglishProse(text));
+
   const renderedSegments = useMemo(() => {
     const tokens = tokenizeMathText(sanitizeQuestionText(text));
     return tokens.map((segment) => {
@@ -267,16 +425,24 @@ export function MathText({ text, className = '', as: Component = 'span' }: MathT
       }
       return {
         ...segment,
-        html: renderLatexSafely(segment.latex, segment.type === 'block-math'),
+        html: renderLatexSafely(
+          segment.latex,
+          segment.type === 'block-math',
+          effectiveArabicNotation
+        ),
       };
     });
-  }, [text]);
+  }, [text, effectiveArabicNotation]);
 
   return (
-    <Component className={`whitespace-pre-line leading-relaxed ${className}`.trim()}>
+    <Component
+      dir={effectiveArabicNotation ? 'rtl' : undefined}
+      style={effectiveArabicNotation ? { unicodeBidi: 'isolate' } : undefined}
+      className={`whitespace-pre-line leading-relaxed ${className}`.trim()}
+    >
       {renderedSegments.map((segment, index) => {
         if (segment.type === 'text') {
-          return renderPlainTextWithIsolatedMath(segment.value, index);
+          return renderPlainTextWithIsolatedMath(segment.value, index, effectiveArabicNotation);
         }
 
         if (segment.type === 'block-math') {

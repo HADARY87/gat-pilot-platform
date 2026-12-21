@@ -1,6 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { FONT_ARABIC, SEMANTIC_COLORS, type ExamPalette } from '../theme';
+import { formatArabicNotation } from '../lib/arabicNotation';
+import { FONT_ARABIC, FONT_LATIN, SEMANTIC_COLORS, type ExamPalette } from '../theme';
 
 export interface CockpitChromeProps {
   palette: ExamPalette;
@@ -8,6 +9,7 @@ export interface CockpitChromeProps {
   skillBadgeAr: string;
   chapters: [string, string, string, string, string];
   sceneRanges: readonly [number, number][];
+  arabicNotation?: boolean;
   children: React.ReactNode;
 }
 
@@ -17,8 +19,13 @@ export const CockpitChrome: React.FC<CockpitChromeProps> = ({
   skillBadgeAr,
   chapters,
   sceneRanges,
+  arabicNotation = true,
   children,
 }) => {
+  const fmt = (text: string) =>
+    arabicNotation ? formatArabicNotation(text, { enabled: true }) : text;
+  const activeFont = arabicNotation ? FONT_ARABIC : FONT_LATIN;
+  const activeDir: 'rtl' | 'ltr' = arabicNotation ? 'rtl' : 'ltr';
   const frame = useCurrentFrame();
 
   const glowX = 50 + Math.sin(frame / 95) * 14;
@@ -31,15 +38,14 @@ export const CockpitChrome: React.FC<CockpitChromeProps> = ({
 
   return (
     <AbsoluteFill
-      dir="rtl"
+      dir={activeDir}
       style={{
         backgroundColor: SEMANTIC_COLORS.bg,
-        fontFamily: FONT_ARABIC,
+        fontFamily: activeFont,
         color: SEMANTIC_COLORS.textPrimary,
         overflow: 'hidden',
       }}
     >
-      {/* Subtle Paper Dot Grid */}
       <AbsoluteFill
         style={{
           backgroundImage: `radial-gradient(${SEMANTIC_COLORS.dotGrid} 1.35px, transparent 1.35px)`,
@@ -47,14 +53,12 @@ export const CockpitChrome: React.FC<CockpitChromeProps> = ({
         }}
       />
 
-      {/* Soft Ambient Studio Glow */}
       <AbsoluteFill
         style={{
           background: `radial-gradient(circle at ${glowX}% ${glowY}%, ${palette.primaryGlow} 0%, rgba(248, 250, 252, 0) 64%)`,
         }}
       />
 
-      {/* Top 96px High-Contrast Frosted Glass Header */}
       <div
         style={{
           position: 'absolute',
@@ -122,25 +126,28 @@ export const CockpitChrome: React.FC<CockpitChromeProps> = ({
                 </div>
                 <span
                   style={{
+                    fontFamily: activeFont,
                     fontSize: 12.5,
                     fontWeight: isActive ? 700 : 500,
                     textAlign: 'center',
+                    lineHeight: 1.3,
                     color: isActive
                       ? SEMANTIC_COLORS.textPrimary
                       : isPast
                         ? palette.accentText
                         : SEMANTIC_COLORS.textMuted,
                     whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
                   }}
                 >
-                  {label}
+                  {fmt(label)}
                 </span>
               </div>
             );
           })}
         </div>
 
-        {/* Header Meta Row: Skill Badge & Brand Pill */}
         <div
           style={{
             display: 'flex',
@@ -168,9 +175,12 @@ export const CockpitChrome: React.FC<CockpitChromeProps> = ({
                 height: 7,
                 borderRadius: 999,
                 backgroundColor: palette.primary,
+                flexShrink: 0,
               }}
             />
-            <span>{skillBadgeAr}</span>
+            <span style={{ fontFamily: activeFont, lineHeight: 1.35, whiteSpace: 'nowrap' }}>
+              {fmt(skillBadgeAr)}
+            </span>
           </div>
 
           <div
@@ -197,19 +207,21 @@ export const CockpitChrome: React.FC<CockpitChromeProps> = ({
             </svg>
             <span
               style={{
+                fontFamily: activeFont,
                 fontSize: 12.5,
                 fontWeight: 700,
                 color: SEMANTIC_COLORS.textPrimary,
                 letterSpacing: '0.01em',
+                lineHeight: 1.35,
+                whiteSpace: 'nowrap',
               }}
             >
-              {brandNameAr}
+              {fmt(brandNameAr)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Strict Safe Area Container (656px × 588px below 96px top header) */}
       <div
         style={{
           position: 'absolute',

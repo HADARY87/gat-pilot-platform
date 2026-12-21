@@ -1,0 +1,928 @@
+{
+  "summary": {
+    "total": 400,
+    "bySubject": {
+      "math": 100,
+      "physics": 100,
+      "chemistry": 100,
+      "biology": 100
+    },
+    "byGrade": {
+      "10": 80,
+      "11": 120,
+      "12": 200
+    }
+  },
+  "plan": [
+    {
+      "concept_id": "math_10_01",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "التبرير والبرهان والمنطق الرياضي",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_10_02",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "التوازي والتعامد والميل",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_10_03",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "المثلثات المتطابقة والزوايا",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_10_04",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "العلاقات في المثلث والمنصفات",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_10_05",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "الأشكال الرباعية والمضلعات",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_10_06",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "التشابه والتحويلات الهندسية",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_10_07",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "الدائرة والأقواس والمماسات",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_11_01",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "الدوال والمتباينات والبرمجة الخطية",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_02",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "المصفوفات والعمليات عليها",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_03",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "المحددات وقاعدة كرامر والنظير الضربي",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_04",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "الأعداد المركبة والعمليات عليها",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_05",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "كثيرات الحدود والقسمة التركيبية",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_06",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "الجذور والأصفار ونظرية الباقي",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_07",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "تركيب الدوال والدالة العكسية والجذرية",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_08",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "العلاقات والدوال النسبية والتغير",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_11_09",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "المتتابعات والمتسلسلات الحسابية والهندسية",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_11_10",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "الاحتمالات والتباديل والتوافيق",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_11_11",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "حساب المثلثات وقانونا الجيوب وجيب التمام",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_12_01",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "تحليل الدوال والاتصال وسلوك الطرفين",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_02",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "القيم القصوى ومتوسط معدل التغير",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_03",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "الدوال الرئيسية والتحويلات الهندسية للمنحنيات",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_04",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "الدوال الأسية وحل المعادلات الأسية",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_05",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "الدوال اللوغاريتمية وخصائصها",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_06",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "المتطابقات المثلثية الأساسية ومجموع زاويتين",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_07",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "متطابقات ضعف الزاوية ونصفها وحل المعادلات",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_08",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "القطع المكافئ وخصائصه",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_09",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "القطع الناقص والدائرة",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_10",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "القطع الزائد وتحديد نوع القطع المخروطي",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_11",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "المتجهات في المستوى والضرب الداخلي",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_12",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "المتجهات في الفضاء والضرب الاتجاهي",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_13",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "الإحداثيات القطبية والصورة القطبية للأعداد المركبة",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_14",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "التوزيع الطبيعي وذات الحدين والإحصاء",
+      "quota": 3
+    },
+    {
+      "concept_id": "math_12_15",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "تقدير النهايات بيانياً وجبرياً",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_12_16",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "المشتقة وقواعد الاشتقاق والسرعة اللحظية",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_12_17",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "تطبيقات الاشتقاق والقيم العظمى والصغرى",
+      "quota": 2
+    },
+    {
+      "concept_id": "math_12_18",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "التكامل غير المحدد والمحدد والمساحة تحت المنحنى",
+      "quota": 2
+    },
+    {
+      "concept_id": "phys_10_01",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "القياس والوحدات والكميات القياسية والمتجهة",
+      "quota": 4
+    },
+    {
+      "concept_id": "phys_10_02",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "الحركة في خط مستقيم ومنحنيات الموقع والسرعة",
+      "quota": 4
+    },
+    {
+      "concept_id": "phys_10_03",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "التسارع ومعادلات الحركة والسقوط الحر",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_10_04",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "قوانين نيوتن للحركة والوزن",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_10_05",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "الاحتكاك والحركة على سطح مائل",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_10_06",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "المقذوفات والحركة الدائرية المنتظمة",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_01",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "قانون الجذب الكوني وحركة الكواكب",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_02",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الحركة الدورانية والعزم والاتزان",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_03",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الزخم والدفع وحفظ الزخم",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_04",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الشغل والقدرة والآلات البسيطة",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_05",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الطاقة الحركية والوضع وحفظ الطاقة",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_06",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الحرارة والديناميكا الحرارية والتمدد",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_07",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "حالات المادة والضغط ومبدأ باسكال وأرخميدس",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_08",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الاهتزازات والبندول وقانون هوك",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_09",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "خصائص الموجات وتداخلها",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_11_10",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "الصوت وتأثير دوبلر والرنين في الأعمدة الهوائية",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_01",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "أساسيات الضوء والاستقطاب وتأثير دوبلر للضوء",
+      "quota": 4
+    },
+    {
+      "concept_id": "phys_12_02",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الانعكاس والمرايا المستوية والكروية",
+      "quota": 4
+    },
+    {
+      "concept_id": "phys_12_03",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الانكسار وقانون سنل والانعكاس الكلي الداخلي",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_04",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "العدسات المحدبة والمقعرة وعيوب الإبصار",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_05",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "التداخل والحيود وتجربة شقي يونج",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_06",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الكهرباء الساكنة وقانون كولوم",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_07",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "المجال الكهربائي والجهد والمكثفات",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_08",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "التيار الكهربائي وقانون أوم والقدرة الكهربائية",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_09",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "دوائر التوالي والتوازي والمركبة",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_10",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "المجالات المغناطيسية والقوة المغناطيسية",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_11",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الحث الكهرومغناطيسي وقانون لنز والمحولات",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_12",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الكهرومغناطيسية ومطياف الكتلة والموجات",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_13",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "نظرية الكم والتأثير الكهروضوئي وتأثير كومبتون",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_14",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الذرة ونموذج بور وطيف الهيدروجين والليزر",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_15",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "إلكترونيات الحالة الصلبة وأشباه الموصلات والدايود",
+      "quota": 3
+    },
+    {
+      "concept_id": "phys_12_16",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "الفيزياء النووية والاضمحلال وعمر النصف",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_10_01",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "المادة وخواصها وتغيراتها والمخاليط",
+      "quota": 4
+    },
+    {
+      "concept_id": "chem_10_02",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "تركيب الذرة والنظائر والعدد الذري والكتلي",
+      "quota": 4
+    },
+    {
+      "concept_id": "chem_10_03",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "التفاعلات الكيميائية ووزن المعادلات وأنواعها",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_10_04",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "المول وعدد أفوجادرو والكتلة المولية",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_10_05",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "الصيغة الأولية والجزيئية والنسبة المئوية بالكتلة",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_10_06",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "الحسابات الكيميائية والمادة المحددة والمردود المئوي",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_01",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "التوزيع الإلكتروني ومبادئ أوفباو وباولي وهوند",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_02",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "الجدول الدوري وتدرج خواص العناصر",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_03",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "الروابط الأيونية وتسمية المركبات الأيونية",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_04",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "الروابط التساهمية وتراكيب لويس والتهجين",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_05",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "أشكال الجزيئات والقطبية والقوى بين الجزيئية",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_06",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "قوانين الغازات (بويل، شارل، جاي لوساك، العام)",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_07",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "قانون الغاز المثالي وقانون دالتون وجراهام",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_08",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "المحاليل والتركيز (المولارية والمولالية)",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_09",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "الخواص الجامعة للمحاليل والضغط الأسموزي",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_11_10",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "الحرارة الكيميائية والمحتوى الحراري وقانون هس",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_01",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "سرعة التفاعل ونظرية التصادم والعوامل المؤثرة",
+      "quota": 4
+    },
+    {
+      "concept_id": "chem_12_02",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "قوانين سرعة التفاعل ورتبة التفاعل",
+      "quota": 4
+    },
+    {
+      "concept_id": "chem_12_03",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "الاتزان الكيميائي وثابت الاتزان Keq",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_04",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مبدأ لوشاتلييه والعوامل المؤثرة في الاتزان",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_05",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "ثابت حاصل الذائبية Ksp والترسيب",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_06",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "نظريات الأحماض والقواعد (أرهينيوس، برونستد، لويس)",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_07",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "قوة الأحماض والقواعد وحساب pH و pOH",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_08",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "التعادل والمعايرة والمحاليل المنظمة",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_09",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "الأكسدة والاختزال وأعداد التأكسد",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_10",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "الخلايا الجلفانية وجهد الخلية القياسي",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_11",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "البطاريات والتحليل الكهربائي والتآكل",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_12",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "الهيدروكربونات (الألكانات والألكينات والألكاينات)",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_13",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "المتشكلات والهيدروكربونات الأروماتية",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_14",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "المجموعات الوظيفية: الهاليدات والكحولات والإيثرات والأمينات",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_15",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مركبات الكربونيل وتفاعلات المركبات العضوية",
+      "quota": 3
+    },
+    {
+      "concept_id": "chem_12_16",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "البوليمرات والكيمياء الحيوية (البروتينات والكربوهيدرات والليبيدات)",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_10_01",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مدخل علم الأحياء والتصنيف الحديث والممالك",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_10_02",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "البكتيريا والبدائيات والفيروسات والبريونات",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_10_03",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "الطلائعيات والفطريات وأهميتها البيئية",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_10_04",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مدخل إلى الحيوانات والإسفنجيات واللاسعات",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_10_05",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "الديدان والرخويات وتنوعها",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_10_06",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "المفصليات وشوكيات الجلد واللافقاريات الحبلية",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_11_01",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "الأسماك والبرمائيات والتكيفات الحيوية",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_11_02",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "الزواحف والطيور وخصائصها",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_11_03",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "الثدييات وتنوعها وتصنيفها",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_11_04",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "الجهاز الهيكلي والعضلي في الإنسان",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_11_05",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "الجهاز العصبي والحواس والعقاقير",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_11_06",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "جهاز الدوران والتنفس والإخراج",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_11_07",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "الجهاز الهضمي والتغذية والغدد الصماء",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_11_08",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "التكاثر والنمو في الإنسان",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_11_09",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "جهاز المناعة والمناعة المتخصصة وغير المتخصصة",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_01",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مقدمة في النباتات والنباتات اللاوعائية والوعائية",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_12_02",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "تركيب النبات والأنسجة والهرمونات النباتية",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_12_03",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "التكاثر في النباتات الزهرية",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_12_04",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الخلية وعضياتها والغشاء البلازمي والنقل الخلوي",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_12_05",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "البناء الضوئي والتفاعلات الضوئية وحلقة كالفن",
+      "quota": 4
+    },
+    {
+      "concept_id": "bio_12_06",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "التنفس الخلوي وحلقة كربس والتخمر",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_07",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الانقسام المتساوي ودورة الخلية والسرطان",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_08",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الانقسام المنصف والتكاثر الجنسي والتنوع الوراثي",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_09",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الوراثة المندلية ومربع بانيت",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_10",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الوراثة المعقدة وفصائل الدم والصفات المرتبطة بالجنس",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_11",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الوراثة الجزيئية: DNA و RNA وتضاعف DNA وبناء البروتين",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_12",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "الطفرات والتنظيم الجيني والتقنية الحيوية",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_13",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مبادئ علم البيئة وانتقال الطاقة وتدوير المواد",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_14",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "المجتمعات والمناطق الحيوية وديناميكية الجماعات",
+      "quota": 3
+    },
+    {
+      "concept_id": "bio_12_15",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "التنوع الحيوي والمحافظة عليه وسلوك الحيوان",
+      "quota": 3
+    }
+  ]
+}

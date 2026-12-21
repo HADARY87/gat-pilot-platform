@@ -1,4 +1,5 @@
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
 } from 'lucide-react';
 import { buildMediaUrl } from '../../lib/media';
 import { isEnglishContent } from '../../lib/textDirection';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import type { OptionKey, PublicQuestion, Skill, UUID } from '../../types/domain';
 import { Badge, Card, CardContent, CardHeader } from '../ui';
 import { MathText } from '../math/MathText';
@@ -40,6 +42,12 @@ export interface WrongAnswersReviewListProps {
 }
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+const GAT_OPTION_LABELS: Record<OptionKey, string> = {
+  A: 'أ',
+  B: 'ب',
+  C: 'ج',
+  D: 'د',
+};
 
 function getOptionText(q: PublicQuestion, key: OptionKey): string {
   switch (key) {
@@ -60,6 +68,9 @@ export function WrongAnswersReviewList({
   examSlug,
   defaultFilter,
 }: WrongAnswersReviewListProps) {
+  const { activeExam } = useActiveExam();
+  const isGatExam = (examSlug ?? activeExam?.slug ?? '').toLowerCase() === 'gat';
+
   const wrongItems = useMemo(() => items.filter((item) => !item.isCorrect), [items]);
   const [filter, setFilter] = useState<'wrong' | 'all'>(() =>
     defaultFilter ?? (wrongItems.length > 0 ? 'wrong' : 'all')
@@ -83,7 +94,7 @@ export function WrongAnswersReviewList({
               </h2>
               <Badge variant={wrongItems.length > 0 ? 'danger' : 'success'} size="md">
                 {wrongItems.length > 0
-                  ? `${wrongItems.length} ${wrongItems.length === 1 ? 'خطأ' : 'أخطاء'}`
+                  ? fmtGat(`${wrongItems.length} ${wrongItems.length === 1 ? 'خطأ' : 'أخطاء'}`)
                   : 'بدون أخطاء 🎉'}
               </Badge>
             </div>
@@ -103,7 +114,7 @@ export function WrongAnswersReviewList({
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
               ].join(' ')}
             >
-              الأخطاء فقط ({wrongItems.length})
+              {fmtGat(`الأخطاء فقط (${wrongItems.length})`)}
             </button>
             <button
               type="button"
@@ -115,7 +126,7 @@ export function WrongAnswersReviewList({
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
               ].join(' ')}
             >
-              جميع الأسئلة ({items.length})
+              {fmtGat(`جميع الأسئلة (${items.length})`)}
             </button>
           </div>
         </CardHeader>
@@ -125,7 +136,7 @@ export function WrongAnswersReviewList({
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-8 text-center space-y-2">
               <CheckCircle2 className="mx-auto h-9 w-9 text-[#059669]" aria-hidden="true" />
               <p className="text-sm font-extrabold text-emerald-950">
-                أداء رائع! أجبت على جميع الأسئلة بشكل صحيح 100%
+                {fmtGat('أداء رائع! أجبت على جميع الأسئلة بشكل صحيح 100%')}
               </p>
               <p className="text-xs text-emerald-800">
                 يمكنك الضغط على تبويب «جميع الأسئلة» لاستعراض الشروحات متى شئت.
@@ -162,7 +173,7 @@ export function WrongAnswersReviewList({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-extrabold text-slate-700">
-                        س{originalIndex + 1}
+                        {fmtGat(`س${originalIndex + 1}`)}
                       </span>
                       {skill?.title_ar ? (
                         <Badge variant="neutral" size="sm">
@@ -214,6 +225,7 @@ export function WrongAnswersReviewList({
                       as="div"
                       className="text-sm font-bold leading-loose text-slate-900 sm:text-base"
                       text={cleanedStem}
+                      arabicNotation={isGatExam && !isEnglish}
                     />
                   </div>
 
@@ -255,15 +267,18 @@ export function WrongAnswersReviewList({
                             }`}
                           >
                             <span
-                              dir="ltr"
-                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-en text-xs font-extrabold ${letterClass}`}
+                              dir={isGatExam && !isEnglish ? 'rtl' : 'ltr'}
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                                isGatExam && !isEnglish ? '' : 'font-en '
+                              }text-xs font-extrabold ${letterClass}`}
                             >
-                              {key}
+                              {isGatExam && !isEnglish ? GAT_OPTION_LABELS[key] : key}
                             </span>
                             <MathText
                               as="span"
                               className="min-w-0 flex-1 leading-relaxed"
                               text={getOptionText(item.question, key)}
+                              arabicNotation={isGatExam && !isEnglish}
                             />
                           </div>
 
@@ -294,7 +309,12 @@ export function WrongAnswersReviewList({
                         />
                         <div className="min-w-0 flex-1">
                           <p className="font-extrabold text-slate-900">الشرح المختصر:</p>
-                          <MathText as="div" className="mt-1 text-slate-800" text={item.explanationAr} />
+                          <MathText
+                            as="div"
+                            className="mt-1 text-slate-800"
+                            text={item.explanationAr}
+                            arabicNotation={isGatExam && !isEnglish}
+                          />
                         </div>
                       </div>
                     ) : (

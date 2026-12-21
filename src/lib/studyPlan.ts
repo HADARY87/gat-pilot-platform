@@ -369,3 +369,22 @@ export function buildGoogleCalendarStudyUrl(plan: StudentStudyPlan): string {
 
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
+
+/**
+ * Computes whole calendar days remaining from today (local midnight) until `targetExamDate` (`YYYY-MM-DD`).
+ */
+export function calculateDaysRemaining(targetExamDate: string | null | undefined): number | null {
+  if (!targetExamDate) {
+    return null;
+  }
+
+  const target = new Date(`${targetExamDate}T00:00:00`);
+  if (Number.isNaN(target.getTime())) {
+    return null;
+  }
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffMs = target.getTime() - todayStart.getTime();
+  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+}

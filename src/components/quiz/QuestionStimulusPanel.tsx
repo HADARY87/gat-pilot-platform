@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, RotateCcw, Volume2 } from 'lucide-react';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { buildMediaUrl } from '../../lib/media';
 import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
 import { isEnglishContent } from '../../lib/textDirection';
 import type { PublicQuestion } from '../../types/domain';
+import { MathText } from '../math/MathText';
 import { Card } from '../ui';
 
 export { SmartListeningPlayer } from './SmartListeningPlayer';
@@ -225,8 +227,11 @@ export interface ReadingPassageCardProps {
 }
 
 export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassageCardProps) {
+  const { activeExam } = useActiveExam();
   const [isExpanded, setIsExpanded] = useState(true);
   const isEnglish = isEnglishContent(passage, examSlug);
+  const isGatPassage =
+    !isEnglish && (examSlug ?? activeExam?.slug ?? '').toLowerCase() === 'gat';
 
   if (variant === 'desktop-sticky') {
     return (
@@ -245,7 +250,7 @@ export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassag
             isEnglish ? 'font-en text-left' : 'text-start',
           ].join(' ')}
         >
-          {passage}
+          {isGatPassage ? <MathText as="div" text={passage} arabicNotation /> : passage}
         </div>
       </Card>
     );
@@ -278,7 +283,7 @@ export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassag
             isEnglish ? 'font-en text-left' : 'text-start',
           ].join(' ')}
         >
-          {passage}
+          {isGatPassage ? <MathText as="div" text={passage} arabicNotation /> : passage}
         </div>
       ) : null}
     </Card>

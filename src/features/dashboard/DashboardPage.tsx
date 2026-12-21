@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clapperboard,
   KeyRound,
   Loader2,
@@ -12,21 +15,226 @@ import {
   Target,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
-import type { Skill, SkillPerformanceMetric } from '../../types/domain';
+import type { Section, Skill, SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, SmartHubModal } from '../../components/ui';
 import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { StudyPlanCard } from '../../components/StudyPlanCard';
 import { formatStudentDisplayName } from '../../lib/privacy';
+import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { useActiveExam } from '../../context/ActiveExamContext';
-import { AccessCodeRedemptionCard, useAuth } from '../auth';
-import { SkillCapsuleJourney } from './SkillCapsuleJourney';
+import { useAuth } from '../auth/AuthContext';
+import { calculateDaysRemaining } from './dailyPlanGenerator';
+
+const AccessCodeRedemptionCard = lazy(() =>
+  import('../auth/AccessCodeRedemptionCard').then((m) => ({
+    default: m.AccessCodeRedemptionCard,
+  }))
+);
+const SkillCapsuleJourney = lazy(() =>
+  import('./SkillCapsuleJourney').then((m) => ({
+    default: m.SkillCapsuleJourney,
+  }))
+);
+
+interface DashboardParentSkillGroup {
+  key: string;
+  titleAr: string;
+  weightLabel?: string;
+  skills: Skill[];
+}
+
+const GAT_PARENT_GROUP_DEFS: Array<{
+  key: string;
+  titleAr: string;
+  slugs: readonly string[];
+}> = [
+  {
+    key: 'gat-numbers-ops',
+    titleAr: 'الأعداد والعمليات والكسور',
+    slugs: [
+      'quant-divisibility',
+      'quant-fractions',
+      'quant-estimation-place-value',
+      'quant-units-currency',
+    ],
+  },
+  {
+    key: 'gat-algebra-powers',
+    titleAr: 'الجبر والأسس والجذور والمعادلات',
+    slugs: [
+      'algebra-arithmetic',
+      'quant-powers',
+      'quant-roots',
+      'quant-linear-equations',
+      'quant-identities',
+      'quant-inequalities',
+      'quant-patterns',
+    ],
+  },
+  {
+    key: 'gat-ratios-word',
+    titleAr: 'النسب والتناسب والمسائل الحياتية',
+    slugs: [
+      'quant-ratios',
+      'quant-percentages',
+      'quant-speed-distance',
+      'quant-work-ages',
+      'quant-life-cycles',
+      'quant-option-testing',
+    ],
+  },
+  {
+    key: 'gat-geometry',
+    titleAr: 'الهندسة والقياس والأشكال',
+    slugs: [
+      'geometry',
+      'quant-angles-polygons',
+      'quant-triangles-pythagoras',
+      'quant-similar-quadrilaterals',
+      'quant-circles',
+      'quant-shaded-areas',
+      'quant-3d-solids',
+      'quant-coordinate-geometry',
+      'quant-scale-drawing',
+    ],
+  },
+  {
+    key: 'gat-stats-compare',
+    titleAr: 'الإحصاء والرسوم والمقارنات',
+    slugs: [
+      'quant-averages-stats',
+      'quant-charts-graphs',
+      'quant-counting-probability',
+      'quant-comparisons-core',
+      'quant-insufficient-data',
+    ],
+  },
+  {
+    key: 'gat-analogy',
+    titleAr: 'التناظر اللفظي',
+    slugs: [
+      'analogy',
+      'verbal-analogy-basic',
+      'verbal-analogy-function',
+      'verbal-analogy-cause',
+      'verbal-analogy-direction',
+    ],
+  },
+  {
+    key: 'gat-completion',
+    titleAr: 'إكمال الجمل',
+    slugs: [
+      'sentence-completion',
+      'verbal-completion-connectors',
+      'verbal-completion-harmony',
+    ],
+  },
+  {
+    key: 'gat-contextual-error',
+    titleAr: 'الخطأ السياقي والمفردة الشاذة',
+    slugs: [
+      'contextual-error',
+      'verbal-error-splitting',
+      'verbal-error-traps',
+      'verbal-error-scope',
+      'verbal-odd-one-out',
+    ],
+  },
+  {
+    key: 'gat-reading',
+    titleAr: 'استيعاب المقروء وتحليل النصوص',
+    slugs: [
+      'reading-comprehension',
+      'verbal-reading-scanning',
+      'verbal-reading-centuries',
+      'verbal-reading-main-idea',
+      'verbal-reading-relations',
+      'verbal-reading-inference-vocab',
+    ],
+  },
+];
+
+const GAT_SLUG_TO_GROUP_KEY = new Map<string, string>(
+  GAT_PARENT_GROUP_DEFS.flatMap((def) => def.slugs.map((slug) => [slug, def.key] as const))
+);
+
+function buildDashboardParentGroups(
+  filteredSkills: Skill[],
+  sections: Section[],
+  isStepExam: boolean
+): DashboardParentSkillGroup[] {
+  if (filteredSkills.length === 0) return [];
+
+  if (isStepExam) {
+    const unified = buildUnifiedStepSections(sections, filteredSkills);
+    return unified
+      .filter((b) => b.skills.length > 0)
+      .map((b) => ({
+        key: `step:${b.key}`,
+        titleAr: `${b.titleAr} (${b.titleEn})`,
+        weightLabel: `${b.weightPct}%`,
+        skills: b.skills,
+      }));
+  }
+
+  const buckets = new Map<string, Skill[]>();
+  const extraBySection = new Map<string, Skill[]>();
+
+  for (const sk of filteredSkills) {
+    const groupKey = GAT_SLUG_TO_GROUP_KEY.get(sk.slug);
+    if (groupKey) {
+      const arr = buckets.get(groupKey) ?? [];
+      arr.push(sk);
+      buckets.set(groupKey, arr);
+    } else {
+      const secArr = extraBySection.get(sk.section_id) ?? [];
+      secArr.push(sk);
+      extraBySection.set(sk.section_id, secArr);
+    }
+  }
+
+  const groups: DashboardParentSkillGroup[] = [];
+  for (const def of GAT_PARENT_GROUP_DEFS) {
+    const items = buckets.get(def.key);
+    if (items && items.length > 0) {
+      groups.push({ key: def.key, titleAr: def.titleAr, skills: items });
+    }
+  }
+
+  const sectionTitleById = new Map(sections.map((s) => [s.id, s.title_ar] as const));
+  for (const [secId, items] of extraBySection.entries()) {
+    groups.push({
+      key: `extra:${secId}`,
+      titleAr: sectionTitleById.get(secId) ?? 'مهارات إضافية',
+      skills: items,
+    });
+  }
+
+  return groups;
+}
 
 /**
  * Tab 1: "مساري" (The Live Path)
- * - Clean Bright iPad Studio vertical path of the active exam's skills.
+ * - Clean Bright iPad Studio hierarchical path of Parent -> Sub-skills for the active exam.
  * - Distinguishes: Completed (#059669), Active Now (+1.5% عند الإتقان), Upcoming.
- * - Clicking any capsule opens the seamless 3-stage journey in place.
+ * - Clicking any sub-skill capsule opens the seamless 3-stage journey in place.
  */
+function getSkillMasteryBadge(metric?: SkillPerformanceMetric): {
+  label: string;
+  pct: number;
+  variant: 'success' | 'warning' | 'neutral';
+  barClass: string;
+} | null {
+  if (!metric || metric.attempts_count <= 0) return null;
+  const pct = Math.round((metric.correct_count / metric.attempts_count) * 100);
+  if (pct >= 85 && metric.attempts_count >= 3) {
+    return { label: 'متقن', pct, variant: 'success', barClass: 'bg-emerald-500' };
+  }
+  if (pct >= 60) {
+    return { label: 'قيد التقدّم', pct, variant: 'warning', barClass: 'bg-amber-500' };
+  }
+  return { label: 'تحتاج تركيزاً', pct, variant: 'neutral', barClass: 'bg-slate-400' };
+}
 export function DashboardPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -37,6 +245,7 @@ export function DashboardPage() {
   const [capsuleInitialStage, setCapsuleInitialStage] = useState<'foundation' | 'questions'>('foundation');
   const [stageRequestKey, setStageRequestKey] = useState(0);
   const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
+  const [expandedParentKeys, setExpandedParentKeys] = useState<Set<string>>(() => new Set());
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
 
   function openSkillCapsule(skill: Skill, stage: 'foundation' | 'questions') {
@@ -83,6 +292,10 @@ export function DashboardPage() {
 
   const sections = sectionsQuery.data ?? [];
   const skills = skillsQuery.data ?? [];
+  const examSlugLower = (activeExam?.slug ?? '').toLowerCase();
+  const isGatExam = examSlugLower === 'gat';
+  const isStepExam = examSlugLower === 'step';
+
   const filteredSkills = useMemo(
     () =>
       selectedSectionId === 'all'
@@ -90,6 +303,20 @@ export function DashboardPage() {
         : skills.filter((sk) => sk.section_id === selectedSectionId),
     [skills, selectedSectionId]
   );
+
+  const parentGroups = useMemo(
+    () => buildDashboardParentGroups(filteredSkills, sections, isStepExam),
+    [filteredSkills, sections, isStepExam]
+  );
+
+  function toggleParentGroup(groupKey: string) {
+    setExpandedParentKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) next.delete(groupKey);
+      else next.add(groupKey);
+      return next;
+    });
+  }
 
   // Reverse Bridge support: open a specific skill's foundation card when returning from a drill or "راجع الشرح"
   useEffect(() => {
@@ -103,11 +330,29 @@ export function DashboardPage() {
     }
   }, [location.pathname, location.state, navigate, skills]);
 
-  // Reset selected skill and section filter when switching active exam
+  // Auto-open subscription code redemption modal when arriving via ?redeem=1 and clean query param
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('redeem') === '1') {
+      setIsRedeemOpen(true);
+      params.delete('redeem');
+      const remainingSearch = params.toString();
+      navigate(
+        {
+          pathname: location.pathname,
+          search: remainingSearch ? `?${remainingSearch}` : '',
+        },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  // Reset selected skill, expanded groups, and section filter when switching active exam
   useEffect(() => {
     setSelectedSkill(null);
     setCapsuleInitialStage('foundation');
     setSelectedSectionId('all');
+    setExpandedParentKeys(new Set());
   }, [activeExam?.id]);
 
   // Scroll to top only when opening directly into questions stage (foundation mode handles its own worked-example scroll/focus)
@@ -142,6 +387,7 @@ export function DashboardPage() {
     () => skills.find((sk) => sk.id === activeSkillId) ?? skills[0] ?? null,
     [skills, activeSkillId]
   );
+
   const dueMistakesCount = overview?.due_mistakes_count ?? 0;
 
   const watermarkText =
@@ -151,20 +397,32 @@ export function DashboardPage() {
     <div className="min-h-dvh pb-8">
       <main className="mx-auto max-w-3xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
         {selectedSkill && hasResolvedExamId ? (
-          <SkillCapsuleJourney
-            examId={activeExam!.id}
-            examSlug={activeExam!.slug}
-            examTitleAr={examTitleAr}
-            skill={selectedSkill}
-            allSkills={skills.filter((sk) => sk.section_id === selectedSkill.section_id)}
-            onSelectSkill={(sk) => openSkillCapsule(sk, 'foundation')}
-            initialStage={capsuleInitialStage}
-            stageRequestKey={stageRequestKey}
-            currentReadinessPct={readinessPct}
-            studentName={formatStudentDisplayName(profile?.full_name)}
-            watermarkText={watermarkText}
-            onExit={() => setSelectedSkill(null)}
-          />
+          <Suspense
+            fallback={
+              <Card
+                padding="lg"
+                className="flex flex-col items-center justify-center gap-3 border-[#E2E8F0] bg-white py-14 text-center"
+              >
+                <Loader2 className="h-7 w-7 animate-spin text-[var(--brand-primary)]" />
+                <p className="text-sm font-semibold text-slate-600">جارٍ تحميل المهارة...</p>
+              </Card>
+            }
+          >
+            <SkillCapsuleJourney
+              examId={activeExam!.id}
+              examSlug={activeExam!.slug}
+              examTitleAr={examTitleAr}
+              skill={selectedSkill}
+              allSkills={skills.filter((sk) => sk.section_id === selectedSkill.section_id)}
+              onSelectSkill={(sk) => openSkillCapsule(sk, 'foundation')}
+              initialStage={capsuleInitialStage}
+              stageRequestKey={stageRequestKey}
+              currentReadinessPct={readinessPct}
+              studentName={formatStudentDisplayName(profile?.full_name)}
+              watermarkText={watermarkText}
+              onExit={() => setSelectedSkill(null)}
+            />
+          </Suspense>
         ) : (
           <div className="space-y-4">
             {/* Minimalist Track Header */}
@@ -182,16 +440,14 @@ export function DashboardPage() {
                 >
                   تدريب حر
                 </Button>
-                {!hasActiveSubscription ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    startIcon={<KeyRound className="h-4 w-4" />}
-                    onClick={() => setIsRedeemOpen(true)}
-                  >
-                    تفعيل كود
-                  </Button>
-                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  startIcon={<KeyRound className="h-4 w-4" />}
+                  onClick={() => setIsRedeemOpen(true)}
+                >
+                  {hasActiveSubscription ? 'اشتراكي / تفعيل كود' : 'تفعيل كود'}
+                </Button>
               </div>
             </div>
 
@@ -258,8 +514,8 @@ export function DashboardPage() {
                 <GuaranteeTrackerCard />
               </div>
             </details>
-            {/* Section Filter Bar for Skills Map */}
-            {sections.length > 1 ? (
+            {/* Section Filter Bar for Skills Map (hidden for STEP since its 4 weighted sections are the parent cards below) */}
+            {!isStepExam && sections.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -271,7 +527,7 @@ export function DashboardPage() {
                       : 'border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50',
                   ].join(' ')}
                 >
-                  جميع الأقسام ({skills.length})
+                  جميع الأقسام ({`${skills.length} مهارة`})
                 </button>
                 {sections.map((sec) => {
                   const secCount = skills.filter((s) => s.section_id === sec.id).length;
@@ -287,20 +543,20 @@ export function DashboardPage() {
                           : 'border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50',
                       ].join(' ')}
                     >
-                      {sec.title_ar} ({secCount})
+                      {sec.title_ar} ({`${secCount} مهارة`})
                     </button>
                   );
                 })}
               </div>
             ) : null}
 
-            {/* Vertical Live Path */}
+            {/* Hierarchical Vertical Live Path (Parent Skill -> Collapsible Sub-skills) */}
             {examsLoading || skillsQuery.isLoading ? (
               <Card padding="lg" className="flex flex-col items-center justify-center gap-3 border-[#E2E8F0] bg-white py-14 text-center">
                 <Loader2 className="h-7 w-7 animate-spin text-[var(--brand-primary)]" />
                 <p className="text-sm font-semibold text-slate-600">جارٍ تحميل خريطة المهارات...</p>
               </Card>
-            ) : filteredSkills.length === 0 ? (
+            ) : parentGroups.length === 0 ? (
               <Card padding="lg" className="border-[#E2E8F0] bg-white text-center text-sm text-slate-600">
                 لا توجد مهارات مضافة لهذا القسم حتى الآن.
               </Card>
@@ -312,99 +568,188 @@ export function DashboardPage() {
                   className="absolute bottom-6 start-[15px] top-6 w-0.5 bg-[#E2E8F0] sm:start-[19px]"
                 />
 
-                {filteredSkills.map((skill, idx) => {
-                  const metric = metricsBySkillId[skill.id];
-                  const isCompleted = completedIds.has(skill.id);
-                  const isActive = skill.id === activeSkillId;
-                  const hasVideo = Boolean(skill.video_url?.trim());
+                {parentGroups.map((group, groupIdx) => {
+                  const completedInGroup = group.skills.filter((sk) =>
+                    completedIds.has(sk.id)
+                  ).length;
+                  const isGroupCompleted =
+                    group.skills.length > 0 && completedInGroup === group.skills.length;
+                  const isGroupActive = group.skills.some((sk) => sk.id === activeSkillId);
+                  const isExpanded = expandedParentKeys.has(group.key);
 
                   return (
-                    <div key={skill.id} className="relative">
+                    <div key={group.key} className="relative">
                       {/* Path Node Indicator */}
                       <span
                         aria-hidden="true"
                         className={[
-                          'absolute -start-6 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-extrabold transition-all sm:-start-8 sm:h-9 sm:w-9',
-                          isCompleted
+                          'absolute -start-6 top-7 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border-2 text-xs font-extrabold transition-all sm:-start-8 sm:h-9 sm:w-9',
+                          isGroupCompleted
                             ? 'border-emerald-600 bg-emerald-600 text-white'
-                            : isActive
+                            : isGroupActive
                               ? 'border-[var(--brand-primary)] bg-white text-[var(--brand-primary)] ring-4 ring-[var(--brand-ring)]'
                               : 'border-[#CBD5E1] bg-white text-slate-500',
                         ].join(' ')}
                       >
-                        {isCompleted ? (
+                        {isGroupCompleted ? (
                           <CheckCircle2 className="h-4 w-4" />
                         ) : (
-                          <span dir="ltr" className="font-en">
-                            {idx + 1}
+                          <span dir="ltr" className={isGatExam ? '' : 'font-en'}>
+                            {fmtGat(String(groupIdx + 1))}
                           </span>
                         )}
                       </span>
 
-                      {/* Capsule Card */}
-                      <button
-                        type="button"
-                        onClick={() => openSkillCapsule(skill, 'foundation')}
+                      <div
                         className={[
-                          'group flex w-full items-center justify-between gap-3 rounded-2xl border bg-white p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] sm:p-5',
-                          isCompleted
-                            ? 'border-emerald-200 bg-emerald-50/35'
-                            : isActive
+                          'overflow-hidden rounded-2xl border bg-white transition-all',
+                          isGroupCompleted
+                            ? 'border-emerald-200 bg-emerald-50/25'
+                            : isGroupActive
                               ? 'border-[var(--brand-primary)] shadow-[0_8px_24px_var(--brand-ring)]'
                               : 'border-[#E2E8F0]',
                         ].join(' ')}
                       >
-                        <div className="min-w-0 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-sm font-extrabold text-[#090D16] sm:text-base">
-                              {stripAnswerHintSuffix(skill.title_ar)}
-                            </h2>
-
-                            {isActive ? (
-                              <Badge
-                                variant="primary"
-                                size="sm"
-                                icon={<Sparkles className="h-3 w-3" />}
-                              >
-                                +1.5% عند الإتقان
-                              </Badge>
-                            ) : isCompleted ? (
-                              <Badge variant="success" size="sm">
-                                مكتملة ✓
-                              </Badge>
-                            ) : null}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                            {hasVideo ? (
-                              <span className="inline-flex items-center gap-1 font-semibold text-[var(--brand-primary)]">
-                                <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>فيديو شرح في دقيقة</span>
-                              </span>
-                            ) : null}
-                            <span>
-                              {metric && metric.attempts_count > 0
-                                ? `دقتك: ${Math.round(
-                                    (metric.correct_count / metric.attempts_count) * 100
-                                  )}% (${metric.attempts_count} أسئلة)`
-                                : '3 أسئلة تطبيقية مباشرة'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <span
-                          className={[
-                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
-                            isCompleted
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : isActive
-                                ? 'bg-[var(--brand-primary)] text-white'
-                                : 'bg-slate-100 text-slate-600 group-hover:bg-[var(--brand-soft)] group-hover:text-[var(--brand-primary)]',
-                          ].join(' ')}
+                        {/* Parent Skill Dropdown Trigger */}
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() => toggleParentGroup(group.key)}
+                          className="flex w-full items-center justify-between gap-3 p-4 text-start transition-colors hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] sm:p-5"
                         >
-                          <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                        </span>
-                      </button>
+                          <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="text-sm font-extrabold text-[#090D16] sm:text-base">
+                                {group.titleAr}
+                              </h2>
+                              {group.weightLabel ? (
+                                <Badge variant="info" size="sm">
+                                  <span dir="ltr" className="font-en">
+                                    {group.weightLabel}
+                                  </span>
+                                </Badge>
+                              ) : null}
+                              {isGroupActive ? (
+                                <Badge
+                                  variant="primary"
+                                  size="sm"
+                                  icon={<Sparkles className="h-3 w-3" />}
+                                >
+                                  مسارك الحالي
+                                </Badge>
+                              ) : isGroupCompleted ? (
+                                <Badge variant="success" size="sm">
+                                  مكتملة ✓
+                                </Badge>
+                              ) : null}
+                            </div>
+
+                            <p className="text-xs font-semibold text-slate-600">
+                              {fmtGat(
+                                `${group.skills.length} مهارات فرعية • مكتمل ${completedInGroup} من ${group.skills.length}`
+                              )}
+                            </p>
+                          </div>
+
+                          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
+                            <span className="hidden sm:inline">
+                              {isExpanded ? 'إخفاء المهارات' : 'عرض المهارات الفرعية'}
+                            </span>
+                            {isExpanded ? (
+                              <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            )}
+                          </span>
+                        </button>
+
+                        {/* Collapsible Sub-skills List */}
+                        {isExpanded ? (
+                          <div className="space-y-2 border-t border-slate-100 bg-slate-50/50 p-3 sm:p-4">
+                            {group.skills.map((skill) => {
+                              const metric = metricsBySkillId[skill.id];
+                              const isCompleted = completedIds.has(skill.id);
+                              const isActive = skill.id === activeSkillId;
+                              const hasVideo = Boolean(skill.video_url?.trim());
+                              const mastery = getSkillMasteryBadge(metric);
+
+                              return (
+                                <button
+                                  key={skill.id}
+                                  type="button"
+                                  onClick={() => openSkillCapsule(skill, 'questions')}
+                                  className={[
+                                    'group flex w-full items-center justify-between gap-3 rounded-xl border bg-white p-3.5 text-start transition-all hover:border-[var(--brand-border)] hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]',
+                                    isCompleted
+                                      ? 'border-emerald-200 bg-emerald-50/40'
+                                      : isActive
+                                        ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/30'
+                                        : 'border-slate-200',
+                                  ].join(' ')}
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <h3 className="text-xs font-extrabold text-[#090D16] sm:text-sm">
+                                        {stripAnswerHintSuffix(skill.title_ar)}
+                                      </h3>
+
+                                      {isActive ? (
+                                        <Badge
+                                          variant="primary"
+                                          size="sm"
+                                          icon={<Sparkles className="h-3 w-3" />}
+                                        >
+                                          {fmtGat('+1.5% عند الإتقان')}
+                                        </Badge>
+                                      ) : isCompleted ? (
+                                        <Badge variant="success" size="sm">
+                                          مكتملة ✓
+                                        </Badge>
+                                      ) : null}
+                                      {mastery && !isCompleted ? (
+                                        <Badge variant={mastery.variant} size="sm">
+                                          {mastery.label}
+                                        </Badge>
+                                      ) : null}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 sm:text-xs">
+                                      {hasVideo ? (
+                                        <span className="inline-flex items-center gap-1 font-semibold text-[var(--brand-primary)]">
+                                          <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
+                                          <span>فيديو شرح في دقيقة</span>
+                                        </span>
+                                      ) : null}
+                                      <span>
+                                        {metric && metric.attempts_count > 0
+                                          ? fmtGat(
+                                              `دقتك: ${Math.round(
+                                                (metric.correct_count / metric.attempts_count) * 100
+                                              )}% (${metric.attempts_count} أسئلة)`
+                                            )
+                                          : fmtGat('3 أسئلة تطبيقية مباشرة')}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <span
+                                    className={[
+                                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors',
+                                      isCompleted
+                                        ? 'bg-emerald-100 text-emerald-700'
+                                        : isActive
+                                          ? 'bg-[var(--brand-primary)] text-white'
+                                          : 'bg-slate-100 text-slate-600 group-hover:bg-[var(--brand-soft)] group-hover:text-[var(--brand-primary)]',
+                                    ].join(' ')}
+                                  >
+                                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })}
@@ -419,7 +764,21 @@ export function DashboardPage() {
         onClose={() => setIsRedeemOpen(false)}
         title="تفعيل كود الاشتراك"
       >
-        <AccessCodeRedemptionCard />
+        {isRedeemOpen ? (
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-600">
+                <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-primary)]" />
+                <span>جارٍ التحميل...</span>
+              </div>
+            }
+          >
+            <AccessCodeRedemptionCard
+              daysRemaining={calculateDaysRemaining(profile?.target_exam_date)}
+              examId={activeExam?.id ?? null}
+            />
+          </Suspense>
+        ) : null}
       </SmartHubModal>
     </div>
   );

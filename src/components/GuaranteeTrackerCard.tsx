@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { formatUiText as fmtGat } from '../lib/arabicNotation';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Award, CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
@@ -180,7 +181,7 @@ export function GuaranteeTrackerCard() {
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-amber-600" aria-hidden="true" />
           <h2 className="text-sm font-extrabold text-[#090D16] sm:text-base">
-            متابعة شروط ضمان التحسن (باقة موسم كامل + ضمان • 149 ر.س • كل سؤال محتسب ≥ 3 ثوانٍ)
+            {fmtGat('متابعة شروط ضمان التحسن (باقة موسم كامل + ضمان • 149 ر.س • كل سؤال محتسب ≥ 3 ثوانٍ)')}
           </h2>
         </div>
         <Badge variant={isTrackerLoading ? 'neutral' : stats.allMet ? 'success' : 'warning'} size="sm">
@@ -211,7 +212,7 @@ export function GuaranteeTrackerCard() {
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-slate-300" aria-hidden="true" />
                 )}
-                <span>{item.label}</span>
+                <span>{fmtGat(item.label)}</span>
               </div>
               <span
                 className={
@@ -222,7 +223,7 @@ export function GuaranteeTrackerCard() {
                       : 'text-slate-600'
                 }
               >
-                {isTrackerLoading ? 'جارٍ التحميل...' : item.progress}
+                {isTrackerLoading ? 'جارٍ التحميل...' : fmtGat(item.progress)}
               </span>
             </div>
           ))}
@@ -231,15 +232,18 @@ export function GuaranteeTrackerCard() {
         {/* Server-verified genuine-effort notice */}
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600">
           <span>
-            تُحتسب الأهلية تلقائياً من سجلات الخادم للمحاولات الجادة (≥ {MIN_GENUINE_TIME_SEC} ثوانٍ للسؤال
-            {stats.rushedCount > 0 ? ` — تم استبعاد ${stats.rushedCount} محاولة متسرعة` : ''}).
+            {fmtGat(
+              `تُحتسب الأهلية تلقائياً من سجلات الخادم للمحاولات الجادة (≥ ${MIN_GENUINE_TIME_SEC} ثوانٍ للسؤال${
+                stats.rushedCount > 0 ? ` — تم استبعاد ${stats.rushedCount} محاولة متسرعة` : ''
+              }).`
+            )}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>عند استيفاء الشروط وعدم تحسن الدرجة، يمكنك طلب الاسترداد خلال 14 يوماً.</span>
+            <span>{fmtGat('عند استيفاء الشروط وعدم تحسن الدرجة، يمكنك طلب الاسترداد خلال 14 يوماً.')}</span>
           </span>
           <Link to="/guarantee" className="font-bold text-[var(--brand-primary)] underline">
             تفاصيل وآلية المطالبة

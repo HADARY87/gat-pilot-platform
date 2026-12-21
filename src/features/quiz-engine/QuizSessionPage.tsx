@@ -60,6 +60,7 @@ import {
 import { MathText } from '../../components/math/MathText';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { useActiveExam } from '../../context/ActiveExamContext';
+import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
@@ -181,9 +182,15 @@ function deduplicateQuestions(lists: PublicQuestion[][], maxLimit: number): Publ
 
 function translateQuizError(rawMessage: string): { text: string; isSubscriptionLocked: boolean } {
   const lower = rawMessage.toLowerCase();
-  if (lower.includes('active subscription required')) {
+  if (
+    lower.includes('active subscription required') ||
+    lower.includes('permission denied') ||
+    lower.includes('row-level security') ||
+    lower.includes('403') ||
+    lower.includes('forbidden')
+  ) {
     return {
-      text: 'هذا الوضع يتطلب اشتراكاً نشطاً. يمكنك تفعيل كود الاشتراك التجريبي من لوحة الطالب لفتح الخطة اليومية فوراً.',
+      text: 'هذا الوضع يتطلب اشتراكاً نشطاً. يمكنك تفعيل كود الاشتراك من لوحة الطالب لفتح الجلسة والتدريب فوراً.',
       isSubscriptionLocked: true,
     };
   }
@@ -599,7 +606,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     })).filter((entry) => entry.reason.length > 0);
   }, [extendedFeedback?.distractor_explanations, extendedQuestion?.distractor_explanations]);
 
-  const activeExamSlugUpper = (routeState?.examSlug ?? contextExam?.slug ?? 'gat').toUpperCase();
+  const activeExamSlugLower = (routeState?.examSlug ?? contextExam?.slug ?? 'gat').toLowerCase();
+  const isGatSession = activeExamSlugLower === 'gat';
+  const activeExamSlugUpper = activeExamSlugLower.toUpperCase();
   const modeHeading =
     mode === 'diagnostic'
       ? `الاختبار التشخيصي (${activeExamSlugUpper})`
@@ -627,7 +636,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
           {currentQuestion && !completedSession ? (
             <div className="flex shrink-0 items-center gap-2">
               <Badge variant="neutral" size="md">
-                {currentIndex + 1} / {questions.length}
+                {fmtGat(`${currentIndex + 1} / ${questions.length}`)}
               </Badge>
               <TimerBadge
                 seconds={elapsedSec}
@@ -685,18 +694,37 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-slate-600">{initError.text}</p>
               <div className="mt-2 flex w-full max-w-xs flex-col gap-2.5">
-                <Button variant="primary" fullWidth onClick={() => navigate('/dashboard')}>
-                  العودة إلى لوحة الطالب
-                </Button>
-                {!initError.isSubscriptionLocked ? (
-                  <Button
-                    variant="outline"
-                    fullWidth
-                    onClick={() => setSessionRunKey((k) => k + 1)}
-                  >
-                    إعادة المحاولة
-                  </Button>
-                ) : null}
+                {initError.isSubscriptionLocked ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      fullWidth
+                      onClick={() => navigate('/dashboard?redeem=1')}
+                    >
+                      تفعيل كود الاشتراك من لوحة الطالب
+                    </Button>
+                    <Button
+                      variant="outline"
+                      fullWidth
+                      onClick={() => navigate('/pricing')}
+                    >
+                      استعراض الباقات المتاحة
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="primary" fullWidth onClick={() => navigate('/dashboard')}>
+                      العودة إلى لوحة الطالب
+                    </Button>
+                    <Button
+                      variant="outline"
+                      fullWidth
+                      onClick={() => setSessionRunKey((k) => k + 1)}
+                    >
+                      إعادة المحاولة
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </Card>
@@ -799,7 +827,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     </button>
                   ) : null}
                   <span className="text-xs font-medium text-slate-500">
-                    الزمن المعياري: {currentQuestion.target_time_sec} ث
+                    {fmtGat(`الزمن المعياري: ${currentQuestion.target_time_sec} ث`)}
                   </span>
                   <button
                     type="button"
@@ -825,11 +853,18 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     as="div"
                     className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
                     text={currentDisplayedStem}
+                    arabicNotation={isGatSession && !isEnglishQuestion}
                   />
                 </div>
 
                 {/* Optional Geometry / Question Diagram from Cloudflare R2 */}
-                {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
+                {mediaUrl ? (
+                  <ResilientMediaImage
+                    src={mediaUrl}
+                    alt="شكل توضيحي للسؤال"
+                    arabicNotation={isGatSession && !isEnglishQuestion}
+                  />
+                ) : null}
 
                 {/* 4 Options with >= 52px Mobile Touch Targets (Single-Click Immediate Selection) */}
                 <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
@@ -838,11 +873,15 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                       key={key}
                       optionKey={key}
                       contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                      arabicLabels={isGatSession && !isEnglishQuestion}
                       state={resolveOptionState(key)}
                       disabled={Boolean(currentFeedback) || isSubmitting}
                       onClick={() => void handleSelectAndSubmitOption(key)}
                     >
-                      <MathText text={getOptionText(currentQuestion, key)} />
+                      <MathText
+                        text={getOptionText(currentQuestion, key)}
+                        arabicNotation={isGatSession && !isEnglishQuestion}
+                      />
                     </OptionCard>
                   ))}
                 </div>
@@ -890,6 +929,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   questionId={currentQuestion.id}
                   selectedOption={selectedOption}
                   result={currentFeedback}
+                  question={extendedQuestion}
+                  examSlug={routeState?.examSlug ?? contextExam?.slug}
                   videoUrl={
                     currentQuestion.video_url ||
                     skillsById[currentQuestion.skill_id]?.video_url ||
@@ -920,7 +961,10 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                             : 'text-start text-xs leading-relaxed text-slate-800 sm:text-sm'
                         }
                       >
-                        <MathText text={evidenceQuote} />
+                        <MathText
+                          text={evidenceQuote}
+                          arabicNotation={isGatSession && !isEnglishQuestion}
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -946,10 +990,21 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                                   : 'border-slate-200 bg-slate-50/70 text-slate-700',
                               ].join(' ')}
                             >
-                              <span className="font-en font-extrabold text-slate-900" dir="ltr">
-                                ({key})
+                              <span
+                                className={[
+                                  'font-extrabold text-slate-900',
+                                  isGatSession && !isEnglishQuestion ? '' : 'font-en',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                                dir={isGatSession && !isEnglishQuestion ? 'rtl' : 'ltr'}
+                              >
+                                ({isGatSession && !isEnglishQuestion ? GAT_ARABIC_OPTION_LABELS[key] : key})
                               </span>{' '}
-                              <MathText text={reason} />
+                              <MathText
+                                text={reason}
+                                arabicNotation={isGatSession && !isEnglishQuestion}
+                              />
                             </div>
                           );
                         })}

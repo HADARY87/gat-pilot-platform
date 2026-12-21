@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -77,8 +77,7 @@ const OPTION_FIELDS: readonly { field: 'option_a' | 'option_b' | 'option_c' | 'o
 
 const PASSAGE_REFERENCE_RE =
   /(?:according to the passage|based on the passage|from the passage|in the passage|the passage above|in the paragraph|according to the paragraph|في القطعة|من النص|في النص|القطعة أعلاه|النص أعلاه|النص التالي|وفقاً للقطعة|بناءً على النص|الفقرة السابقة|الفقرة أعلاه)/i;
-const LEAKED_AUTHORING_RE =
-  /(?:انتظر|عذراً|لنعدل|دعنا ن|لحظة|Let's|Actually|Wait,|I need to|sorry,)/i;
+const LEAKED_AUTHORING_RE = /(?:انتظر\s*$|عذراً\s*$|لنعدل|دعنا ن|لحظة واحدة|let's rewrite|wait a second|i need to fix)/i;
 const PLACEHOLDER_OPTION_RE = /^(?:\.{2,}|-{2,}|n\/a|none|null|undefined|غير محدد|لا يوجد)$/i;
 const ARABIC_LETTER_TO_OPTION: Record<string, OptionKey> = {
   أ: 'A',
@@ -167,8 +166,12 @@ export function readQuestionFields(q: AdminQuestion): {
 
 const ARABIC_CHAR_RE = /[\u0600-\u06FF]/;
 const ENGLISH_LETTER_RE = /[A-Za-z]/;
-const STEP_QUANT_MATH_RE =
-  /(?:المقارنة|القيمة الأولى|القيمة الثانية|مثلث|مربع|مستطيل|دائرة|زاوية|قياس الزوية|قياس الزاوية|محيط|مساحة|جذر|معادلة|نسبة مئوية|\\frac|\\sqrt|calculate the area|perimeter|triangle|rectangle|circle|equation|algebra|geometry)/i;
+const STEP_ENGLISH_CONTEXT_RE =
+  /(?:grammar|punctuation|capitaliz|spelling|pronoun|verb|noun|adjective|adverb|preposition|conjunction|tense|sentence|paragraph|passage|reading|comprehension|listening|dialogue|conversation|error identification|underlined|choose the correct|which sentence|correctly punctuated|grammatically correct)/i;
+const STEP_ARABIC_OR_LATEX_MATH_RE =
+  /(?:المقارنة|القيمة الأولى|القيمة الثانية|مثلث|مربع|مستطيل|دائرة|زاوية|قياس الزاوية|محيط|مساحة|جذر|معادلة|نسبة مئوية|\\frac|\\sqrt|\\times|\\div)/i;
+const STEP_ENGLISH_MATH_RE =
+  /(?:\bcalculate the area\b|\bperimeter\b|\btriangle\b|\brectangle\b|\balgebra\b|\bgeometry\b|\bsolve for\s+[xy]\b)/i;
 
 export function analyzeQuestionFaults(
   q: AdminQuestion,
@@ -201,24 +204,30 @@ export function analyzeQuestionFaults(
   }
 
   if (isStepExam) {
-    if (
+    const combinedText = `${fields.stem} ${fields.passage}`;
+    const hasEnglishContext = STEP_ENGLISH_CONTEXT_RE.test(combinedText);
+    const isTrueMathOrComparison =
       String(raw.question_type ?? '').toLowerCase() === 'comparison' ||
-      STEP_QUANT_MATH_RE.test(fields.stem)
-    ) {
+      STEP_ARABIC_OR_LATEX_MATH_RE.test(fields.stem) ||
+      (!hasEnglishContext && STEP_ENGLISH_MATH_RE.test(fields.stem));
+
+    if (isTrueMathOrComparison) {
       issues.add('step_non_english_or_quant');
       addFault('stem_ar', 'نص السؤال (STEP)', 'سؤال كمي/رياضيات أو مقارنة موضوع تحت اختبار STEP');
-    } else if (fields.stem.trim() && (ARABIC_CHAR_RE.test(fields.stem) || !ENGLISH_LETTER_RE.test(fields.stem))) {
+    } else if (fields.stem.trim() && !ENGLISH_LETTER_RE.test(fields.stem)) {
       issues.add('step_non_english_or_quant');
       addFault(
         'stem_ar',
         'نص السؤال (STEP)',
-        'نص سؤال STEP يجب أن يكون باللغة الإنجليزية وليس بالعربية'
+        'نص سؤال STEP يجب أن يحتوي على النص الإنجليزي وليس العربية فقط'
       );
     }
   }
 
   const normStem = normalizeStemForDuplicateCheck(fields.stem);
-  if (normStem && duplicateStemCounts && (duplicateStemCounts.get(normStem) ?? 0) > 1) {
+  const normPassage = normalizeStemForDuplicateCheck(fields.passage);
+  const dupKey = `${String(raw.section_id ?? '')}::${normStem}::${normPassage}`;
+  if (normStem && normStem.length >= 12 && duplicateStemCounts && (duplicateStemCounts.get(dupKey) ?? 0) > 1) {
     issues.add('duplicate_question');
     addFault('stem_ar', 'نص السؤال', 'نص السؤال مكرر مع سؤال آخر في البنك');
   }
@@ -241,23 +250,25 @@ export function analyzeQuestionFaults(
   const seenOptCounts = new Map<string, number>();
   for (const item of normalizedOpts) {
     if (item.val) {
-      const lower = item.val.toLowerCase();
-      seenOptCounts.set(lower, (seenOptCounts.get(lower) ?? 0) + 1);
+      // Preserve case and punctuation so STEP capitalization/punctuation options aren't treated as duplicates
+      const exactNorm = item.val.replace(/\s+/g, ' ').trim();
+      seenOptCounts.set(exactNorm, (seenOptCounts.get(exactNorm) ?? 0) + 1);
     }
   }
 
   for (const item of normalizedOpts) {
+    const exactNorm = item.val.replace(/\s+/g, ' ').trim();
     if (!item.val) {
       issues.add('incomplete_question_or_options');
       addFault(item.field, item.label, `${item.label} فارغ`);
     } else if (PLACEHOLDER_OPTION_RE.test(item.val) || LEAKED_AUTHORING_RE.test(item.val)) {
       issues.add('illogical_question');
       addFault(item.field, item.label, `${item.label} غير منطقي أو يحتوي نصاً نائباً/متسرباً`);
-    } else if ((seenOptCounts.get(item.val.toLowerCase()) ?? 0) > 1) {
+    } else if ((seenOptCounts.get(exactNorm) ?? 0) > 1) {
       issues.add('incomplete_question_or_options');
       issues.add('illogical_question');
       addFault(item.field, item.label, `${item.label} مكرر ومطابق لخيار آخر`);
-    } else if (isStepExam && ARABIC_CHAR_RE.test(item.val)) {
+    } else if (isStepExam && ARABIC_CHAR_RE.test(item.val) && !ENGLISH_LETTER_RE.test(item.val)) {
       issues.add('step_non_english_or_quant');
       addFault(item.field, item.label, `${item.label} في STEP مكتوب بالعربية بدلاً من الإنجليزية`);
     }
@@ -296,10 +307,7 @@ export function analyzeQuestionFaults(
     }
 
     if (isValidCorrect) {
-      const expMatch =
-        /(?:الإجابة الصحيحة|الخيار الصحيح|correct answer|correct option)\s*(?:هي|هو|is|:)?\s*\(?([A-Dأابجد])\)?/i.exec(
-          trimmedExplanation
-        );
+      const expMatch = /\b(?:correct answer is|correct option is|الاجابة الصحيحة هي|الاجابة الصحيحة هو|الخيار الصحيح هو|الخيار الصحيح هي)\s*\(?([A-D])\)?/i.exec(trimmedExplanation);
       if (expMatch?.[1]) {
         const rawStated = expMatch[1].toUpperCase();
         const statedOption = ARABIC_LETTER_TO_OPTION[expMatch[1]] ?? rawStated;

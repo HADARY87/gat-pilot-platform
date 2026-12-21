@@ -1,4 +1,5 @@
 import { TrendingDown, Clock, CheckCircle2, Compass } from 'lucide-react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import type { SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 import { useActiveExam } from '../../context/ActiveExamContext';
@@ -48,7 +49,7 @@ export function WeakestSkillsCard({
             </h2>
             {totalAttempts > 0 ? (
               <Badge variant="neutral" size="sm">
-                بناءً على {totalAttempts} محاولة
+                {fmtGat(`بناءً على ${totalAttempts} محاولة`)}
               </Badge>
             ) : null}
             {isOverallPreliminary ? (
@@ -58,7 +59,7 @@ export function WeakestSkillsCard({
             ) : null}
           </div>
           <p className="text-xs leading-relaxed text-slate-500 sm:text-sm">
-            تُرتّب المهارات تلقائياً حسب وزن الضعف (70% نسبة الخطأ + 30% الإجابات الصحيحة البطيئة).
+            {fmtGat('تُرتّب المهارات تلقائياً حسب وزن الضعف (70% نسبة الخطأ + 30% الإجابات الصحيحة البطيئة).')}
           </p>
         </div>
       </CardHeader>
@@ -73,7 +74,7 @@ export function WeakestSkillsCard({
             <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
               {isStepExam
                 ? 'خُض الاختبار التشخيصي المجاني (24 سؤالاً) لنكشف بدقة أضعف مهاراتك في أقسام ستيب (الاستماع، القراءة، القواعد، والتحليل الكتابي) ونبني لك خطة يومية مخصصة.'
-                : 'خُض الاختبار التشخيصي المجاني (24 سؤالاً) لنكشف بدقة أضعف مهاراتك في القسمين الكمي واللفظي ونبني لك خطة يومية مخصصة.'}
+                : fmtGat('خُض الاختبار التشخيصي المجاني (24 سؤالاً) لنكشف بدقة أضعف مهاراتك في القسمين الكمي واللفظي ونبني لك خطة يومية مخصصة.')}
             </p>
             <div className="mt-4 w-full max-w-xs">
               <Button variant="primary" fullWidth onClick={onStartDiagnostic}>
@@ -99,13 +100,13 @@ export function WeakestSkillsCard({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-700 border border-slate-200">
-                        {index + 1}
+                        {fmtGat(String(index + 1))}
                       </span>
                       <div>
                         <h3 className="text-sm font-bold text-slate-900">{skill.skill_title_ar}</h3>
                         <p className="text-xs text-slate-500">
                           {skill.attempts_count > 0
-                            ? `إتقان ${Math.round((skill.correct_count / skill.attempts_count) * 100)}% • ${skill.attempts_count} محاولة • خطأ ${wrongPct}% • بطء ${slowPct}%`
+                            ? fmtGat(`إتقان ${Math.round((skill.correct_count / skill.attempts_count) * 100)}% • ${skill.attempts_count} محاولة • خطأ ${wrongPct}% • بطء ${slowPct}%`)
                             : 'لم تُحل أسئلة في هذه المهارة بعد'}
                         </p>
                       </div>
@@ -142,15 +143,15 @@ export function WeakestSkillsCard({
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                           متوسط الزمن:{' '}
-                          <strong className="text-slate-800">{skill.avg_time_sec} ث</strong>{' '}
-                          (المعياري {skill.target_time_sec} ث)
+                          <strong className="text-slate-800">{fmtGat(`${skill.avg_time_sec} ث`)}</strong>{' '}
+                          {fmtGat(`(المعياري ${skill.target_time_sec} ث)`)}
                         </span>
 
                         <span className="inline-flex items-center gap-1">
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                           إجابات صحيحة:{' '}
                           <strong className="text-slate-800">
-                            {skill.correct_count}/{skill.attempts_count}
+                            {fmtGat(`${skill.correct_count}/${skill.attempts_count}`)}
                           </strong>
                         </span>
                       </div>

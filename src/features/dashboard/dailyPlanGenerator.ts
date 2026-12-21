@@ -3,7 +3,10 @@
 // Weighted distribution: 40% due SRS mistakes, 45% weakest 2 skills, 15% mixed
 // ============================================================================
 
+import { calculateDaysRemaining } from '../../lib/studyPlan';
 import type { SkillPerformanceMetric, UUID } from '../../types/domain';
+
+export { calculateDaysRemaining };
 
 export type PlanUrgencyLevel = 'relaxed' | 'focused' | 'intensive';
 
@@ -29,22 +32,6 @@ export interface DailyPracticePlan {
   };
   recommendedSkillIds: UUID[];
   estimatedDurationMin: number;
-}
-
-export function calculateDaysRemaining(targetExamDate: string | null | undefined): number | null {
-  if (!targetExamDate) {
-    return null;
-  }
-
-  const target = new Date(`${targetExamDate}T00:00:00`);
-  if (Number.isNaN(target.getTime())) {
-    return null;
-  }
-
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffMs = target.getTime() - todayStart.getTime();
-  return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
 }
 
 export function resolveUrgencyLevel(daysRemaining: number | null): PlanUrgencyLevel {

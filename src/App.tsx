@@ -2,15 +2,25 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ActiveExamProvider } from './context/ActiveExamContext';
-import {
-  AuthProvider,
-  OnboardingRoute,
-  ProtectedRoute,
-  PublicOnlyRoute,
-  useAuth,
-} from './features/auth';
+import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { hasRecoveryUrlParams } from './services/auth.service';
 import { LandingPage } from './features/landing/LandingPage';
+
+const PublicOnlyRoute = lazy(() =>
+  import('./features/auth/RouteGuards').then((m) => ({
+    default: m.PublicOnlyRoute,
+  }))
+);
+const OnboardingRoute = lazy(() =>
+  import('./features/auth/RouteGuards').then((m) => ({
+    default: m.OnboardingRoute,
+  }))
+);
+const ProtectedRoute = lazy(() =>
+  import('./features/auth/RouteGuards').then((m) => ({
+    default: m.ProtectedRoute,
+  }))
+);
 
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({

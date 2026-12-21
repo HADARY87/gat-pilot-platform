@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { Award, Check, Download, Share2, Sparkles, X } from 'lucide-react';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { formatStudentDisplayName } from '../../lib/privacy';
 import { Button } from '../ui';
 
@@ -25,7 +27,10 @@ async function renderFlexCardPng(params: {
   avgSpeedSec?: number | null;
   readinessPct?: number | null;
   studentName?: string | null;
+  arabicNotation?: boolean;
 }): Promise<Blob | null> {
+  const fmt = (value: string) =>
+    value;
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1920;
@@ -75,7 +80,7 @@ async function renderFlexCardPng(params: {
   // Achievement title
   ctx.fillStyle = '#090D16';
   ctx.font = '800 54px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillText(params.achievementTitleAr.slice(0, 34), 540, 530);
+  ctx.fillText(fmt(params.achievementTitleAr).slice(0, 34), 540, 530);
 
   ctx.fillStyle = '#475569';
   ctx.font = '600 34px "IBM Plex Sans Arabic", sans-serif';
@@ -91,8 +96,10 @@ async function renderFlexCardPng(params: {
   ctx.stroke();
 
   ctx.fillStyle = '#059669';
-  ctx.font = '800 108px Inter, sans-serif';
-  ctx.fillText(`${Math.round(params.accuracyPct)}%`, 540, 905);
+  ctx.font = params.arabicNotation
+    ? '800 104px "IBM Plex Sans Arabic", sans-serif'
+    : '800 108px Inter, sans-serif';
+  ctx.fillText(fmt(`${Math.round(params.accuracyPct)}%`), 540, 905);
   ctx.fillStyle = '#065F46';
   ctx.font = '700 30px "IBM Plex Sans Arabic", sans-serif';
   ctx.fillText('دقة الإنجاز', 540, 970);
@@ -104,13 +111,17 @@ async function renderFlexCardPng(params: {
   ctx.fill();
 
   ctx.fillStyle = '#090D16';
-  ctx.font = '800 44px Inter, sans-serif';
+  ctx.font = params.arabicNotation
+    ? '800 42px "IBM Plex Sans Arabic", sans-serif'
+    : '800 44px Inter, sans-serif';
   const speedText =
     typeof params.avgSpeedSec === 'number' && params.avgSpeedSec > 0
-      ? `${Math.round(params.avgSpeedSec)}s`
+      ? params.arabicNotation
+        ? fmt(`${Math.round(params.avgSpeedSec)} ث`)
+        : `${Math.round(params.avgSpeedSec)}s`
       : 'سريع ✓';
   const readyText =
-    typeof params.readinessPct === 'number' ? `${Math.round(params.readinessPct)}%` : 'مستمر';
+    typeof params.readinessPct === 'number' ? fmt(`${Math.round(params.readinessPct)}%`) : 'مستمر';
 
   ctx.fillText(speedText, 355, 1235);
   ctx.fillText(readyText, 725, 1235);
@@ -148,6 +159,8 @@ export function StudentFlexCard({
   readinessPct = null,
   studentName = null,
 }: StudentFlexCardProps) {
+  const { activeExam } = useActiveExam();
+  const isGat = (activeExam?.slug ?? '').toLowerCase() === 'gat';
   const [isExporting, setIsExporting] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -164,6 +177,7 @@ export function StudentFlexCard({
         avgSpeedSec,
         readinessPct,
         studentName,
+        arabicNotation: isGat,
       });
       if (!blob) return;
 
@@ -230,30 +244,32 @@ export function StudentFlexCard({
 
           <div className="space-y-1.5">
             <h3 className="text-base font-extrabold leading-snug text-[#090D16]">
-              {achievementTitleAr}
+              {fmtGat(achievementTitleAr)}
             </h3>
             <p className="text-xs font-medium text-slate-600">{examTitleAr}</p>
           </div>
 
           <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full border-4 border-emerald-600 bg-emerald-50">
             <span dir="ltr" className="font-en text-3xl font-extrabold text-emerald-700">
-              {Math.round(accuracyPct)}%
+              {fmtGat(`${Math.round(accuracyPct)}%`)}
             </span>
             <span className="text-[11px] font-bold text-emerald-800">الدقة</span>
           </div>
 
           <div className="grid w-full grid-cols-2 gap-2 rounded-xl border border-slate-200/80 bg-white/90 p-2.5">
             <div>
-              <p dir="ltr" className="font-en text-sm font-extrabold text-[#090D16]">
+              <p dir={isGat ? 'rtl' : 'ltr'} className="font-en text-sm font-extrabold text-[#090D16]">
                 {typeof avgSpeedSec === 'number' && avgSpeedSec > 0
-                  ? `${Math.round(avgSpeedSec)}s`
+                  ? isGat
+                    ? fmtGat(`${Math.round(avgSpeedSec)} ث`)
+                    : `${Math.round(avgSpeedSec)}s`
                   : 'سريع'}
               </p>
               <p className="text-[10px] font-medium text-slate-500">متوسط الحل</p>
             </div>
             <div>
               <p dir="ltr" className="font-en text-sm font-extrabold text-[#090D16]">
-                {typeof readinessPct === 'number' ? `${Math.round(readinessPct)}%` : 'نشط'}
+                {typeof readinessPct === 'number' ? fmtGat(`${Math.round(readinessPct)}%`) : 'نشط'}
               </p>
               <p className="text-[10px] font-medium text-slate-500">جاهزيتك</p>
             </div>

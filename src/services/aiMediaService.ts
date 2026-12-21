@@ -123,14 +123,19 @@ export async function getCompletenessStats(examId: UUID): Promise<ExamCompletene
   const [
     { data: questionRows, error: qError },
     { data: skillRows, error: sError },
+    { data: sectionRows, error: secError },
   ] = await Promise.all([
     supabase
       .from('questions')
-      .select('id, is_published, is_explanation_complete, audio_url')
+      .select('id, section_id, is_published, is_explanation_complete, audio_url')
       .eq('exam_id', examId),
     supabase
       .from('skills')
       .select('id, is_video_ready')
+      .eq('exam_id', examId),
+    supabase
+      .from('sections')
+      .select('id, slug, title_ar')
       .eq('exam_id', examId),
   ]);
 
@@ -140,9 +145,13 @@ export async function getCompletenessStats(examId: UUID): Promise<ExamCompletene
   if (sError) {
     throw new Error(sError.message);
   }
+  if (secError) {
+    throw new Error(secError.message);
+  }
 
   const questions = (questionRows ?? []) as Array<{
     id: UUID;
+    section_id?: UUID | null;
     is_published?: boolean | null;
     is_explanation_complete?: boolean | null;
     audio_url?: string | null;
@@ -151,14 +160,49 @@ export async function getCompletenessStats(examId: UUID): Promise<ExamCompletene
     id: UUID;
     is_video_ready?: boolean | null;
   }>;
+  const sections = (sectionRows ?? []) as Array<{
+    id: UUID;
+    slug?: string | null;
+    title_ar?: string | null;
+  }>;
+
+  const listeningSectionIds = new Set<UUID>(
+    sections
+      .filter(
+        (sec) =>
+          (sec.slug ?? '').toLowerCase().includes('listening') ||
+          /listening|مسموع|استماع/i.test(sec.title_ar ?? '')
+      )
+      .map((sec) => sec.id)
+  );
 
   const totalQuestions = questions.length;
   const publishedQuestions = questions.filter((q) => Boolean(q.is_published)).length;
   const draftQuestions = totalQuestions - publishedQuestions;
   const completeExplanations = questions.filter((q) => Boolean(q.is_explanation_complete)).length;
-  const withAudio = questions.filter(
+
+  const publishedListening = questions.filter(
+    (q) => Boolean(q.is_published) && Boolean(q.section_id) && listeningSectionIds.has(q.section_id!)
+  );
+  const listeningPool =
+    publishedListening.length > 0
+      ? publishedListening
+      : questions.filter(
+          (q) => Boolean(q.section_id) && listeningSectionIds.has(q.section_id!)
+        );
+
+  const listeningTotal = listeningPool.length;
+  const listeningWithAudio = listeningPool.filter(
     (q) => typeof q.audio_url === 'string' && q.audio_url.trim().length > 0
   ).length;
+  const allWithAudio = questions.filter(
+    (q) => typeof q.audio_url === 'string' && q.audio_url.trim().length > 0
+  ).length;
+
+  const audioDenominator = listeningSectionIds.size > 0 ? listeningTotal : totalQuestions;
+  const audioCount = listeningSectionIds.size > 0 ? listeningWithAudio : allWithAudio;
+  const audioPct = audioDenominator > 0 ? Math.round((audioCount / audioDenominator) * 100) : 0;
+
   const skillsTotal = skills.length;
   const skillsWithVideo = skills.filter((s) => Boolean(s.is_video_ready)).length;
 
@@ -168,12 +212,12 @@ export async function getCompletenessStats(examId: UUID): Promise<ExamCompletene
     published_questions: publishedQuestions,
     draft_questions: draftQuestions,
     complete_explanations: completeExplanations,
-    with_audio: withAudio,
+    with_audio: audioCount,
     skills_total: skillsTotal,
     skills_with_video: skillsWithVideo,
     explanation_pct:
       totalQuestions > 0 ? Math.round((completeExplanations / totalQuestions) * 100) : 0,
-    audio_pct: totalQuestions > 0 ? Math.round((withAudio / totalQuestions) * 100) : 0,
+    audio_pct: audioPct,
     video_pct: skillsTotal > 0 ? Math.round((skillsWithVideo / skillsTotal) * 100) : 0,
   };
 }

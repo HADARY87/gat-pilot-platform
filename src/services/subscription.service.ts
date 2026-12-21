@@ -36,31 +36,82 @@ function mapPlan(row: Record<string, unknown>): Plan {
   };
 }
 
-const PLAN_COLUMNS = 'id, exam_id, code, title_ar, duration_days, price_sar, is_active, created_at';
 const SUBSCRIPTION_COLUMNS =
-  'id, user_id, exam_id, plan_id, status, access_code_used, starts_at, ends_at, created_at';
-const ACCESS_CODE_COLUMNS =
-  'id, code, plan_id, max_uses, used_count, expires_at, created_at';
+  'id, user_id, plan_id, payment_provider, payment_reference, status, starts_at, ends_at, created_at';
+
+function attachJoinedPlanMeta(row: Record<string, unknown>): Record<string, unknown> {
+  const joinedPlan = row.plans as Record<string, unknown> | null | undefined;
+  if (!joinedPlan || typeof joinedPlan !== 'object') {
+    return row;
+  }
+  return {
+    ...row,
+    plan_title_ar: joinedPlan.title_ar ?? row.plan_title_ar ?? null,
+    plan_code: joinedPlan.code ?? row.plan_code ?? null,
+    duration_days: joinedPlan.duration_days ?? row.duration_days ?? null,
+  };
+}
+
+export interface AdminAccessCode extends AccessCode {
+  plan_title_ar: string | null;
+  duration_days: number | null;
+}
+
+function normalizeAccessCodeRow(raw: Record<string, unknown>): AdminAccessCode {
+  const rawDuration = raw.duration_days;
+  const parsedDuration =
+    rawDuration !== null && rawDuration !== undefined && Number.isFinite(Number(rawDuration))
+      ? Number(rawDuration)
+      : null;
+
+  return {
+    id: String(raw.id ?? ''),
+    code: String(raw.code ?? ''),
+    plan_id: String(raw.plan_id ?? ''),
+    plan_title_ar:
+      typeof raw.plan_title_ar === 'string' && raw.plan_title_ar.trim().length > 0
+        ? raw.plan_title_ar.trim()
+        : null,
+    duration_days: parsedDuration,
+    max_uses: Number(raw.max_uses ?? 1),
+    used_count: Number(raw.used_count ?? 0),
+    expires_at:
+      typeof raw.expires_at === 'string' && raw.expires_at.trim().length > 0
+        ? raw.expires_at
+        : null,
+    created_at: String(raw.created_at ?? ''),
+  };
+}
 
 export const subscriptionService = {
   async getActivePlans(examId?: UUID): Promise<Plan[]> {
-    let query = supabase
+    const { data, error } = await supabase.rpc('get_active_plans', {
+      p_exam_id: examId ?? null,
+    });
+
+    if (!error) {
+      const rows = Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
+      if (rows.length > 0) {
+        return rows.map(mapPlan);
+      }
+    }
+
+    let directQuery = supabase
       .from('plans')
-      .select(PLAN_COLUMNS)
-      .eq('is_active', true)
-      .order('price_sar', { ascending: true });
+      .select('id, exam_id, code, title_ar, duration_days, price_sar, is_active, created_at')
+      .eq('is_active', true);
 
     if (examId) {
-      query = query.eq('exam_id', examId);
+      directQuery = directQuery.eq('exam_id', examId);
     }
 
-    const { data, error } = await query;
-
-    if (error) {
-      throw new Error(error.message);
+    const direct = await directQuery.order('duration_days', { ascending: true });
+    if (direct.error) {
+      if (error) throw new Error(error.message);
+      throw new Error(direct.error.message);
     }
 
-    return ((data ?? []) as Record<string, unknown>[]).map(mapPlan);
+    return ((direct.data ?? []) as Array<Record<string, unknown>>).map(mapPlan);
   },
 
   async hasActiveSubscription(userId?: UUID): Promise<boolean> {
@@ -81,44 +132,73 @@ export const subscriptionService = {
     const targetUserId = await resolveUserId(userId);
     const nowMs = Date.now();
 
-    const { data, error } = await supabase
+    let rowsRaw: Array<Record<string, unknown>> = [];
+
+    const primary = await supabase
       .from('subscriptions')
-      .select(SUBSCRIPTION_COLUMNS)
+      .select(`${SUBSCRIPTION_COLUMNS}, plans(id, code, title_ar, duration_days)`)
       .eq('user_id', targetUserId)
       .eq('status', 'active')
       .limit(10);
 
-    if (error) {
-      // Safe fallback if optional columns like ends_at differ in schema: return null without 400 crash
-      if (/column .* does not exist|schema cache|400/i.test(error.message)) {
-        return null;
+    if (!primary.error) {
+      rowsRaw = ((primary.data ?? []) as unknown as Array<Record<string, unknown>>).map(
+        attachJoinedPlanMeta
+      );
+    } else {
+      const secondary = await supabase
+        .from('subscriptions')
+        .select(SUBSCRIPTION_COLUMNS)
+        .eq('user_id', targetUserId)
+        .eq('status', 'active')
+        .limit(10);
+
+      if (!secondary.error) {
+        rowsRaw = (secondary.data ?? []) as unknown as Array<Record<string, unknown>>;
+      } else {
+        const fallback = await supabase
+          .from('subscriptions')
+          .select('id, user_id, plan_id, status, starts_at, ends_at, created_at')
+          .eq('user_id', targetUserId)
+          .eq('status', 'active')
+          .limit(10);
+
+        if (fallback.error) {
+          return null;
+        }
+
+        rowsRaw = (fallback.data ?? []) as unknown as Array<Record<string, unknown>>;
       }
-      throw new Error(error.message);
     }
 
-    const activeRows = ((data ?? []) as unknown as Array<Record<string, unknown>>)
+    const activeRows = rowsRaw
       .map((raw) => ({
         ...(raw as unknown as Subscription),
         ends_at: String(raw.ends_at ?? ''),
       }))
       .filter((sub) => {
-        const startOk = !sub.starts_at || new Date(sub.starts_at).getTime() <= nowMs;
-        const endOk = !sub.ends_at || new Date(sub.ends_at).getTime() > nowMs;
+        if (sub.status !== 'active') return false;
+        const startMs = sub.starts_at ? new Date(sub.starts_at).getTime() : null;
+        const endMs = sub.ends_at ? new Date(sub.ends_at).getTime() : null;
+        const startOk = startMs === null || (!Number.isNaN(startMs) && startMs <= nowMs);
+        const endOk = endMs === null || (!Number.isNaN(endMs) && endMs > nowMs);
         return startOk && endOk;
       });
 
     activeRows.sort((a, b) => {
       const aEnd = a.ends_at ? new Date(a.ends_at).getTime() : 0;
       const bEnd = b.ends_at ? new Date(b.ends_at).getTime() : 0;
-      return bEnd - aEnd;
+      if (bEnd !== aEnd) {
+        return bEnd - aEnd;
+      }
+      const aStart = a.starts_at ? new Date(a.starts_at).getTime() : 0;
+      const bStart = b.starts_at ? new Date(b.starts_at).getTime() : 0;
+      return bStart - aStart;
     });
 
     return activeRows[0] ?? null;
   },
 
-  /**
-   * Redeems a pilot access code atomically via `redeem_access_code` SECURITY DEFINER RPC.
-   */
   async redeemAccessCode(code: string): Promise<RedeemAccessCodeResult> {
     const normalizedCode = code.trim().toUpperCase();
     if (!normalizedCode) {
@@ -142,40 +222,79 @@ export const subscriptionService = {
   },
 
   // --------------------------------------------------------------------------
-  // Admin-Only Access Code Management (Protected by RLS)
+  // Admin-Only Access Code Management (Protected via SECURITY DEFINER RPCs)
   // --------------------------------------------------------------------------
 
-  async listAccessCodes(): Promise<AccessCode[]> {
-    const { data, error } = await supabase
-      .from('access_codes')
-      .select(ACCESS_CODE_COLUMNS)
-      .order('created_at', { ascending: false });
+  async listAccessCodes(): Promise<AdminAccessCode[]> {
+    const { data, error } = await supabase.rpc('admin_list_access_codes');
 
     if (error) {
       throw new Error(error.message);
     }
 
-    return (data ?? []) as AccessCode[];
+    const rows = Array.isArray(data)
+      ? (data as Record<string, unknown>[])
+      : data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).items)
+        ? ((data as Record<string, unknown>).items as Record<string, unknown>[])
+        : [];
+
+    return rows.map(normalizeAccessCodeRow);
   },
 
-  async createAccessCode(input: CreateAccessCodeInput): Promise<AccessCode> {
-    const payload = {
-      code: input.code.trim().toUpperCase(),
-      plan_id: input.plan_id,
-      max_uses: input.max_uses ?? 1,
-      expires_at: input.expires_at ?? null,
-    };
+  async createAccessCode(input: CreateAccessCodeInput): Promise<AdminAccessCode> {
+    const pCode = input.code.trim().toUpperCase();
+    if (!pCode) {
+      throw new Error('يرجى إدخال رمز التفعيل.');
+    }
+    if (!input.plan_id) {
+      throw new Error('يرجى اختيار الباقة المرتبطة برمز التفعيل.');
+    }
+    const pMaxUses = Math.max(1, Number(input.max_uses ?? 1));
 
-    const { data, error } = await supabase
-      .from('access_codes')
-      .insert(payload)
-      .select(ACCESS_CODE_COLUMNS)
-      .single();
+    const { data, error } = await supabase.rpc('admin_create_access_code', {
+      p_code: pCode,
+      p_plan_id: input.plan_id,
+      p_max_uses: pMaxUses,
+      p_expires_at: input.expires_at ?? null,
+    });
 
-    if (error || !data) {
-      throw new Error(error?.message ?? 'تعذّر إنشاء رمز التفعيل.');
+    if (error) {
+      throw new Error(error.message);
     }
 
-    return data as AccessCode;
+    let payload: unknown = data;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload) as unknown;
+      } catch {
+        payload = null;
+      }
+    }
+
+    if (Array.isArray(payload)) {
+      payload = payload[0];
+    }
+
+    let rawRow =
+      payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+
+    if (rawRow && !('code' in rawRow) && !('id' in rawRow)) {
+      const nested =
+        rawRow.admin_create_access_code ?? rawRow.access_code ?? rawRow.item ?? rawRow.data;
+      if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+        rawRow = nested as Record<string, unknown>;
+      }
+    }
+
+    if (!rawRow) {
+      throw new Error('تعذّر قراءة بيانات رمز التفعيل بعد إنشائه.');
+    }
+
+    return normalizeAccessCodeRow({
+      ...rawRow,
+      code: rawRow.code ?? pCode,
+      plan_id: rawRow.plan_id ?? input.plan_id,
+      max_uses: rawRow.max_uses ?? pMaxUses,
+    });
   },
 };

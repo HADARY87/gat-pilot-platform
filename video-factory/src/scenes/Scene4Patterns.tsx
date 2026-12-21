@@ -1,15 +1,87 @@
-import React from 'react';
+﻿import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MathExpr } from '../components/MathExpr';
-import { SEMANTIC_COLORS, type ExamPalette } from '../theme';
+import { formatArabicNotation } from '../lib/arabicNotation';
+import { FONT_ARABIC, FONT_LATIN, SEMANTIC_COLORS, type ExamPalette } from '../theme';
 import type { SkillLessonData } from '../types';
 
 export interface Scene4PatternsProps {
   data: SkillLessonData['scene4Patterns'];
   palette: ExamPalette;
+  arabicNotation?: boolean;
 }
 
-export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette }) => {
+const STEP_PATTERN_TOKEN_RE = /(___+|\bwould\s+[a-zA-Z]+\b|\btried(?:\s+harder)?\b)/g;
+
+function renderStepPatternSentence(expr: string): React.ReactNode {
+  const parts = expr.split(STEP_PATTERN_TOKEN_RE);
+  return (
+    <span
+      dir="ltr"
+      style={{
+        display: 'block',
+        width: '100%',
+        textAlign: 'left',
+        fontFamily: FONT_LATIN,
+        fontSize: 19.5,
+        fontWeight: 700,
+        lineHeight: 1.38,
+        color: SEMANTIC_COLORS.textPrimary,
+        overflowWrap: 'break-word',
+      }}
+    >
+      {parts.map((part, idx) => {
+        if (!part) return null;
+        if (/^___+$/.test(part)) {
+          return (
+            <span
+              key={`bl-${idx}`}
+              style={{
+                display: 'inline-block',
+                minWidth: 42,
+                padding: '0 7px',
+                margin: '0 2px',
+                borderRadius: 6,
+                backgroundColor: '#FEF3C7',
+                border: '1px solid #F59E0B',
+                color: '#B45309',
+                textAlign: 'center',
+              }}
+            >
+              ___
+            </span>
+          );
+        }
+        if (/^(?:would\s+[a-zA-Z]+|tried(?:\s+harder)?)$/i.test(part)) {
+          return (
+            <span
+              key={`cue-${idx}`}
+              style={{
+                padding: '1px 6px',
+                borderRadius: 6,
+                backgroundColor: 'rgba(37, 99, 235, 0.10)',
+                color: '#1D4ED8',
+              }}
+            >
+              {part}
+            </span>
+          );
+        }
+        return <React.Fragment key={`tx-${idx}`}>{part}</React.Fragment>;
+      })}
+    </span>
+  );
+}
+
+export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({
+  data,
+  palette,
+  arabicNotation = true,
+}) => {
+  const fmt = (text: string) =>
+    arabicNotation ? formatArabicNotation(text, { enabled: true }) : text;
+  const activeFont = arabicNotation ? FONT_ARABIC : FONT_LATIN;
+  const textAlign: 'right' | 'left' = arabicNotation ? 'right' : 'left';
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const p = frame / Math.max(1, durationInFrames);
@@ -29,20 +101,25 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
   }
 
   return (
-    <div
+    <div dir={arabicNotation ? 'rtl' : 'ltr'}
       style={{
         width: '100%',
         maxWidth: 628,
+        minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 14,
+        fontFamily: activeFont,
+        textAlign,
       }}
     >
       {/* Scene Title */}
-      <div
+      <div dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
-          textAlign: 'center',
+          width: '100%',
+          minWidth: 0,
+          textAlign,
           opacity: headerSpring,
           transform: `translateY(${(1 - headerSpring) * 12}px)`,
         }}
@@ -56,7 +133,7 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
             lineHeight: 1.3,
           }}
         >
-          {data.headingAr}
+          {fmt(data.headingAr)}
         </h2>
         <p
           style={{
@@ -66,12 +143,12 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
             color: SEMANTIC_COLORS.textSecondary,
           }}
         >
-          {data.subheadingAr}
+          {fmt(data.subheadingAr)}
         </p>
       </div>
 
       {/* 3 Pattern Cards stacked vertically with spotlight + completion checkmark */}
-      <div
+      <div dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
           width: '100%',
           display: 'flex',
@@ -101,9 +178,11 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
           const cardOpacity = isVisible ? (isActive ? cardSpring : Math.min(cardSpring, 0.54)) : 0;
 
           return (
-            <div
+            <div dir={arabicNotation ? 'rtl' : 'ltr'}
               key={ex.labelAr}
               style={{
+                width: '100%',
+                minWidth: 0,
                 borderRadius: 18,
                 backgroundColor: SEMANTIC_COLORS.surface,
                 border: isActive
@@ -114,6 +193,7 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
+                textAlign,
                 visibility: isVisible ? 'visible' : 'hidden',
                 opacity: cardOpacity,
                 transform: `translateY(${(1 - cardSpring) * 18}px) scale(${
@@ -124,11 +204,14 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
                   : '0 4px 14px rgba(15, 23, 42, 0.04)',
               }}
             >
-              <div
+              <div dir={arabicNotation ? 'rtl' : 'ltr'}
                 style={{
+                  width: '100%',
+                  minWidth: 0,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  gap: 10,
                 }}
               >
                 <span
@@ -140,9 +223,14 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
                     border: `1px solid ${palette.primaryBorder}`,
                     padding: '2px 10px',
                     borderRadius: 999,
+                    minWidth: 0,
+                    overflowWrap: 'break-word',
+                    textAlign,
                   }}
                 >
-                  مثال {idx + 1} • {ex.labelAr}
+                  {arabicNotation
+                    ? fmt(`مثال ${idx + 1} • ${ex.labelAr}`)
+                    : `Example ${idx + 1} • ${ex.labelAr}`}
                 </span>
 
                 {/* Crisp Emerald Checkmark once pattern completes */}
@@ -173,48 +261,99 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
               </div>
 
               <div
+                dir="ltr"
                 style={{
+                  unicodeBidi: 'isolate',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 10,
                 }}
               >
-                <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
-                  <MathExpr
-                    expr={ex.expandedExpr}
-                    fontSize={21}
-                    color={SEMANTIC_COLORS.textPrimary}
-                  />
+                <div
+                  dir="ltr"
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
+                    justifyContent: 'flex-start',
+                    textAlign: 'left',
+                  }}
+                >
+                  {arabicNotation || ex.expandedExpr.includes('^') ? (
+                    <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate', display: 'inline-block', maxWidth: '100%' }}
+                    >
+                      <MathExpr
+                        expr={ex.expandedExpr}
+                        fontSize={21}
+                        color={SEMANTIC_COLORS.textPrimary}
+                        arabicNotation={arabicNotation}
+                      />
+                    </span>
+                  ) : (
+                    renderStepPatternSentence(ex.expandedExpr)
+                  )}
                 </div>
 
                 <span
+                  dir="ltr"
                   style={{
+                    unicodeBidi: 'isolate',
                     fontSize: 20,
                     fontWeight: 800,
                     color: palette.accentText,
                     flexShrink: 0,
                   }}
                 >
-                  =
+                  {arabicNotation ? '=' : '→'}
                 </span>
 
                 <div
+                  dir="ltr"
                   style={{
+                    unicodeBidi: 'isolate',
                     padding: '5px 14px',
                     borderRadius: 12,
                     backgroundColor: palette.primarySoft,
                     border: `1.5px solid ${palette.primaryBorder}`,
                     flexShrink: 0,
+                    maxWidth: '45%',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
                   }}
                 >
-                  <MathExpr
-                    expr={ex.resultExpr}
-                    fontSize={27}
-                    color={SEMANTIC_COLORS.textPrimary}
-                    highlightExponents
-                    exponentColor={SEMANTIC_COLORS.emerald}
-                  />
+                  {arabicNotation || ex.resultExpr.includes('^') ? (
+                    <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate', display: 'inline-block', maxWidth: '100%' }}
+                    >
+                      <MathExpr
+                        expr={ex.resultExpr}
+                        fontSize={24}
+                        color={SEMANTIC_COLORS.textPrimary}
+                        highlightExponents
+                        exponentColor={SEMANTIC_COLORS.emerald}
+                        arabicNotation={arabicNotation}
+                      />
+                    </span>
+                  ) : (
+                    <span
+                      dir="ltr"
+                      style={{
+                        display: 'inline-block',
+                        fontFamily: FONT_LATIN,
+                        fontSize: 21,
+                        fontWeight: 800,
+                        color: SEMANTIC_COLORS.emerald,
+                        textAlign: 'left',
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {ex.resultExpr}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -224,3 +363,7 @@ export const Scene4Patterns: React.FC<Scene4PatternsProps> = ({ data, palette })
     </div>
   );
 };
+
+
+
+

@@ -53,30 +53,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionConflictMessage(null);
   }, []);
 
+  const isSubValidNow = (sub: { status?: string; starts_at?: string | null; ends_at?: string | null } | null): boolean => {
+    if (!sub || sub.status !== 'active') return false;
+    const now = Date.now();
+    const startMs = sub.starts_at ? new Date(sub.starts_at).getTime() : null;
+    const endMs = sub.ends_at ? new Date(sub.ends_at).getTime() : null;
+    const startOk = startMs === null || Number.isNaN(startMs) || startMs <= now;
+    const endOk = endMs === null || Number.isNaN(endMs) || endMs > now;
+    return startOk && endOk;
+  };
+
   const loadUserRecords = useCallback(async (userId: string) => {
-    const [profileResult, subscriptionResult, activeFlagResult] = await Promise.allSettled([
+    const [profileResult, subRes, rpcRes] = await Promise.allSettled([
       authService.getProfile(userId),
       subscriptionService.getCurrentSubscription(userId),
       subscriptionService.hasActiveSubscription(userId),
     ]);
 
-    if (profileResult.status === 'fulfilled') {
-      setProfile(profileResult.value);
-    } else {
-      setProfile(null);
+    setProfile(profileResult.status === 'fulfilled' ? profileResult.value : null);
+
+    const sub = subRes.status === 'fulfilled' ? subRes.value : null;
+    if (subRes.status === 'fulfilled') {
+      setSubscription(sub);
     }
 
-    if (subscriptionResult.status === 'fulfilled') {
-      setSubscription(subscriptionResult.value);
-    } else {
-      setSubscription(null);
-    }
-
-    if (activeFlagResult.status === 'fulfilled') {
-      setHasActiveSub(activeFlagResult.value);
-    } else {
-      setHasActiveSub(false);
-    }
+    const rpcActive = rpcRes.status === 'fulfilled' ? Boolean(rpcRes.value) : false;
+    setHasActiveSub(rpcActive || isSubValidNow(sub));
   }, []);
 
   const clearUserRecords = useCallback(() => {
@@ -217,12 +219,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const [currentSub, isActive] = await Promise.all([
+    const [subRes, rpcRes] = await Promise.allSettled([
       subscriptionService.getCurrentSubscription(session.user.id),
       subscriptionService.hasActiveSubscription(session.user.id),
     ]);
-    setSubscription(currentSub);
-    setHasActiveSub(isActive);
+
+    const sub = subRes.status === 'fulfilled' ? subRes.value : null;
+    const rpcActive = rpcRes.status === 'fulfilled' ? Boolean(rpcRes.value) : false;
+
+    if (subRes.status === 'fulfilled') {
+      setSubscription(sub);
+    }
+    setHasActiveSub(rpcActive || isSubValidNow(sub));
   }, [session?.user?.id]);
 
   const signOut = useCallback(async () => {

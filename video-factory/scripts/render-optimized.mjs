@@ -5,115 +5,192 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(__dirname, '..');
 
-const OUT_DIR = path.join(ROOT_DIR, 'out');
-const RAW_MP4 = path.join(OUT_DIR, 'quant-powers.raw.mp4');
-const FINAL_MP4 = path.join(OUT_DIR, 'quant-powers.mp4');
-
-function resolveFfmpegBinary() {
-  const remotionDir = path.join(ROOT_DIR, 'node_modules', '@remotion');
-  const exeName = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-
-  if (fs.existsSync(remotionDir)) {
-    const entries = fs.readdirSync(remotionDir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.isDirectory() && entry.name.startsWith('compositor-')) {
-        const candidate = path.join(remotionDir, entry.name, exeName);
-        if (fs.existsSync(candidate)) {
-          return candidate;
-        }
-      }
+function parseSlug(argv) {
+  let cliSlug = '';
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--slug' && argv[i + 1]) {
+      cliSlug = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('--slug=')) {
+      cliSlug = arg.slice('--slug='.length);
     }
   }
-  return 'ffmpeg';
+  const rawSlug = (cliSlug || process.env.LESSON_SLUG || 'quant-powers').trim();
+  const sanitizedSlug = rawSlug.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!sanitizedSlug) {
+    throw new Error(`Invalid lesson slug provided: "${rawSlug}"`);
+  }
+  return sanitizedSlug;
+}
+
+function findFfmpegRecursive(dirPath, maxDepth = 4, currentDepth = 0) {
+  if (!fs.existsSync(dirPath) || currentDepth > maxDepth) return null;
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isFile() && (entry.name === 'ffmpeg.exe' || entry.name === 'ffmpeg')) {
+      return fullPath;
+    }
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      const found = findFfmpegRecursive(
+        path.join(dirPath, entry.name),
+        maxDepth,
+        currentDepth + 1
+      );
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function resolveFfmpegPath() {
+  const candidates = [
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffmpeg.exe'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-win32-x64', 'ffmpeg.exe'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-linux-x64', 'ffmpeg'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-darwin-x64', 'ffmpeg'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-darwin-arm64', 'ffmpeg'),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  const probe = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+  if (probe.status === 0) {
+    return 'ffmpeg';
+  }
+
+  const discovered = findFfmpegRecursive(path.join(projectRoot, 'node_modules'), 4, 0);
+  if (discovered) {
+    return discovered;
+  }
+
+  throw new Error('Could not locate a working ffmpeg binary.');
 }
 
 function supportsLoudnorm(ffmpegBin) {
-  try {
-    const out = execFileSync(ffmpegBin, ['-hide_banner', '-filters'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    return /\bloudnorm\b/i.test(out);
-  } catch {
-    return false;
-  }
+  const res = spawnSync(ffmpegBin, ['-filters'], { encoding: 'utf8' });
+  if (res.status !== 0) return false;
+  return /\bloudnorm\b/.test(res.stdout);
 }
 
 function main() {
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  const ffmpegBin = resolveFfmpegBinary();
-  const hasLoudnorm = supportsLoudnorm(ffmpegBin);
-  const audioFilter = hasLoudnorm
-    ? 'loudnorm=I=-14:TP=-1.5:LRA=11'
-    : 'volume=2.2,alimiter=limit=0.95';
+  const slug = parseSlug(process.argv.slice(2));
+  const lessonPath = path.join(projectRoot, 'src', 'data', `${slug}.json`);
+  const timingPath = path.join(projectRoot, 'src', 'data', `${slug}-timing.json`);
 
-  console.log('=== Alsafwa Video Factory — 1080x1080 Optimized Render ===');
-  console.log(`FFmpeg       : ${ffmpegBin}`);
-  console.log(`Audio Filter : ${audioFilter}`);
-
-  const remotionCli = path.join(ROOT_DIR, 'node_modules', '@remotion', 'cli', 'remotion-cli.js');
-  const renderRes = spawnSync(
-    process.execPath,
-    [
-      remotionCli,
-      'render',
-      'src/index.ts',
-      'QuantPowers',
-      RAW_MP4,
-      '--scale=1.5',
-      '--codec=h264',
-      '--audio-codec=aac',
-      '--audio-bitrate=128k',
-      '--pixel-format=yuv420p',
-      '--crf=18',
-    ],
-    { cwd: ROOT_DIR, stdio: 'inherit' }
-  );
-
-  if (renderRes.status !== 0) {
-    throw new Error(`Remotion render failed with exit code ${renderRes.status}`);
+  if (!fs.existsSync(lessonPath)) {
+    throw new Error(`Lesson file not found: ${lessonPath}`);
+  }
+  if (!fs.existsSync(timingPath)) {
+    throw new Error(`Timing file not found: ${timingPath}`);
   }
 
-  console.log('\n[FFmpeg] Compressing 1080x1080 video (preset=slow, tune=animation, crf=27) & normalizing audio...');
+  const lessonData = JSON.parse(fs.readFileSync(lessonPath, 'utf8'));
+  const timingData = JSON.parse(fs.readFileSync(timingPath, 'utf8'));
+
+  const outDir = path.join(projectRoot, 'out');
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const rawOutFile = path.join(outDir, `${slug}.raw.mp4`);
+  const finalOutFile = path.join(outDir, `${slug}.mp4`);
+  const compositionId = slug === 'quant-powers' ? 'QuantPowers' : 'SkillLesson';
+  const propsJson = JSON.stringify({ lesson: lessonData, timing: timingData });
+
+  if (!fs.existsSync(rawOutFile)) {
+    const remotionCli = path.join(projectRoot, 'node_modules', '@remotion', 'cli', 'remotion-cli.js');
+    const entryPoint = path.join(projectRoot, 'src', 'index.ts');
+
+    if (fs.existsSync(remotionCli)) {
+      execFileSync(
+        process.execPath,
+        [
+          remotionCli,
+          'render',
+          entryPoint,
+          compositionId,
+          rawOutFile,
+          `--props=${propsJson}`,
+          '--scale=1.5',
+          '--codec=h264',
+          '--audio-codec=aac',
+          '--audio-bitrate=128k',
+          '--pixel-format=yuv420p',
+          '--crf=18',
+        ],
+        { cwd: projectRoot, stdio: 'inherit' }
+      );
+    } else {
+      execFileSync(
+        'npx',
+        [
+          'remotion',
+          'render',
+          entryPoint,
+          compositionId,
+          rawOutFile,
+          `--props=${propsJson}`,
+          '--scale=1.5',
+          '--codec=h264',
+          '--audio-codec=aac',
+          '--audio-bitrate=128k',
+          '--pixel-format=yuv420p',
+          '--crf=18',
+        ],
+        { cwd: projectRoot, stdio: 'inherit', shell: true }
+      );
+    }
+  }
+
+  const ffmpegBin = resolveFfmpegPath();
+  const audioFilter = supportsLoudnorm(ffmpegBin)
+    ? 'loudnorm=I=-16:TP=-1.5:LRA=11'
+    : 'volume=2.2,alimiter=limit=0.95';
+
   execFileSync(
     ffmpegBin,
     [
       '-y',
       '-i',
-      RAW_MP4,
+      rawOutFile,
       '-c:v',
       'libx264',
-      '-pix_fmt',
-      'yuv420p',
       '-preset',
       'slow',
       '-tune',
       'animation',
       '-crf',
       '27',
+      '-pix_fmt',
+      'yuv420p',
       '-movflags',
       '+faststart',
-      '-af',
-      audioFilter,
       '-c:a',
       'aac',
       '-b:a',
       '96k',
       '-ac',
       '1',
-      FINAL_MP4,
+      '-af',
+      audioFilter,
+      finalOutFile,
     ],
-    { stdio: 'inherit' }
+    { cwd: projectRoot, stdio: 'inherit' }
   );
 
-  if (fs.existsSync(RAW_MP4)) {
-    fs.unlinkSync(RAW_MP4);
+  if (fs.existsSync(rawOutFile)) {
+    fs.unlinkSync(rawOutFile);
   }
 
-  const sizeMb = (fs.statSync(FINAL_MP4).size / (1024 * 1024)).toFixed(2);
-  console.log(`\n[DONE] 1080x1080 MP4 ready: ${FINAL_MP4} (${sizeMb} MB)`);
+  console.log(`Rendered optimized video for slug "${slug}" -> ${finalOutFile}`);
 }
 
 main();

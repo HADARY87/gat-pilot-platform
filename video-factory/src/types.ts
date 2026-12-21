@@ -14,8 +14,10 @@ export interface PatternExample {
   resultExpr: string;
 }
 
+export type OptionKeyLabel = 'A' | 'B' | 'C' | 'D' | 'أ' | 'ب' | 'ج' | 'د';
+
 export interface ChallengeOption {
-  key: 'A' | 'B' | 'C' | 'D';
+  key: OptionKeyLabel;
   expression: string;
 }
 
@@ -60,7 +62,7 @@ export interface SkillLessonData {
     countdownSeconds: number;
     questionExpr: string;
     options: ChallengeOption[];
-    correctKey: 'A' | 'B' | 'C' | 'D';
+    correctKey: OptionKeyLabel;
     revealNoteAr: string;
     outroHeadlineAr: string;
     outroSubtextAr: string;

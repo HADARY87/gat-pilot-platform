@@ -1,4 +1,5 @@
 import { Award, Clock, RotateCcw, ArrowRight, TrendingDown } from 'lucide-react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import type {
   OptionKey,
@@ -44,6 +45,7 @@ export function SessionSummaryView({
   onBackToDashboard,
   onRestartSession,
 }: SessionSummaryViewProps) {
+
   const totalCount = attempts.length;
   const correctCount = attempts.filter((a) => a.result.is_correct).length;
   const scorePct =
@@ -151,18 +153,18 @@ export function SessionSummaryView({
         <CardContent className="grid grid-cols-3 gap-3">
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">نسبة الدقة</p>
-            <p className="mt-1 text-xl font-bold text-teal-800 sm:text-2xl">{scorePct}%</p>
+            <p className="mt-1 text-xl font-bold text-teal-800 sm:text-2xl">{fmtGat(`${scorePct}%`)}</p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">الإجابات الصحيحة</p>
             <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
-              {correctCount}/{totalCount}
+              {fmtGat(`${correctCount}/${totalCount}`)}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">متوسط الزمن</p>
             <p className="mt-1 inline-flex items-center justify-center gap-1 text-xl font-bold text-slate-900 sm:text-2xl">
-              <span>{avgTimeSec}</span>
+              <span>{fmtGat(String(avgTimeSec))}</span>
               <span className="text-xs font-medium text-slate-500">ث</span>
             </p>
           </div>
@@ -174,7 +176,7 @@ export function SessionSummaryView({
         <CardHeader>
           <div className="space-y-1">
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              مصفوفة السرعة مقابل الدقة (4 أرباع)
+              {fmtGat('مصفوفة السرعة مقابل الدقة (4 أرباع)')}
             </h2>
             <p className="text-xs text-slate-500">
               توزيع إجاباتك حسب الدقة وسرعة الحل مقارنة بالزمن المعياري لكل سؤال.
@@ -196,7 +198,8 @@ export function SessionSummaryView({
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant={meta.badgeVariant}>{meta.titleAr}</Badge>
                   <span className="text-lg font-bold text-slate-900">
-                    {count} <span className="text-xs font-medium text-slate-600">({pct}%)</span>
+                    {fmtGat(String(count))}{' '}
+                    <span className="text-xs font-medium text-slate-600">{fmtGat(`(${pct}%)`)}</span>
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-slate-700">{meta.shortDescAr}</p>
@@ -235,19 +238,19 @@ export function SessionSummaryView({
               >
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700">
-                    {idx + 1}
+                    {fmtGat(String(idx + 1))}
                   </span>
                   <div>
                     <p className="text-sm font-bold text-slate-900">{stripAnswerHintSuffix(skill.titleAr)}</p>
                     <p className="text-xs text-slate-500">
-                      {skill.total} أسئلة • نسبة الخطأ {skill.wrongPct}% • البطء {skill.slowPct}%
+                      {fmtGat(`${skill.total} أسئلة • نسبة الخطأ ${skill.wrongPct}% • البطء ${skill.slowPct}%`)}
                     </p>
                   </div>
                 </div>
 
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
                   <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                  متوسط {skill.avgTimeSec} ث
+                  {fmtGat(`متوسط ${skill.avgTimeSec} ث`)}
                 </span>
               </div>
             ))}

@@ -975,6 +975,383 @@ Return ONLY a valid JSON object with these exact keys:
   );
 }
 
+
+function buildArchiveDeleteError(
+  step: string,
+  status: number,
+  error: string,
+  detail?: string
+): Response {
+  const safeStatus = status >= 400 && status < 600 ? status : 500;
+  const safeDetail = detail ? detail.slice(0, 240) : undefined;
+  console.error(
+    JSON.stringify({
+      fn: 'handleAdminArchiveAndDeleteUser',
+      step,
+      status: safeStatus,
+      error,
+      ...(safeDetail ? { detail: safeDetail } : {}),
+    })
+  );
+  return jsonNoStoreResponse(
+    {
+      error,
+      step,
+      status: safeStatus,
+      ...(safeDetail ? { detail: safeDetail } : {}),
+    },
+    safeStatus
+  );
+}
+
+async function handleAdminArchiveAndDeleteUser(
+  request: Request,
+  env: WorkerEnv
+): Promise<Response> {
+  const bodyOrError = await parseJsonObject(request);
+  if (bodyOrError instanceof Response) return bodyOrError;
+
+  const authHeader = request.headers.get('authorization') || '';
+  const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+  const userJwt = bearerMatch?.[1]?.trim() || '';
+  if (!userJwt) {
+    return buildArchiveDeleteError('auth_header', 401, 'Unauthorized: missing Bearer token');
+  }
+
+  const rawIdentifier =
+    typeof bodyOrError.identifier === 'string' ? bodyOrError.identifier.trim() : '';
+  if (!rawIdentifier) {
+    return buildArchiveDeleteError('validate_input', 400, 'User identifier or email is required');
+  }
+
+  const supabaseUrl = resolveServerSupabaseUrl(env);
+  const serviceRoleKey = resolveServiceRoleKey(env);
+  const anonKey = resolveAnonKey(env);
+  if (!serviceRoleKey) {
+    return buildArchiveDeleteError(
+      'env_config',
+      500,
+      'Server configuration missing SUPABASE_SERVICE_ROLE_KEY'
+    );
+  }
+
+  const adminAuthHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    apikey: serviceRoleKey,
+    Authorization: `Bearer ${serviceRoleKey}`,
+  };
+
+  let callerId = '';
+  try {
+    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        apikey: anonKey || serviceRoleKey,
+        Authorization: `Bearer ${userJwt}`,
+      },
+    });
+    if (!userRes.ok) {
+      const detail = await userRes.text().catch(() => '');
+      return buildArchiveDeleteError(
+        'verify_session',
+        401,
+        'Unauthorized: invalid session',
+        detail
+      );
+    }
+    const userJson = (await userRes.json()) as { id?: unknown };
+    callerId = typeof userJson?.id === 'string' ? userJson.id.trim() : '';
+    if (!callerId) {
+      return buildArchiveDeleteError('verify_session', 401, 'Unauthorized: user not found');
+    }
+  } catch (err) {
+    return buildArchiveDeleteError(
+      'verify_session',
+      500,
+      'Failed to verify session',
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+
+  // Confirm admin authorization cleanly across differing rpc/is_admin signatures or profiles.role fallback
+  let isCallerAdmin: boolean | null = null;
+  let lastAuthCheckStatus = 500;
+  let lastAuthCheckDetail = '';
+
+  try {
+    const rpcWithIdRes = await fetch(`${supabaseUrl}/rest/v1/rpc/is_admin`, {
+      method: 'POST',
+      headers: adminAuthHeaders,
+      body: JSON.stringify({ p_user_id: callerId }),
+    });
+    if (rpcWithIdRes.ok) {
+      const val = (await rpcWithIdRes.json().catch(() => null)) as unknown;
+      if (typeof val === 'boolean') {
+        isCallerAdmin = val;
+      }
+    } else {
+      lastAuthCheckStatus = rpcWithIdRes.status;
+      lastAuthCheckDetail = await rpcWithIdRes.text().catch(() => '');
+    }
+
+    if (isCallerAdmin === null) {
+      const rpcNoArgsRes = await fetch(`${supabaseUrl}/rest/v1/rpc/is_admin`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: anonKey || serviceRoleKey,
+          Authorization: `Bearer ${userJwt}`,
+        },
+        body: JSON.stringify({}),
+      });
+      if (rpcNoArgsRes.ok) {
+        const val = (await rpcNoArgsRes.json().catch(() => null)) as unknown;
+        if (typeof val === 'boolean') {
+          isCallerAdmin = val;
+        }
+      } else {
+        lastAuthCheckStatus = rpcNoArgsRes.status;
+        lastAuthCheckDetail = await rpcNoArgsRes.text().catch(() => '');
+      }
+    }
+
+    if (isCallerAdmin === null) {
+      let profCheckRes = await fetch(
+        `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(callerId)}&select=id,role,is_active&limit=1`,
+        { method: 'GET', headers: adminAuthHeaders }
+      );
+      if (!profCheckRes.ok && profCheckRes.status === 400) {
+        profCheckRes = await fetch(
+          `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(callerId)}&select=id,role&limit=1`,
+          { method: 'GET', headers: adminAuthHeaders }
+        );
+      }
+      if (profCheckRes.ok) {
+        const rows = (await profCheckRes.json().catch(() => [])) as Array<{
+          role?: string;
+          is_active?: boolean | null;
+        }>;
+        const row = rows[0];
+        const callerRole = String(row?.role ?? '').trim().toLowerCase();
+        isCallerAdmin =
+          (callerRole === 'admin' || callerRole === 'super_admin') &&
+          row?.is_active !== false;
+      } else {
+        lastAuthCheckStatus = profCheckRes.status;
+        lastAuthCheckDetail = await profCheckRes.text().catch(() => '');
+      }
+    }
+  } catch (err) {
+    return buildArchiveDeleteError(
+      'admin_auth',
+      500,
+      'Failed to verify admin permissions',
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+
+  if (isCallerAdmin === null) {
+    return buildArchiveDeleteError(
+      'admin_auth',
+      500,
+      'Failed to verify admin permissions',
+      `status=${lastAuthCheckStatus} ${lastAuthCheckDetail}`
+    );
+  }
+  if (!isCallerAdmin) {
+    return buildArchiveDeleteError('admin_auth', 403, 'Forbidden: admin access required');
+  }
+
+  let targetUserId = UUID_RE.test(rawIdentifier) ? rawIdentifier : '';
+  let targetEmail = '';
+
+  const assertNotAdminAccount = async (uid: string): Promise<Response | null> => {
+    const profRes = await fetch(
+      `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=id,role&limit=1`,
+      { method: 'GET', headers: adminAuthHeaders }
+    );
+    if (!profRes.ok) {
+      const detail = await profRes.text().catch(() => '');
+      return buildArchiveDeleteError(
+        'check_target_profile',
+        500,
+        'Failed to inspect target profile role',
+        detail
+      );
+    }
+    const rows = (await profRes.json().catch(() => [])) as Array<{
+      id?: string;
+      role?: string;
+    }>;
+    const roleNorm = String(rows[0]?.role ?? '').trim().toLowerCase();
+    if (roleNorm === 'admin' || roleNorm === 'super_admin') {
+      return buildArchiveDeleteError(
+        'protect_admin',
+        403,
+        'Cannot archive or delete an admin account'
+      );
+    }
+
+    const authUserRes = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(uid)}`,
+      { method: 'GET', headers: adminAuthHeaders }
+    );
+    if (authUserRes.ok) {
+      const authUser = (await authUserRes.json().catch(() => ({}))) as {
+        email?: string;
+        app_metadata?: Record<string, unknown>;
+        user_metadata?: Record<string, unknown>;
+      };
+      if (!targetEmail && typeof authUser?.email === 'string') {
+        targetEmail = authUser.email.trim();
+      }
+      const metaRole = String(
+        authUser?.app_metadata?.role ?? authUser?.user_metadata?.role ?? ''
+      )
+        .trim()
+        .toLowerCase();
+      if (metaRole === 'admin' || metaRole === 'super_admin') {
+        return buildArchiveDeleteError(
+          'protect_admin',
+          403,
+          'Cannot archive or delete an admin account'
+        );
+      }
+    }
+    return null;
+  };
+
+  if (!targetUserId) {
+    for (let page = 1; page <= 5; page += 1) {
+      const authListRes = await fetch(
+        `${supabaseUrl}/auth/v1/admin/users?page=${page}&per_page=1000`,
+        { method: 'GET', headers: adminAuthHeaders }
+      );
+      if (!authListRes.ok) {
+        const detail = await authListRes.text().catch(() => '');
+        return buildArchiveDeleteError(
+          'lookup_auth_user',
+          500,
+          'Failed to query auth users by email',
+          detail
+        );
+      }
+      const authData = (await authListRes.json().catch(() => ({}))) as {
+        users?: Array<{ id?: string; email?: string }>;
+      };
+      const users = authData.users ?? [];
+      const matched = users.find(
+        (u) => String(u?.email ?? '').trim().toLowerCase() === rawIdentifier.toLowerCase()
+      );
+      if (matched?.id) {
+        targetUserId = String(matched.id).trim();
+        targetEmail = String(matched.email ?? rawIdentifier).trim();
+        break;
+      }
+      if (users.length < 1000) break;
+    }
+  }
+
+  if (targetUserId) {
+    const guardError = await assertNotAdminAccount(targetUserId);
+    if (guardError) return guardError;
+  }
+
+  let archivePayload: Record<string, unknown> = {};
+  const archiveIdentifier = targetUserId || rawIdentifier;
+  const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/admin_archive_and_reset_account`, {
+    method: 'POST',
+    headers: adminAuthHeaders,
+    body: JSON.stringify({ p_identifier: archiveIdentifier }),
+  });
+
+  if (rpcRes.ok) {
+    archivePayload = (await rpcRes.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!targetUserId && typeof archivePayload.archived_user_id === 'string') {
+      targetUserId = archivePayload.archived_user_id.trim();
+      if (targetUserId) {
+        const guardError = await assertNotAdminAccount(targetUserId);
+        if (guardError) return guardError;
+      }
+    }
+    if (!targetEmail && typeof archivePayload.email === 'string') {
+      targetEmail = archivePayload.email.trim();
+    }
+  } else {
+    const rpcDetail = await rpcRes.text().catch(() => '');
+    console.error(
+      JSON.stringify({
+        fn: 'handleAdminArchiveAndDeleteUser',
+        step: 'archive_rpc',
+        status: rpcRes.status,
+        detail: rpcDetail.slice(0, 240),
+      })
+    );
+  }
+
+  if (!targetUserId || !UUID_RE.test(targetUserId)) {
+    return buildArchiveDeleteError(
+      'resolve_target',
+      404,
+      'Target user not found in profiles or Auth'
+    );
+  }
+
+  const delRes = await fetch(
+    `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(targetUserId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+    }
+  );
+  if (!delRes.ok && delRes.status !== 404) {
+    const errText = await delRes.text().catch(() => '');
+    return buildArchiveDeleteError(
+      'delete_auth_user',
+      500,
+      `Failed to remove user from Auth: ${delRes.status}`,
+      errText
+    );
+  }
+
+  // Verify GET /auth/v1/admin/users/{id} returns 404 so user is genuinely removed from auth.users
+  const verifyRes = await fetch(
+    `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(targetUserId)}`,
+    {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+    }
+  );
+  if (verifyRes.status !== 404) {
+    const verifyDetail = await verifyRes.text().catch(() => '');
+    return buildArchiveDeleteError(
+      'verify_auth_deleted',
+      500,
+      `User still present or unverifiable in auth.users after DELETE (HTTP ${verifyRes.status})`,
+      verifyDetail
+    );
+  }
+
+  return jsonNoStoreResponse(
+    {
+      ok: true,
+      archive_id: archivePayload.archive_id ?? null,
+      archived_user_id: targetUserId,
+      email: targetEmail || null,
+      auth_user_deleted: true,
+    },
+    200
+  );
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const __reqUrl = new URL(request.url);
@@ -984,6 +1361,9 @@ export default {
       return Response.redirect(__reqUrl.toString(), 301);
     }
     const url = new URL(request.url);
+    if (url.pathname === '/api/admin/archive-and-delete-user') {
+      return handleAdminArchiveAndDeleteUser(request, env);
+    }
     if (url.pathname === '/api/admin/generate-replacement-question') {
       return handleAdminGenerateReplacementQuestion(request, env);
     }

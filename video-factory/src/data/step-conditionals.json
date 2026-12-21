@@ -1,0 +1,103 @@
+{
+  "id": "step-conditionals",
+  "examType": "STEP",
+  "skillTier": "foundation",
+  "brandNameAr": "Alsafwa STEP",
+  "skillBadgeAr": "STEP Grammar • Second Conditional",
+  "titleAr": "Second Conditional (If + Past Simple, would + Base Verb)",
+  "chapters": [
+    "Trap",
+    "Concept",
+    "Rule",
+    "Examples",
+    "Challenge"
+  ],
+  "scene1Trap": {
+    "questionExpr": "If I ___ more time, I would finish the report.",
+    "wrongAnswerExpr": "have",
+    "wrongLabelAr": "Present 'have' clashes with 'would finish' in an unreal condition",
+    "hookQuestionAr": "Why is present tense 'have' a trap here?",
+    "voiceoverText": "Watch out for this common STEP grammar trap. Look at the main clause: I would finish the report. Choosing present tense, have, after if is wrong because this is an unreal condition."
+  },
+  "scene2Decode": {
+    "headingAr": "Step-by-Step Breakdown",
+    "subheadingAr": "Pair 'would + base verb' with Past Simple in the if-clause",
+    "voiceoverText": "Let's solve it step by step. First, would finish signals a second conditional sentence. Next, shift the verb after if to past simple, had. That gives us: If I had more time, I would finish the report.",
+    "steps": [
+      {
+        "expression": "Main clause: 'would finish' (unreal present)",
+        "captionAr": "Spot the second conditional signal"
+      },
+      {
+        "expression": "After 'if', use Past Simple -> 'had'",
+        "captionAr": "Shift present 'have' to past 'had'",
+        "highlightExponents": true
+      },
+      {
+        "expression": "If I had more time, I would finish the report.",
+        "captionAr": "If + Past Simple, would + base verb",
+        "highlightExponents": true,
+        "isFinal": true
+      }
+    ]
+  },
+  "scene3Trick": {
+    "badgeAr": "3-Second STEP Rule",
+    "headlineAr": "Keep 'Would' Out of the If-Clause",
+    "conditionAr": "Unreal present condition right after 'if'",
+    "payoffAr": "Use Past Simple after 'if' → 'would + verb' in result",
+    "ruleAr": "Use Past Simple in the if-clause and 'would + base verb' in the result clause",
+    "formulaHintExpr": "If + Past Simple → would + base verb",
+    "voiceoverText": "Here is your three-second rule. Never place would inside the if-clause. Always use past simple right after if, and keep would plus the base verb in the main result."
+  },
+  "scene4Patterns": {
+    "headingAr": "Quick Pattern Examples",
+    "subheadingAr": "Match the verb pair in each STEP conditional sentence:",
+    "voiceoverText": "Let's check three quick examples. Example one: she would tell us pairs with past simple, knew. Example two: we would walk pairs with lived. Example three: after if they tried harder, complete the result with would solve.",
+    "examples": [
+      {
+        "labelAr": "Past after if",
+        "expandedExpr": "If she ___ it, she would tell us.",
+        "resultExpr": "knew"
+      },
+      {
+        "labelAr": "Past after if",
+        "expandedExpr": "If we ___ closer, we would walk.",
+        "resultExpr": "lived"
+      },
+      {
+        "labelAr": "Result clause",
+        "expandedExpr": "If they tried harder, they ___ it.",
+        "resultExpr": "would solve"
+      }
+    ]
+  },
+  "scene5Challenge": {
+    "headingAr": "5-Second Challenge — Test Yourself!",
+    "countdownSeconds": 3,
+    "questionExpr": "If he ___ a car, he would drive to work.",
+    "options": [
+      {
+        "key": "A",
+        "expression": "has"
+      },
+      {
+        "key": "B",
+        "expression": "had"
+      },
+      {
+        "key": "C",
+        "expression": "will have"
+      },
+      {
+        "key": "D",
+        "expression": "would have"
+      }
+    ],
+    "correctKey": "B",
+    "revealNoteAr": "'would drive' requires past simple 'had' after 'if' — Option B is correct",
+    "outroHeadlineAr": "Great job! You mastered Second Conditionals",
+    "outroSubtextAr": "Try the STEP practice drill right below this video",
+    "voiceoverText": "Now try this five-second challenge. If he blank a car, he would drive to work. Check options A through D. Because the main clause uses would drive, we need past simple after if. Option B, had, is correct. Great job!"
+  }
+}

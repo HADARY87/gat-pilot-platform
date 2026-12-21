@@ -60,6 +60,59 @@ function isPredominantlyArabic(text) {
   return arabic >= 15 && arabic > latin * 3;
 }
 
+function detectGatNotationIssues(text) {
+  const cleaned = String(text || '')
+    .replace(/\\[A-Za-z]+/g, ' ')
+    .replace(/&(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g, ' ');
+  const hasEnglishDigits = /[0-9]/.test(cleaned);
+  const hasLatinVars = /(?<![A-Za-z])[xyzXYZ](?![A-Za-z])/.test(cleaned);
+  return { hasEnglishDigits, hasLatinVars };
+}
+
+function auditPublicQuestionSvgs(rootDir) {
+  const svgRoot = path.join(rootDir, 'public', 'questions', 'svg');
+  if (!fs.existsSync(svgRoot)) {
+    return { total: 0, clean: 0, dirtyFiles: [] };
+  }
+
+  const files = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.svg')) files.push(full);
+    }
+  }
+  walk(svgRoot);
+
+  const dirtyFiles = [];
+  let clean = 0;
+  for (const file of files) {
+    const xml = fs.readFileSync(file, 'utf8');
+    const matches = [...xml.matchAll(/<(text|tspan)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
+    const badSamples = [];
+    for (const m of matches) {
+      const rawText = m[2]
+        .replace(/<[^>]+>/g, '')
+        .replace(/&(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g, ' ')
+        .trim();
+      if (/[0-9A-Za-z]/.test(rawText)) {
+        badSamples.push(rawText.slice(0, 60));
+      }
+    }
+    if (badSamples.length === 0) {
+      clean++;
+    } else {
+      dirtyFiles.push({
+        file: path.relative(svgRoot, file).replace(/\\/g, '/'),
+        samples: badSamples.slice(0, 3),
+      });
+    }
+  }
+
+  return { total: files.length, clean, dirtyFiles };
+}
+
 async function fetchRest(baseUrl, apiKey, resource, selectCols) {
   const all = [];
   const pageSize = 500;
@@ -195,9 +248,12 @@ async function main() {
   const emptyOptionIds = [];
   const duplicateOptionIds = [];
 
-  // 4. Cross-exam contamination & raw math direction
+  // 4. Cross-exam contamination, raw math direction & GAT-only Arabic notation
   const crossExamIds = [];
   const unisolatedMathIds = [];
+  const gatEnglishDigitsIds = [];
+  const gatLatinVarsIds = [];
+  let gatQuestionsCount = 0;
 
   // 5. Difficulty distribution & lifecycle
   const diffCounts = { 1: 0, 2: 0, 3: 0, other: 0 };
@@ -236,6 +292,23 @@ async function main() {
       crossExamIds.push(`${q.id} (AR in STEP)`);
     }
 
+    if (examSlug === 'gat') {
+      gatQuestionsCount++;
+      const fieldsToCheck = [q.stem_ar, q.option_a, q.option_b, q.option_c, q.option_d];
+      if (hasSensitiveCols) {
+        fieldsToCheck.push(q.explanation_ar, q.quick_trick);
+      }
+      let hasDigits = false;
+      let hasVars = false;
+      for (const fieldVal of fieldsToCheck) {
+        const res = detectGatNotationIssues(fieldVal);
+        if (res.hasEnglishDigits) hasDigits = true;
+        if (res.hasLatinVars) hasVars = true;
+      }
+      if (hasDigits) gatEnglishDigitsIds.push(q.id);
+      if (hasVars) gatLatinVarsIds.push(q.id);
+    }
+
     if (hasArabic(q.stem_ar) && /[0-9]+\^[0-9]+|\\frac|\\sqrt/.test(String(q.stem_ar || '')) && !String(q.stem_ar).includes('$')) {
       unisolatedMathIds.push(q.id);
     }
@@ -248,6 +321,7 @@ async function main() {
   const totalQ = questions.length;
   const pct = (n) => (totalQ > 0 ? `${((n / totalQ) * 100).toFixed(1)}%` : '0%');
   const skillsMissingVideo = skills.filter((s) => !String(s.video_url || '').trim());
+  const svgAudit = auditPublicQuestionSvgs(ROOT_DIR);
 
   const md = [
     '# تقرير فحص جودة بنك الأسئلة — منصة الصفوة التعليمية',
@@ -273,6 +347,9 @@ async function main() {
     `| إجابة صحيحة خارج (A, B, C, D) | ${hasSensitiveCols ? invalidCorrectIds.length : 'محمي بـ RLS'} | ${!hasSensitiveCols ? '🔒' : invalidCorrectIds.length === 0 ? '✅' : '🔴'} |`,
     `| تداخل لغوي بين GAT و STEP | ${crossExamIds.length} | ${crossExamIds.length === 0 ? '✅' : '⚠️'} |`,
     `| معادلات رياضية غير معزولة بـ \`$\` | ${unisolatedMathIds.length} | ${unisolatedMathIds.length === 0 ? '✅' : '⚠️'} |`,
+    `| أرقام إنجليزية (0-9) في أسئلة GAT فقط (من ${gatQuestionsCount}) | ${gatEnglishDigitsIds.length} | ${gatEnglishDigitsIds.length === 0 ? '✅' : '⚠️'} |`,
+    `| متغيرات لاتينية (x, y, z) في أسئلة GAT فقط (من ${gatQuestionsCount}) | ${gatLatinVarsIds.length} | ${gatLatinVarsIds.length === 0 ? '✅' : '⚠️'} |`,
+    `| رسوم \`public/questions/svg/\` النظيفة (بلا 0-9 أو A-Za-z) | ${svgAudit.clean}/${svgAudit.total} | ${svgAudit.dirtyFiles.length === 0 ? '✅' : '⚠️'} |`,
     `| مهارات تفتقر إلى \`skills.video_url\` | ${skillsMissingVideo.length} من ${skills.length} | ${skillsMissingVideo.length === 0 ? '✅' : '⚠️'} |`,
     '',
     '## 2. توازن الصعوبة (معيار قياس: 25% سهل / 50% متوسط / 25% صعب)',
@@ -294,6 +371,9 @@ async function main() {
     `- **مكررات نصية (${duplicateQuestionIds.length}):** ${duplicateQuestionIds.slice(0, 30).join(', ') || 'لا يوجد'}`,
     `- **تداخل أقسام/اختبارات (${crossExamIds.length}):** ${crossExamIds.slice(0, 30).join(', ') || 'لا يوجد'}`,
     `- **معادلات بدون عزل \`$\` (${unisolatedMathIds.length}):** ${unisolatedMathIds.slice(0, 30).join(', ') || 'لا يوجد'}`,
+    `- **أرقام إنجليزية في أسئلة GAT (${gatEnglishDigitsIds.length}):** ${gatEnglishDigitsIds.slice(0, 30).join(', ') || 'لا يوجد'}`,
+    `- **متغيرات لاتينية (x, y, z) في أسئلة GAT (${gatLatinVarsIds.length}):** ${gatLatinVarsIds.slice(0, 30).join(', ') || 'لا يوجد'}`,
+    `- **ملفات SVG غير نظيفة في \`public/questions/svg/\` (${svgAudit.dirtyFiles.length}):** ${svgAudit.dirtyFiles.slice(0, 30).map((d) => d.file).join(', ') || 'لا يوجد'}`,
     '',
     '### المهارات التي تفتقر إلى فيديو شرح (`skills.video_url`)',
     ...(skillsMissingVideo.length > 0
@@ -317,6 +397,12 @@ async function main() {
         duplicateOptions: duplicateOptionIds.length,
         orphanSkills: orphanSkillIds.length,
         crossExam: crossExamIds.length,
+        gatQuestionsScanned: gatQuestionsCount,
+        gatEnglishDigits: gatEnglishDigitsIds.length,
+        gatLatinVars: gatLatinVarsIds.length,
+        publicSvgTotal: svgAudit.total,
+        publicSvgClean: svgAudit.clean,
+        publicSvgDirty: svgAudit.dirtyFiles.length,
         difficulty: {
           easy: `${diffCounts[1]} (${pct(diffCounts[1])})`,
           medium: `${diffCounts[2]} (${pct(diffCounts[2])})`,

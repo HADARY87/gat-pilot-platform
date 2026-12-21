@@ -1,4 +1,5 @@
-import { stripAnswerHintSuffix } from '../lib/answerHint';
+﻿import { stripAnswerHintSuffix } from '../lib/answerHint';
+import { formatUiText as fmtGat } from '../lib/arabicNotation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -87,6 +88,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
   const [quickCorrectCount, setQuickCorrectCount] = useState<number>(7);
   const [pushRequesting, setPushRequesting] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   // Re-scope cleanly whenever the student switches the active exam or analytics load
   useEffect(() => {
@@ -232,6 +234,32 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
   const currentPushState: WebPushPermissionState =
     plan.webPushPermission || getWebPushPermissionState();
 
+  const handleExportWeeklySummary = async () => {
+    const weakList =
+      plan.priorityWeakSkills.length > 0
+        ? plan.priorityWeakSkills
+            .slice(0, 5)
+            .map((s) => `${stripAnswerHintSuffix(s.titleAr)}${s.attemptsCount > 0 ? ` (${s.accuracyPct}%)` : ''}`)
+            .join('، ')
+        : 'لا توجد مهارات متعثرة مسجلة بعد';
+
+    const summary = [
+      `ملخص خطة ${examTitleAr} الأسبوعي`,
+      `الدقة الحالية: ${plan.accuracyPct}%`,
+      `المدة اليومية: ${plan.dailyMinutes} دقيقة (الموصى به: ${recommendedMinutes} دقيقة)`,
+      `الأيام المستهدفة: ${plan.targetDays} يوماً`,
+      `أبرز مهارات الأولوية: ${weakList}`,
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2200);
+    } catch {
+      // Fallback silent if clipboard is blocked
+    }
+  };
+
   return (
     <Card
       padding="md"
@@ -254,7 +282,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
               <span
                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${examCountdown.className}`}
               >
-                {examCountdown.label}
+                {fmtGat(examCountdown.label)}
               </span>
             ) : null}
           </div>
@@ -263,11 +291,21 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
           </p>
         </div>
 
-        {savedNotice && (
+                <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportWeeklySummary}
+          >
+            {copiedSummary ? 'تم نسخ الملخص' : 'تصدير الملخص الأسبوعي'}
+          </Button>
+          {savedNotice && (
           <Badge variant="success" size="sm" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
             تم حفظ خطتك
           </Badge>
         )}
+        </div>
       </div>
 
       {/* 10-Question Quick Diagnostic Trigger + Key Metrics */}
@@ -276,14 +314,18 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5 text-sm font-bold text-[#090D16]">
               <Zap className="h-4 w-4 text-[var(--brand-primary)]" />
-              <span>فحص سريع ({QUICK_DIAGNOSTIC_QUESTION_COUNT} أسئلة)</span>
+              <span>{fmtGat(`فحص سريع (${QUICK_DIAGNOSTIC_QUESTION_COUNT} أسئلة)`)}</span>
             </div>
             <p className="text-xs text-[#64748B]">
               {plan.lastDiagnostic
-                ? `آخر فحص سريع: ${plan.lastDiagnostic.correctCount} من ${plan.lastDiagnostic.totalQuestions} (${plan.lastDiagnostic.accuracyPct}%)`
+                ? fmtGat(
+                    `آخر فحص سريع: ${plan.lastDiagnostic.correctCount} من ${plan.lastDiagnostic.totalQuestions} (${plan.lastDiagnostic.accuracyPct}%)`
+                  )
                 : overview && overview.total_attempts > 0
                   ? `محسوبة من أدائك الفعلي في ${examTitleAr}`
-                  : 'فحص سريع من 10 أسئلة لضبط وقتك اليومي، أو اختر التشخيص العام (20 سؤالاً) أو التشخيص الكامل (24 سؤالاً).'}
+                  : fmtGat(
+                      'فحص سريع من 10 أسئلة لضبط وقتك اليومي، أو اختر التشخيص العام (20 سؤالاً) أو التشخيص الكامل (24 سؤالاً).'
+                    )}
             </p>
           </div>
 
@@ -295,7 +337,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
               startIcon={<Sparkles className="h-4 w-4" />}
               onClick={handleLaunchDiagnosticQuiz}
             >
-              فحص سريع (10 أسئلة)
+              {fmtGat('فحص سريع (10 أسئلة)')}
             </Button>
             <Button
               type="button"
@@ -303,7 +345,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
               size="sm"
               onClick={() => navigate('/diagnostic')}
             >
-              تشخيص عام (20 سؤالاً)
+              {fmtGat('تشخيص عام (20 سؤالاً)')}
             </Button>
             <Button
               type="button"
@@ -322,7 +364,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
             >
               {examSlug.toLowerCase() === 'step'
                 ? 'التشخيصي الكامل (24 سؤالاً)'
-                : 'تشخيص القدرات (24 سؤالاً)'}
+                : fmtGat('تشخيص القدرات (24 سؤالاً)')}
             </Button>
             <Button
               type="button"
@@ -342,7 +384,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                 htmlFor="quick-diag-correct"
                 className="block text-xs font-semibold text-[#090D16]"
               >
-                كم سؤالاً تحلّه صحيحاً عادة من أصل 10 أسئلة؟
+                {fmtGat('كم سؤالاً تحلّه صحيحاً عادة من أصل 10 أسئلة؟')}
               </label>
               <div className="flex items-center gap-3">
                 <input
@@ -356,8 +398,11 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                   className="w-40 accent-[var(--brand-primary)]"
                 />
                 <span className="font-en text-sm font-bold text-[#090D16]" dir="ltr">
-                  {quickCorrectCount} / {QUICK_DIAGNOSTIC_QUESTION_COUNT} (
-                  {Math.round((quickCorrectCount / QUICK_DIAGNOSTIC_QUESTION_COUNT) * 100)}%)
+                  {fmtGat(
+                    `${quickCorrectCount} / ${QUICK_DIAGNOSTIC_QUESTION_COUNT} (${Math.round(
+                      (quickCorrectCount / QUICK_DIAGNOSTIC_QUESTION_COUNT) * 100
+                    )}%)`
+                  )}
                 </span>
               </div>
             </div>
@@ -372,27 +417,29 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
           <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
             <div className="text-xs text-[#64748B]">الدقة الحالية</div>
             <div className="mt-1 font-en text-xl font-extrabold text-[#090D16]" dir="ltr">
-              {isOverviewLoading ? '...' : `${plan.accuracyPct}%`}
+              {isOverviewLoading ? '...' : fmtGat(`${plan.accuracyPct}%`)}
             </div>
           </div>
 
           <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
             <div className="text-xs text-[#64748B]">الموصى به يومياً</div>
             <div className="mt-1 text-sm font-bold text-[#090D16] tabular-nums">
-              {formatDailyStudyDurationAr(recommendedMinutes)}
+              {fmtGat(formatDailyStudyDurationAr(recommendedMinutes))}
             </div>
             <div className="text-xs text-[#64748B] tabular-nums">
-              ({recommendedMinutes} دقيقة / يوم)
+              {fmtGat(`(${recommendedMinutes} دقيقة / يوم)`)}
             </div>
           </div>
 
           <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
             <div className="text-xs text-[#64748B]">الأيام المستهدفة</div>
             <div className="mt-1 text-base font-extrabold text-[#090D16]">
-              {plan.targetDays} يوماً
+              {fmtGat(`${plan.targetDays} يوماً`)}
             </div>
             <div className="text-xs text-[#64748B]">
-              {plan.targetExamDate ? `موعد اختبارك: ${plan.targetExamDate}` : 'خطة مرنة قابلة للتعديل'}
+              {plan.targetExamDate
+                ? fmtGat(`موعد اختبارك: ${plan.targetExamDate}`)
+                : 'خطة مرنة قابلة للتعديل'}
             </div>
           </div>
         </div>
@@ -407,7 +454,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
               {plan.priorityWeakSkills.map((skill) => (
                 <Badge key={skill.skillId} variant="warning" size="sm">
                   {stripAnswerHintSuffix(skill.titleAr)}
-                  {skill.attemptsCount > 0 ? ` (${skill.accuracyPct}%)` : ''}
+                  {skill.attemptsCount > 0 ? fmtGat(` (${skill.accuracyPct}%)`) : ''}
                 </Badge>
               ))}
             </div>
@@ -432,7 +479,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#334155]">مدة التدريب اليومي</span>
               <span className="text-xs font-bold text-[var(--brand-primary)]">
-                {formatDailyStudyDurationAr(plan.dailyMinutes)}
+                {fmtGat(formatDailyStudyDurationAr(plan.dailyMinutes))}
               </span>
             </div>
 
@@ -450,7 +497,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                         : 'bg-white text-[#334155] border-[#E2E8F0] hover:bg-[#F8FAFC]'
                     }`}
                   >
-                    {mins} د
+                    {fmtGat(`${mins} د`)}
                   </button>
                 );
               })}
@@ -479,7 +526,7 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                 <span>الوقت المفضّل للتذكير اليومي</span>
               </label>
               <span className="font-en text-xs font-bold text-[#090D16]" dir="ltr">
-                {plan.reminderTime}
+                {fmtGat(plan.reminderTime)}
               </span>
             </div>
 
@@ -558,9 +605,9 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
                 <span>تقويم Google اليومي</span>
               </div>
               <p className="text-xs text-[#64748B]">
-                أضف جلسة يومية متكررة مدتها {plan.dailyMinutes} دقيقة الساعة{' '}
+                أضف جلسة يومية متكررة مدتها {fmtGat(String(plan.dailyMinutes))} دقيقة الساعة{' '}
                 <span className="font-en" dir="ltr">
-                  {plan.reminderTime}
+                  {fmtGat(plan.reminderTime)}
                 </span>{' '}
                 بنقرة واحدة.
               </p>
@@ -614,3 +661,6 @@ export const StudyPlanCard: React.FC<StudyPlanCardProps> = ({
     </Card>
   );
 };
+
+
+

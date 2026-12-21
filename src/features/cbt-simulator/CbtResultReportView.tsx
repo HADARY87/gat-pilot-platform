@@ -22,6 +22,7 @@ import type {
 } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardFooter, CardHeader } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
+import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
 import {
   VideoExplanationModal,
   WatchVideoButton,
@@ -83,6 +84,8 @@ export function CbtResultReportView({
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
+
+  const isGatExam = (examSlug ?? '').toLowerCase() === 'gat';
 
   const totalCount = items.length;
   const answeredItems = items.filter((item) => item.result !== null);
@@ -204,7 +207,7 @@ export function CbtResultReportView({
         <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">النسبة المئوية</p>
-            <p className="mt-1 text-xl font-bold text-teal-800 sm:text-2xl">{scorePct}%</p>
+            <p className="mt-1 text-xl font-bold text-teal-800 sm:text-2xl">{fmtGat(`${scorePct}%`)}</p>
           </div>
           <div className="rounded-xl border border-emerald-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">التقدير التدريبي</p>
@@ -213,7 +216,7 @@ export function CbtResultReportView({
                 dir="ltr"
                 className="mt-1 font-en text-xl font-bold text-emerald-700 tabular-nums sm:text-2xl"
               >
-                {estimatedScore} / 100
+                {fmtGat(`${estimatedScore} / 100`)}
               </p>
             ) : (
               <p className="mt-1 text-sm font-extrabold text-amber-700 sm:text-base">
@@ -224,12 +227,12 @@ export function CbtResultReportView({
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">الإجابات الصحيحة</p>
             <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
-              {correctCount}/{totalCount}
+              {fmtGat(`${correctCount}/${totalCount}`)}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white ps-3 pe-3 py-3 text-center">
             <p className="text-xs text-slate-500">متوسط الزمن</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{avgTimeSec} ث</p>
+            <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{fmtGat(`${avgTimeSec} ث`)}</p>
           </div>
         </CardContent>
 
@@ -279,7 +282,7 @@ export function CbtResultReportView({
                         : 'danger'
                   }
                 >
-                  {sk.accuracyPct}%
+                  {fmtGat(`${sk.accuracyPct}%`)}
                 </Badge>
               </div>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
@@ -297,11 +300,11 @@ export function CbtResultReportView({
               </div>
               <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
                 <span>
-                  صحيح: <strong>{sk.correct}/{sk.total}</strong>
+                  صحيح: <strong>{fmtGat(`${sk.correct}/${sk.total}`)}</strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5 text-slate-400" />
-                  متوسط {sk.avgTimeSec} ث
+                  {fmtGat(`متوسط ${sk.avgTimeSec} ث`)}
                 </span>
               </div>
             </div>
@@ -334,7 +337,7 @@ export function CbtResultReportView({
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
-              الكل ({totalCount})
+              {fmtGat(`الكل (${totalCount})`)}
             </button>
             <button
               type="button"
@@ -346,7 +349,7 @@ export function CbtResultReportView({
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
-              الخاطئة / غير المجابة ({wrongOrUnansweredCount})
+              {fmtGat(`الخاطئة / غير المجابة (${wrongOrUnansweredCount})`)}
             </button>
             <button
               type="button"
@@ -358,7 +361,7 @@ export function CbtResultReportView({
                   : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
               ].join(' ')}
             >
-              المميّزة للمراجعة ({flaggedCount})
+              {fmtGat(`المميّزة للمراجعة (${flaggedCount})`)}
             </button>
           </div>
         </div>
@@ -379,7 +382,7 @@ export function CbtResultReportView({
             <Card key={item.question.id} padding="md">
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="neutral">سؤال {originalIndex + 1}</Badge>
+                  <Badge variant="neutral">{fmtGat(`سؤال ${originalIndex + 1}`)}</Badge>
                   <Badge variant="primary">
                     {skillsById[item.question.skill_id]?.title_ar ?? 'مهارة قدرات'}
                   </Badge>
@@ -410,6 +413,7 @@ export function CbtResultReportView({
                   as="div"
                   className="text-sm font-semibold leading-relaxed text-slate-900 sm:text-base"
                   text={item.question.stem_ar}
+                  arabicNotation={isGatExam}
                 />
 
                 {mediaUrl ? (
@@ -442,9 +446,14 @@ export function CbtResultReportView({
                       {item.selectedOption ? (
                         <div className="mt-0.5">
                           <span className="font-semibold">
-                            ({ARABIC_OPTION_NAMES[item.selectedOption]}){' '}
+                            ({isGatExam
+                              ? GAT_ARABIC_OPTION_LABELS[item.selectedOption]
+                              : ARABIC_OPTION_NAMES[item.selectedOption]}){' '}
                           </span>
-                          <MathText text={getOptionText(item.question, item.selectedOption)} />
+                          <MathText
+                            text={getOptionText(item.question, item.selectedOption)}
+                            arabicNotation={isGatExam}
+                          />
                         </div>
                       ) : (
                         <p className="mt-0.5 text-rose-800">لم تختر إجابة</p>
@@ -459,10 +468,13 @@ export function CbtResultReportView({
                         <p className="font-bold">الإجابة الصحيحة:</p>
                         <div className="mt-0.5">
                           <span className="font-semibold">
-                            ({ARABIC_OPTION_NAMES[item.result.correct_option]}){' '}
+                            ({isGatExam
+                              ? GAT_ARABIC_OPTION_LABELS[item.result.correct_option]
+                              : ARABIC_OPTION_NAMES[item.result.correct_option]}){' '}
                           </span>
                           <MathText
                             text={getOptionText(item.question, item.result.correct_option)}
+                            arabicNotation={isGatExam}
                           />
                         </div>
                       </div>
@@ -483,12 +495,15 @@ export function CbtResultReportView({
                       as="div"
                       className="mt-1 text-xs leading-relaxed text-amber-950 sm:text-sm"
                       text={item.result.selected_distractor_reason}
+                      arabicNotation={isGatExam}
                     />
                   </div>
                 ) : null}
 
                 {/* Quick Trick Card above Detailed Explanation */}
-                {item.result ? <QuickTrickCard questionId={item.question.id} /> : null}
+                {item.result ? (
+                  <QuickTrickCard questionId={item.question.id} arabicNotation={isGatExam} />
+                ) : null}
 
                 {/* Detailed Explanation */}
                 {item.result ? (
@@ -519,6 +534,7 @@ export function CbtResultReportView({
                         item.result.explanation_ar?.trim() ||
                         'لم يُضف شرح نصي إضافي لهذا السؤال بعد.'
                       }
+                      arabicNotation={isGatExam}
                     />
                   </div>
                 ) : null}

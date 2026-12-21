@@ -85,7 +85,7 @@ const questions = [
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-8b44a960c2.svg", kind: "right_triangle", title: "مثلث قائم — ب جـ = 12 سم وجـ د = 8 سم", a: "ب جـ = 12 سم", b: "جـ د = 8 سم", c: "ب د = 4√13 سم" },
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-9057ec2756.svg", kind: "right_triangle", title: "مثلث قائم — الضلع الأصغر 9 سم والوتر 15 سم", a: "9 سم", b: "12 سم", c: "الوتر = 15 سم" },
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-a83a3bbd41.svg", kind: "right_triangle", title: "مثلث قائم — ضلعاه 6 سم و 8 سم", a: "6 سم", b: "8 سم", c: "الوتر = 10 سم" },
-  { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-a9c500ed0c.svg", kind: "right_triangle", title: "مثلث قائم في B — AB = 12 سم و AC = 20 سم", a: "AB = 12 سم", b: "BC = 16 سم", c: "AC = 20 سم" },
+  { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-a9c500ed0c.svg", kind: "right_triangle", title: "مثلث قائم في ب — أ ب = 12 سم و أ جـ = 20 سم", a: "أ ب = 12 سم", b: "ب جـ = 16 سم", c: "أ جـ = 20 سم" },
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-bf6c51e52b.svg", kind: "right_triangle", title: "قطعة أرض مثلثة قائمة — 10 م و 24 م", a: "10 م", b: "24 م", c: "الوتر = 26 م" },
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-e0393e6724.svg", kind: "right_triangle", title: "مثلث قائم — ضلع 10 سم والوتر 26 سم", a: "10 سم", b: "24 سم", c: "الوتر = 26 سم" },
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-eff7df444f.svg", kind: "right_triangle", title: "مثلث قائم — ضلع 10 سم والوتر يزيد 2 سم", a: "10 سم", b: "س (24 سم)", c: "الوتر = 26 سم" },
@@ -93,6 +93,15 @@ const questions = [
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-fda3843f90.svg", kind: "right_triangle", title: "مثلث قائم — ضلعاه 6 سم و 8 سم", a: "6 سم", b: "8 سم", c: "الوتر = س (10 سم)" },
   { media_rel_path: "questions/svg/quant-triangles-pythagoras/quant-triangles-pythagoras-fe1676e36e.svg", kind: "right_triangle", title: "مثلث قائم — ضلع 6 سم والوتر 10 سم", a: "6 سم", b: "8 سم", c: "الوتر = 10 سم" }
 ];
+
+const ARABIC_INDIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+const GAT_VAR_MAP = { x: "س", X: "س", y: "ص", Y: "ص", z: "ع", Z: "ع" };
+
+function toGatArabicNotation(str = "") {
+  return String(str)
+    .replace(/(?<![\\A-Za-z])([xyzXYZ])(?![A-Za-z])/g, (m) => GAT_VAR_MAP[m] ?? m)
+    .replace(/[0-9]/g, (d) => ARABIC_INDIC_DIGITS[Number(d)] ?? d);
+}
 
 function escapeXml(str = "") {
   return String(str)
@@ -102,8 +111,12 @@ function escapeXml(str = "") {
     .replaceAll('"', "&quot;");
 }
 
+function fmtGat(str = "") {
+  return escapeXml(toGatArabicNotation(str));
+}
+
 function renderSvg(q) {
-  const header = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" dir="rtl"><rect width="640" height="360" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/><text x="320" y="34" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="17" font-weight="bold" fill="#0f172a">${escapeXml(q.title || "شكل توضيحي")}</text>`;
+  const header = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" dir="rtl" direction="rtl"><rect width="640" height="360" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/><text x="320" y="34" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f172a">${fmtGat(q.title || "شكل توضيحي")}</text>`;
 
   if (q.kind === "bar") {
     const maxVal = Math.max(...q.values, 1);
@@ -114,7 +127,7 @@ function renderSvg(q) {
     q.values.forEach((val, idx) => {
       const h = Math.round((val / maxVal) * maxH);
       const x = startX + idx * (barW + gap), y = baseY - h;
-      body += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="#2563eb"/><text x="${x + barW / 2}" y="${y - 8}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">${escapeXml(val)}</text><text x="${x + barW / 2}" y="${baseY + 24}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${escapeXml(q.labels[idx])}</text>`;
+      body += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="#2563eb"/><text x="${x + barW / 2}" y="${y - 8}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">${fmtGat(val)}</text><text x="${x + barW / 2}" y="${baseY + 24}" text-anchor="middle" direction="rtl" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${fmtGat(q.labels[idx])}</text>`;
     });
     return `${header}${body}</svg>`;
   }
@@ -129,7 +142,7 @@ function renderSvg(q) {
       const gx = startX + idx * (groupW + gap);
       const hA = Math.round((q.seriesA[idx] / maxVal) * maxH);
       const hB = Math.round((q.seriesB[idx] / maxVal) * maxH);
-      body += `<rect x="${gx}" y="${baseY - hA}" width="32" height="${hA}" rx="4" fill="#2563eb"/><text x="${gx + 16}" y="${baseY - hA - 6}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1e3a8a">${escapeXml(q.seriesA[idx])}</text><rect x="${gx + 38}" y="${baseY - hB}" width="32" height="${hB}" rx="4" fill="#0d9488"/><text x="${gx + 54}" y="${baseY - hB - 6}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#115e59">${escapeXml(q.seriesB[idx])}</text><text x="${gx + 35}" y="${baseY + 24}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${escapeXml(lbl)}</text>`;
+      body += `<rect x="${gx}" y="${baseY - hA}" width="32" height="${hA}" rx="4" fill="#2563eb"/><text x="${gx + 16}" y="${baseY - hA - 6}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1e3a8a">${fmtGat(q.seriesA[idx])}</text><rect x="${gx + 38}" y="${baseY - hB}" width="32" height="${hB}" rx="4" fill="#0d9488"/><text x="${gx + 54}" y="${baseY - hB - 6}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="12" font-weight="bold" fill="#115e59">${fmtGat(q.seriesB[idx])}</text><text x="${gx + 35}" y="${baseY + 24}" text-anchor="middle" direction="rtl" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${fmtGat(lbl)}</text>`;
     });
     return `${header}${body}</svg>`;
   }
@@ -141,52 +154,52 @@ function renderSvg(q) {
     const polyPoints = pts.map((p) => `${p.x},${p.y}`).join(" ");
     let body = `<line x1="90" y1="${baseY}" x2="550" y2="${baseY}" stroke="#475569" stroke-width="2"/><polyline fill="none" stroke="#0284c7" stroke-width="3.5" points="${polyPoints}"/>`;
     for (const p of pts) {
-      body += `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#0f172a"/><text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">${escapeXml(p.val)}</text><text x="${p.x}" y="${baseY + 24}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${escapeXml(p.label)}</text>`;
+      body += `<circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#0f172a"/><text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">${fmtGat(p.val)}</text><text x="${p.x}" y="${baseY + 24}" text-anchor="middle" direction="rtl" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${fmtGat(p.label)}</text>`;
     }
     return `${header}${body}</svg>`;
   }
 
   if (q.kind === "pie") {
-    const cx = 240, cy = 200, r = 100;
+    const cx = 230, cy = 200, r = 98;
     const rad = ((q.angleDeg || 90) * Math.PI) / 180;
     const x2 = cx + r * Math.cos(rad), y2 = cy - r * Math.sin(rad);
     const largeArc = (q.angleDeg || 90) > 180 ? 1 : 0;
-    return `${header}<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/><path d="M ${cx} ${cy} L ${cx + r} ${cy} A ${r} ${r} 0 ${largeArc} 0 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="#2563eb" stroke="#1e293b" stroke-width="2"/><rect x="385" y="145" width="18" height="18" rx="3" fill="#2563eb"/><text x="412" y="159" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">${escapeXml(q.sectorLabel)}</text><rect x="385" y="185" width="18" height="18" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/><text x="412" y="199" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#334155">${escapeXml(q.restLabel)}</text></svg>`;
+    return `${header}<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/><path d="M ${cx} ${cy} L ${cx + r} ${cy} A ${r} ${r} 0 ${largeArc} 0 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="#2563eb" stroke="#1e293b" stroke-width="2"/><rect x="578" y="145" width="18" height="18" rx="3" fill="#2563eb"/><text x="568" y="159" text-anchor="start" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0f172a">${fmtGat(q.sectorLabel)}</text><rect x="578" y="185" width="18" height="18" rx="3" fill="#e2e8f0" stroke="#1e293b" stroke-width="1"/><text x="568" y="199" text-anchor="start" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#334155">${fmtGat(q.restLabel)}</text></svg>`;
   }
 
   if (q.kind === "circle_chord") {
-    return `${header}<circle cx="320" cy="195" r="102" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/><circle cx="320" cy="195" r="4" fill="#0f172a"/><text x="332" y="190" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">م</text><line x1="248" y1="264" x2="392" y2="264" stroke="#2563eb" stroke-width="3"/><line x1="320" y1="195" x2="320" y2="264" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/><line x1="320" y1="195" x2="392" y2="264" stroke="#059669" stroke-width="2"/><text x="320" y="288" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#1e293b">${escapeXml(q.chord)}</text><text x="378" y="220" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#059669">${escapeXml(q.radius)}</text><text x="275" y="235" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#dc2626">${escapeXml(q.dist)}</text></svg>`;
+    return `${header}<circle cx="320" cy="195" r="102" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/><circle cx="320" cy="195" r="4" fill="#0f172a"/><text x="332" y="190" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">م</text><line x1="248" y1="264" x2="392" y2="264" stroke="#2563eb" stroke-width="3"/><line x1="320" y1="195" x2="320" y2="264" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/><line x1="320" y1="195" x2="392" y2="264" stroke="#059669" stroke-width="2"/><text x="320" y="290" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#1e293b">${fmtGat(q.chord)}</text><text x="488" y="220" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13.5" fill="#059669">${fmtGat(q.radius)}</text><text x="260" y="235" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13.5" fill="#dc2626">${fmtGat(q.dist)}</text></svg>`;
   }
 
   if (q.kind === "square_circle") {
-    return `${header}<rect x="220" y="95" width="200" height="200" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/><circle cx="320" cy="195" r="100" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/><line x1="320" y1="195" x2="420" y2="195" stroke="#dc2626" stroke-width="2"/><text x="370" y="188" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#dc2626">${escapeXml(q.radius)}</text><text x="320" y="318" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${escapeXml(q.side)}</text></svg>`;
+    return `${header}<rect x="220" y="95" width="200" height="200" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/><circle cx="320" cy="195" r="100" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/><line x1="320" y1="195" x2="420" y2="195" stroke="#dc2626" stroke-width="2"/><text x="370" y="188" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#dc2626">${fmtGat(q.radius)}</text><text x="320" y="318" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${fmtGat(q.side)}</text></svg>`;
   }
 
   if (q.kind === "four_quadrants") {
-    return `${header}<rect x="220" y="95" width="200" height="200" fill="#93c5fd" stroke="#1e293b" stroke-width="2.5"/><path d="M 220 95 L 320 95 A 100 100 0 0 1 220 195 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><path d="M 420 95 L 420 195 A 100 100 0 0 1 320 95 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><path d="M 420 295 L 320 295 A 100 100 0 0 1 420 195 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><path d="M 220 295 L 220 195 A 100 100 0 0 1 320 295 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><text x="320" y="320" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${escapeXml(q.side)} — ${escapeXml(q.note || "")}</text></svg>`;
+    return `${header}<rect x="220" y="95" width="200" height="200" fill="#93c5fd" stroke="#1e293b" stroke-width="2.5"/><path d="M 220 95 L 320 95 A 100 100 0 0 1 220 195 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><path d="M 420 95 L 420 195 A 100 100 0 0 1 320 95 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><path d="M 420 295 L 320 295 A 100 100 0 0 1 420 195 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><path d="M 220 295 L 220 195 A 100 100 0 0 1 320 295 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/><text x="320" y="320" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${fmtGat(q.side)} — ${fmtGat(q.note || "")}</text></svg>`;
   }
 
   if (q.kind === "four_circles") {
-    return `${header}<rect x="220" y="95" width="200" height="200" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/><circle cx="270" cy="145" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><circle cx="370" cy="145" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><circle cx="270" cy="245" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><circle cx="370" cy="245" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><text x="320" y="320" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${escapeXml(q.side)} — ${escapeXml(q.note || "")}</text></svg>`;
+    return `${header}<rect x="220" y="95" width="200" height="200" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/><circle cx="270" cy="145" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><circle cx="370" cy="145" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><circle cx="270" cy="245" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><circle cx="370" cy="245" r="50" fill="#ffffff" stroke="#2563eb" stroke-width="2"/><text x="320" y="320" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${fmtGat(q.side)} — ${fmtGat(q.note || "")}</text></svg>`;
   }
 
   if (q.kind === "one_quadrant") {
-    return `${header}<rect x="220" y="95" width="200" height="200" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/><path d="M 220 295 L 220 95 A 200 200 0 0 1 420 295 Z" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/><text x="320" y="320" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${escapeXml(q.side)} — ${escapeXml(q.note || "")}</text></svg>`;
+    return `${header}<rect x="220" y="95" width="200" height="200" fill="#dbeafe" stroke="#1e293b" stroke-width="2.5"/><path d="M 220 295 L 220 95 A 200 200 0 0 1 420 295 Z" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/><text x="320" y="320" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">الضلع = ${fmtGat(q.side)} — ${fmtGat(q.note || "")}</text></svg>`;
   }
 
   if (q.kind === "right_triangle") {
-    return `${header}<polygon points="210,275 430,275 210,115" fill="#eff6ff" stroke="#1e293b" stroke-width="2.5"/><polyline points="210,257 228,257 228,275" fill="none" stroke="#1e293b" stroke-width="2"/><text x="320" y="298" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">${escapeXml(q.b)}</text><text x="195" y="200" text-anchor="end" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">${escapeXml(q.a)}</text><text x="345" y="182" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#2563eb">${escapeXml(q.c)}</text></svg>`;
+    return `${header}<polygon points="210,275 430,275 210,115" fill="#eff6ff" stroke="#1e293b" stroke-width="2.5"/><polyline points="210,257 228,257 228,275" fill="none" stroke="#1e293b" stroke-width="2"/><text x="320" y="300" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">${fmtGat(q.b)}</text><text x="148" y="200" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">${fmtGat(q.a)}</text><text x="395" y="182" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#2563eb">${fmtGat(q.c)}</text></svg>`;
   }
 
   if (q.kind === "prism") {
-    return `${header}<polygon points="190,260 320,260 190,150" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/><polygon points="190,150 250,115 380,225 320,260" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.2"/><text x="255" y="282" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${escapeXml(q.baseLegs)}</text><text x="415" y="170" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${escapeXml(q.height)}</text><text x="320" y="315" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${escapeXml(q.note || "")}</text></svg>`;
+    return `${header}<polygon points="190,260 320,260 190,150" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/><polygon points="190,150 250,115 380,225 320,260" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.2"/><text x="255" y="282" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${fmtGat(q.baseLegs)}</text><text x="435" y="170" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${fmtGat(q.height)}</text><text x="320" y="315" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${fmtGat(q.note || "")}</text></svg>`;
   }
 
   if (q.kind === "cylinder") {
-    return `${header}<ellipse cx="320" cy="115" rx="75" ry="22" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/><path d="M 245 115 L 245 255 A 75 22 0 0 0 395 255 L 395 115" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.2"/><ellipse cx="320" cy="255" rx="75" ry="22" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="5,4"/><text x="320" y="120" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${escapeXml(q.radius)}</text><text x="435" y="188" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${escapeXml(q.height)}</text><text x="320" y="315" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${escapeXml(q.note || "")}</text></svg>`;
+    return `${header}<ellipse cx="320" cy="115" rx="75" ry="22" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/><path d="M 245 115 L 245 255 A 75 22 0 0 0 395 255 L 395 115" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.2"/><ellipse cx="320" cy="255" rx="75" ry="22" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="5,4"/><text x="320" y="120" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${fmtGat(q.radius)}</text><text x="455" y="188" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#0f172a">${fmtGat(q.height)}</text><text x="320" y="315" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${fmtGat(q.note || "")}</text></svg>`;
   }
 
-  return `${header}<rect x="235" y="130" width="130" height="130" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.2"/><polygon points="235,130 280,95 410,95 365,130" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/><polygon points="365,130 410,95 410,225 365,260" fill="#7dd3fc" stroke="#0f172a" stroke-width="2.2"/><text x="300" y="284" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">${escapeXml(q.edge)}</text><text x="320" y="315" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${escapeXml(q.note || "")}</text></svg>`;
+  return `${header}<rect x="235" y="130" width="130" height="130" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.2"/><polygon points="235,130 280,95 410,95 365,130" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/><polygon points="365,130 410,95 410,225 365,260" fill="#7dd3fc" stroke="#0f172a" stroke-width="2.2"/><text x="300" y="284" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="14" fill="#0f172a">${fmtGat(q.edge)}</text><text x="320" y="315" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" font-family="Tahoma, Arial, sans-serif" font-size="13" fill="#334155">${fmtGat(q.note || "")}</text></svg>`;
 }
 
 const outRoot = path.resolve("D:/gat-pilot-platform/public/questions/svg");

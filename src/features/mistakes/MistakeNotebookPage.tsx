@@ -22,6 +22,7 @@ import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
 import { buildMediaUrl } from '../../lib/media';
 import { formatArabicPoints, formatArabicQuestions } from '../../lib/arabicPlural';
+import { GAT_ARABIC_OPTION_LABELS } from '../../lib/arabicNotation';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
@@ -478,6 +479,7 @@ export function MistakeNotebookPage() {
               <div className="space-y-3">
                 {displayedMistakes.map((mistake) => {
                   const skill = skillsById[mistake.skill_id];
+                  const isGatExam = (activeExam?.slug ?? '').toLowerCase() === 'gat';
                   const defaultSkillLabel =
                     (activeExam?.slug ?? '').toLowerCase() === 'step' ? 'مهارة STEP' : 'مهارة قدرات';
                   const skillTitle = mistake.skill_title_ar || skill?.title_ar || defaultSkillLabel;
@@ -485,6 +487,7 @@ export function MistakeNotebookPage() {
                     mistake.option_a || mistake.option_b || mistake.option_c || mistake.option_d
                   );
                   const isEnglish = isEnglishContent(mistake.stem_ar ?? undefined, activeExam?.slug);
+                  const useGatNotation = isGatExam && !isEnglish;
                   const reviewInfo = formatReviewDate(mistake.next_review_at);
                   const stageBadge = getSrsStageBadge(mistake.srs_stage);
 
@@ -519,6 +522,7 @@ export function MistakeNotebookPage() {
                             as="div"
                             className="text-sm font-semibold leading-relaxed text-slate-900 sm:text-base"
                             text={mistake.stem_ar}
+                            arabicNotation={useGatNotation}
                           />
                         ) : (
                           <p className="text-sm font-medium text-slate-700">
@@ -540,13 +544,18 @@ export function MistakeNotebookPage() {
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                         <div className="flex flex-wrap items-center gap-3">
                           <span>
-                            عدد الأخطاء: <strong className="text-slate-900">{mistake.wrong_count}</strong>
+                            عدد الأخطاء:{' '}
+                            <strong className="text-slate-900">
+                              {String(mistake.wrong_count)}
+                            </strong>
                           </span>
                           {mistake.last_selected_option ? (
                             <span>
                               آخر خيار خاطئ:{' '}
                               <strong className="text-rose-700">
-                                ({ARABIC_OPTION_NAMES[mistake.last_selected_option]})
+                                ({isGatExam
+                                  ? GAT_ARABIC_OPTION_LABELS[mistake.last_selected_option]
+                                  : ARABIC_OPTION_NAMES[mistake.last_selected_option]})
                               </strong>
                             </span>
                           ) : null}
@@ -670,15 +679,18 @@ export function MistakeNotebookPage() {
                                             }`}
                                           >
                                             <span
-                                              dir="ltr"
-                                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-en text-xs font-extrabold ${letterClass}`}
+                                              dir={useGatNotation ? 'rtl' : 'ltr'}
+                                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+                                                useGatNotation ? '' : 'font-en '
+                                              }text-xs font-extrabold ${letterClass}`}
                                             >
-                                              {key}
+                                              {useGatNotation ? GAT_ARABIC_OPTION_LABELS[key] : key}
                                             </span>
                                             <MathText
                                               as="span"
                                               className="min-w-0 flex-1 leading-relaxed"
                                               text={optionTexts[key]}
+                                              arabicNotation={useGatNotation}
                                             />
                                           </div>
 
@@ -699,31 +711,45 @@ export function MistakeNotebookPage() {
                                     })}
                                   </div>
 
-                                  <QuickTrickCard questionId={mistake.question_id} />
+                                  <QuickTrickCard
+                                    questionId={mistake.question_id}
+                                    arabicNotation={useGatNotation}
+                                  />
 
                                   {explanationText.trim().length > 0 ? (
-                                    <div dir="rtl" className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-start text-xs leading-relaxed text-slate-800 sm:text-sm">
+                                    <div
+                                      dir="rtl"
+                                      style={{ unicodeBidi: 'isolate' }}
+                                      className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-start text-xs leading-7 text-slate-800 sm:text-sm"
+                                    >
                                       <Lightbulb
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
                                         aria-hidden="true"
                                       />
-                                      <div className="min-w-0 flex-1">
+                                      <div className="min-w-0 flex-1 space-y-1.5">
                                         <p className="font-extrabold text-slate-900">الشرح التفصيلي:</p>
-                                        <MathText
-                                          as="div"
-                                          className="mt-1 text-slate-800"
-                                          text={explanationText}
-                                        />
+                                        <div dir="rtl" style={{ unicodeBidi: 'isolate' }}>
+                                          <MathText
+                                            as="div"
+                                            className="leading-7 text-slate-800"
+                                            text={explanationText}
+                                            arabicNotation={useGatNotation}
+                                          />
+                                        </div>
                                       </div>
                                     </div>
                                   ) : correctOpt ? (
-                                    <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-white p-3 text-xs leading-relaxed text-slate-800 sm:text-sm">
+                                    <div
+                                      dir="rtl"
+                                      style={{ unicodeBidi: 'isolate' }}
+                                      className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-white p-3.5 text-xs leading-7 text-slate-800 sm:text-sm"
+                                    >
                                       <Lightbulb
                                         className="mt-0.5 h-4 w-4 shrink-0 text-amber-500"
                                         aria-hidden="true"
                                       />
                                       <p className="font-semibold text-slate-800">
-                                        الإجابة الصحيحة هي ({correctOpt}) — لم يُضف شرح نصي لهذا
+                                        الإجابة الصحيحة هي ({useGatNotation ? GAT_ARABIC_OPTION_LABELS[correctOpt] : correctOpt}) — لم يُضف شرح نصي لهذا
                                         السؤال بعد.
                                       </p>
                                     </div>
@@ -750,6 +776,7 @@ export function MistakeNotebookPage() {
                                     questionId={mistake.question_id}
                                     fallbackVideoUrl={videoUrl}
                                     hideQuickTrick
+                                    arabicNotation={useGatNotation}
                                   />
 
                                   {videoUrl ? (
@@ -768,30 +795,55 @@ export function MistakeNotebookPage() {
                               );
                             })()
                           ) : (
-                            <div className="space-y-2.5 rounded-xl border border-amber-200 bg-white p-3.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
-                              {mistake.correct_option ||
-                              solutionsByQuestionId[mistake.question_id]?.correct_option ? (
-                                <p className="font-bold text-emerald-800">
-                                  الإجابة الصحيحة هي (
-                                  {mistake.correct_option ??
-                                    solutionsByQuestionId[mistake.question_id]?.correct_option}
-                                  )
-                                  {mistake.explanation_ar ||
-                                  solutionsByQuestionId[mistake.question_id]?.explanation_ar
-                                    ? ` — ${mistake.explanation_ar || solutionsByQuestionId[mistake.question_id]?.explanation_ar}`
-                                    : ' — لم يُضف شرح نصي لهذا السؤال بعد.'}
-                                </p>
-                              ) : (
-                                <p className="font-semibold text-slate-800">
-                                  جارٍ تجهيز تفاصيل السؤال — اضغط «تحديث» بالأعلى أو «أعد اختباري
-                                  فيها» للمتابعة.
-                                </p>
-                              )}
+                            <div
+                              dir={isEnglish ? 'ltr' : 'rtl'}
+                              style={{ unicodeBidi: 'isolate' }}
+                              className="space-y-2.5 rounded-xl border border-amber-200 bg-white p-3.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
+                            >
+                              {(() => {
+                                const fallbackCorrect =
+                                  mistake.correct_option ??
+                                  solutionsByQuestionId[mistake.question_id]?.correct_option ??
+                                  null;
+                                const fallbackExplanation =
+                                  mistake.explanation_ar ||
+                                  solutionsByQuestionId[mistake.question_id]?.explanation_ar ||
+                                  '';
+                                const fallbackOptionLabel = fallbackCorrect
+                                  ? useGatNotation
+                                    ? GAT_ARABIC_OPTION_LABELS[fallbackCorrect]
+                                    : fallbackCorrect
+                                  : null;
+
+                                return fallbackOptionLabel ? (
+                                  <div className="space-y-1.5">
+                                    <p className="font-bold text-emerald-800">
+                                      الإجابة الصحيحة هي ({fallbackOptionLabel})
+                                      {!fallbackExplanation ? ' — لم يُضف شرح نصي لهذا السؤال بعد.' : ':'}
+                                    </p>
+                                    {fallbackExplanation ? (
+                                      <MathText
+                                        as="div"
+                                        className="font-medium leading-7 text-slate-800"
+                                        text={fallbackExplanation}
+                                        arabicNotation={useGatNotation}
+                                      />
+                                    ) : null}
+                                  </div>
+                                ) : (
+                                  <p className="font-semibold text-slate-800">
+                                    جارٍ تجهيز تفاصيل السؤال — اضغط «تحديث» بالأعلى أو «أعد اختباري
+                                    فيها» للمتابعة.
+                                  </p>
+                                );
+                              })()}
                               {mistake.last_selected_option ? (
                                 <p className="text-xs text-rose-700">
                                   إجابتك السابقة كانت: (
-                                  {ARABIC_OPTION_NAMES[mistake.last_selected_option] ??
-                                    mistake.last_selected_option}
+                                  {useGatNotation
+                                    ? GAT_ARABIC_OPTION_LABELS[mistake.last_selected_option]
+                                    : ARABIC_OPTION_NAMES[mistake.last_selected_option] ??
+                                      mistake.last_selected_option}
                                   )
                                 </p>
                               ) : null}

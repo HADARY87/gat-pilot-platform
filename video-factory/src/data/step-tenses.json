@@ -1,0 +1,103 @@
+{
+    "id":  "step-tenses",
+    "examType":  "STEP",
+    "skillTier":  "foundation",
+    "brandNameAr":  "Alsafwa STEP",
+    "skillBadgeAr":  "STEP Grammar • Present Perfect vs Past Simple",
+    "titleAr":  "Present Perfect vs Past Simple with Time Markers",
+    "chapters":  [
+                     "Trap",
+                     "Concept",
+                     "Rule",
+                     "Examples",
+                     "Challenge"
+                 ],
+    "scene1Trap":  {
+                       "questionExpr":  "She ___ the exam yesterday morning.",
+                       "wrongAnswerExpr":  "has passed",
+                       "wrongLabelAr":  "Using present perfect \u0027has passed\u0027 with a finished past time marker (\u0027yesterday\u0027)",
+                       "hookQuestionAr":  "Why do 85% of test-takers pick \u0027has passed\u0027 here?",
+                       "voiceoverText":  "هنا الفخ؛ كثير يختار الزمن بالتخمين دون الانتباه إلى الدلالة الزمنية داخل الجملة."
+                   },
+    "scene2Decode":  {
+                         "headingAr":  "Step-by-Step Breakdown",
+                         "subheadingAr":  "Check the time marker first to choose the exact tense",
+                         "voiceoverText":  "نفكها بهدوء: نحدد موقع الحدث بين الماضي والحاضر والمستقبل ونطابق نوع الزمن بدقة.",
+                         "steps":  [
+                                       {
+                                           "expression":  "Time marker = \u0027yesterday morning\u0027 (Finished past)",
+                                           "captionAr":  "Specific past time rules out present perfect"
+                                       },
+                                       {
+                                           "expression":  "Required tense = Past Simple -\u003e \u0027passed\u0027",
+                                           "captionAr":  "Match finished time with simple past verb",
+                                           "highlightExponents":  true
+                                       },
+                                       {
+                                           "expression":  "She passed the exam yesterday morning.",
+                                           "captionAr":  "Finished past action uses past simple",
+                                           "highlightExponents":  true,
+                                           "isFinal":  true
+                                       }
+                                   ]
+                     },
+    "scene3Trick":  {
+                        "badgeAr":  "3-Second STEP Rule",
+                        "headlineAr":  "Finished Time = Past Simple",
+                        "conditionAr":  "Yesterday, last week, in 2022, ago",
+                        "payoffAr":  "Use Past Simple instead of Present Perfect",
+                        "ruleAr":  "When a sentence states a finished past time, use Past Simple rather than Present Perfect",
+                        "formulaHintExpr":  "Yesterday / Last / Ago -\u003e Past Simple",
+                        "voiceoverText":  "حيلتنا السريعة: ابحث عن الكلمات الزمنية ومؤشرات الترتيب أولاً لاستبعاد الخيارات الخاطئة فوراً."
+                    },
+    "scene4Patterns":  {
+                           "headingAr":  "Quick Pattern Examples",
+                           "subheadingAr":  "Compare finished past markers against open-ended cues:",
+                           "voiceoverText":  "تتكرر الأنماط البسيطة والمستمرة والتامة بإشارات زمنية مميزة تسهل عليك الحسم.",
+                           "examples":  [
+                                            {
+                                                "labelAr":  "Ago marker",
+                                                "expandedExpr":  "They ___ two days ago.",
+                                                "resultExpr":  "arrived"
+                                            },
+                                            {
+                                                "labelAr":  "Last marker",
+                                                "expandedExpr":  "We ___ the task last week.",
+                                                "resultExpr":  "completed"
+                                            },
+                                            {
+                                                "labelAr":  "Yesterday marker",
+                                                "expandedExpr":  "He ___ the file yesterday.",
+                                                "resultExpr":  "sent"
+                                            }
+                                        ]
+                       },
+    "scene5Challenge":  {
+                            "headingAr":  "5-Second Challenge — Test Yourself!",
+                            "countdownSeconds":  3,
+                            "questionExpr":  "We ___ the workshop last month.",
+                            "options":  [
+                                            {
+                                                "key":  "A",
+                                                "expression":  "have attended"
+                                            },
+                                            {
+                                                "key":  "B",
+                                                "expression":  "attended"
+                                            },
+                                            {
+                                                "key":  "C",
+                                                "expression":  "has attended"
+                                            },
+                                            {
+                                                "key":  "D",
+                                                "expression":  "are attending"
+                                            }
+                                        ],
+                            "correctKey":  "B",
+                            "revealNoteAr":  "\u0027Last month\u0027 indicates a finished past time -\u003e \u0027attended\u0027 (B) is correct",
+                            "outroHeadlineAr":  "Great job! You mastered past vs. present perfect cues",
+                            "outroSubtextAr":  "Practice the linked STEP drill right below the video",
+                            "voiceoverText":  "اختبر نفسك في السؤال قدامك؛ تحقّق من الإشارة الزمنية أولاً وثبّت القاعدة للمسائل القادمة."
+                        }
+}

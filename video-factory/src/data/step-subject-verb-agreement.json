@@ -1,0 +1,103 @@
+{
+    "id":  "step-subject-verb-agreement",
+    "examType":  "STEP",
+    "skillTier":  "foundation",
+    "brandNameAr":  "Alsafwa STEP",
+    "skillBadgeAr":  "STEP Grammar • Subject-Verb Agreement",
+    "titleAr":  "Subject-Verb Agreement with Prepositional Phrases",
+    "chapters":  [
+                     "Trap",
+                     "Concept",
+                     "Rule",
+                     "Examples",
+                     "Challenge"
+                 ],
+    "scene1Trap":  {
+                       "questionExpr":  "The list of items ___ on the table.",
+                       "wrongAnswerExpr":  "are",
+                       "wrongLabelAr":  "Matching the verb with the plural noun \u0027items\u0027 instead of \u0027list\u0027",
+                       "hookQuestionAr":  "Why do 85% of test-takers pick \u0027are\u0027 here?",
+                       "voiceoverText":  "شوف الفخ هنا؛ كثير يطابق الفعل مع الاسم القريب منه بدلاً من الفاعل الأساسي الحقيقي."
+                   },
+    "scene2Decode":  {
+                         "headingAr":  "Step-by-Step Breakdown",
+                         "subheadingAr":  "Ignore prepositional phrases between the subject and the verb",
+                         "voiceoverText":  "نفكها ببساطة: نستبعد العبارات الاعتراضية وشبه الجمل لنصل إلى الفاعل الأصلي مباشرة.",
+                         "steps":  [
+                                       {
+                                           "expression":  "The list [of items] ___ on the table.",
+                                           "captionAr":  "Isolate the prepositional phrase \u0027of items\u0027"
+                                       },
+                                       {
+                                           "expression":  "Subject = \u0027The list\u0027 (Singular)",
+                                           "captionAr":  "The head noun is singular, not the object of the preposition",
+                                           "highlightExponents":  true
+                                       },
+                                       {
+                                           "expression":  "The list of items is on the table.",
+                                           "captionAr":  "Singular subject takes singular verb \u0027is\u0027",
+                                           "highlightExponents":  true,
+                                           "isFinal":  true
+                                       }
+                                   ]
+                     },
+    "scene3Trick":  {
+                        "badgeAr":  "3-Second STEP Rule",
+                        "headlineAr":  "Find the True Subject Before the Verb",
+                        "conditionAr":  "Phrase between subject and verb (of, with, along with)",
+                        "payoffAr":  "Verb agrees with the head subject, not intervening nouns",
+                        "ruleAr":  "Ignore intervening prepositional phrases and match the verb to the main subject",
+                        "formulaHintExpr":  "Head Subject (Singular/Plural) -\u003e Matching Verb",
+                        "voiceoverText":  "حيلتنا السريعة: تأكد هل الفاعل الأساسي مفرد أم جمع قبل النظر إلى بقية الجملة."
+                    },
+    "scene4Patterns":  {
+                           "headingAr":  "Quick Pattern Examples",
+                           "subheadingAr":  "Apply the same rule across common STEP structures:",
+                           "voiceoverText":  "تكثر الفخاخ في الأسماء الجماعية والجمل الفاصلة والفاعل المركب، ولكل منها قاعدة واضحة.",
+                           "examples":  [
+                                            {
+                                                "labelAr":  "Singular + \u0027of + plural\u0027",
+                                                "expandedExpr":  "The box of apples ___ heavy.",
+                                                "resultExpr":  "is"
+                                            },
+                                            {
+                                                "labelAr":  "Plural + \u0027with + singular\u0027",
+                                                "expandedExpr":  "The students with a note ___ here.",
+                                                "resultExpr":  "are"
+                                            },
+                                            {
+                                                "labelAr":  "Each of + plural",
+                                                "expandedExpr":  "Each of the tasks ___ clear.",
+                                                "resultExpr":  "is"
+                                            }
+                                        ]
+                       },
+    "scene5Challenge":  {
+                            "headingAr":  "5-Second Challenge — Test Yourself!",
+                            "countdownSeconds":  3,
+                            "questionExpr":  "The quality of these courses ___ high.",
+                            "options":  [
+                                            {
+                                                "key":  "A",
+                                                "expression":  "are"
+                                            },
+                                            {
+                                                "key":  "B",
+                                                "expression":  "were"
+                                            },
+                                            {
+                                                "key":  "C",
+                                                "expression":  "is"
+                                            },
+                                            {
+                                                "key":  "D",
+                                                "expression":  "have been"
+                                            }
+                                        ],
+                            "correctKey":  "C",
+                            "revealNoteAr":  "Head subject is \u0027quality\u0027 (singular) -\u003e \u0027is\u0027 is correct",
+                            "outroHeadlineAr":  "Great job! You mastered subject-verb agreement",
+                            "outroSubtextAr":  "Practice the linked STEP drill right below the video",
+                            "voiceoverText":  "حل التحدي الآن؛ حدّد الفاعل الحقيقي أولاً ثم اختر صيغة الفعل المناسبة بثقة."
+                        }
+}

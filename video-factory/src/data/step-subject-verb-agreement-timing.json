@@ -1,0 +1,42 @@
+{
+    "fps":  24,
+    "totalFrames":  1800,
+    "totalDurationSec":  75,
+    "scenes":  [
+                   {
+                       "scene":  1,
+                       "audioFile":  "audio/step-subject-verb-agreement/scene1.mp3",
+                       "audioDurationSec":  10,
+                       "durationInFrames":  372,
+                       "from":  0
+                   },
+                   {
+                       "scene":  2,
+                       "audioFile":  "audio/step-subject-verb-agreement/scene2.mp3",
+                       "audioDurationSec":  14,
+                       "durationInFrames":  367,
+                       "from":  372
+                   },
+                   {
+                       "scene":  3,
+                       "audioFile":  "audio/step-subject-verb-agreement/scene3.mp3",
+                       "audioDurationSec":  10,
+                       "durationInFrames":  345,
+                       "from":  739
+                   },
+                   {
+                       "scene":  4,
+                       "audioFile":  "audio/step-subject-verb-agreement/scene4.mp3",
+                       "audioDurationSec":  14,
+                       "durationInFrames":  381,
+                       "from":  1084
+                   },
+                   {
+                       "scene":  5,
+                       "audioFile":  "audio/step-subject-verb-agreement/scene5.mp3",
+                       "audioDurationSec":  12,
+                       "durationInFrames":  335,
+                       "from":  1465
+                   }
+               ]
+}

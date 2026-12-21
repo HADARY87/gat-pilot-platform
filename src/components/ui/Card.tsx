@@ -73,11 +73,20 @@ const OPTION_LABELS: Record<OptionKey, string> = {
   D: 'D',
 };
 
+const ARABIC_OPTION_LABELS: Record<OptionKey, string> = {
+  A: 'أ',
+  B: 'ب',
+  C: 'ج',
+  D: 'د',
+};
+
 export interface OptionCardProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   optionKey: OptionKey;
   state?: OptionCardState;
   contentDir?: 'rtl' | 'ltr' | 'auto';
+  /** Render Arabic choice letters (`أ، ب، ج، د`) for GAT while keeping `A, B, C, D` for STEP. */
+  arabicLabels?: boolean;
   isStruck?: boolean;
   onToggleStrike?: () => void;
   children: ReactNode;
@@ -111,6 +120,7 @@ export function OptionCard({
   optionKey,
   state = 'default',
   contentDir = 'auto',
+  arabicLabels = false,
   isStruck = false,
   onToggleStrike,
   children,
@@ -120,12 +130,14 @@ export function OptionCard({
   ...rest
 }: OptionCardProps) {
   const isLtr = contentDir === 'ltr';
+  const isRtl = contentDir === 'rtl';
+  const displayLabel = arabicLabels ? ARABIC_OPTION_LABELS[optionKey] : OPTION_LABELS[optionKey];
 
   return (
     <div className="flex items-stretch gap-2">
       <button
         type={type}
-        dir={isLtr ? 'ltr' : undefined}
+        dir={isLtr ? 'ltr' : isRtl ? 'rtl' : undefined}
         aria-pressed={state === 'selected' || undefined}
         className={[
           'group flex min-h-[56px] flex-1 items-center justify-between gap-3 rounded-xl border ps-3.5 pe-4 py-3 text-start transition-all duration-150',
@@ -141,20 +153,23 @@ export function OptionCard({
       >
         <span className="flex min-w-0 flex-1 items-center gap-3">
           <span
-            dir="ltr"
+            dir={arabicLabels ? 'rtl' : 'ltr'}
             className={[
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-en text-sm font-bold tracking-normal transition-colors',
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-sm font-bold tracking-normal transition-colors',
+              arabicLabels ? '' : 'font-en',
               optionLetterClasses[state],
-            ].join(' ')}
+            ]
+              .filter(Boolean)
+              .join(' ')}
           >
-            {OPTION_LABELS[optionKey]}
+            {displayLabel}
           </span>
 
           <span
             dir={contentDir}
             className={[
               'min-w-0 flex-1 text-sm font-medium leading-relaxed sm:text-base',
-              isLtr ? 'font-en text-left' : '',
+              isLtr ? 'font-en text-left' : 'text-start',
               isStruck ? 'line-through decoration-slate-500 decoration-2' : '',
             ]
               .filter(Boolean)
@@ -174,8 +189,8 @@ export function OptionCard({
           aria-pressed={isStruck}
           aria-label={
             isStruck
-              ? `إلغاء شطب الخيار ${OPTION_LABELS[optionKey]}`
-              : `شطب الخيار المستبعد ${OPTION_LABELS[optionKey]}`
+              ? `إلغاء شطب الخيار ${displayLabel}`
+              : `شطب الخيار المستبعد ${displayLabel}`
           }
           title={isStruck ? 'إلغاء الشطب' : 'شطب الخيار المستبعد'}
           className={[

@@ -1,0 +1,103 @@
+{
+    "id":  "step-conditionals",
+    "examType":  "STEP",
+    "skillTier":  "foundation",
+    "brandNameAr":  "Alsafwa STEP",
+    "skillBadgeAr":  "STEP Grammar • Second Conditional",
+    "titleAr":  "Second Conditional (If + Past Simple, would + Base Verb)",
+    "chapters":  [
+                     "Trap",
+                     "Concept",
+                     "Rule",
+                     "Examples",
+                     "Challenge"
+                 ],
+    "scene1Trap":  {
+                       "questionExpr":  "If I ___ more time, I would finish the report.",
+                       "wrongAnswerExpr":  "have",
+                       "wrongLabelAr":  "Using present \u0027have\u0027 with \u0027would finish\u0027 in an unreal present condition",
+                       "hookQuestionAr":  "Why do 85% of test-takers pick \u0027have\u0027 here?",
+                       "voiceoverText":  "انتبه للفخ هنا؛ كثير يخلط بين زمن فعل الشرط وجواب الشرط ويختار الصياغة غير المناسبة بسرعة."
+                   },
+    "scene2Decode":  {
+                         "headingAr":  "Step-by-Step Breakdown",
+                         "subheadingAr":  "Match the unreal condition in the if-clause with \u0027would + base verb\u0027",
+                         "voiceoverText":  "نفكها بوضوح: نربط كل حالة شرطية بإطارها الزمني وتركيبها الصحيح حتى تتضح الصورة كاملة.",
+                         "steps":  [
+                                       {
+                                           "expression":  "Main clause = \u0027would finish\u0027 (Unreal present)",
+                                           "captionAr":  "Identify second conditional structure"
+                                       },
+                                       {
+                                           "expression":  "If-clause requires Past Simple -\u003e \u0027had\u0027",
+                                           "captionAr":  "Replace present \u0027have\u0027 with past \u0027had\u0027",
+                                           "highlightExponents":  true
+                                       },
+                                       {
+                                           "expression":  "If I had more time, I would finish the report.",
+                                           "captionAr":  "Past simple in if-clause + would + base verb",
+                                           "highlightExponents":  true,
+                                           "isFinal":  true
+                                       }
+                                   ]
+                     },
+    "scene3Trick":  {
+                        "badgeAr":  "3-Second STEP Rule",
+                        "headlineAr":  "No \u0027Would\u0027 Inside the If-Clause",
+                        "conditionAr":  "Unreal present/future condition after \u0027if\u0027",
+                        "payoffAr":  "Past Simple in \u0027if\u0027 clause -\u003e \u0027would + verb\u0027 in result",
+                        "ruleAr":  "Use Past Simple in the if-clause and \u0027would + base verb\u0027 in the result clause",
+                        "formulaHintExpr":  "If + Past Simple -\u003e would + base verb",
+                        "voiceoverText":  "حيلتنا السريعة: حدد دلالة الزمن أو فعل الجواب أولاً، ثم ثبّت صيغة الشرط المطابقة فوراً."
+                    },
+    "scene4Patterns":  {
+                           "headingAr":  "Quick Pattern Examples",
+                           "subheadingAr":  "Spot the tense pair across common STEP conditional items:",
+                           "voiceoverText":  "تتكرر معك الحالات الشرطية الصفرية والأولى والثانية والثالثة بعلاقات زمنية واضحة ومباشرة.",
+                           "examples":  [
+                                            {
+                                                "labelAr":  "Past + would",
+                                                "expandedExpr":  "If she ___ it, she would tell us.",
+                                                "resultExpr":  "knew"
+                                            },
+                                            {
+                                                "labelAr":  "Location shift",
+                                                "expandedExpr":  "If we ___ closer, we would walk.",
+                                                "resultExpr":  "lived"
+                                            },
+                                            {
+                                                "labelAr":  "Result clause",
+                                                "expandedExpr":  "If they tried, they ___ it.",
+                                                "resultExpr":  "would solve"
+                                            }
+                                        ]
+                       },
+    "scene5Challenge":  {
+                            "headingAr":  "5-Second Challenge — Test Yourself!",
+                            "countdownSeconds":  3,
+                            "questionExpr":  "If he ___ a car, he would drive to work.",
+                            "options":  [
+                                            {
+                                                "key":  "A",
+                                                "expression":  "has"
+                                            },
+                                            {
+                                                "key":  "B",
+                                                "expression":  "had"
+                                            },
+                                            {
+                                                "key":  "C",
+                                                "expression":  "will have"
+                                            },
+                                            {
+                                                "key":  "D",
+                                                "expression":  "would have"
+                                            }
+                                        ],
+                            "correctKey":  "B",
+                            "revealNoteAr":  "Second conditional uses past simple \u0027had\u0027 after \u0027if\u0027 -\u003e B is correct",
+                            "outroHeadlineAr":  "Great job! You mastered second conditionals",
+                            "outroSubtextAr":  "Practice the linked STEP drill right below the video",
+                            "voiceoverText":  "جرّب حلك الآن على السؤال الظاهر؛ راجع الشرط والنتيجة معاً لتثبيت القاعدة في ذهنك."
+                        }
+}

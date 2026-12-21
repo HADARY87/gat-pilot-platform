@@ -1,18 +1,14 @@
 import type { HTMLAttributes } from 'react';
 import { Clock, AlertTriangle } from 'lucide-react';
+import { formatClockTimer } from '../../lib/arabicNotation';
 
 export interface TimerBadgeProps extends HTMLAttributes<HTMLDivElement> {
   seconds: number;
   targetSeconds?: number;
   mode?: 'elapsed' | 'countdown';
   label?: string;
-}
-
-function formatClock(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  /** Optional GAT Arabic digits override; auto-enabled when activeExam is `gat`, untouched for `step`. */
+  arabicNotation?: boolean;
 }
 
 /**
@@ -25,9 +21,11 @@ export function TimerBadge({
   targetSeconds,
   mode = 'elapsed',
   label,
+  arabicNotation: _arabicNotation,
   className = '',
   ...rest
 }: TimerBadgeProps) {
+  void _arabicNotation;
   let tone: 'calm' | 'warning' | 'danger' = 'calm';
 
   if (mode === 'countdown') {
@@ -80,7 +78,7 @@ export function TimerBadge({
         style={{ unicodeBidi: 'isolate' }}
         className="font-mono text-xs font-bold tabular-nums tracking-tight sm:text-sm"
       >
-        {formatClock(seconds)}
+        {formatClockTimer(seconds)}
       </span>
 
       {mode === 'elapsed' && targetSeconds ? (
@@ -89,7 +87,7 @@ export function TimerBadge({
           style={{ unicodeBidi: 'isolate' }}
           className="text-[10px] font-medium opacity-70 tabular-nums sm:text-[11px]"
         >
-          / {formatClock(targetSeconds)}
+          / {formatClockTimer(targetSeconds)}
         </span>
       ) : null}
     </div>

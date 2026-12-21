@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
@@ -52,6 +53,12 @@ import type {
 } from '../../types/domain';
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+const GAT_OPTION_LABELS: Record<OptionKey, string> = {
+  A: 'أ',
+  B: 'ب',
+  C: 'ج',
+  D: 'د',
+};
 
 export interface FoundationLesson {
   title_ar?: string | null;
@@ -97,13 +104,13 @@ function getExponentsFallbackLesson(): FoundationLesson {
   return {
     title_ar: 'قوانين الأسس: الفرق الحاسم بين الضرب والجمع',
     core_rule_ar:
-      'عند ضرب قوى لها نفس الأساس نجمع الأسس: $3^2 \\times 3^3 = 3^{2+3} = 3^5$.\nأما عند جمع الحدود الأسية فلا نجمع الأسس أبداً؛ بل نحسب كل حدّ أو نُخرج العامل المشترك: $3^2 + 3^3 = 9 + 27 = 36$.',
+      'عند ضرب قوى لها نفس الأساس نجمع الأسس: $٣^٢ \\times ٣^٣ = ٣^{٢+٣} = ٣^٥$.\nأما عند جمع الحدود الأسية فلا نجمع الأسس أبداً؛ بل نحسب كل حدّ أو نُخرج العامل المشترك: $٣^٢ + ٣^٣ = ٩ + ٢٧ = ٣٦$.',
     shortcut_ar:
-      'في الجمع: أخرج أصغر أس كعامل مشترك مباشرةً، مثل $3^2 + 3^3 = 3^2(1 + 3) = 9 \\times 4 = 36$.',
+      'في الجمع: أخرج أصغر أس كعامل مشترك مباشرةً، مثل $٣^٢ + ٣^٣ = ٣^٢(١ + ٣) = ٩ \\times ٤ = ٣٦$.',
     worked_example_ar:
-      'قارن بين الناتجين:\n• الضرب (نفس الأساس): $3^2 \\times 3^3 = 3^{2+3} = 3^5 = 243$\n• الجمع (لا نجمع الأسس): $3^2 + 3^3 = 9 + 27 = 36$ (أو بالعامل المشترك: $3^2(1 + 3) = 9 \\times 4 = 36$).',
+      'قارن بين الناتجين:\n• الضرب (نفس الأساس): $٣^٢ \\times ٣^٣ = ٣^{٢+٣} = ٣^٥ = ٢٤٣$\n• الجمع (لا نجمع الأسس): $٣^٢ + ٣^٣ = ٩ + ٢٧ = ٣٦$ (أو بالعامل المشترك: $٣^٢(١ + ٣) = ٩ \\times ٤ = ٣٦$).',
     common_trap_ar:
-      'فخ شائع: كتابة $3^2 + 3^3 = 3^5$ — تذكّر أن جمع الأسس يصح في الضرب فقط، وليس في الجمع أو الطرح.',
+      'فخ شائع: كتابة $٣^٢ + ٣^٣ = ٣^٥$ — تذكّر أن جمع الأسس يصح في الضرب فقط، وليس في الجمع أو الطرح.',
   };
 }
 
@@ -466,6 +473,7 @@ export function SkillCapsuleJourney({
 }: SkillCapsuleJourneyProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const isGatExam = examSlug.toLowerCase() === 'gat';
 
   const foundationLesson = useMemo(() => {
     const parsed = normalizeFoundationLesson(skill.foundation_lesson);
@@ -756,7 +764,7 @@ export function SkillCapsuleJourney({
         <div className="flex flex-wrap items-center gap-2">
           {skill.axis_ar ? (
             <Badge variant="neutral" size="sm">
-              {typeof skill.axis_order === 'number' ? `المحور ${skill.axis_order}: ` : ''}
+              {typeof skill.axis_order === 'number' ? fmtGat(`المحور ${skill.axis_order}: `) : ''}
               {skill.axis_ar}
             </Badge>
           ) : null}
@@ -811,7 +819,7 @@ export function SkillCapsuleJourney({
                 {axisGroups.map((group) => (
                   <div key={`${group.axisOrder}-${group.axisTitleAr}`} className="space-y-1.5">
                     <div className="text-[11px] font-bold text-slate-500">
-                      {group.axisOrder < 999 ? `${group.axisOrder}. ` : ''}
+                      {group.axisOrder < 999 ? fmtGat(`${group.axisOrder}. `) : ''}
                       {group.axisTitleAr}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -855,7 +863,7 @@ export function SkillCapsuleJourney({
                 شرح ومثال محلول • بطاقة التأسيس
               </p>
               <h2 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
-                {foundationLesson?.title_ar?.trim() || skill.title_ar}
+                {isGatExam ? fmtGat(foundationLesson?.title_ar?.trim() || skill.title_ar) : (foundationLesson?.title_ar?.trim() || skill.title_ar)}
               </h2>
             </div>
 
@@ -879,6 +887,7 @@ export function SkillCapsuleJourney({
                 as="div"
                 className="mt-2 text-sm leading-relaxed text-slate-800"
                 text={coreRuleText || workedExample.ruleAr || conciseGoldenRule}
+                arabicNotation={isGatExam}
               />
             </div>
 
@@ -895,12 +904,14 @@ export function SkillCapsuleJourney({
                 as="div"
                 className="mt-1.5 text-sm font-bold leading-relaxed text-emerald-950"
                 text={workedExample.equationOrPatternAr}
+                arabicNotation={isGatExam}
               />
               {shortcutText ? (
                 <MathText
                   as="div"
                   className="mt-1.5 border-t border-emerald-200/70 pt-1.5 text-xs font-medium leading-relaxed text-emerald-900"
                   text={shortcutText}
+                  arabicNotation={isGatExam}
                 />
               ) : null}
             </div>
@@ -920,14 +931,20 @@ export function SkillCapsuleJourney({
                   as="div"
                   className="text-sm font-bold leading-relaxed text-[#090D16]"
                   text={workedExample.problemAr}
+                  arabicNotation={isGatExam}
                 />
               </div>
 
-              <ol className="list-decimal space-y-1.5 ps-5 text-xs leading-relaxed text-slate-800 sm:text-sm">
+              <ol className="list-none space-y-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm">
                 {(lessonSteps.length > 0 ? lessonSteps : workedExample.reasoningSteps).map(
                   (step, i) => (
-                    <li key={i}>
-                      <MathText text={step} />
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="shrink-0 font-bold text-sky-900">
+                        {isGatExam ? fmtGat(`${i + 1}.`) : `${i + 1}.`}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <MathText text={step} arabicNotation={isGatExam} />
+                      </div>
                     </li>
                   )
                 )}
@@ -939,6 +956,7 @@ export function SkillCapsuleJourney({
                     as="div"
                     className="text-xs leading-relaxed text-slate-700 sm:text-sm"
                     text={workedExampleText}
+                    arabicNotation={isGatExam}
                   />
                 </div>
               ) : null}
@@ -947,7 +965,7 @@ export function SkillCapsuleJourney({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <span>الإجابة النهائية: </span>
-                  <MathText as="span" text={workedExample.finalAnswerAr} />
+                  <MathText as="span" text={workedExample.finalAnswerAr} arabicNotation={isGatExam} />
                 </div>
               </div>
             </div>
@@ -965,6 +983,7 @@ export function SkillCapsuleJourney({
                 as="div"
                 className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
                 text={commonTrapText || workedExample.commonTrapAr}
+                arabicNotation={isGatExam}
               />
             </div>
 
@@ -994,7 +1013,7 @@ export function SkillCapsuleJourney({
                 startIcon={<Play className="h-4 w-4 fill-current" />}
                 onClick={() => setStage('questions')}
               >
-                ابدأ 3 أسئلة
+                {fmtGat('ابدأ 3 أسئلة')}
               </Button>
               <Button
                 variant="outline"
@@ -1018,7 +1037,7 @@ export function SkillCapsuleJourney({
           >
             <Loader2 className="h-8 w-8 animate-spin text-[var(--brand-primary)]" />
             <p className="text-sm font-semibold text-slate-700">
-              جارٍ تجهيز 3 أسئلة تطبيقية لمهارة «{stripAnswerHintSuffix(skill.title_ar)}»...
+              {fmtGat(`جارٍ تجهيز 3 أسئلة تطبيقية لمهارة «${stripAnswerHintSuffix(skill.title_ar)}»...`)}
             </p>
           </Card>
         ) : loadError ? (
@@ -1052,7 +1071,7 @@ export function SkillCapsuleJourney({
           <Card padding="md" className="space-y-5 border-[#E2E8F0] bg-white shadow-xs">
             <CardHeader>
               <span className="text-xs font-extrabold text-[var(--brand-primary)]">
-                السؤال {currentIdx + 1} من {questions.length}
+                {fmtGat(`السؤال ${currentIdx + 1} من ${questions.length}`)}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 {hasFoundationContent ? (
@@ -1128,6 +1147,7 @@ export function SkillCapsuleJourney({
                         as="div"
                         className="text-base font-semibold leading-loose text-[#090D16] sm:text-lg"
                         text={cleanedStem}
+                        arabicNotation={isGatExam && !isEnglish}
                       />
                     </div>
                   </>
@@ -1138,6 +1158,7 @@ export function SkillCapsuleJourney({
                 <ResilientMediaImage
                   src={mediaUrl}
                   alt="رسم توضيحي للسؤال"
+                  arabicNotation={isGatExam && !isEnglish}
                   className="mx-auto max-h-60 rounded-xl border border-[#E2E8F0] bg-white object-contain"
                 />
               ) : null}
@@ -1159,6 +1180,7 @@ export function SkillCapsuleJourney({
                       key={key}
                       optionKey={key}
                       contentDir={isEnglish ? 'ltr' : 'rtl'}
+                      arabicLabels={isGatExam && !isEnglish}
                       state={state}
                       disabled={Boolean(feedback)}
                       onClick={() => setSelectedOption(key)}
@@ -1166,6 +1188,7 @@ export function SkillCapsuleJourney({
                       <MathText
                         text={getOptionText(currentQuestion, key)}
                         className="text-sm font-medium text-[#090D16] sm:text-base"
+                        arabicNotation={isGatExam && !isEnglish}
                       />
                     </OptionCard>
                   );
@@ -1191,7 +1214,11 @@ export function SkillCapsuleJourney({
                     <span>
                       {feedback.is_correct
                         ? 'إجابة صحيحة! أحسنت'
-                        : `الإجابة الصحيحة هي (${feedback.correct_option})`}
+                        : `الإجابة الصحيحة هي (${
+                            isGatExam && !isEnglish
+                              ? GAT_OPTION_LABELS[feedback.correct_option]
+                              : feedback.correct_option
+                          })`}
                     </span>
                   </div>
 
@@ -1205,6 +1232,7 @@ export function SkillCapsuleJourney({
                         as="div"
                         className="mt-1 text-xs font-semibold text-[#090D16] sm:text-sm"
                         text={quickTrick}
+                        arabicNotation={isGatExam && !isEnglish}
                       />
                     </div>
                   ) : null}
@@ -1213,6 +1241,7 @@ export function SkillCapsuleJourney({
                     as="div"
                     className="text-xs leading-relaxed text-slate-800 sm:text-sm"
                     text={feedback.explanation_ar}
+                    arabicNotation={isGatExam && !isEnglish}
                   />
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -1284,7 +1313,7 @@ export function SkillCapsuleJourney({
             <p className="text-sm text-slate-600">
               جاهزيتك التقديرية الآن:{' '}
               <span dir="ltr" className="font-en font-extrabold text-emerald-700">
-                {boostedReadiness}%
+                {fmtGat(`${boostedReadiness}%`)}
               </span>
             </p>
           </div>
@@ -1292,15 +1321,15 @@ export function SkillCapsuleJourney({
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5] p-4">
             <div>
               <p dir="ltr" className="font-en text-2xl font-extrabold text-[#090D16]">
-                {accuracyPct}%
+                {fmtGat(`${accuracyPct}%`)}
               </p>
               <p className="text-xs font-medium text-slate-600">
-                {correctCount} من {questions.length} صحيحة
+                {fmtGat(`${correctCount} من ${questions.length} صحيحة`)}
               </p>
             </div>
             <div>
-              <p dir="ltr" className="font-en text-2xl font-extrabold text-[#090D16]">
-                {avgSpeedSec ? `${avgSpeedSec}s` : '—'}
+              <p dir={isGatExam ? 'rtl' : 'ltr'} className="font-en text-2xl font-extrabold text-[#090D16]">
+                {avgSpeedSec ? (isGatExam ? fmtGat(`${avgSpeedSec} ث`) : `${avgSpeedSec}s`) : '—'}
               </p>
               <p className="text-xs font-medium text-slate-600">متوسط زمن الحل</p>
             </div>
@@ -1314,7 +1343,7 @@ export function SkillCapsuleJourney({
                 <span>جسر المراجعة الذكي (Reverse Bridge)</span>
               </div>
               <p className="text-xs text-amber-950">
-                لديك {missedCount > 0 ? `${missedCount} أخطاء` : 'فرصة لرفع دقتك'} في هذه المهارة.
+                لديك {missedCount > 0 ? fmtGat(`${missedCount} أخطاء`) : 'فرصة لرفع دقتك'} في هذه المهارة.
                 ننصحك بمراجعة بطاقة التأسيس سريعاً قبل الانتقال للمهارة التالية.
               </p>
               <Button

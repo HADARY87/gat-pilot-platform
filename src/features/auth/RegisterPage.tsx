@@ -11,6 +11,7 @@ import { isTurnstileEnabled, TurnstileWidget } from './TurnstileWidget';
 const RESEND_COOLDOWN_SEC = 60;
 
 export function RegisterPage() {
+  const [firstName, setFirstName] = useState<string>('');
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -196,6 +197,18 @@ export function RegisterPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1.5 text-right">الاسم الأول (إلزامي)</label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              placeholder="أدخل اسمك الأول"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-right focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
           {guestDiagnostic ? (
             <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 ps-3.5 pe-3.5 py-3 text-start text-xs font-medium text-emerald-950">
               <Award className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />

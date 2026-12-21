@@ -92,10 +92,24 @@ export function AuditAndAdminSuitePanel({
 
     const examQuestions = examQuestionsQuery.data ?? [];
     const questionById = new Map(examQuestions.map((q) => [q.id, q]));
-    const dbFindings = (findingsQuery.data ?? []).filter((f) => {
+            const dbFindings = (findingsQuery.data ?? []).filter((f) => {
       if (isShortExplanationAuditFinding(f)) return false;
+      const combinedMsg = `${String(f.issue_type ?? '')} ${String(f.issue_detail ?? '')}`;
+      if (/PUBLISHED_WITH_ISSUES_OR_BAD_LIFECYCLE/i.test(combinedMsg)) return false;
       const q = questionById.get(f.question_id);
       if (examQuestions.length > 0 && (!q || q.is_published === false)) return false;
+      if (/EXACT_DUPLICATE_QUESTION/i.test(combinedMsg)) {
+        const rawStem = q ? String(readQuestionFields(q).stem ?? '') : '';
+        const cleanStem = rawStem
+          .replace(/[\u064B-\u065F\u0670]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const isGenericPrompt =
+          !cleanStem ||
+          /^(أنسب عنوان|ما الفكرة الرئيسة|ما الفكرة الرئيسية|اقرأ العبارة الآتية|what is the main idea|what is the central theme|what is the main focus|what is the primary focus|what does the .*pronoun)/i.test(cleanStem) ||
+          cleanStem.length <= 75;
+        if (isGenericPrompt) return false;
+      }
       return true;
     });
 
@@ -120,9 +134,16 @@ export function AuditAndAdminSuitePanel({
     const duplicateStemCounts = new Map<string, number>();
     for (const q of examQuestions) {
       if (q.is_published === false) continue;
-      const norm = normalizeStemForDuplicateCheck(readQuestionFields(q).stem);
-      if (norm) {
-        duplicateStemCounts.set(norm, (duplicateStemCounts.get(norm) ?? 0) + 1);
+      const f = readQuestionFields(q);
+      const norm = normalizeStemForDuplicateCheck(f.stem);
+      const ctx = String(f.passage ?? (q as unknown as Record<string, unknown>).passage_text ?? (q as unknown as Record<string, unknown>).passage_id ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .slice(0, 120);
+      if (norm && norm.length > 12) {
+        const dupKey = `${q.section_id ?? ''}::${ctx}::${norm}`;
+        duplicateStemCounts.set(dupKey, (duplicateStemCounts.get(dupKey) ?? 0) + 1);
       }
     }
 

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
@@ -38,14 +39,14 @@ export function PracticeHubPage() {
   const examTitleAr = activeExam?.title_ar ?? 'اختبار القدرات العامة';
 
   const sectionsQuery = useQuery({
-    queryKey: ['practice-hub-sections', activeExam?.id],
+    queryKey: ['exam-sections', activeExam?.id],
     queryFn: () => examService.getSectionsByExam(activeExam!.id),
     enabled: hasResolvedExamId,
     staleTime: 120_000,
   });
 
   const skillsQuery = useQuery({
-    queryKey: ['practice-hub-skills', activeExam?.id],
+    queryKey: ['exam-skills', activeExam?.id],
     queryFn: () => examService.getSkillsByExam(activeExam!.id),
     enabled: hasResolvedExamId,
     staleTime: 120_000,
@@ -55,6 +56,7 @@ export function PracticeHubPage() {
     queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
     queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
     enabled: Boolean(hasResolvedExamId && user?.id),
+    staleTime: 5 * 60_000,
   });
 
   const overview = analyticsQuery.data;
@@ -172,7 +174,7 @@ export function PracticeHubPage() {
               startIcon={<Compass className="h-4 w-4" />}
               onClick={() => launchPractice('diagnostic')}
             >
-              {isStepExam ? 'اختبار تشخيصي (24 سؤالاً)' : 'اختبار تشخيصي (24 سؤالاً)'}
+              {isStepExam ? 'اختبار تشخيصي (24 سؤالاً)' : fmtGat('اختبار تشخيصي (24 سؤالاً)')}
             </Button>
           </div>
         </div>
@@ -186,7 +188,7 @@ export function PracticeHubPage() {
           </h2>
           {skills.length > 0 ? (
             <span className="text-xs font-semibold text-slate-500">
-              {sections.length} أقسام • {skills.length} مهارة
+              {fmtGat(`${sections.length} أقسام • ${skills.length} مهارة`)}
             </span>
           ) : null}
         </div>
@@ -228,7 +230,7 @@ export function PracticeHubPage() {
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                 ].join(' ')}
               >
-                جميع الأقسام ({sections.length})
+                {fmtGat(`جميع الأقسام (${sections.length})`)}
               </button>
               {sections.map((sec) => (
                 <button
@@ -252,6 +254,15 @@ export function PracticeHubPage() {
 
             {visibleSections.map((section) => {
               const sectionSkills = skills.filter((sk) => sk.section_id === section.id);
+              const sectionWeightPct =
+                typeof section.weight === 'number' && Number.isFinite(section.weight)
+                  ? Math.round(section.weight * 100)
+                  : Math.round(100 / Math.max(1, sections.length));
+              const rawWeights = sectionSkills.map((sk) => {
+                const t = Number(sk.target_time_sec);
+                return Number.isFinite(t) && t > 0 ? t : 1;
+              });
+              const weightSum = rawWeights.reduce((acc, v) => acc + v, 0) || 1;
               const isExpanded =
                 expandedSectionId === section.id ||
                 (expandedSectionId === null && section.id === sections[0]?.id);
@@ -267,10 +278,17 @@ export function PracticeHubPage() {
                     className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors hover:bg-slate-50"
                   >
                     <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
-                        {section.title_ar}
-                      </h3>
-                      <p className="text-xs text-slate-500">{sectionSkills.length} مهارة فرعية</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
+                          {section.title_ar}
+                        </h3>
+                        <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-extrabold text-emerald-800 tabular-nums">
+                          {fmtGat(`وزن القسم ${sectionWeightPct}%`)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {fmtGat(`${sectionSkills.length} مهارة فرعية • الوزن النسبي للقسم ${sectionWeightPct}%`)}
+                      </p>
                     </div>
                     <ChevronDown
                       className={`h-5 w-5 shrink-0 text-slate-500 transition-transform duration-200 ${
@@ -287,8 +305,9 @@ export function PracticeHubPage() {
                           لا توجد مهارات مضافة في هذا القسم بعد.
                         </p>
                       ) : (
-                        sectionSkills.map((skill) => {
+                        sectionSkills.map((skill, idx) => {
                           const metric = metricsBySkillId[skill.id];
+                          const skillSharePct = Math.round((rawWeights[idx] / weightSum) * 100);
                           const masteryPct =
                             metric && metric.attempts_count > 0
                               ? Math.max(
@@ -303,13 +322,18 @@ export function PracticeHubPage() {
                               className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
                             >
                               <div className="min-w-0 flex-1 space-y-1.5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-bold text-slate-900">
-                                    {stripAnswerHintSuffix(skill.title_ar)}
-                                  </span>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-bold text-slate-900">
+                                      {stripAnswerHintSuffix(skill.title_ar)}
+                                    </span>
+                                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700 tabular-nums">
+                                      {fmtGat(`وزن المهارة ${skillSharePct}%`)}
+                                    </span>
+                                  </div>
                                   <span className="text-xs font-extrabold text-[var(--brand-text)]">
                                     {metric && metric.attempts_count > 0
-                                      ? `إتقان ${masteryPct}%`
+                                      ? fmtGat(`إتقان ${masteryPct}%`)
                                       : 'جديدة'}
                                   </span>
                                 </div>
@@ -371,3 +395,4 @@ export function PracticeHubPage() {
     </main>
   );
 }
+

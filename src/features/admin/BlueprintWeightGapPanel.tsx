@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, BarChart3, CheckCircle2, TrendingDown, TrendingUp } from 'lucide-react';
-import { examService } from '../../services';
-import type { AdminQuestion, Exam, Section } from '../../types/domain';
+import { examService, practiceService } from '../../services';
+import type { AdminQuestion, Exam, Section, Skill } from '../../types/domain';
 
 interface BlueprintWeightGapPanelProps {
   activeExam: Exam | null;
@@ -40,10 +40,10 @@ function resolveRawSectionWeight(section: Section): number {
   if (slugLower in KNOWN_SECTION_WEIGHTS) {
     return KNOWN_SECTION_WEIGHTS[slugLower];
   }
-  if (/compositional|تحليل/i.test(section.title_ar)) return 0.1;
-  if (/listening|مسموع/i.test(section.title_ar)) return 0.2;
+  if (/compositional|تحليل|كتابي/i.test(section.title_ar)) return 0.1;
+  if (/listening|مسموع|استماع/i.test(section.title_ar)) return 0.2;
   if (/grammar|قواعد/i.test(section.title_ar)) return 0.3;
-  if (/reading|مقروء/i.test(section.title_ar)) return 0.4;
+  if (/reading|مقروء|استيعاب/i.test(section.title_ar)) return 0.4;
   return 1;
 }
 
@@ -68,12 +68,25 @@ export function BlueprintWeightGapPanel({
     enabled: Boolean(examId) && questions === undefined,
     staleTime: 30_000,
   });
-
   const resolvedQuestions = questions ?? fallbackQuestionsQuery.data ?? [];
   const sections = sectionsQuery.data ?? [];
 
+  const skillsQuery = useQuery({
+    queryKey: ['admin-blueprint-skills', examId],
+    queryFn: () =>
+      (practiceService as unknown as {
+        getSkillsBySectionIds?: (ids: string[]) => Promise<Skill[]>;
+      }).getSkillsBySectionIds
+        ? (practiceService as unknown as {
+            getSkillsBySectionIds: (ids: string[]) => Promise<Skill[]>;
+          }).getSkillsBySectionIds(sections.map((s) => s.id))
+        : Promise.resolve([] as Skill[]),
+    enabled: Boolean(examId) && sections.length > 0,
+    staleTime: 60_000,
+  });
+
   const { rows, totalPublished, totalDeficitCount } = useMemo(() => {
-    const published = resolvedQuestions.filter((q) => q.is_published !== false);
+    const published = resolvedQuestions.filter((q) => q.is_published === true);
     const totalPub = published.length;
 
     if (sections.length === 0) {
@@ -121,6 +134,45 @@ export function BlueprintWeightGapPanel({
       totalDeficitCount: deficitSum,
     };
   }, [resolvedQuestions, sections]);
+
+  const skillWeightRows = useMemo(() => {
+    const published = resolvedQuestions.filter((q) => q.is_published === true);
+    const allSkills: Skill[] = skillsQuery.data ?? [];
+    if (allSkills.length === 0 || published.length === 0) {
+      return [] as Array<{
+        skill: Skill;
+        sectionTitle: string;
+        count: number;
+        sharePct: number;
+      }>;
+    }
+
+    const sectionTitleById = new Map<string, string>();
+    for (const sec of sections) {
+      sectionTitleById.set(sec.id, sec.title_ar);
+    }
+
+    const countBySkill = new Map<string, number>();
+    for (const q of published) {
+      if (q.skill_id) {
+        countBySkill.set(q.skill_id, (countBySkill.get(q.skill_id) ?? 0) + 1);
+      }
+    }
+
+    return allSkills
+      .map((skill) => {
+        const count = countBySkill.get(skill.id) ?? 0;
+        const sharePct = totalPublished > 0 ? (count / totalPublished) * 100 : 0;
+        return {
+          skill,
+          sectionTitle: sectionTitleById.get(skill.section_id) ?? 'قسم عام',
+          count,
+          sharePct,
+        };
+      })
+      .filter((item) => item.count > 0)
+      .sort((a, b) => b.count - a.count);
+  }, [resolvedQuestions, sections, skillsQuery.data, totalPublished]);
 
   const isLoading =
     Boolean(examId) &&
@@ -258,8 +310,49 @@ export function BlueprintWeightGapPanel({
                   </tr>
                 );
               })}
-            </tbody>
+                        </tbody>
           </table>
+        </div>
+      )}
+
+      {skillWeightRows.length > 0 && (
+        <div className="border-t border-slate-200 pt-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h5 className="text-xs font-extrabold text-slate-800 sm:text-sm">
+              أوزان ونسب المهارات الفعلية ({skillWeightRows.length} مهارة نشطة)
+            </h5>
+            <span className="text-[11px] font-semibold text-slate-500">
+              نسبة كل مهارة من إجمالي الأسئلة المنشورة ({totalPublished})
+            </span>
+          </div>
+          <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-100">
+            <table className="w-full text-right text-xs border-collapse">
+              <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th className="py-1.5 px-3 font-bold">المهارة</th>
+                  <th className="py-1.5 px-3 font-bold">القسم</th>
+                  <th className="py-1.5 px-3 font-bold">الأسئلة المنشورة</th>
+                  <th className="py-1.5 px-3 font-bold">وزن المهارة (%)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {skillWeightRows.map((item) => (
+                  <tr key={item.skill.id} className="hover:bg-slate-50/70">
+                    <td className="py-1.5 px-3 font-semibold text-slate-900">
+                      {item.skill.title_ar}
+                    </td>
+                    <td className="py-1.5 px-3 text-slate-600">{item.sectionTitle}</td>
+                    <td className="py-1.5 px-3 font-bold text-slate-800 tabular-nums">
+                      {item.count}
+                    </td>
+                    <td className="py-1.5 px-3 font-bold text-indigo-700 tabular-nums">
+                      {item.sharePct.toFixed(1)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

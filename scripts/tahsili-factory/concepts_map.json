@@ -1,0 +1,1172 @@
+﻿[
+    {
+        "id":  "math_10_01",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "التبرير والبرهان والمنطق الرياضي",
+        "title_en":  "Logic and Deductive Reasoning",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  1
+    },
+    {
+        "id":  "math_10_02",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "التوازي والتعامد والميل",
+        "title_en":  "Parallelism, Perpendicularity and Slope",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  2
+    },
+    {
+        "id":  "math_10_03",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "المثلثات المتطابقة والزوايا",
+        "title_en":  "Congruent Triangles and Angles",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  3
+    },
+    {
+        "id":  "math_10_04",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "العلاقات في المثلث والمنصفات",
+        "title_en":  "Triangle Inequalities and Bisectors",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  4
+    },
+    {
+        "id":  "math_10_05",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "الأشكال الرباعية والمضلعات",
+        "title_en":  "Quadrilaterals and Polygons",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  5
+    },
+    {
+        "id":  "math_10_06",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "التشابه والتحويلات الهندسية",
+        "title_en":  "Similarity and Geometric Transformations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  6
+    },
+    {
+        "id":  "math_10_07",
+        "subject":  "math",
+        "grade_level":  10,
+        "title_ar":  "الدائرة والأقواس والمماسات",
+        "title_en":  "Circles, Arcs and Tangents",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  7
+    },
+    {
+        "id":  "math_11_01",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "الدوال والمتباينات والبرمجة الخطية",
+        "title_en":  "Functions, Inequalities and Linear Programming",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  8
+    },
+    {
+        "id":  "math_11_02",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "المصفوفات والعمليات عليها",
+        "title_en":  "Matrices and Matrix Operations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  9
+    },
+    {
+        "id":  "math_11_03",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "المحددات وقاعدة كرامر والنظير الضربي",
+        "title_en":  "Determinants, Cramer\u0027s Rule and Matrix Inverse",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  10
+    },
+    {
+        "id":  "math_11_04",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "الأعداد المركبة والعمليات عليها",
+        "title_en":  "Complex Numbers and Operations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  11
+    },
+    {
+        "id":  "math_11_05",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "كثيرات الحدود والقسمة التركيبية",
+        "title_en":  "Polynomials and Synthetic Division",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  12
+    },
+    {
+        "id":  "math_11_06",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "الجذور والأصفار ونظرية الباقي",
+        "title_en":  "Roots, Zeros and Remainder Theorem",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  13
+    },
+    {
+        "id":  "math_11_07",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "تركيب الدوال والدالة العكسية والجذرية",
+        "title_en":  "Composition, Inverse and Radical Functions",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  14
+    },
+    {
+        "id":  "math_11_08",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "العلاقات والدوال النسبية والتغير",
+        "title_en":  "Rational Functions and Variation",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  15
+    },
+    {
+        "id":  "math_11_09",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "المتتابعات والمتسلسلات الحسابية والهندسية",
+        "title_en":  "Arithmetic and Geometric Sequences and Series",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  16
+    },
+    {
+        "id":  "math_11_10",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "الاحتمالات والتباديل والتوافيق",
+        "title_en":  "Probability, Permutations and Combinations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  17
+    },
+    {
+        "id":  "math_11_11",
+        "subject":  "math",
+        "grade_level":  11,
+        "title_ar":  "حساب المثلثات وقانونا الجيوب وجيب التمام",
+        "title_en":  "Trigonometry, Law of Sines and Cosines",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  18
+    },
+    {
+        "id":  "math_12_01",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "تحليل الدوال والاتصال وسلوك الطرفين",
+        "title_en":  "Function Analysis, Continuity and End Behavior",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  19
+    },
+    {
+        "id":  "math_12_02",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "القيم القصوى ومتوسط معدل التغير",
+        "title_en":  "Extrema and Average Rate of Change",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  20
+    },
+    {
+        "id":  "math_12_03",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "الدوال الرئيسية والتحويلات الهندسية للمنحنيات",
+        "title_en":  "Parent Functions and Curve Transformations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  21
+    },
+    {
+        "id":  "math_12_04",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "الدوال الأسية وحل المعادلات الأسية",
+        "title_en":  "Exponential Functions and Equations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  22
+    },
+    {
+        "id":  "math_12_05",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "الدوال اللوغاريتمية وخصائصها",
+        "title_en":  "Logarithmic Functions and Properties",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  23
+    },
+    {
+        "id":  "math_12_06",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "المتطابقات المثلثية الأساسية ومجموع زاويتين",
+        "title_en":  "Trigonometric Identities and Sum Formulas",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  24
+    },
+    {
+        "id":  "math_12_07",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "متطابقات ضعف الزاوية ونصفها وحل المعادلات",
+        "title_en":  "Double/Half-Angle Identities and Trig Equations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  25
+    },
+    {
+        "id":  "math_12_08",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "القطع المكافئ وخصائصه",
+        "title_en":  "Parabola and Its Properties",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  26
+    },
+    {
+        "id":  "math_12_09",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "القطع الناقص والدائرة",
+        "title_en":  "Ellipse and Circle Equations",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  27
+    },
+    {
+        "id":  "math_12_10",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "القطع الزائد وتحديد نوع القطع المخروطي",
+        "title_en":  "Hyperbola and Conic Identification",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  28
+    },
+    {
+        "id":  "math_12_11",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "المتجهات في المستوى والضرب الداخلي",
+        "title_en":  "2D Vectors and Dot Product",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  29
+    },
+    {
+        "id":  "math_12_12",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "المتجهات في الفضاء والضرب الاتجاهي",
+        "title_en":  "3D Vectors and Cross Product",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  30
+    },
+    {
+        "id":  "math_12_13",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "الإحداثيات القطبية والصورة القطبية للأعداد المركبة",
+        "title_en":  "Polar Coordinates and De Moivre\u0027s Theorem",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  31
+    },
+    {
+        "id":  "math_12_14",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "التوزيع الطبيعي وذات الحدين والإحصاء",
+        "title_en":  "Normal and Binomial Distributions",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  32
+    },
+    {
+        "id":  "math_12_15",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "تقدير النهايات بيانياً وجبرياً",
+        "title_en":  "Graphical and Algebraic Limits",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  33
+    },
+    {
+        "id":  "math_12_16",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "المشتقة وقواعد الاشتقاق والسرعة اللحظية",
+        "title_en":  "Derivatives, Rules and Instantaneous Velocity",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  34
+    },
+    {
+        "id":  "math_12_17",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "تطبيقات الاشتقاق والقيم العظمى والصغرى",
+        "title_en":  "Derivative Applications and Optimization",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  35
+    },
+    {
+        "id":  "math_12_18",
+        "subject":  "math",
+        "grade_level":  12,
+        "title_ar":  "التكامل غير المحدد والمحدد والمساحة تحت المنحنى",
+        "title_en":  "Indefinite/Definite Integrals and Area Under Curve",
+        "lab_type":  "graph-sandbox",
+        "sort_order":  36
+    },
+    {
+        "id":  "phys_10_01",
+        "subject":  "physics",
+        "grade_level":  10,
+        "title_ar":  "القياس والوحدات والكميات القياسية والمتجهة",
+        "title_en":  "Measurement, Units, Scalars and Vectors",
+        "lab_type":  "law-proportionality",
+        "sort_order":  37
+    },
+    {
+        "id":  "phys_10_02",
+        "subject":  "physics",
+        "grade_level":  10,
+        "title_ar":  "الحركة في خط مستقيم ومنحنيات الموقع والسرعة",
+        "title_en":  "1D Motion and Position-Velocity Graphs",
+        "lab_type":  "law-proportionality",
+        "sort_order":  38
+    },
+    {
+        "id":  "phys_10_03",
+        "subject":  "physics",
+        "grade_level":  10,
+        "title_ar":  "التسارع ومعادلات الحركة والسقوط الحر",
+        "title_en":  "Acceleration, Kinematics Equations and Free Fall",
+        "lab_type":  "law-proportionality",
+        "sort_order":  39
+    },
+    {
+        "id":  "phys_10_04",
+        "subject":  "physics",
+        "grade_level":  10,
+        "title_ar":  "قوانين نيوتن للحركة والوزن",
+        "title_en":  "Newton\u0027s Laws of Motion and Weight",
+        "lab_type":  "law-proportionality",
+        "sort_order":  40
+    },
+    {
+        "id":  "phys_10_05",
+        "subject":  "physics",
+        "grade_level":  10,
+        "title_ar":  "الاحتكاك والحركة على سطح مائل",
+        "title_en":  "Friction and Inclined Plane Motion",
+        "lab_type":  "law-proportionality",
+        "sort_order":  41
+    },
+    {
+        "id":  "phys_10_06",
+        "subject":  "physics",
+        "grade_level":  10,
+        "title_ar":  "المقذوفات والحركة الدائرية المنتظمة",
+        "title_en":  "Projectiles and Uniform Circular Motion",
+        "lab_type":  "law-proportionality",
+        "sort_order":  42
+    },
+    {
+        "id":  "phys_11_01",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "قانون الجذب الكوني وحركة الكواكب",
+        "title_en":  "Universal Gravitation and Planetary Motion",
+        "lab_type":  "law-proportionality",
+        "sort_order":  43
+    },
+    {
+        "id":  "phys_11_02",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الحركة الدورانية والعزم والاتزان",
+        "title_en":  "Rotational Motion, Torque and Equilibrium",
+        "lab_type":  "law-proportionality",
+        "sort_order":  44
+    },
+    {
+        "id":  "phys_11_03",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الزخم والدفع وحفظ الزخم",
+        "title_en":  "Momentum, Impulse and Conservation of Momentum",
+        "lab_type":  "law-proportionality",
+        "sort_order":  45
+    },
+    {
+        "id":  "phys_11_04",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الشغل والقدرة والآلات البسيطة",
+        "title_en":  "Work, Power and Simple Machines",
+        "lab_type":  "law-proportionality",
+        "sort_order":  46
+    },
+    {
+        "id":  "phys_11_05",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الطاقة الحركية والوضع وحفظ الطاقة",
+        "title_en":  "Kinetic/Potential Energy and Conservation",
+        "lab_type":  "law-proportionality",
+        "sort_order":  47
+    },
+    {
+        "id":  "phys_11_06",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الحرارة والديناميكا الحرارية والتمدد",
+        "title_en":  "Heat, Thermodynamics and Thermal Expansion",
+        "lab_type":  "law-proportionality",
+        "sort_order":  48
+    },
+    {
+        "id":  "phys_11_07",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "حالات المادة والضغط ومبدأ باسكال وأرخميدس",
+        "title_en":  "States of Matter, Pressure, Pascal and Archimedes",
+        "lab_type":  "law-proportionality",
+        "sort_order":  49
+    },
+    {
+        "id":  "phys_11_08",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الاهتزازات والبندول وقانون هوك",
+        "title_en":  "Oscillations, Pendulum and Hooke\u0027s Law",
+        "lab_type":  "law-proportionality",
+        "sort_order":  50
+    },
+    {
+        "id":  "phys_11_09",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "خصائص الموجات وتداخلها",
+        "title_en":  "Wave Properties and Interference",
+        "lab_type":  "law-proportionality",
+        "sort_order":  51
+    },
+    {
+        "id":  "phys_11_10",
+        "subject":  "physics",
+        "grade_level":  11,
+        "title_ar":  "الصوت وتأثير دوبلر والرنين في الأعمدة الهوائية",
+        "title_en":  "Sound, Doppler Effect and Resonance",
+        "lab_type":  "law-proportionality",
+        "sort_order":  52
+    },
+    {
+        "id":  "phys_12_01",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "أساسيات الضوء والاستقطاب وتأثير دوبلر للضوء",
+        "title_en":  "Light Fundamentals, Polarization and Light Doppler",
+        "lab_type":  "law-proportionality",
+        "sort_order":  53
+    },
+    {
+        "id":  "phys_12_02",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الانعكاس والمرايا المستوية والكروية",
+        "title_en":  "Reflection, Plane and Spherical Mirrors",
+        "lab_type":  "law-proportionality",
+        "sort_order":  54
+    },
+    {
+        "id":  "phys_12_03",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الانكسار وقانون سنل والانعكاس الكلي الداخلي",
+        "title_en":  "Refraction, Snell\u0027s Law and Total Internal Reflection",
+        "lab_type":  "law-proportionality",
+        "sort_order":  55
+    },
+    {
+        "id":  "phys_12_04",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "العدسات المحدبة والمقعرة وعيوب الإبصار",
+        "title_en":  "Convex/Concave Lenses and Vision Defects",
+        "lab_type":  "law-proportionality",
+        "sort_order":  56
+    },
+    {
+        "id":  "phys_12_05",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "التداخل والحيود وتجربة شقي يونج",
+        "title_en":  "Interference, Diffraction and Young\u0027s Double Slit",
+        "lab_type":  "law-proportionality",
+        "sort_order":  57
+    },
+    {
+        "id":  "phys_12_06",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الكهرباء الساكنة وقانون كولوم",
+        "title_en":  "Electrostatics and Coulomb\u0027s Law",
+        "lab_type":  "law-proportionality",
+        "sort_order":  58
+    },
+    {
+        "id":  "phys_12_07",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "المجال الكهربائي والجهد والمكثفات",
+        "title_en":  "Electric Field, Potential and Capacitors",
+        "lab_type":  "law-proportionality",
+        "sort_order":  59
+    },
+    {
+        "id":  "phys_12_08",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "التيار الكهربائي وقانون أوم والقدرة الكهربائية",
+        "title_en":  "Electric Current, Ohm\u0027s Law and Electric Power",
+        "lab_type":  "law-proportionality",
+        "sort_order":  60
+    },
+    {
+        "id":  "phys_12_09",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "دوائر التوالي والتوازي والمركبة",
+        "title_en":  "Series, Parallel and Combination Circuits",
+        "lab_type":  "law-proportionality",
+        "sort_order":  61
+    },
+    {
+        "id":  "phys_12_10",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "المجالات المغناطيسية والقوة المغناطيسية",
+        "title_en":  "Magnetic Fields and Magnetic Force",
+        "lab_type":  "law-proportionality",
+        "sort_order":  62
+    },
+    {
+        "id":  "phys_12_11",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الحث الكهرومغناطيسي وقانون لنز والمحولات",
+        "title_en":  "Electromagnetic Induction, Lenz\u0027s Law and Transformers",
+        "lab_type":  "law-proportionality",
+        "sort_order":  63
+    },
+    {
+        "id":  "phys_12_12",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الكهرومغناطيسية ومطياف الكتلة والموجات",
+        "title_en":  "Electromagnetism, Mass Spectrometer and EM Waves",
+        "lab_type":  "law-proportionality",
+        "sort_order":  64
+    },
+    {
+        "id":  "phys_12_13",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "نظرية الكم والتأثير الكهروضوئي وتأثير كومبتون",
+        "title_en":  "Quantum Theory, Photoelectric and Compton Effects",
+        "lab_type":  "law-proportionality",
+        "sort_order":  65
+    },
+    {
+        "id":  "phys_12_14",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الذرة ونموذج بور وطيف الهيدروجين والليزر",
+        "title_en":  "Bohr Atom, Hydrogen Spectrum and Laser",
+        "lab_type":  "law-proportionality",
+        "sort_order":  66
+    },
+    {
+        "id":  "phys_12_15",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "إلكترونيات الحالة الصلبة وأشباه الموصلات والدايود",
+        "title_en":  "Solid-State Electronics, Semiconductors and Diodes",
+        "lab_type":  "law-proportionality",
+        "sort_order":  67
+    },
+    {
+        "id":  "phys_12_16",
+        "subject":  "physics",
+        "grade_level":  12,
+        "title_ar":  "الفيزياء النووية والاضمحلال وعمر النصف",
+        "title_en":  "Nuclear Physics, Decay and Half-Life",
+        "lab_type":  "law-proportionality",
+        "sort_order":  68
+    },
+    {
+        "id":  "chem_10_01",
+        "subject":  "chemistry",
+        "grade_level":  10,
+        "title_ar":  "المادة وخواصها وتغيراتها والمخاليط",
+        "title_en":  "Matter Properties, Changes and Mixtures",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  69
+    },
+    {
+        "id":  "chem_10_02",
+        "subject":  "chemistry",
+        "grade_level":  10,
+        "title_ar":  "تركيب الذرة والنظائر والعدد الذري والكتلي",
+        "title_en":  "Atomic Structure, Isotopes, Atomic and Mass Numbers",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  70
+    },
+    {
+        "id":  "chem_10_03",
+        "subject":  "chemistry",
+        "grade_level":  10,
+        "title_ar":  "التفاعلات الكيميائية ووزن المعادلات وأنواعها",
+        "title_en":  "Chemical Reactions, Balancing and Types",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  71
+    },
+    {
+        "id":  "chem_10_04",
+        "subject":  "chemistry",
+        "grade_level":  10,
+        "title_ar":  "المول وعدد أفوجادرو والكتلة المولية",
+        "title_en":  "Mole, Avogadro\u0027s Number and Molar Mass",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  72
+    },
+    {
+        "id":  "chem_10_05",
+        "subject":  "chemistry",
+        "grade_level":  10,
+        "title_ar":  "الصيغة الأولية والجزيئية والنسبة المئوية بالكتلة",
+        "title_en":  "Empirical/Molecular Formulas and Percent Composition",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  73
+    },
+    {
+        "id":  "chem_10_06",
+        "subject":  "chemistry",
+        "grade_level":  10,
+        "title_ar":  "الحسابات الكيميائية والمادة المحددة والمردود المئوي",
+        "title_en":  "Stoichiometry, Limiting Reactant and Percent Yield",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  74
+    },
+    {
+        "id":  "chem_11_01",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "التوزيع الإلكتروني ومبادئ أوفباو وباولي وهوند",
+        "title_en":  "Electron Configuration, Aufbau, Pauli and Hund",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  75
+    },
+    {
+        "id":  "chem_11_02",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "الجدول الدوري وتدرج خواص العناصر",
+        "title_en":  "Periodic Table and Periodic Trends",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  76
+    },
+    {
+        "id":  "chem_11_03",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "الروابط الأيونية وتسمية المركبات الأيونية",
+        "title_en":  "Ionic Bonding and Nomenclature",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  77
+    },
+    {
+        "id":  "chem_11_04",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "الروابط التساهمية وتراكيب لويس والتهجين",
+        "title_en":  "Covalent Bonding, Lewis Structures and Hybridization",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  78
+    },
+    {
+        "id":  "chem_11_05",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "أشكال الجزيئات والقطبية والقوى بين الجزيئية",
+        "title_en":  "Molecular Geometry, Polarity and Intermolecular Forces",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  79
+    },
+    {
+        "id":  "chem_11_06",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "قوانين الغازات (بويل، شارل، جاي لوساك، العام)",
+        "title_en":  "Gas Laws (Boyle, Charles, Gay-Lussac, Combined)",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  80
+    },
+    {
+        "id":  "chem_11_07",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "قانون الغاز المثالي وقانون دالتون وجراهام",
+        "title_en":  "Ideal Gas Law, Dalton\u0027s and Graham\u0027s Laws",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  81
+    },
+    {
+        "id":  "chem_11_08",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "المحاليل والتركيز (المولارية والمولالية)",
+        "title_en":  "Solutions and Concentration (Molarity and Molality)",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  82
+    },
+    {
+        "id":  "chem_11_09",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "الخواص الجامعة للمحاليل والضغط الأسموزي",
+        "title_en":  "Colligative Properties and Osmotic Pressure",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  83
+    },
+    {
+        "id":  "chem_11_10",
+        "subject":  "chemistry",
+        "grade_level":  11,
+        "title_ar":  "الحرارة الكيميائية والمحتوى الحراري وقانون هس",
+        "title_en":  "Thermochemistry, Enthalpy and Hess\u0027s Law",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  84
+    },
+    {
+        "id":  "chem_12_01",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "سرعة التفاعل ونظرية التصادم والعوامل المؤثرة",
+        "title_en":  "Reaction Rates, Collision Theory and Factors",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  85
+    },
+    {
+        "id":  "chem_12_02",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "قوانين سرعة التفاعل ورتبة التفاعل",
+        "title_en":  "Rate Laws and Reaction Order",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  86
+    },
+    {
+        "id":  "chem_12_03",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "الاتزان الكيميائي وثابت الاتزان Keq",
+        "title_en":  "Chemical Equilibrium and Keq",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  87
+    },
+    {
+        "id":  "chem_12_04",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "مبدأ لوشاتلييه والعوامل المؤثرة في الاتزان",
+        "title_en":  "Le Chatelier\u0027s Principle and Equilibrium Shifts",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  88
+    },
+    {
+        "id":  "chem_12_05",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "ثابت حاصل الذائبية Ksp والترسيب",
+        "title_en":  "Solubility Product Ksp and Precipitation",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  89
+    },
+    {
+        "id":  "chem_12_06",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "نظريات الأحماض والقواعد (أرهينيوس، برونستد، لويس)",
+        "title_en":  "Acid-Base Theories (Arrhenius, Bronsted, Lewis)",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  90
+    },
+    {
+        "id":  "chem_12_07",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "قوة الأحماض والقواعد وحساب pH و pOH",
+        "title_en":  "Acid/Base Strength, pH and pOH Calculations",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  91
+    },
+    {
+        "id":  "chem_12_08",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "التعادل والمعايرة والمحاليل المنظمة",
+        "title_en":  "Neutralization, Titration and Buffer Solutions",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  92
+    },
+    {
+        "id":  "chem_12_09",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "الأكسدة والاختزال وأعداد التأكسد",
+        "title_en":  "Redox Reactions and Oxidation Numbers",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  93
+    },
+    {
+        "id":  "chem_12_10",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "الخلايا الجلفانية وجهد الخلية القياسي",
+        "title_en":  "Galvanic Cells and Standard Cell Potential",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  94
+    },
+    {
+        "id":  "chem_12_11",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "البطاريات والتحليل الكهربائي والتآكل",
+        "title_en":  "Batteries, Electrolysis and Corrosion",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  95
+    },
+    {
+        "id":  "chem_12_12",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "الهيدروكربونات (الألكانات والألكينات والألكاينات)",
+        "title_en":  "Hydrocarbons (Alkanes, Alkenes, Alkynes)",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  96
+    },
+    {
+        "id":  "chem_12_13",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "المتشكلات والهيدروكربونات الأروماتية",
+        "title_en":  "Isomers and Aromatic Hydrocarbons",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  97
+    },
+    {
+        "id":  "chem_12_14",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "المجموعات الوظيفية: الهاليدات والكحولات والإيثرات والأمينات",
+        "title_en":  "Functional Groups: Halides, Alcohols, Ethers, Amines",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  98
+    },
+    {
+        "id":  "chem_12_15",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "مركبات الكربونيل وتفاعلات المركبات العضوية",
+        "title_en":  "Carbonyl Compounds and Organic Reactions",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  99
+    },
+    {
+        "id":  "chem_12_16",
+        "subject":  "chemistry",
+        "grade_level":  12,
+        "title_ar":  "البوليمرات والكيمياء الحيوية (البروتينات والكربوهيدرات والليبيدات)",
+        "title_en":  "Polymers and Biochemistry (Proteins, Carbs, Lipids)",
+        "lab_type":  "reaction-explorer",
+        "sort_order":  100
+    },
+    {
+        "id":  "bio_10_01",
+        "subject":  "biology",
+        "grade_level":  10,
+        "title_ar":  "مدخل علم الأحياء والتصنيف الحديث والممالك",
+        "title_en":  "Intro to Biology, Modern Taxonomy and Kingdoms",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  101
+    },
+    {
+        "id":  "bio_10_02",
+        "subject":  "biology",
+        "grade_level":  10,
+        "title_ar":  "البكتيريا والبدائيات والفيروسات والبريونات",
+        "title_en":  "Bacteria, Archaea, Viruses and Prions",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  102
+    },
+    {
+        "id":  "bio_10_03",
+        "subject":  "biology",
+        "grade_level":  10,
+        "title_ar":  "الطلائعيات والفطريات وأهميتها البيئية",
+        "title_en":  "Protists, Fungi and Ecological Roles",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  103
+    },
+    {
+        "id":  "bio_10_04",
+        "subject":  "biology",
+        "grade_level":  10,
+        "title_ar":  "مدخل إلى الحيوانات والإسفنجيات واللاسعات",
+        "title_en":  "Intro to Animals, Sponges and Cnidarians",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  104
+    },
+    {
+        "id":  "bio_10_05",
+        "subject":  "biology",
+        "grade_level":  10,
+        "title_ar":  "الديدان والرخويات وتنوعها",
+        "title_en":  "Worms and Mollusks",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  105
+    },
+    {
+        "id":  "bio_10_06",
+        "subject":  "biology",
+        "grade_level":  10,
+        "title_ar":  "المفصليات وشوكيات الجلد واللافقاريات الحبلية",
+        "title_en":  "Arthropods, Echinoderms and Invertebrate Chordates",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  106
+    },
+    {
+        "id":  "bio_11_01",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "الأسماك والبرمائيات والتكيفات الحيوية",
+        "title_en":  "Fishes and Amphibians",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  107
+    },
+    {
+        "id":  "bio_11_02",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "الزواحف والطيور وخصائصها",
+        "title_en":  "Reptiles and Birds",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  108
+    },
+    {
+        "id":  "bio_11_03",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "الثدييات وتنوعها وتصنيفها",
+        "title_en":  "Mammals Diversity and Classification",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  109
+    },
+    {
+        "id":  "bio_11_04",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "الجهاز الهيكلي والعضلي في الإنسان",
+        "title_en":  "Human Skeletal and Muscular Systems",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  110
+    },
+    {
+        "id":  "bio_11_05",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "الجهاز العصبي والحواس والعقاقير",
+        "title_en":  "Nervous System, Senses and Drugs",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  111
+    },
+    {
+        "id":  "bio_11_06",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "جهاز الدوران والتنفس والإخراج",
+        "title_en":  "Circulatory, Respiratory and Excretory Systems",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  112
+    },
+    {
+        "id":  "bio_11_07",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "الجهاز الهضمي والتغذية والغدد الصماء",
+        "title_en":  "Digestive System, Nutrition and Endocrine System",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  113
+    },
+    {
+        "id":  "bio_11_08",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "التكاثر والنمو في الإنسان",
+        "title_en":  "Human Reproduction and Development",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  114
+    },
+    {
+        "id":  "bio_11_09",
+        "subject":  "biology",
+        "grade_level":  11,
+        "title_ar":  "جهاز المناعة والمناعة المتخصصة وغير المتخصصة",
+        "title_en":  "Immune System (Specific and Non-Specific)",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  115
+    },
+    {
+        "id":  "bio_12_01",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "مقدمة في النباتات والنباتات اللاوعائية والوعائية",
+        "title_en":  "Plant Diversity: Nonvascular and Vascular Plants",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  116
+    },
+    {
+        "id":  "bio_12_02",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "تركيب النبات والأنسجة والهرمونات النباتية",
+        "title_en":  "Plant Structure, Tissues and Hormones",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  117
+    },
+    {
+        "id":  "bio_12_03",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "التكاثر في النباتات الزهرية",
+        "title_en":  "Reproduction in Flowering Plants",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  118
+    },
+    {
+        "id":  "bio_12_04",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الخلية وعضياتها والغشاء البلازمي والنقل الخلوي",
+        "title_en":  "Cell Organelles, Plasma Membrane and Transport",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  119
+    },
+    {
+        "id":  "bio_12_05",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "البناء الضوئي والتفاعلات الضوئية وحلقة كالفن",
+        "title_en":  "Photosynthesis, Light Reactions and Calvin Cycle",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  120
+    },
+    {
+        "id":  "bio_12_06",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "التنفس الخلوي وحلقة كربس والتخمر",
+        "title_en":  "Cellular Respiration, Krebs Cycle and Fermentation",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  121
+    },
+    {
+        "id":  "bio_12_07",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الانقسام المتساوي ودورة الخلية والسرطان",
+        "title_en":  "Mitosis, Cell Cycle and Cancer",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  122
+    },
+    {
+        "id":  "bio_12_08",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الانقسام المنصف والتكاثر الجنسي والتنوع الوراثي",
+        "title_en":  "Meiosis and Genetic Variation",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  123
+    },
+    {
+        "id":  "bio_12_09",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الوراثة المندلية ومربع بانيت",
+        "title_en":  "Mendelian Genetics and Punnett Squares",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  124
+    },
+    {
+        "id":  "bio_12_10",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الوراثة المعقدة وفصائل الدم والصفات المرتبطة بالجنس",
+        "title_en":  "Complex Inheritance, Blood Types and Sex-Linked Traits",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  125
+    },
+    {
+        "id":  "bio_12_11",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الوراثة الجزيئية: DNA و RNA وتضاعف DNA وبناء البروتين",
+        "title_en":  "Molecular Genetics: DNA, RNA, Replication and Translation",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  126
+    },
+    {
+        "id":  "bio_12_12",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "الطفرات والتنظيم الجيني والتقنية الحيوية",
+        "title_en":  "Mutations, Gene Regulation and Biotechnology",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  127
+    },
+    {
+        "id":  "bio_12_13",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "مبادئ علم البيئة وانتقال الطاقة وتدوير المواد",
+        "title_en":  "Ecology Principles, Energy Flow and Biogeochemical Cycles",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  128
+    },
+    {
+        "id":  "bio_12_14",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "المجتمعات والمناطق الحيوية وديناميكية الجماعات",
+        "title_en":  "Communities, Biomes and Population Dynamics",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  129
+    },
+    {
+        "id":  "bio_12_15",
+        "subject":  "biology",
+        "grade_level":  12,
+        "title_ar":  "التنوع الحيوي والمحافظة عليه وسلوك الحيوان",
+        "title_en":  "Biodiversity, Conservation and Animal Behavior",
+        "lab_type":  "compare-hotspot",
+        "sort_order":  130
+    }
+]

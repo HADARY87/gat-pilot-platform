@@ -840,9 +840,11 @@ export function CbtSimulatorPage() {
   const progressPct =
     questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
+  const isGatExam = (exam?.slug ?? '').toLowerCase() === 'gat';
+
   // Organize Official GAT (120 Q / 125 Min) into 5 distinct sections
   const isFiveSectionGat =
-    (exam?.slug ?? '').toLowerCase() === 'gat' &&
+    isGatExam &&
     selectedPreset === 'official' &&
     questions.length >= 25;
   const sectionSize = isFiveSectionGat
@@ -857,6 +859,58 @@ export function CbtSimulatorPage() {
   const currentGatSectionTotal = isFiveSectionGat
     ? Math.min(sectionSize, questions.length - currentGatSectionIdx * sectionSize)
     : questions.length;
+  const sectionStartIndex = isFiveSectionGat ? currentGatSectionIdx * sectionSize : 0;
+  const sectionEndIndex = isFiveSectionGat
+    ? Math.min(questions.length - 1, sectionStartIndex + currentGatSectionTotal - 1)
+    : Math.max(0, questions.length - 1);
+
+  const {
+    unansweredInSectionCount,
+    flaggedInSectionCount,
+    nextUnansweredInSectionIndex,
+    nextFlaggedInSectionIndex,
+  } = useMemo(() => {
+    if (questions.length === 0) {
+      return {
+        unansweredInSectionCount: 0,
+        flaggedInSectionCount: 0,
+        nextUnansweredInSectionIndex: null as number | null,
+        nextFlaggedInSectionIndex: null as number | null,
+      };
+    }
+    let unansweredCountInSec = 0;
+    let flaggedCountInSec = 0;
+    for (let i = sectionStartIndex; i <= sectionEndIndex; i += 1) {
+      const q = questions[i];
+      if (!q) continue;
+      if (!answersByQuestionId[q.id]) unansweredCountInSec += 1;
+      if (flaggedIds.has(q.id)) flaggedCountInSec += 1;
+    }
+    const findNextInSection = (predicate: (qId: UUID) => boolean): number | null => {
+      for (let i = currentIndex + 1; i <= sectionEndIndex; i += 1) {
+        const q = questions[i];
+        if (q && predicate(q.id)) return i;
+      }
+      for (let i = sectionStartIndex; i < currentIndex && i <= sectionEndIndex; i += 1) {
+        const q = questions[i];
+        if (q && predicate(q.id)) return i;
+      }
+      return null;
+    };
+    return {
+      unansweredInSectionCount: unansweredCountInSec,
+      flaggedInSectionCount: flaggedCountInSec,
+      nextUnansweredInSectionIndex: findNextInSection((id) => !answersByQuestionId[id]),
+      nextFlaggedInSectionIndex: findNextInSection((id) => flaggedIds.has(id)),
+    };
+  }, [
+    questions,
+    sectionStartIndex,
+    sectionEndIndex,
+    currentIndex,
+    answersByQuestionId,
+    flaggedIds,
+  ]);
 
   return (
     <div className="min-h-dvh pb-8">
@@ -864,11 +918,16 @@ export function CbtSimulatorPage() {
         <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 ps-4 pe-4 py-2.5 sm:ps-6 sm:pe-6">
             <div className="flex items-center gap-2">
-              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+              <TimerBadge
+                seconds={remainingSec}
+                mode="countdown"
+                label="المتبقي"
+                arabicNotation={isGatExam}
+              />
               <Badge variant="neutral" size="sm">
-                <span dir="ltr" className="font-en">
-                  {currentIndex + 1}/{questions.length}
-                </span>
+                <bdi dir="ltr" className="font-en tabular-nums">
+                  {`${currentIndex + 1}/${questions.length}`}
+                </bdi>
               </Badge>
             </div>
             <Button
@@ -915,7 +974,12 @@ export function CbtSimulatorPage() {
                     تمت استعادة الجلسة المحفوظة
                   </Badge>
                 ) : null}
-                <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+                <TimerBadge
+                  seconds={remainingSec}
+                  mode="countdown"
+                  label="المتبقي"
+                  arabicNotation={isGatExam}
+                />
 
                 <Button
                   variant="outline"
@@ -924,7 +988,7 @@ export function CbtSimulatorPage() {
                   startIcon={<Maximize2 className="h-4 w-4" />}
                   onClick={() => setIsZenMode(true)}
                 >
-                  <span className="hidden sm:inline">وضع التركيز (Zen)</span>
+                  <span className="hidden sm:inline">وضع التركيز</span>
                   <span className="sm:hidden">تركيز</span>
                 </Button>
 
@@ -946,7 +1010,9 @@ export function CbtSimulatorPage() {
                   startIcon={<LayoutGrid className="h-4 w-4" />}
                   onClick={() => setIsNavigatorOpen(true)}
                 >
-                  {currentIndex + 1}/{questions.length}
+                  <bdi dir="ltr" className="font-en tabular-nums">
+                    {`${currentIndex + 1}/${questions.length}`}
+                  </bdi>
                 </Button>
 
                 <Button
@@ -1186,7 +1252,7 @@ export function CbtSimulatorPage() {
                       25% صعب) مع ضبط تلقائي للمؤقت حسب المتاح.
                     </li>
                     <li>التسليم التلقائي فور وصول المؤقت إلى الصفر.</li>
-                    <li>يدعم وضع التركيز (Zen) لإخفاء جميع المشتتات أثناء الحل.</li>
+                    <li>يدعم وضع التركيز لإخفاء جميع المشتتات أثناء الحل.</li>
                   </ul>
                 </div>
 
@@ -1280,11 +1346,10 @@ export function CbtSimulatorPage() {
                   <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                       <span>
-                        أقسام المحاكاة الرسمية ({GAT_OFFICIAL_SECTION_COUNT} أقسام — 125 دقيقة)
+                        {`أقسام المحاكاة الرسمية (${GAT_OFFICIAL_SECTION_COUNT} أقسام — 125 دقيقة)`}
                       </span>
                       <span className="text-[var(--brand-primary)]">
-                        القسم {currentGatSectionIdx + 1} من {GAT_OFFICIAL_SECTION_COUNT} (سؤال{' '}
-                        {indexInsideGatSection} من {currentGatSectionTotal})
+                        {`القسم ${currentGatSectionIdx + 1} من ${GAT_OFFICIAL_SECTION_COUNT} (سؤال ${indexInsideGatSection} من ${currentGatSectionTotal})`}
                       </span>
                     </div>
                     <div className="grid grid-cols-5 gap-1.5">
@@ -1303,7 +1368,7 @@ export function CbtSimulatorPage() {
                                 : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
                             ].join(' ')}
                           >
-                            قسم {secIdx + 1}
+                            {`قسم ${secIdx + 1}`}
                           </button>
                         );
                       })}
@@ -1315,7 +1380,7 @@ export function CbtSimulatorPage() {
                 <CardHeader>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="neutral" size="md">
-                      السؤال {currentIndex + 1} من {questions.length}
+                      {`السؤال ${currentIndex + 1} من ${questions.length}`}
                     </Badge>
                     <Badge variant="primary">
                       {skillsById[currentQuestion.skill_id]?.title_ar ??
@@ -1355,10 +1420,17 @@ export function CbtSimulatorPage() {
                       as="div"
                       className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
                       text={currentDisplayedStem}
+                      arabicNotation={isGatExam && !isEnglishQuestion}
                     />
                   </div>
 
-                  {mediaUrl ? <ResilientMediaImage src={mediaUrl} alt="شكل توضيحي للسؤال" /> : null}
+                  {mediaUrl ? (
+                    <ResilientMediaImage
+                      src={mediaUrl}
+                      alt="شكل توضيحي للسؤال"
+                      arabicNotation={isGatExam && !isEnglishQuestion}
+                    />
+                  ) : null}
 
                   <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
                     {OPTION_KEYS.map((key) => {
@@ -1368,6 +1440,7 @@ export function CbtSimulatorPage() {
                           key={key}
                           optionKey={key}
                           contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                          arabicLabels={isGatExam && !isEnglishQuestion}
                           state={isSelected ? 'selected' : 'default'}
                           onClick={() => {
                             const updated = {
@@ -1378,43 +1451,83 @@ export function CbtSimulatorPage() {
                             setAnswersByQuestionId(updated);
                           }}
                         >
-                          <MathText text={getOptionText(currentQuestion, key)} />
+                          <MathText
+                            text={getOptionText(currentQuestion, key)}
+                            arabicNotation={isGatExam && !isEnglishQuestion}
+                          />
                         </OptionCard>
                       );
                     })}
                   </div>
                 </CardContent>
 
-                <CardFooter className="justify-between">
-                  <Button
-                    variant="outline"
-                    size="md"
-                    disabled={currentIndex === 0}
-                    startIcon={<ChevronRight className="h-4 w-4" />}
-                    onClick={() => navigateToQuestion(currentIndex - 1)}
-                  >
-                    السابق
-                  </Button>
+                <CardFooter className="flex-col gap-3">
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <Button
+                      variant="outline"
+                      size="md"
+                      disabled={currentIndex === 0}
+                      startIcon={<ChevronRight className="h-4 w-4" />}
+                      onClick={() => navigateToQuestion(currentIndex - 1)}
+                    >
+                      السابق
+                    </Button>
 
-                  {currentIndex < questions.length - 1 ? (
-                    <Button
-                      variant="primary"
-                      size="md"
-                      endIcon={<ChevronLeft className="h-4 w-4" />}
-                      onClick={() => navigateToQuestion(currentIndex + 1)}
-                    >
-                      التالي
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="primary"
-                      size="md"
-                      startIcon={<Send className="h-4 w-4" />}
-                      onClick={() => setIsConfirmSubmitOpen(true)}
-                    >
-                      إنهاء القسم والتسليم
-                    </Button>
-                  )}
+                    {currentIndex < questions.length - 1 ? (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        endIcon={<ChevronLeft className="h-4 w-4" />}
+                        onClick={() => navigateToQuestion(currentIndex + 1)}
+                      >
+                        التالي
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        startIcon={<Send className="h-4 w-4" />}
+                        onClick={() => setIsConfirmSubmitOpen(true)}
+                      >
+                        إنهاء القسم والتسليم
+                      </Button>
+                    )}
+                  </div>
+
+                  {nextUnansweredInSectionIndex !== null || nextFlaggedInSectionIndex !== null ? (
+                    <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
+                      <span className="text-slate-500">
+                        مراجعة القسم الحالي:
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {nextUnansweredInSectionIndex !== null ? (
+                          <button
+                            type="button"
+                            onClick={() => navigateToQuestion(nextUnansweredInSectionIndex)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-bold text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900"
+                          >
+                            <span>السؤال غير المجاب التالي</span>
+                            <span className="font-en tabular-nums text-slate-500">
+                              ({unansweredInSectionCount})
+                            </span>
+                          </button>
+                        ) : null}
+                        {nextFlaggedInSectionIndex !== null ? (
+                          <button
+                            type="button"
+                            onClick={() => navigateToQuestion(nextFlaggedInSectionIndex)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-bold text-amber-900 transition-colors hover:border-amber-300 hover:bg-amber-100"
+                          >
+                            <Flag className="h-3 w-3 shrink-0 fill-amber-500 text-amber-600" aria-hidden="true" />
+                            <span>السؤال المميّز التالي</span>
+                            <span className="font-en tabular-nums text-amber-800">
+                              ({flaggedInSectionCount})
+                            </span>
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
                 </CardFooter>
               </Card>
               </div>
@@ -1427,13 +1540,16 @@ export function CbtSimulatorPage() {
                   <CardHeader>
                     <h2 className="text-sm font-bold text-slate-900">خريطة التنقل بين الأسئلة</h2>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="space-y-3">
                     <QuestionNavigatorGrid
                       questions={questions}
                       currentIndex={currentIndex}
                       answersByQuestionId={answersByQuestionId}
                       flaggedIds={flaggedIds}
-                      onSelectIndex={(idx) => setCurrentIndex(idx)}
+                      activeSectionRange={
+                        isFiveSectionGat ? [sectionStartIndex, sectionEndIndex] : undefined
+                      }
+                      onSelectIndex={(idx) => navigateToQuestion(idx)}
                     />
                   </CardContent>
                   <CardFooter>
@@ -1489,8 +1605,11 @@ export function CbtSimulatorPage() {
           currentIndex={currentIndex}
           answersByQuestionId={answersByQuestionId}
           flaggedIds={flaggedIds}
+          activeSectionRange={
+            isFiveSectionGat ? [sectionStartIndex, sectionEndIndex] : undefined
+          }
           onSelectIndex={(idx) => {
-            setCurrentIndex(idx);
+            navigateToQuestion(idx);
             setIsNavigatorOpen(false);
           }}
         />
@@ -1522,15 +1641,15 @@ export function CbtSimulatorPage() {
           <div className="grid grid-cols-3 gap-2.5 text-center">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 py-2.5">
               <p className="text-xs text-emerald-800">مُجاب</p>
-              <p className="text-lg font-bold text-emerald-950">{answeredCount}</p>
+              <p className="text-lg font-bold font-en tabular-nums text-emerald-950">{answeredCount}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 py-2.5">
               <p className="text-xs text-slate-600">غير مُجاب</p>
-              <p className="text-lg font-bold text-slate-900">{unansweredCount}</p>
+              <p className="text-lg font-bold font-en tabular-nums text-slate-900">{unansweredCount}</p>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50 py-2.5">
               <p className="text-xs text-amber-800">مميّز</p>
-              <p className="text-lg font-bold text-amber-950">{flaggedCount}</p>
+              <p className="text-lg font-bold font-en tabular-nums text-amber-950">{flaggedCount}</p>
             </div>
           </div>
 
@@ -1538,12 +1657,8 @@ export function CbtSimulatorPage() {
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 ps-3.5 pe-3.5 py-2.5 text-xs text-amber-950">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <span>
-                {unansweredCount > 0
-                  ? `لديك ${unansweredCount} سؤال غير مجاب عنه.`
-                  : ''}{' '}
-                {flaggedCount > 0
-                  ? `ولديك ${flaggedCount} سؤال مميز للمراجعة.`
-                  : ''}
+                {unansweredCount > 0 ? `لديك ${unansweredCount} سؤال غير مجاب عنه.` : ''}{' '}
+                {flaggedCount > 0 ? `ولديك ${flaggedCount} سؤال مميز للمراجعة.` : ''}
               </span>
             </div>
           ) : null}

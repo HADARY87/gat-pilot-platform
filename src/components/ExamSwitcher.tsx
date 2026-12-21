@@ -1,7 +1,5 @@
-﻿import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { examService } from '../services';
-import { mergeWithDefaultExams } from '../context/ActiveExamContext';
+import React from 'react';
+import { FALLBACK_EXAMS, useActiveExam } from '../context/ActiveExamContext';
 import type { Exam } from '../types/domain';
 
 interface ExamSwitcherProps {
@@ -40,19 +38,15 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
   selectedExamSlug,
   onSelectExam,
 }) => {
-  const { data: dbExams = [] } = useQuery<Exam[]>({
-    queryKey: ['active-exams'],
-    queryFn: () => examService.getActiveExams(),
-  });
-
-  const exams = mergeWithDefaultExams(dbExams);
+  const { exams: contextExams } = useActiveExam();
+  const exams = contextExams.length > 0 ? contextExams : FALLBACK_EXAMS;
   const currentId = selectedExamId ?? exams[0]?.id;
   const currentSlug = selectedExamSlug?.toLowerCase();
 
   return (
     <div
-      className="inline-flex max-w-full items-center gap-0.5 overflow-hidden rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:gap-1 sm:rounded-xl sm:p-1"
       dir="rtl"
+      className="inline-flex max-w-full items-center gap-0.5 overflow-hidden rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] p-0.5 sm:gap-1 sm:rounded-xl sm:p-1"
       role="group"
       aria-label="التبديل بين الاختبارات"
     >

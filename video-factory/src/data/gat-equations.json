@@ -1,0 +1,91 @@
+{
+  "id": "gat-equations",
+  "examType": "GAT",
+  "skillTier": "foundation",
+  "brandNameAr": "الصفوة قدرات",
+  "skillBadgeAr": "القدرات العامة • المعادلات الخطية",
+  "titleAr": "حل المعادلات الخطية بسرعة",
+  "chapters": [
+    "الفخ",
+    "الفكرة",
+    "القاعدة",
+    "أمثلة",
+    "تحدٍّ"
+  ],
+  "scene1Trap": {
+    "questionExpr": "إذا كان ٣س + ٦ = ٢٤ ، فما قيمة س ؟",
+    "wrongAnswerExpr": "س = ١٠",
+    "wrongLabelAr": "طرح ٦ من الطرفين ثم القسمة على ٣ خطأً أو نسيان الطرح أولاً",
+    "hookQuestionAr": "لماذا يخطئ كثير من الطلاب في الخطوة الأولى هنا؟",
+    "voiceoverText": "فخ متكرر في القدرات: إذا كان ٣س زائد ٦ يساوي ٢٤، فما قيمة س؟ كثير يقع في خطأ حسابي سريع قبل عزل الحد الثابت."
+  },
+  "scene2Decode": {
+    "headingAr": "تفكيك الحل خطوة بخطوة",
+    "subheadingAr": "تخلّص من الجمع أولاً ثم اقسم على معامل س",
+    "voiceoverText": "أولاً نطرح ٦ من الطرفين فيصبح ٣س يساوي ١٨. ثانياً نقسم الطرفين على ٣ فتكون قيمة س تساوي ٦.",
+    "steps": [
+      {
+        "expression": "٣س + ٦ = ٢٤  →  ٣س = ٢٤ - ٦ = ١٨",
+        "captionAr": "نقل +٦ إلى الطرف الآخر بعكس الإشارة"
+      },
+      {
+        "expression": "س = ١٨ ÷ ٣",
+        "captionAr": "قسمة الطرفين على معامل س وهو ٣",
+        "highlightExponents": true
+      },
+      {
+        "expression": "س = ٦",
+        "captionAr": "التحقق: ٣(٦) + ٦ = ١٨ + ٦ = ٢٤",
+        "highlightExponents": true,
+        "isFinal": true
+      }
+    ]
+  },
+  "scene3Trick": {
+    "badgeAr": "قاعدة ٣ ثوانٍ",
+    "headlineAr": "عكس العمليات بالترتيب",
+    "conditionAr": "معادلة من الدرجة الأولى بمتغير واحد (س)",
+    "payoffAr": "إيجاد قيمة س بدقة خلال ثوانٍ",
+    "ruleAr": "اطرح أو اجمع الثابت أولاً ثم اقسم على معامل المتغير",
+    "formulaHintExpr": "أ س + ب = جـ  →  س = (جـ - ب) ÷ أ",
+    "voiceoverText": "قاعدة ٣ ثوانٍ: تخلّص من الجمع أو الطرح أولاً، ثم اقسم على العدد المضروب في س."
+  },
+  "scene4Patterns": {
+    "headingAr": "أنماط سريعة في القدرات",
+    "subheadingAr": "طبّق نفس التسلسل على هذه المعادلات:",
+    "voiceoverText": "في ٢س ناقص ٤ يساوي ١٠ تكون س تساوي ٧. وفي ٥س يساوي ٣٥ تكون س تساوي ٧.",
+    "examples": [
+      {
+        "labelAr": "معادلة بطرح",
+        "expandedExpr": "٢س - ٤ = ١٠  →  ٢س = ١٤",
+        "resultExpr": "س = ٧"
+      },
+      {
+        "labelAr": "معادلة مباشرة",
+        "expandedExpr": "٥س = ٣٥",
+        "resultExpr": "س = ٧"
+      },
+      {
+        "labelAr": "معادلة بجمع",
+        "expandedExpr": "٤س + ٨ = ٢٨  →  ٤س = ٢٠",
+        "resultExpr": "س = ٥"
+      }
+    ]
+  },
+  "scene5Challenge": {
+    "headingAr": "تحدٍّ سريع — اختبر نفسك!",
+    "countdownSeconds": 3,
+    "questionExpr": "إذا كان ٢س + ٦ = ١٦ ، فما قيمة س ؟",
+    "options": [
+      { "key": "أ", "expression": "س = ٤" },
+      { "key": "ب", "expression": "س = ٥" },
+      { "key": "ج", "expression": "س = ٦" },
+      { "key": "د", "expression": "س = ٨" }
+    ],
+    "correctKey": "ب",
+    "revealNoteAr": "٢س = ١٠ ثم س = ٥ ← الإجابة الصحيحة (ب)",
+    "outroHeadlineAr": "أحسنت! أتقنت حل المعادلات الخطية",
+    "outroSubtextAr": "تدرّب على الأسئلة المرتبطة بهذه المهارة أسفل الفيديو",
+    "voiceoverText": "دورك خلال ٣ ثوانٍ: إذا كان ٢س زائد ٦ يساوي ١٦، فما قيمة س؟ الإجابة الصحيحة هي ب، س تساوي ٥."
+  }
+}

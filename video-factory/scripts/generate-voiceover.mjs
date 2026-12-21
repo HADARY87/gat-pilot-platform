@@ -1,507 +1,489 @@
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(__dirname, '..');
 
-const ENV_PATH = path.join(ROOT_DIR, '.env');
-const DATA_PATH = path.join(ROOT_DIR, 'src', 'data', 'quant-powers.json');
-const TIMING_PATH = path.join(ROOT_DIR, 'src', 'data', 'quant-powers-timing.json');
-const AUDIO_OUT_DIR = path.join(ROOT_DIR, 'public', 'audio');
-
-const FPS = 24;
-const EDGE_VOICE = 'ar-SA-HamedNeural';
-const SCENE_TAIL_BUFFER_SEC = 0.65; // Natural short pause after each voiceover clip
-const GEMINI_SYSTEM_INSTRUCTION =
-  'You are a Saudi Arabic tutor voiceover artist. Read ONLY the exact Arabic text provided by the user in a natural, clear, energetic Saudi white-dialect tone at a brisk pace for high-school students. Never read instructions, never add greetings, and never speak anything outside the provided text.';
-const GEMINI_ATEMPO = '1.12';
-const modelsWithoutSystemInstruction = new Set();
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+const TARGET_SAMPLE_RATE = 48000;
+const TARGET_CHANNELS = 1;
+const TARGET_LUFS = -14.93;
+const TARGET_FPS = 24;
 
 function loadDotEnv(filePath) {
   if (!fs.existsSync(filePath)) return;
-  const content = fs.readFileSync(filePath, 'utf8');
-  for (const rawLine of content.split(/\r?\n/)) {
+  for (const rawLine of fs.readFileSync(filePath, 'utf8').split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const cleaned = line.startsWith('export ') ? line.slice(7).trim() : line;
-    const eqIndex = cleaned.indexOf('=');
-    if (eqIndex <= 0) continue;
-    const key = cleaned.slice(0, eqIndex).trim();
-    let value = cleaned.slice(eqIndex + 1).trim();
+    const eq = cleaned.indexOf('=');
+    if (eq <= 0) continue;
+    const key = cleaned.slice(0, eq).trim();
+    let val = cleaned.slice(eq + 1).trim();
     if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
     ) {
-      value = value.slice(1, -1);
+      val = val.slice(1, -1);
     }
     if (key && process.env[key] === undefined) {
-      process.env[key] = value;
+      process.env[key] = val;
     }
   }
 }
 
-function parseCliProvider(argv) {
-  for (const arg of argv) {
-    if (arg.startsWith('--provider=')) {
-      const val = arg.slice('--provider='.length).trim().toLowerCase();
-      if (val === 'gemini' || val === 'edge') return val;
+[
+  path.join(projectRoot, '.env.local'),
+  path.join(projectRoot, '.env'),
+  path.resolve(projectRoot, '..', '.env.local'),
+  path.resolve(projectRoot, '..', '.env'),
+].forEach(loadDotEnv);
+
+function parseArgs(argv) {
+  let cliSlug = '';
+  let dryRun = false;
+  let syncTiming = true;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--slug' && argv[i + 1]) {
+      cliSlug = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('--slug=')) {
+      cliSlug = arg.slice('--slug='.length);
+    } else if (arg === '--dry-run') {
+      dryRun = true;
+    } else if (arg === '--sync-timing') {
+      syncTiming = true;
+    } else if (arg === '--no-sync-timing') {
+      syncTiming = false;
+    }
+  }
+
+  const rawSlug = (cliSlug || process.env.LESSON_SLUG || 'quant-powers').trim();
+  const sanitizedSlug = rawSlug.replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!sanitizedSlug) {
+    throw new Error(`Invalid lesson slug provided: "${rawSlug}"`);
+  }
+  return { slug: sanitizedSlug, dryRun, syncTiming };
+}
+
+function findFfmpegRecursive(dirPath, maxDepth = 4, currentDepth = 0) {
+  if (!fs.existsSync(dirPath) || currentDepth > maxDepth) return null;
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isFile() && (entry.name === 'ffmpeg.exe' || entry.name === 'ffmpeg')) {
+      return fullPath;
+    }
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      const found = findFfmpegRecursive(
+        path.join(dirPath, entry.name),
+        maxDepth,
+        currentDepth + 1
+      );
+      if (found) return found;
     }
   }
   return null;
 }
 
-function resolveProvider(cliProvider) {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const hasRealGeminiKey = Boolean(apiKey && apiKey !== 'YOUR_GEMINI_API_KEY_HERE');
-
-  if (cliProvider === 'edge') {
-    return { provider: 'edge', apiKey: '' };
-  }
-
-  if (cliProvider === 'gemini') {
-    if (!hasRealGeminiKey) {
-      throw new Error(
-        'GEMINI_API_KEY غير مضبوط في video-factory/.env. يرجى إضافة مفتاح Gemini API الصحيح أو تشغيل npm run generate:audio:edge.'
-      );
-    }
-    return { provider: 'gemini', apiKey };
-  }
-
-  const envProvider = (process.env.TTS_PROVIDER || '').trim().toLowerCase();
-  if (envProvider === 'edge') {
-    return { provider: 'edge', apiKey: '' };
-  }
-
-  if (envProvider === 'gemini' || !envProvider) {
-    if (hasRealGeminiKey) {
-      return { provider: 'gemini', apiKey };
-    }
-    if (envProvider === 'gemini') {
-      console.warn(
-        '[WARN] TTS_PROVIDER=gemini لكن GEMINI_API_KEY غير متوفر؛ سيتم الرجوع تلقائياً إلى Edge TTS.'
-      );
-    }
-    return { provider: 'edge', apiKey: '' };
-  }
-
-  return { provider: hasRealGeminiKey ? 'gemini' : 'edge', apiKey };
-}
-
-function resolveFfmpegBinary() {
-  const remotionDir = path.join(ROOT_DIR, 'node_modules', '@remotion');
-  const exeName = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-
-  if (fs.existsSync(remotionDir)) {
-    const entries = fs.readdirSync(remotionDir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.isDirectory() && entry.name.startsWith('compositor-')) {
-        const candidate = path.join(remotionDir, entry.name, exeName);
-        if (fs.existsSync(candidate)) {
-          return candidate;
-        }
-      }
-    }
-  }
-
-  return 'ffmpeg';
-}
-
-function wrapPcmAsWav(pcmBuffer, sampleRate = 24000, channels = 1, bitsPerSample = 16) {
-  const byteRate = sampleRate * channels * (bitsPerSample / 8);
-  const blockAlign = channels * (bitsPerSample / 8);
-  const header = Buffer.alloc(44);
-
-  header.write('RIFF', 0, 'ascii');
-  header.writeUInt32LE(36 + pcmBuffer.length, 4);
-  header.write('WAVE', 8, 'ascii');
-  header.write('fmt ', 12, 'ascii');
-  header.writeUInt32LE(16, 16); // PCM chunk size
-  header.writeUInt16LE(1, 20); // AudioFormat = 1 (PCM)
-  header.writeUInt16LE(channels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(bitsPerSample, 34);
-  header.write('data', 36, 'ascii');
-  header.writeUInt32LE(pcmBuffer.length, 40);
-
-  return Buffer.concat([header, pcmBuffer]);
-}
-
-function buildGeminiModelList() {
-  const preferred = (process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts').trim();
+function resolveFfmpegPath() {
   const candidates = [
-    preferred,
-    'gemini-2.5-flash-tts',
-    'gemini-2.5-flash-preview-tts',
-    'gemini-2.5-pro-preview-tts',
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffmpeg.exe'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-win32-x64', 'ffmpeg.exe'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-linux-x64', 'ffmpeg'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-darwin-x64', 'ffmpeg'),
+    path.join(projectRoot, 'node_modules', '@remotion', 'compositor-darwin-arm64', 'ffmpeg'),
   ];
-  return [...new Set(candidates.filter(Boolean))];
-}
 
-function shouldFallbackModel(status, errorBody) {
-  const lower = String(errorBody || '').toLowerCase();
-  if (status === 404) return true;
-  if (status === 429) {
-    return (
-      lower.includes('per day') ||
-      lower.includes('per_day') ||
-      lower.includes('perday') ||
-      lower.includes('free_tier_requests, limit: 10')
-    );
-  }
-  if (status === 400) {
-    return (
-      lower.includes('not found') ||
-      lower.includes('not supported') ||
-      lower.includes('modality') ||
-      lower.includes('invalid model') ||
-      lower.includes('unknown model')
-    );
-  }
-  return false;
-}
-
-async function synthesizeSceneGemini({ text, outPath, apiKey, voiceName, models, ffmpegBin }) {
-  const maxRetries = 4;
-  let lastError = null;
-
-  const buildPayload = (includeSystemInstruction) => {
-    const body = {
-      contents: [{ parts: [{ text }] }],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName },
-          },
-        },
-      },
-    };
-    if (includeSystemInstruction) {
-      body.systemInstruction = {
-        parts: [{ text: GEMINI_SYSTEM_INSTRUCTION }],
-      };
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
     }
-    return body;
+  }
+
+  const probe = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+  if (probe.status === 0) {
+    return 'ffmpeg';
+  }
+
+  return findFfmpegRecursive(path.join(projectRoot, 'node_modules'), 4, 0);
+}
+
+function extractNarrationSegments(lessonData) {
+  if (!lessonData || typeof lessonData !== 'object') {
+    return [];
+  }
+  if (Array.isArray(lessonData.narrationSegments)) {
+    return lessonData.narrationSegments.filter(
+      (item) => item && typeof item.text === 'string' && item.text.trim().length > 0
+    );
+  }
+  const scenes = [
+    { sceneNumber: 1, id: 'scene1', source: lessonData.scene1Trap },
+    { sceneNumber: 2, id: 'scene2', source: lessonData.scene2Decode },
+    { sceneNumber: 3, id: 'scene3', source: lessonData.scene3Trick },
+    { sceneNumber: 4, id: 'scene4', source: lessonData.scene4Patterns },
+    { sceneNumber: 5, id: 'scene5', source: lessonData.scene5Challenge },
+  ];
+
+  return scenes
+    .map(({ sceneNumber, id, source }) => {
+      if (!source || typeof source !== 'object') return null;
+      const rec = source;
+      const text =
+        (typeof rec.voiceoverText === 'string' && rec.voiceoverText.trim()) ||
+        (typeof rec.voiceover === 'string' && rec.voiceover.trim()) ||
+        (typeof rec.narration === 'string' && rec.narration.trim()) ||
+        (typeof rec.script === 'string' && rec.script.trim()) ||
+        '';
+      return text ? { sceneNumber, id, text } : null;
+    })
+    .filter(Boolean);
+}
+
+function resolveLocaleAndVoice(lessonData) {
+  const isStep = String(lessonData?.examType ?? '').toUpperCase() === 'STEP';
+  if (isStep) {
+    return {
+      locale: 'en-US',
+      edgeVoice: (
+        process.env.STEP_EDGE_VOICE ||
+        process.env.EDGE_VOICE ||
+        'en-US-AndrewMultilingualNeural'
+      ).trim(),
+      geminiVoice: (
+        process.env.STEP_GEMINI_VOICE ||
+        process.env.GEMINI_TTS_VOICE ||
+        'Orus'
+      ).trim(),
+    };
+  }
+  return {
+    locale: 'ar-SA',
+    edgeVoice: (process.env.EDGE_VOICE || 'ar-SA-HamedNeural').trim(),
+    geminiVoice: (process.env.GEMINI_TTS_VOICE || 'Orus').trim(),
   };
+}
 
-  for (let mIdx = 0; mIdx < models.length; mIdx++) {
-    const model = models[mIdx];
-    let switchToNextModel = false;
+function readJsonClean(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+  return JSON.parse(raw);
+}
 
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Prepares the spoken transcript for Gemini TTS (`Orus`, `ar-SA` / `en-US`).
+ * Note: Gemini TTS models speak `contents` directly and do not support `systemInstruction`;
+ * keeping `contents` strictly as the clean Saudi (`ar-SA`) or English (`en-US`) instructor
+ * script guarantees zero prompt-bleed while `Orus` delivers natural Saudi/English cadence.
+ */
+function prepareGeminiTranscript(text, locale) {
+  const cleaned = String(text || '').trim();
+  if (locale === 'ar-SA') {
+    // Normalize spacing and punctuation for smooth Saudi instructor pacing
+    return cleaned.replace(/\s+/g, ' ');
+  }
+  return cleaned.replace(/\s+/g, ' ');
+}
+
+async function synthesizeWithGeminiTts(text, rawOutPath, voiceName, locale) {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return null;
+
+  const configuredModel = (process.env.GEMINI_TTS_MODEL || '').trim();
+  const candidateModels = [
+    ...new Set([configuredModel, 'gemini-2.5-flash-preview-tts'].filter(Boolean)),
+  ];
+  const transcriptText = prepareGeminiTranscript(text, locale);
+
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      let response;
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-          model
-        )}:generateContent`;
-
-        let useSystemInstruction =
-          !/-tts$/i.test(model) && !modelsWithoutSystemInstruction.has(model);
-        let response = await fetch(endpoint, {
+        response = await fetch(endpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': apiKey,
           },
-          body: JSON.stringify(buildPayload(useSystemInstruction)),
-        });
-
-        if (!response.ok) {
-          const errText = await response.text().catch(() => '');
-          const lowerErr = errText.toLowerCase();
-
-          // Fallback cleanly if a model rejects systemInstruction with HTTP 400 or 500
-          if (
-            useSystemInstruction &&
-            (response.status === 400 || response.status === 500) &&
-            (response.status === 500 ||
-              lowerErr.includes('developer instruction') ||
-              lowerErr.includes('systeminstruction') ||
-              lowerErr.includes('system_instruction'))
-          ) {
-            console.warn(
-              `[INFO] Model "${model}" rejected systemInstruction (HTTP 400: Developer instruction is not enabled for this model) -> falling back to pure voiceoverText in contents.`
-            );
-            modelsWithoutSystemInstruction.add(model);
-            useSystemInstruction = false;
-            response = await fetch(endpoint, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: transcriptText }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName },
+                },
               },
-              body: JSON.stringify(buildPayload(false)),
-            });
-          } else {
-            if (shouldFallbackModel(response.status, errText) && mIdx < models.length - 1) {
-              console.warn(
-                `[FALLBACK] Model "${model}" unavailable (HTTP ${response.status}); switching to "${models[mIdx + 1]}"...`
-              );
-              switchToNextModel = true;
-              break;
-            }
-            throw new Error(`Gemini HTTP ${response.status}: ${errText.slice(0, 500)}`);
-          }
-        }
-
-        if (!response.ok) {
-          const errText = await response.text().catch(() => '');
-          if (shouldFallbackModel(response.status, errText) && mIdx < models.length - 1) {
-            console.warn(
-              `[FALLBACK] Model "${model}" unavailable (HTTP ${response.status}); switching to "${models[mIdx + 1]}"...`
-            );
-            switchToNextModel = true;
-            break;
-          }
-          throw new Error(`Gemini HTTP ${response.status}: ${errText.slice(0, 500)}`);
-        }
-
-        const json = await response.json();
-        const parts = json?.candidates?.[0]?.content?.parts ?? [];
-        const inlineData = parts.find((p) => p?.inlineData?.data)?.inlineData;
-        if (!inlineData?.data) {
-          throw new Error(`Gemini response missing inlineData audio for model "${model}"`);
-        }
-
-        const rawBuf = Buffer.from(inlineData.data, 'base64');
-        if (rawBuf.length < 1000) {
-          throw new Error(`Gemini audio buffer too small (${rawBuf.length} bytes)`);
-        }
-
-        const mimeType = String(inlineData.mimeType || 'audio/L16;rate=24000').toLowerCase();
-        const rateMatch = mimeType.match(/rate=(\d+)/i);
-        const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-
-        const isRiffWav = rawBuf.subarray(0, 4).toString('ascii') === 'RIFF' || mimeType.includes('wav');
-        const isMp3 = mimeType.includes('mp3') || mimeType.includes('mpeg');
-
-        const tempExt = isMp3 ? '.mp3' : '.wav';
-        const tempInPath = path.join(
-          os.tmpdir(),
-          `alsafwa-gemini-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${tempExt}`
-        );
-
-        try {
-          if (isRiffWav || isMp3) {
-            fs.writeFileSync(tempInPath, rawBuf);
-          } else {
-            // Gemini default raw PCM (signed 16-bit little-endian mono @ sampleRate)
-            const wavBuf = wrapPcmAsWav(rawBuf, sampleRate, 1, 16);
-            fs.writeFileSync(tempInPath, wavBuf);
-          }
-
-          execFileSync(
-            ffmpegBin,
-            [
-              '-y',
-              '-loglevel',
-              'error',
-              '-i',
-              tempInPath,
-              '-af',
-              `atempo=${GEMINI_ATEMPO}`,
-              '-ac',
-              '1',
-              '-ar',
-              '24000',
-              '-c:a',
-              'libmp3lame',
-              '-b:a',
-              '48k',
-              outPath,
-            ],
-            { stdio: 'pipe' }
-          );
-        } finally {
-          if (fs.existsSync(tempInPath)) {
-            try {
-              fs.unlinkSync(tempInPath);
-            } catch {
-              // ignore cleanup errors
-            }
-          }
-        }
-
-        const mp3Bytes = fs.statSync(outPath).size;
-        const durationSec = Number(((mp3Bytes * 8) / 48000).toFixed(2));
-
-        return { bytes: mp3Bytes, durationSec, usedModel: model };
-      } catch (err) {
-        lastError = err;
-        if (attempt < maxRetries) {
-          const msg = String(err?.message || err);
-          let delayMs = 2000 * attempt;
-          if (msg.includes('Gemini HTTP 429')) {
-            const retryMatch = msg.match(/retry in (\d+(?:\.\d+)?)s/i);
-            const retrySec = retryMatch ? Number(retryMatch[1]) : 22;
-            delayMs = Math.max(22000, Math.ceil(retrySec * 1000) + 2000);
-          }
-          console.warn(
-            `[RETRY ${attempt}/${maxRetries}] ${path.basename(outPath)} (${model}) waiting ${Math.round(
-              delayMs / 1000
-            )}s: ${msg.slice(0, 220)}`
-          );
-          await sleep(delayMs);
-        }
+            },
+          }),
+        });
+      } catch {
+        await sleep(2000 * attempt);
+        continue;
       }
-    }
 
-    if (!switchToNextModel) {
-      break;
+      if (response.status === 404 || response.status === 400) {
+        break;
+      }
+
+      if (response.status === 429) {
+        const errText = await response.text().catch(() => '');
+        if (/PerDay/i.test(errText)) {
+          // Daily quota exhausted on this model; move immediately to next candidate/fallback
+          break;
+        }
+        // Per-minute RPM limit: wait briefly and retry
+        await sleep(6000 * attempt);
+        continue;
+      }
+
+      if (!response.ok) {
+        await sleep(3000 * attempt);
+        continue;
+      }
+
+      const payload = await response.json();
+      const inlineAudio =
+        payload?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
+      if (!inlineAudio?.data) {
+        await sleep(2000 * attempt);
+        continue;
+      }
+
+      const buf = Buffer.from(inlineAudio.data, 'base64');
+      const mime = String(inlineAudio.mimeType || '').toLowerCase();
+      if (mime.includes('pcm') || mime.includes('l16')) {
+        const pcmPath = `${rawOutPath}.pcm`;
+        fs.writeFileSync(pcmPath, buf);
+        return { path: pcmPath, isRawPcm24k: true, provider: `gemini:${model}` };
+      }
+
+      const ext = mime.includes('wav') ? '.wav' : mime.includes('ogg') ? '.ogg' : '.mp3';
+      const mediaPath = `${rawOutPath}${ext}`;
+      fs.writeFileSync(mediaPath, buf);
+      return { path: mediaPath, isRawPcm24k: false, provider: `gemini:${model}` };
     }
   }
 
-  throw lastError ?? new Error('Gemini TTS synthesis failed');
+  return null;
 }
 
-async function synthesizeSceneEdge(text, outPath, maxRetries = 10) {
-  let lastError = null;
+function synthesizeWithEdgeTts(text, rawOutPath, edgeVoice) {
+  const outMp3 = `${rawOutPath}.edge.mp3`;
+  const rate = (process.env.EDGE_TTS_RATE || '+2%').trim();
+  const attempts = [
+    ['edge-tts', ['--voice', edgeVoice, '--rate', rate, '--text', text, '--write-media', outMp3]],
+    [
+      'python',
+      ['-m', 'edge_tts', '--voice', edgeVoice, '--rate', rate, '--text', text, '--write-media', outMp3],
+    ],
+    [
+      'npx',
+      ['--yes', 'edge-tts', '--voice', edgeVoice, '--rate', rate, '--text', text, '--write-media', outMp3],
+    ],
+  ];
 
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const tts = new MsEdgeTTS();
-      await tts.setMetadata(EDGE_VOICE, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-      const { audioStream } = tts.toStream(text, { rate: '+16%' });
-
-      const chunks = [];
-      await new Promise((resolve, reject) => {
-        audioStream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-        audioStream.on('end', resolve);
-        audioStream.on('error', reject);
-      });
-
-      const buffer = Buffer.concat(chunks);
-      if (buffer.length < 1000) {
-        throw new Error(`Audio buffer too small (${buffer.length} bytes)`);
-      }
-
-      fs.writeFileSync(outPath, buffer);
-      const durationSec = Number(((buffer.length * 8) / 48000).toFixed(2));
-      return { bytes: buffer.length, durationSec, usedModel: EDGE_VOICE };
-    } catch (err) {
-      lastError = err;
-      if (attempt < maxRetries) {
-        console.warn(
-          `[RETRY ${attempt}/${maxRetries}] ${path.basename(outPath)}: ${err?.message || err}`
-        );
-        await sleep(1200);
-      }
+  for (const [cmd, args] of attempts) {
+    const res = spawnSync(cmd, args, { stdio: 'pipe' });
+    if (res.status === 0 && fs.existsSync(outMp3) && fs.statSync(outMp3).size > 512) {
+      return { path: outMp3, isRawPcm24k: false, provider: `edge-tts:${edgeVoice}` };
     }
   }
+  return null;
+}
 
-  throw lastError;
+function normalizeAudioWithFfmpeg(ffmpegBin, inputInfo, finalMp3Path, tempo) {
+  const inputArgs = inputInfo.isRawPcm24k
+    ? ['-f', 's16le', '-ar', '24000', '-ac', '1', '-i', inputInfo.path]
+    : ['-i', inputInfo.path];
+
+  const parsedTempo = Number(tempo);
+  const atempoFilter =
+    Number.isFinite(parsedTempo) && parsedTempo > 0.5 && parsedTempo <= 2.0 && parsedTempo !== 1
+      ? `atempo=${parsedTempo},`
+      : '';
+
+  const filterChain = `${atempoFilter}loudnorm=I=${TARGET_LUFS}:TP=-1.5:LRA=11`;
+
+  const result = spawnSync(
+    ffmpegBin,
+    [
+      '-y',
+      ...inputArgs,
+      '-af',
+      filterChain,
+      '-ac',
+      String(TARGET_CHANNELS),
+      '-ar',
+      String(TARGET_SAMPLE_RATE),
+      '-c:a',
+      'libmp3lame',
+      '-b:a',
+      '192k',
+      finalMp3Path,
+    ],
+    { stdio: 'pipe' }
+  );
+
+  if (result.status !== 0) {
+    const stderr = result.stderr ? result.stderr.toString('utf8').slice(-400) : '';
+    throw new Error(`ffmpeg audio normalization failed: ${stderr}`);
+  }
+}
+
+function probeAudioDurationSec(ffmpegBin, audioPath) {
+  const res = spawnSync(ffmpegBin, ['-i', audioPath], { encoding: 'utf8', stdio: 'pipe' });
+  const stderr = res.stderr || '';
+  const match = /Duration:\s*(\d{2}):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(stderr);
+  if (!match) return null;
+  const hrs = Number(match[1]);
+  const mins = Number(match[2]);
+  const secs = Number(match[3]);
+  return Number((hrs * 3600 + mins * 60 + secs).toFixed(2));
 }
 
 async function main() {
-  loadDotEnv(ENV_PATH);
+  const { slug, dryRun, syncTiming } = parseArgs(process.argv.slice(2));
+  const lessonPath = path.join(projectRoot, 'src', 'data', `${slug}.json`);
+  const timingPath = path.join(projectRoot, 'src', 'data', `${slug}-timing.json`);
 
-  const cliProvider = parseCliProvider(process.argv.slice(2));
-  const { provider, apiKey } = resolveProvider(cliProvider);
-  const voiceName = (process.env.GEMINI_TTS_VOICE || 'Orus').trim();
-  let activeGeminiModels = buildGeminiModelList();
-  const ffmpegBin = provider === 'gemini' ? resolveFfmpegBinary() : '';
-
-  const lesson = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
-  fs.mkdirSync(AUDIO_OUT_DIR, { recursive: true });
-
-  const sceneTexts = [
-    lesson.scene1Trap?.voiceoverText,
-    lesson.scene2Decode?.voiceoverText,
-    lesson.scene3Trick?.voiceoverText,
-    lesson.scene4Patterns?.voiceoverText,
-    lesson.scene5Challenge?.voiceoverText,
-  ];
-
-  console.log(
-    provider === 'gemini'
-      ? `=== Alsafwa Video Factory — Google Gemini TTS (model: ${activeGeminiModels[0]}, voice: ${voiceName}) ===`
-      : `=== Alsafwa Video Factory — Saudi Neural Voiceover via Edge TTS (${EDGE_VOICE}) ===`
-  );
-
-  const scenesTiming = [];
-  let cursorFrame = 0;
-
-  for (let i = 0; i < sceneTexts.length; i++) {
-    const sceneNum = i + 1;
-    const text = String(sceneTexts[i] || '').trim();
-    if (!text) {
-      throw new Error(`Missing voiceoverText for Scene ${sceneNum}`);
-    }
-
-    const fileName = `scene${sceneNum}.mp3`;
-    const outPath = path.join(AUDIO_OUT_DIR, fileName);
-
-    const result =
-      provider === 'gemini'
-        ? await synthesizeSceneGemini({
-            text,
-            outPath,
-            apiKey,
-            voiceName,
-            models: activeGeminiModels,
-            ffmpegBin,
-          })
-        : await synthesizeSceneEdge(text, outPath);
-
-    // Pin working Gemini fallback model for subsequent scenes
-    if (provider === 'gemini' && result.usedModel && result.usedModel !== activeGeminiModels[0]) {
-      activeGeminiModels = [
-        result.usedModel,
-        ...activeGeminiModels.filter((m) => m !== result.usedModel),
-      ];
-    }
-
-    const audioDurationSec = result.durationSec;
-    const durationInFrames = Math.max(
-      4 * FPS,
-      Math.ceil((audioDurationSec + SCENE_TAIL_BUFFER_SEC) * FPS)
-    );
-    const finalSceneSec = Number((durationInFrames / FPS).toFixed(2));
-
-    scenesTiming.push({
-      scene: sceneNum,
-      audioFile: `audio/${fileName}`,
-      audioDurationSec,
-      durationInFrames,
-      from: cursorFrame,
-    });
-
-    console.log(
-      `[Scene ${sceneNum}/5] Saved public/audio/${fileName} (${result.usedModel}) | ${(
-        result.bytes / 1024
-      ).toFixed(1)} KB | Audio: ${audioDurationSec}s -> Scene: ${finalSceneSec}s (${durationInFrames} frames)`
-    );
-
-    cursorFrame += durationInFrames;
-    if (i < sceneTexts.length - 1) {
-      await sleep(provider === 'gemini' ? 1500 : 600);
-    }
+  if (!fs.existsSync(lessonPath)) {
+    throw new Error(`Lesson file not found: ${lessonPath}`);
+  }
+  if (!fs.existsSync(timingPath)) {
+    throw new Error(`Timing file not found: ${timingPath}`);
   }
 
-  const manifest = {
-    fps: FPS,
-    totalFrames: cursorFrame,
-    totalDurationSec: Number((cursorFrame / FPS).toFixed(2)),
-    scenes: scenesTiming,
-  };
+  const lessonData = readJsonClean(lessonPath);
+  const timingData = readJsonClean(timingPath);
+  const { locale, edgeVoice, geminiVoice } = resolveLocaleAndVoice(lessonData);
+  const tempo = (process.env.GEMINI_ATEMPO || '1.0').trim();
+  const ffmpegBin = resolveFfmpegPath();
+  const segments = extractNarrationSegments(lessonData);
 
-  fs.writeFileSync(TIMING_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-  console.log(
-    `\n[DONE] Generated 5 voiceover files via ${provider.toUpperCase()} & synced timing manifest: ${manifest.totalDurationSec}s (${manifest.totalFrames} frames @ ${FPS}fps).`
-  );
+  const audioOutDir =
+    slug === 'quant-powers'
+      ? path.join(projectRoot, 'public', 'audio')
+      : path.join(projectRoot, 'public', 'audio', slug);
+  fs.mkdirSync(audioOutDir, { recursive: true });
+
+  if (dryRun) {
+    console.log(
+      JSON.stringify(
+        {
+          slug,
+          locale,
+          edgeVoice,
+          geminiVoice,
+          tempo,
+          syncTiming,
+          hasGeminiApiKey: Boolean((process.env.GEMINI_API_KEY || '').trim()),
+          normalization: {
+            channels: TARGET_CHANNELS,
+            sampleRateHz: TARGET_SAMPLE_RATE,
+            targetLufs: TARGET_LUFS,
+          },
+          scenesCount: Array.isArray(timingData.scenes) ? timingData.scenes.length : 0,
+          narrationSegmentsFound: segments.length,
+          ffmpegBin: ffmpegBin || 'not-found',
+          audioOutDir,
+        },
+        null,
+        2
+      )
+    );
+    return;
+  }
+
+  if (!ffmpegBin) {
+    throw new Error('ffmpeg binary not found; cannot normalize voiceover audio to mono 48kHz.');
+  }
+
+  const tmpDir = path.join(projectRoot, '.tmp-voiceover', slug);
+  fs.mkdirSync(tmpDir, { recursive: true });
+
+  try {
+    let cursorFrame = 0;
+    const updatedScenes = [];
+
+    for (const seg of segments) {
+      const rawPrefix = path.join(tmpDir, seg.id);
+      let synthesized = await synthesizeWithGeminiTts(
+        seg.text,
+        rawPrefix,
+        geminiVoice,
+        locale
+      );
+      if (!synthesized) {
+        synthesized = synthesizeWithEdgeTts(seg.text, rawPrefix, edgeVoice);
+      }
+      if (!synthesized) {
+        throw new Error(
+          `Human TTS synthesis unavailable for ${seg.id}. Configure GEMINI_API_KEY or install edge-tts (zero sine/beep fallback permitted).`
+        );
+      }
+
+      const finalMp3 = path.join(audioOutDir, `${seg.id}.mp3`);
+      normalizeAudioWithFfmpeg(ffmpegBin, synthesized, finalMp3, tempo);
+      const probedSec = probeAudioDurationSec(ffmpegBin, finalMp3);
+
+      const existingScene =
+        timingData.scenes?.find((s) => Number(s.scene) === seg.sceneNumber) ?? {};
+      const durationSec = probedSec ?? existingScene.audioDurationSec ?? 10;
+      // Tight padding: 0.55s breath between scenes 1..4, and 1.45s hold for Scene 5 closing card
+      const padSec = seg.sceneNumber === 5 ? 1.45 : 0.55;
+      const durationInFrames = Math.max(
+        72,
+        Math.ceil((durationSec + padSec) * TARGET_FPS)
+      );
+
+      updatedScenes.push({
+        scene: seg.sceneNumber,
+        audioFile:
+          slug === 'quant-powers'
+            ? `audio/${seg.id}.mp3`
+            : `audio/${slug}/${seg.id}.mp3`,
+        audioDurationSec: durationSec,
+        durationInFrames,
+        from: cursorFrame,
+      });
+      cursorFrame += durationInFrames;
+      console.log(
+        `[${slug}] ${seg.id} (${synthesized.provider}) -> ${durationSec}s (${durationInFrames} frames)`
+      );
+      await sleep(650);
+    }
+
+    if (syncTiming && updatedScenes.length > 0) {
+      const nextTiming = {
+        fps: TARGET_FPS,
+        totalFrames: cursorFrame,
+        totalDurationSec: Number((cursorFrame / TARGET_FPS).toFixed(2)),
+        scenes: updatedScenes,
+      };
+      fs.writeFileSync(timingPath, `${JSON.stringify(nextTiming, null, 2)}\n`, 'utf8');
+      console.log(
+        `[${slug}] Synced timing manifest -> ${nextTiming.totalFrames} frames (${nextTiming.totalDurationSec}s)`
+      );
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 main().catch((err) => {
-  console.error('[ERROR] Voiceover generation failed:', err?.message || err);
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
 });

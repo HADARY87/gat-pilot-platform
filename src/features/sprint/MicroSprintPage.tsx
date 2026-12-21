@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatClockTimer, formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -67,11 +68,52 @@ function getOptionText(q: PublicQuestion, key: OptionKey): string {
   }
 }
 
-function formatElapsedClock(totalSec: number): string {
-  const safe = Math.max(0, Math.floor(totalSec));
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+const SPRINT_PERSONAL_BEST_KEY = 'alsafwa_sprint_personal_best_v1';
+
+interface SprintPersonalBest {
+  bestAccuracyPct: number;
+  fastestElapsedSec: number;
+}
+
+function readSprintPersonalBest(): SprintPersonalBest | null {
+  try {
+    const raw = window.localStorage.getItem(SPRINT_PERSONAL_BEST_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SprintPersonalBest>;
+    if (
+      typeof parsed.bestAccuracyPct === 'number' &&
+      Number.isFinite(parsed.bestAccuracyPct) &&
+      typeof parsed.fastestElapsedSec === 'number' &&
+      Number.isFinite(parsed.fastestElapsedSec)
+    ) {
+      return {
+        bestAccuracyPct: Math.max(0, Math.min(100, Math.round(parsed.bestAccuracyPct))),
+        fastestElapsedSec: Math.max(1, Math.round(parsed.fastestElapsedSec)),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSprintPersonalBest(candidate: SprintPersonalBest): SprintPersonalBest {
+  const prev = readSprintPersonalBest();
+  const next: SprintPersonalBest = prev
+    ? {
+        bestAccuracyPct: Math.max(prev.bestAccuracyPct, candidate.bestAccuracyPct),
+        fastestElapsedSec:
+          candidate.bestAccuracyPct >= prev.bestAccuracyPct
+            ? Math.min(prev.fastestElapsedSec, candidate.fastestElapsedSec)
+            : prev.fastestElapsedSec,
+      }
+    : candidate;
+  try {
+    window.localStorage.setItem(SPRINT_PERSONAL_BEST_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return next;
 }
 
 function getMentorMessage(correct: number, total: number): { title: string; body: string } {
@@ -119,6 +161,19 @@ export function MicroSprintPage() {
   const [copiedShare, setCopiedShare] = useState(false);
   const [isFlexCardOpen, setIsFlexCardOpen] = useState(false);
   const [runKey, setRunKey] = useState(0);
+  const [personalBest, setPersonalBest] = useState<SprintPersonalBest | null>(() => readSprintPersonalBest());
+
+  useEffect(() => {
+    if (phase !== 'done') return;
+    const total = questions.length;
+    const accuracyPct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+    const elapsedForBest = Math.max(1, SPRINT_DURATION_SEC - remainingSec);
+    const updatedBest = writeSprintPersonalBest({
+      bestAccuracyPct: accuracyPct,
+      fastestElapsedSec: elapsedForBest,
+    });
+    setPersonalBest(updatedBest);
+  }, [phase, questions.length, correctCount, remainingSec]);
 
   const hasFinishedRef = useRef(false);
   const endsAtMsRef = useRef<number | null>(null);
@@ -338,9 +393,10 @@ export function MicroSprintPage() {
     }
   }, [currentQuestion?.media_rel_path]);
 
+  const isGatSprint = (exam?.slug ?? contextExam?.slug ?? '').toLowerCase() === 'gat';
   const timeSpentTotal = SPRINT_DURATION_SEC - remainingSec;
   const mentor = getMentorMessage(correctCount, questions.length);
-  const shareText = `أكملت سبرنت الـ 60 ثانية ⚡ في ${exam?.title_ar ?? 'الاختبار التدريبي'} عبر منصة الصفوة التعليمية!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatElapsedClock(timeSpentTotal)} دقيقة.`;
+  const shareText = `أكملت سبرنت الـ 60 ثانية ⚡ في ${exam?.title_ar ?? 'الاختبار التدريبي'} عبر منصة الصفوة التعليمية!\nالنتيجة: ${correctCount} من ${questions.length} خلال ${formatClockTimer(timeSpentTotal)} دقيقة.`;
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   async function handleCopyShare() {
@@ -376,9 +432,14 @@ export function MicroSprintPage() {
           {phase === 'running' && currentQuestion ? (
             <div className="flex shrink-0 items-center gap-2">
               <Badge variant="neutral" size="md">
-                {currentIndex + 1} / {questions.length}
+                {fmtGat(`${currentIndex + 1} / ${questions.length}`)}
               </Badge>
-              <TimerBadge seconds={remainingSec} mode="countdown" label="المتبقي" />
+              <TimerBadge
+                seconds={remainingSec}
+                mode="countdown"
+                label="المتبقي"
+                arabicNotation={isGatSprint}
+              />
             </div>
           ) : null}
         </div>
@@ -423,7 +484,7 @@ export function MicroSprintPage() {
 
                 <div className="space-y-1.5">
                   <Badge variant="warning" size="md">
-                    أتممت سبرنت الـ 60 ثانية ⚡
+                    {fmtGat('أتممت سبرنت الـ 60 ثانية ⚡')}
                   </Badge>
                   <h1 className="pt-1 text-xl font-bold text-slate-900 sm:text-2xl">
                     {mentor.title}
@@ -437,18 +498,24 @@ export function MicroSprintPage() {
                   <div className="rounded-2xl border border-slate-200 bg-white py-4">
                     <p className="text-xs text-slate-500">النتيجة</p>
                     <p className="mt-1 text-2xl font-extrabold text-[var(--brand-primary)]">
-                      {correctCount} / {questions.length}
+                      {fmtGat(`${correctCount} / ${questions.length}`)}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-slate-200 bg-white py-4">
                     <p className="text-xs text-slate-500">الوقت المستغرق</p>
                     <p dir="ltr" className="mt-1 font-mono text-2xl font-extrabold text-slate-900">
-                      {formatElapsedClock(timeSpentTotal)}
+                      {fmtGat(formatClockTimer(timeSpentTotal))}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
+                              <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs text-slate-700">
+                رقمك القياسي الشخصي:{' '}
+                <bdi dir="ltr" className="font-en font-bold text-slate-900 tabular-nums">
+                  {personalBest ? `${personalBest.bestAccuracyPct}% • ${formatClockTimer(personalBest.fastestElapsedSec)}` : `0% • ${formatClockTimer(SPRINT_DURATION_SEC)}`}
+                </bdi>
+              </div>
+              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
                   <a
                     href={whatsappShareUrl}
                     target="_blank"
@@ -542,7 +609,7 @@ export function MicroSprintPage() {
                 <CardHeader>
                   <Badge variant="primary">{exam?.title_ar ?? 'سبرنت سريع'}</Badge>
                   <span className="text-xs font-semibold text-slate-500">
-                    السؤال {currentIndex + 1} من {questions.length}
+                    {fmtGat(`السؤال ${currentIndex + 1} من ${questions.length}`)}
                   </span>
                 </CardHeader>
 
@@ -555,6 +622,7 @@ export function MicroSprintPage() {
                       as="div"
                       className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
                       text={currentDisplayedStem}
+                      arabicNotation={isGatSprint && !isEnglish}
                     />
                   </div>
 
@@ -562,6 +630,7 @@ export function MicroSprintPage() {
                     <ResilientMediaImage
                       src={mediaUrl}
                       alt="شكل توضيحي للسؤال"
+                      arabicNotation={isGatSprint && !isEnglish}
                       className="mx-auto max-h-60 w-auto rounded-lg object-contain"
                     />
                   ) : null}
@@ -572,6 +641,7 @@ export function MicroSprintPage() {
                         key={key}
                         optionKey={key}
                         contentDir={isEnglish ? 'ltr' : 'rtl'}
+                        arabicLabels={isGatSprint && !isEnglish}
                         isStruck={struckOptions.has(key)}
                         onToggleStrike={() => toggleStrike(key)}
                         state={selectedOption === key ? 'selected' : 'default'}
@@ -581,7 +651,10 @@ export function MicroSprintPage() {
                           setSelectedOption(key);
                         }}
                       >
-                        <MathText text={getOptionText(currentQuestion, key)} />
+                        <MathText
+                          text={getOptionText(currentQuestion, key)}
+                          arabicNotation={isGatSprint && !isEnglish}
+                        />
                       </OptionCard>
                     ))}
                   </div>

@@ -1,15 +1,21 @@
-import React from 'react';
+﻿import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MarkerHighlight } from '../components/HandDrawnMarks';
 import { MathExpr } from '../components/MathExpr';
-import { SEMANTIC_COLORS } from '../theme';
+import { formatArabicNotation } from '../lib/arabicNotation';
+import { FONT_ARABIC, FONT_LATIN, SEMANTIC_COLORS } from '../theme';
 import type { SkillLessonData } from '../types';
 
 export interface Scene3TrickProps {
   data: SkillLessonData['scene3Trick'];
+  arabicNotation?: boolean;
 }
 
-export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
+export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data, arabicNotation = true }) => {
+  const fmt = (text: string) =>
+    arabicNotation ? formatArabicNotation(text, { enabled: true }) : text;
+  const activeFont = arabicNotation ? FONT_ARABIC : FONT_LATIN;
+  const textAlign: 'right' | 'left' = arabicNotation ? 'right' : 'left';
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const p = frame / Math.max(1, durationInFrames);
@@ -47,19 +53,25 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
 
   return (
     <div
+      dir={arabicNotation ? 'rtl' : 'ltr'}
       style={{
         width: '100%',
         maxWidth: 616,
+        minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
+        alignItems: 'stretch',
         gap: 14,
+        fontFamily: activeFont,
+        textAlign,
       }}
     >
-      {/* Cue 1 (p >= 0.00): Stopwatch + "حيلة الـ 3 ثوانٍ" Badge */}
+      {/* Cue 1 (p >= 0.00): Stopwatch + 3-Second Rule Badge */}
       <div
+        dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
           width: '100%',
+          minWidth: 0,
           borderRadius: 20,
           backgroundColor: SEMANTIC_COLORS.surface,
           border: `1.5px solid ${SEMANTIC_COLORS.orangeBorder}`,
@@ -68,13 +80,14 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
           boxSizing: 'border-box',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
+          justifyContent: 'flex-start',
           gap: 14,
           opacity: badgeSpring,
           transform: `translateY(${(1 - badgeSpring) * 14}px)`,
         }}
       >
         <div
+          dir={arabicNotation ? 'rtl' : 'ltr'}
           style={{
             width: 52,
             height: 52,
@@ -107,11 +120,15 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
         </div>
 
         <div
+          dir={arabicNotation ? 'rtl' : 'ltr'}
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'flex-start',
             gap: 5,
+            flex: 1,
+            minWidth: 0,
+            textAlign,
           }}
         >
           <span
@@ -124,24 +141,27 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
               fontWeight: 700,
             }}
           >
-            {data.badgeAr}
+            {fmt(data.badgeAr)}
           </span>
           <span
             style={{
               fontSize: 15.5,
               fontWeight: 600,
               color: SEMANTIC_COLORS.textSecondary,
+              textAlign,
             }}
           >
-            {data.headlineAr}
+            {fmt(data.headlineAr)}
           </span>
         </div>
       </div>
 
       {/* Cue 2 (p >= 0.25): Rule Condition with Bright Yellow Marker Highlight */}
       <div
+        dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
           width: '100%',
+          minWidth: 0,
           borderRadius: 20,
           backgroundColor: SEMANTIC_COLORS.surface,
           border: `1.5px solid ${SEMANTIC_COLORS.orangeBorder}`,
@@ -149,9 +169,9 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           gap: 10,
-          textAlign: 'center',
+          textAlign,
           visibility: showCondition ? 'visible' : 'hidden',
           opacity: showCondition ? condSpring : 0,
           transform: `translateY(${(1 - condSpring) * 16}px) scale(${0.97 + condSpring * 0.03})`,
@@ -169,27 +189,33 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
             border: `1px solid ${SEMANTIC_COLORS.orangeBorder}`,
           }}
         >
-          شرط القاعدة
+          {arabicNotation ? 'شرط القاعدة' : 'Rule Condition'}
         </span>
 
         <MarkerHighlight progress={highlightProgress} color={SEMANTIC_COLORS.highlighter}>
           <span
             style={{
-              fontSize: 22,
+              fontSize: arabicNotation ? 20.5 : 21,
               fontWeight: 700,
               lineHeight: 1.45,
               color: SEMANTIC_COLORS.textPrimary,
+              textAlign,
+              overflowWrap: 'break-word',
             }}
           >
-            {data.conditionAr ?? 'إذا كان عدد الحدود المجموعة = الأساس نفسه'}
+            {arabicNotation
+              ? fmt(data.conditionAr ?? 'إذا كان عدد الحدود المجموعة = الأساس نفسه')
+              : (data.conditionAr ?? "Unreal present condition right after 'if'")}
           </span>
         </MarkerHighlight>
       </div>
 
       {/* Cue 3 (p >= 0.65): Payoff & Formula Card */}
       <div
+        dir={arabicNotation ? 'rtl' : 'ltr'}
         style={{
           width: '100%',
+          minWidth: 0,
           borderRadius: 22,
           backgroundColor: SEMANTIC_COLORS.surface,
           border: `2px solid ${SEMANTIC_COLORS.orange}`,
@@ -197,9 +223,9 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
           boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           gap: 12,
-          textAlign: 'center',
+          textAlign,
           visibility: showPayoff ? 'visible' : 'hidden',
           opacity: showPayoff ? payoffSpring : 0,
           transform: `translateY(${(1 - payoffSpring) * 18}px) scale(${0.95 + payoffSpring * 0.05})`,
@@ -207,33 +233,71 @@ export const Scene3Trick: React.FC<Scene3TrickProps> = ({ data }) => {
         }}
       >
         <div
+          dir={arabicNotation ? 'rtl' : 'ltr'}
           style={{
-            fontSize: 26,
+            width: '100%',
+            minWidth: 0,
+            fontSize: arabicNotation ? 24 : 22,
             fontWeight: 700,
             color: SEMANTIC_COLORS.emerald,
             lineHeight: 1.35,
+            textAlign,
+            overflowWrap: 'break-word',
           }}
         >
-          {data.payoffAr ?? 'زوّد الأس 1 فقط!'}
+          {arabicNotation
+            ? fmt(data.payoffAr ?? 'زوّد الأس ١ فقط!')
+            : (data.payoffAr ?? "Use Past Simple after 'if' → 'would + verb' in result")}
         </div>
 
         <div
+          dir="ltr"
           style={{
+            unicodeBidi: 'isolate',
             padding: '8px 20px',
             borderRadius: 14,
             backgroundColor: SEMANTIC_COLORS.orangeSoft,
             border: `1.5px solid ${SEMANTIC_COLORS.orangeBorder}`,
+            maxWidth: '100%',
+            minWidth: 0,
+            alignSelf: arabicNotation ? 'center' : 'flex-start',
+            textAlign: arabicNotation ? 'center' : 'left',
+            boxSizing: 'border-box',
           }}
         >
-          <MathExpr
-            expr={data.formulaHintExpr}
-            fontSize={27}
-            color={SEMANTIC_COLORS.textPrimary}
-            highlightExponents
-            exponentColor={SEMANTIC_COLORS.emerald}
-          />
+          {arabicNotation || data.formulaHintExpr.includes('^') ? (
+            <span
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate', display: 'inline-block', maxWidth: '100%' }}
+            >
+              <MathExpr
+                expr={data.formulaHintExpr}
+                fontSize={25}
+                color={SEMANTIC_COLORS.textPrimary}
+                highlightExponents
+                exponentColor={SEMANTIC_COLORS.emerald}
+                arabicNotation={arabicNotation}
+              />
+            </span>
+          ) : (
+            <span
+              dir="ltr"
+              style={{
+                display: 'inline-block',
+                fontFamily: FONT_LATIN,
+                fontSize: 21,
+                fontWeight: 700,
+                color: SEMANTIC_COLORS.textPrimary,
+                textAlign: 'left',
+                lineHeight: 1.35,
+              }}
+            >
+              {data.formulaHintExpr}
+            </span>
+          )}
         </div>
       </div>
     </div>
   );
 };
+

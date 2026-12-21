@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
+﻿import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,6 +14,9 @@ import {
   Upload,
   Check,
   AlertTriangle,
+  Copy,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import { examService, subscriptionService } from '../../services';
 import {
@@ -32,20 +35,49 @@ import { Badge, Button, Card, CardContent, CardHeader } from '../../components/u
 import { ExamSwitcher } from '../../components/ExamSwitcher';
 import { MathText } from '../../components/math/MathText';
 import { useActiveExam } from '../../context/ActiveExamContext';
-import { QuickQuestionImporter } from './QuickQuestionImporter';
-import { AiContentStudioTab } from './AiContentStudioTab';
-import { AuditAndAdminSuitePanel } from './AuditAndAdminSuitePanel';
-import { AdminPermissionsPanel } from './AdminPermissionsPanel';
-import { QuestionIssuesWorkbench } from './QuestionIssuesWorkbench';
 import { getQuestionByIdForAdminEdit, resolveAuditFindingById } from '../../services/adminSuite.service';
 
+const QuickQuestionImporter = lazy(() =>
+  import('./QuickQuestionImporter').then((m) => ({ default: m.QuickQuestionImporter }))
+);
+const AiContentStudioTab = lazy(() =>
+  import('./AiContentStudioTab').then((m) => ({ default: m.AiContentStudioTab }))
+);
+const AuditAndAdminSuitePanel = lazy(() =>
+  import('./AuditAndAdminSuitePanel').then((m) => ({ default: m.AuditAndAdminSuitePanel }))
+);
+const AdminPermissionsPanel = lazy(() =>
+  import('./AdminPermissionsPanel').then((m) => ({ default: m.AdminPermissionsPanel }))
+);
+const QuestionIssuesWorkbench = lazy(() =>
+  import('./QuestionIssuesWorkbench').then((m) => ({ default: m.QuestionIssuesWorkbench }))
+);
 type AdminTab = 'questions' | 'import' | 'ai_studio' | 'codes' | 'reports' | 'audit_suite' | 'issues_workbench' | 'permissions';
 type PublishFilter = 'all' | 'published' | 'draft';
+
+let pilotCodeFallbackState = 0x9e3779b9;
+
+function nextPilotRandomByte(): number {
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    typeof globalThis.crypto.getRandomValues === 'function'
+  ) {
+    const buf = new Uint8Array(1);
+    do {
+      globalThis.crypto.getRandomValues(buf);
+    } while (buf[0] >= 224);
+    return buf[0];
+  }
+  pilotCodeFallbackState ^= pilotCodeFallbackState << 13;
+  pilotCodeFallbackState ^= pilotCodeFallbackState >>> 17;
+  pilotCodeFallbackState ^= pilotCodeFallbackState << 5;
+  return (pilotCodeFallbackState >>> 0) & 0xff;
+}
 
 function generateRandomPilotCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const part = (len: number) =>
-    Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    Array.from({ length: len }, () => chars[nextPilotRandomByte() % chars.length]).join('');
   return `GAT-${part(4)}-${part(4)}`;
 }
 
@@ -98,8 +130,15 @@ export function AdminPanelPage() {
 
   const plansQuery = useQuery({
     queryKey: ['admin-plans', activeExam?.id],
-    queryFn: () => subscriptionService.getActivePlans(activeExam?.id),
-    enabled: Boolean(activeExam?.id),
+    queryFn: async () => {
+      if (activeExam?.id) {
+        const examPlans = await subscriptionService.getActivePlans(activeExam.id);
+        if (examPlans.length > 0) {
+          return examPlans;
+        }
+      }
+      return subscriptionService.getActivePlans();
+    },
   });
 
   const accessCodesQuery = useQuery({
@@ -161,6 +200,7 @@ export function AdminPanelPage() {
     null
   );
   const [isSavingCode, setIsSavingCode] = useState(false);
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
   const skills = catalogQuery.data?.skills ?? [];
   const selectedSkill = useMemo(
@@ -272,10 +312,37 @@ export function AdminPanelPage() {
     }
   }
 
+  async function handleCopyAccessCode(id: string, code: string) {
+    try {
+      if (!navigator?.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable');
+      }
+      await navigator.clipboard.writeText(code);
+      setCopiedCodeId(id);
+      window.setTimeout(() => {
+        setCopiedCodeId((prev) => (prev === id ? null : prev));
+      }, 2000);
+    } catch {
+      setCodeStatus({
+        type: 'error',
+        text: `تعذّر النسخ التلقائي؛ يمكنك نسخ الكود يدوياً: ${code}`,
+      });
+    }
+  }
+
   async function handleCreateAccessCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const targetPlanId = planId || plansQuery.data?.[0]?.id;
-    if (!targetPlanId) return;
+    const availablePlans = plansQuery.data ?? [];
+    const targetPlanId = planId || availablePlans[0]?.id || '';
+    if (!targetPlanId) {
+      setCodeStatus({
+        type: 'error',
+        text: plansQuery.isError
+          ? `تعذّر تحميل الباقات المتاحة: ${plansQuery.error instanceof Error ? plansQuery.error.message : 'خطأ في الاتصال بقاعدة البيانات.'}`
+          : 'لا توجد باقة اشتراك نشطة لربط كود التفعيل بها حالياً؛ يرجى التحقق من جدول الباقات أو تحديث القائمة.',
+      });
+      return;
+    }
 
     setCodeStatus(null);
     setIsSavingCode(true);
@@ -496,6 +563,16 @@ export function AdminPanelPage() {
             </button>
           </div>
         )}
+        <Suspense
+          fallback={
+            <Card padding="md">
+              <CardContent className="flex items-center justify-center gap-2 py-8 text-sm text-slate-600">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
+                <span>جارٍ تحميل الأداة...</span>
+              </CardContent>
+            </Card>
+          }
+        >
         {activeTab === 'permissions' ? (
           <AdminPermissionsPanel />
         ) : activeTab === 'audit_suite' ? (
@@ -1034,6 +1111,7 @@ export function AdminPanelPage() {
                 <form onSubmit={handleCreateAccessCode} className="space-y-4">
                   {codeStatus ? (
                     <div
+                      role="status"
                       className={[
                         'flex items-center gap-2 rounded-xl border ps-3.5 pe-3.5 py-3 text-xs font-semibold sm:text-sm',
                         codeStatus.type === 'success'
@@ -1041,7 +1119,36 @@ export function AdminPanelPage() {
                           : 'border-rose-200 bg-rose-50 text-rose-900',
                       ].join(' ')}
                     >
+                      {codeStatus.type === 'success' ? (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
+                      )}
                       <span>{codeStatus.text}</span>
+                    </div>
+                  ) : null}
+
+                  {plansQuery.isError || (!plansQuery.isLoading && (plansQuery.data ?? []).length === 0) ? (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 ps-3.5 pe-3.5 py-2.5 text-xs font-semibold text-amber-950"
+                    >
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                        <span>
+                          {plansQuery.isError
+                            ? `تعذّر جلب الباقات النشطة: ${plansQuery.error instanceof Error ? plansQuery.error.message : 'خطأ غير معروف.'}`
+                            : 'تنبيه: لا توجد أي باقات اشتراك نشطة حالياً في قاعدة البيانات لربط الكود بها.'}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void plansQuery.refetch()}
+                      >
+                        إعادة تحميل الباقات
+                      </Button>
                     </div>
                   ) : null}
 
@@ -1057,6 +1164,7 @@ export function AdminPanelPage() {
                           className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm uppercase"
                         />
                         <Button
+                          type="button"
                           variant="outline"
                           size="sm"
                           onClick={() => setCodeValue(generateRandomPilotCode())}
@@ -1072,13 +1180,22 @@ export function AdminPanelPage() {
                       <select
                         value={planId || plansQuery.data?.[0]?.id || ''}
                         onChange={(e) => setPlanId(e.target.value)}
-                        className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                        disabled={plansQuery.isLoading || (plansQuery.data ?? []).length === 0}
+                        className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm disabled:bg-slate-100 disabled:text-slate-500"
                       >
-                        {(plansQuery.data ?? []).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.title_ar} ({p.duration_days} يوم)
-                          </option>
-                        ))}
+                        {plansQuery.isLoading ? (
+                          <option value="">جارٍ تحميل الباقات...</option>
+                        ) : plansQuery.isError ? (
+                          <option value="">تعذّر تحميل الباقات — أعد المحاولة</option>
+                        ) : (plansQuery.data ?? []).length === 0 ? (
+                          <option value="">لا توجد باقات نشطة متاحة</option>
+                        ) : (
+                          (plansQuery.data ?? []).map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.title_ar} ({p.duration_days} يوم)
+                            </option>
+                          ))
+                        )}
                       </select>
                     </div>
 
@@ -1095,7 +1212,13 @@ export function AdminPanelPage() {
                     </div>
                   </div>
 
-                  <Button type="submit" variant="primary" fullWidth isLoading={isSavingCode}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    isLoading={isSavingCode}
+                    disabled={plansQuery.isLoading}
+                  >
                     إنشاء وحفظ كود التفعيل
                   </Button>
                 </form>
@@ -1104,24 +1227,108 @@ export function AdminPanelPage() {
 
             <Card padding="md">
               <CardHeader>
-                <h2 className="text-base font-bold text-slate-900">
-                  الأكواد المُنشأة ({accessCodesQuery.data?.length ?? 0})
-                </h2>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {(accessCodesQuery.data ?? []).map((ac) => (
-                  <div
-                    key={ac.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-4 py-2.5 text-sm"
+                <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                  <h2 className="text-base font-bold text-slate-900">
+                    الأكواد المُنشأة ({accessCodesQuery.data?.length ?? 0})
+                  </h2>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void accessCodesQuery.refetch()}
+                    disabled={accessCodesQuery.isFetching}
+                    startIcon={
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${accessCodesQuery.isFetching ? 'animate-spin' : ''}`}
+                      />
+                    }
                   >
-                    <span dir="ltr" className="font-mono font-bold text-slate-900">
-                      {ac.code}
-                    </span>
-                    <Badge variant={ac.used_count >= ac.max_uses ? 'neutral' : 'success'}>
-                      الاستخدام: {ac.used_count} / {ac.max_uses}
-                    </Badge>
+                    تحديث القائمة
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2.5">
+                {accessCodesQuery.isLoading ? (
+                  <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 py-8 text-xs font-semibold text-slate-600 sm:text-sm">
+                    <Loader2 className="h-4 w-4 animate-spin text-teal-700" />
+                    <span>جارٍ تحميل أكواد التفعيل...</span>
                   </div>
-                ))}
+                ) : accessCodesQuery.isError ? (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 ps-3.5 pe-3.5 py-3 text-xs font-semibold text-rose-900 sm:text-sm"
+                  >
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
+                      <span>
+                        تعذّر تحميل الأكواد:{' '}
+                        {accessCodesQuery.error instanceof Error
+                          ? accessCodesQuery.error.message
+                          : 'خطأ في جلب قائمة الأكواد.'}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void accessCodesQuery.refetch()}
+                    >
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                ) : (accessCodesQuery.data ?? []).length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 text-center text-xs font-semibold text-slate-500 sm:text-sm">
+                    لا توجد أكواد تفعيل مُنشأة بعد. يمكنك توليد كود جديد من النموذج أعلاه.
+                  </div>
+                ) : (
+                  (accessCodesQuery.data ?? []).map((ac) => {
+                    const matchedPlan = (plansQuery.data ?? []).find((p) => p.id === ac.plan_id);
+                    const resolvedPlanTitle =
+                      ac.plan_title_ar || matchedPlan?.title_ar || 'باقة اشتراك';
+                    const resolvedDurationDays =
+                      ac.duration_days ?? matchedPlan?.duration_days ?? null;
+                    const isCopied = copiedCodeId === ac.id;
+
+                    return (
+                      <div
+                        key={ac.id}
+                        className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 ps-4 pe-4 py-3 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                          <span dir="ltr" className="font-mono font-bold text-slate-900">
+                            {ac.code}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyAccessCode(ac.id, ac.code)}
+                            aria-label={`نسخ الكود ${ac.code}`}
+                            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-teal-900"
+                          >
+                            {isCopied ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                <span className="text-emerald-700">تم النسخ</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5 text-slate-500" />
+                                <span>نسخ</span>
+                              </>
+                            )}
+                          </button>
+                          <span className="text-xs font-semibold text-slate-600">
+                            {resolvedPlanTitle}
+                            {resolvedDurationDays !== null ? ` (${resolvedDurationDays} يوم)` : ''}
+                          </span>
+                        </div>
+
+                        <Badge variant={ac.used_count >= ac.max_uses ? 'neutral' : 'success'}>
+                          الاستخدام: {ac.used_count} / {ac.max_uses}
+                        </Badge>
+                      </div>
+                    );
+                  })
+                )}
               </CardContent>
             </Card>
           </>
@@ -1235,6 +1442,7 @@ export function AdminPanelPage() {
             </CardContent>
           </Card>
         ) : null}
+        </Suspense>
       </main>
     </div>
   );

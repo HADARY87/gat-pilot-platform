@@ -1,4 +1,5 @@
 import { Radar, Sparkles } from 'lucide-react';
+import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import type { StudentMistake } from '../../types/domain';
 import { Badge, Card, CardContent, CardHeader } from '../../components/ui';
 import { buildTrapRadarSummary, MISTAKE_REASON_OPTIONS } from './mistakeAutopsy';
@@ -54,7 +55,8 @@ export function TrapRadarCard({ mistakes }: TrapRadarCardProps) {
                   >
                     <p className="text-xs font-semibold text-slate-600">{opt.labelAr}</p>
                     <p className="mt-1 text-base font-extrabold text-slate-900">
-                      {count} <span className="text-[11px] font-medium text-slate-500">({pct}%)</span>
+                      {fmtGat(String(count))}{' '}
+                      <span className="text-[11px] font-medium text-slate-500">{fmtGat(`(${pct}%)`)}</span>
                     </p>
                   </div>
                 );
