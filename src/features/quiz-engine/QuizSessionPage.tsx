@@ -74,6 +74,7 @@ import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arab
 import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
+import { ConceptLabPanel } from './ConceptLabPanel';
 import { normalizeSpeedQuadrant } from './speedQuadrantMeta';
 import { SessionSummaryView, type SessionAttemptRecord } from './SessionSummaryView';
 import { ReportQuestionModal } from '../mistakes/ReportQuestionModal';
@@ -1143,6 +1144,15 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                       },
                     })
                   }
+                />
+                <ConceptLabPanel
+                  track={routeState?.examSlug ?? contextExam?.slug ?? 'tahsili'}
+                  conceptId={extendedQuestion?.concept_id ?? null}
+                  skillId={currentQuestion.skill_id ?? null}
+                  subject={extendedQuestion?.subject ?? currentQuestion.subject ?? null}
+                  labConfigJson={(extendedQuestion as { lab_config_json?: unknown } | undefined)?.lab_config_json}
+                  distractorMap={extendedQuestion?.distractor_map as Record<string, string | undefined> | null | undefined}
+                  distractorExplanations={extendedQuestion?.distractor_explanations as Record<string, string | undefined> | null | undefined}
                 />
 
                 {evidenceQuote ? (
