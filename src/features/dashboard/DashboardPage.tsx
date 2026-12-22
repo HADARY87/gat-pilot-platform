@@ -198,9 +198,10 @@ function buildDashboardParentGroups(
         typeof sec?.weight === 'number' && Number.isFinite(sec.weight)
           ? Math.round(sec.weight * 100)
           : 25;
-      const key = `tahsili:${axisOrder}:${sk.section_id}:${titleAr}`;
+      const key = `tahsili:${titleAr}`;
       const existing = axisMap.get(key);
       if (existing) {
+        existing.axisOrder = Math.min(existing.axisOrder, axisOrder);
         existing.skills.push(sk);
       } else {
         axisMap.set(key, {
