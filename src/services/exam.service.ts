@@ -19,7 +19,7 @@ import type {
 } from '../types/domain';
 
 const EXAM_COLUMNS = 'id, slug, title_ar, is_active, created_at';
-const SECTION_COLUMNS = 'id, exam_id, slug, title_ar, default_question_sec, sort_order, created_at';
+const SECTION_COLUMNS = 'id, exam_id, slug, title_ar, default_question_sec, sort_order, weight, created_at';
 const ADMIN_QUESTION_COLUMNS =
   'id, exam_id, section_id, skill_id, question_type, stem_ar, media_rel_path, option_a, option_b, option_c, option_d, correct_option, explanation_ar, distractor_explanations, target_time_sec, difficulty_level, is_diagnostic_eligible, is_published, passage_text, audio_url, video_url, listening_script, quick_trick, audio_lang, is_explanation_complete, created_at';
 
@@ -71,16 +71,53 @@ export const examService = {
     const { data, error } = await supabase
       .from('skills')
       .select(
+        'id, exam_id, section_id, slug, title_ar, axis_ar, axis_order, sort_order, target_time_sec, video_url, video_start_sec, video_end_sec, video_duration_sec, is_video_ready, created_at'
+      )
+      .eq('exam_id', examId)
+      .order('axis_order', { ascending: true, nullsFirst: false })
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (!error) {
+      return (data ?? []) as Skill[];
+    }
+
+    // Safe fallback if `axis_ar` / `axis_order` / `sort_order` columns are not yet migrated
+    const fallback = await supabase
+      .from('skills')
+      .select(
         'id, exam_id, section_id, slug, title_ar, target_time_sec, video_url, video_start_sec, video_end_sec, video_duration_sec, is_video_ready, created_at'
       )
       .eq('exam_id', examId)
       .order('created_at', { ascending: true });
 
-    if (error) {
-      throw new Error(error.message);
+    if (fallback.error) {
+      throw new Error(fallback.error.message);
     }
 
-    return (data ?? []) as Skill[];
+    return (fallback.data ?? []) as Skill[];
+  },
+
+  /**
+   * Returns active, published `public.questions` counts grouped by `skill_id` for an exam
+   * via the read-only `get_exam_skill_question_counts` RPC (zero answer leak).
+   */
+  async getSkillQuestionCounts(examId: UUID): Promise<Record<UUID, number>> {
+    const { data, error } = await supabase.rpc('get_exam_skill_question_counts', {
+      p_exam_id: examId,
+    });
+
+    if (error || !Array.isArray(data)) {
+      return {};
+    }
+
+    const counts: Record<UUID, number> = {};
+    for (const row of data as Array<{ skill_id?: string | null; question_count?: number | null }>) {
+      if (row?.skill_id) {
+        counts[row.skill_id] = Math.max(0, Number(row.question_count ?? 0));
+      }
+    }
+    return counts;
   },
 
   async getExamCatalog(examSlug: string): Promise<ExamCatalog> {

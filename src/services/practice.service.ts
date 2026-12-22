@@ -4,7 +4,13 @@
 // ============================================================================
 
 import { supabase } from '../lib/supabaseClient';
-import { computeSessionScorePct, translateDbErrorToArabic } from '../lib/dbErrors';
+import {
+  classifyDbError,
+  computeSessionScorePct,
+  PracticeRpcError,
+  translateDbErrorToArabic,
+} from '../lib/dbErrors';
+import { stripBackticks } from '../utils/textSanitizer';
 import {
   deduplicateQuestionsByStem,
   isPublishedActiveQuestion,
@@ -189,12 +195,23 @@ export const practiceService = {
     });
 
     if (error) {
-      throw new Error(
-        translateDbErrorToArabic(error.message, 'تعذّر تحميل أسئلة الجلسة؛ يرجى المحاولة مجدداً.')
+      const classified = classifyDbError(
+        error.message,
+        'تعذّر تحميل أسئلة الجلسة؛ يرجى المحاولة مجدداً.'
       );
+      throw new PracticeRpcError(classified.message, classified.kind, error.code);
     }
 
-    const rawQuestions = (data ?? []) as PublicQuestion[];
+    const rawQuestions: PublicQuestion[] = ((data ?? []) as PublicQuestion[]).map((q) => ({
+      ...q,
+      stem_ar: stripBackticks(q.stem_ar),
+      option_a: stripBackticks(q.option_a),
+      option_b: stripBackticks(q.option_b),
+      option_c: stripBackticks(q.option_c),
+      option_d: stripBackticks(q.option_d),
+      quick_trick_ar: q.quick_trick_ar ? stripBackticks(q.quick_trick_ar) : q.quick_trick_ar,
+      core_solution: q.core_solution ? stripBackticks(q.core_solution) : q.core_solution,
+    }));
 
     // Hydrate optional STEP stimulus fields (listening_script, audio_url, passage_text, video_url)
     // in case the deployed get_quiz_questions RPC only returns the core columns.
@@ -486,7 +503,11 @@ export const practiceService = {
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      throw new Error(authError?.message ?? 'يرجى تسجيل الدخول لبدء الجلسة التدريبية.');
+      throw new PracticeRpcError(
+        'انتهت جلسة تسجيل الدخول أو أنك غير مسجل الدخول؛ يرجى تسجيل الدخول لبدء الجلسة التدريبية.',
+        'auth',
+        authError?.name
+      );
     }
 
     let { data, error } = await supabase
@@ -518,9 +539,11 @@ export const practiceService = {
     }
 
     if (error || !data) {
-      throw new Error(
-        translateDbErrorToArabic(error?.message, 'تعذّر إنشاء جلسة التدريب؛ يرجى إعادة المحاولة.')
+      const classified = classifyDbError(
+        error?.message,
+        'تعذّر إنشاء جلسة التدريب؛ يرجى إعادة المحاولة.'
       );
+      throw new PracticeRpcError(classified.message, classified.kind, error?.code);
     }
 
     return mapQuizSession(data as Record<string, unknown>);
@@ -537,6 +560,19 @@ export const practiceService = {
     timeSpentSec,
     flaggedForReview = false,
   }: SubmitQuestionAnswerParams): Promise<SubmitAnswerResult> {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new PracticeRpcError(
+        'انتهت جلسة تسجيل الدخول أو أنك غير مسجل الدخول؛ يرجى تسجيل الدخول لاعتماد إجابتك.',
+        'auth',
+        authError?.name
+      );
+    }
+
     const clampedTime = Math.min(Math.max(Math.round(timeSpentSec), 0), 300);
 
     const { data, error } = await supabase.rpc('submit_question_answer', {
@@ -548,18 +584,30 @@ export const practiceService = {
     });
 
     if (error || !data) {
-      throw new Error(error?.message ?? 'تعذّر إرسال الإجابة والتحقق منها.');
+      const classified = classifyDbError(
+        error?.message,
+        'تعذّر إرسال الإجابة والتحقق منها؛ يرجى المحاولة مرة أخرى.'
+      );
+      console.error('[submit_question_answer] RPC error', {
+        kind: classified.kind,
+        code: error?.code,
+        message: error?.message,
+      });
+      throw new PracticeRpcError(classified.message, classified.kind, error?.code);
     }
 
     const raw = data as Record<string, unknown>;
+    const serverTime = Number(raw.time_spent_sec);
+    const effectiveTime =
+      Number.isFinite(serverTime) && serverTime > 0 ? serverTime : clampedTime;
     const parsedResult: SubmitAnswerResult = {
       is_correct: Boolean(raw.is_correct),
       correct_option: raw.correct_option as SubmitAnswerResult['correct_option'],
       target_time_sec: Number(raw.target_time_sec),
-      time_spent_sec: Number(raw.time_spent_sec),
+      time_spent_sec: effectiveTime,
       speed_quadrant: raw.speed_quadrant as SubmitAnswerResult['speed_quadrant'],
-      explanation_ar: String(raw.explanation_ar ?? ''),
-      selected_distractor_reason: String(raw.selected_distractor_reason ?? ''),
+      explanation_ar: stripBackticks(String(raw.explanation_ar ?? '')),
+      selected_distractor_reason: stripBackticks(String(raw.selected_distractor_reason ?? '')),
     };
 
     // Cache server-verified solution locally for already-answered questions (used in Mistake Notebook reveal)

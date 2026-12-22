@@ -1,5 +1,5 @@
 import React from 'react';
-import { FALLBACK_EXAMS, useActiveExam } from '../context/ActiveExamContext';
+import { FALLBACK_EXAMS, sortExamsByTrackOrder, useActiveExam } from '../context/ActiveExamContext';
 import type { Exam } from '../types/domain';
 
 interface ExamSwitcherProps {
@@ -12,21 +12,43 @@ function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
   const lowerSlug = slug.toLowerCase();
   if (lowerSlug === 'gat' || /\bGAT\b/i.test(titleAr)) {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
         <span>قدرات</span>
-        <span dir="ltr" className="hidden font-en text-xs opacity-90 sm:inline-block">
+        <bdi
+          dir="ltr"
+          style={{ unicodeBidi: 'isolate' }}
+          className="hidden font-en text-xs opacity-90 tabular-nums sm:inline-block"
+        >
           GAT
-        </span>
+        </bdi>
+      </span>
+    );
+  }
+  if (lowerSlug === 'tahsili' || /تحصيلي|tahsili/i.test(titleAr)) {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span>تحصيلي</span>
+        <bdi
+          dir="ltr"
+          style={{ unicodeBidi: 'isolate' }}
+          className="hidden font-en text-xs opacity-90 tabular-nums sm:inline-block"
+        >
+          Tahsili
+        </bdi>
       </span>
     );
   }
   if (lowerSlug === 'step' || /\bSTEP\b/i.test(titleAr)) {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
         <span>ستيب</span>
-        <span dir="ltr" className="hidden font-en text-xs opacity-90 sm:inline-block">
+        <bdi
+          dir="ltr"
+          style={{ unicodeBidi: 'isolate' }}
+          className="hidden font-en text-xs opacity-90 tabular-nums sm:inline-block"
+        >
           STEP
-        </span>
+        </bdi>
       </span>
     );
   }
@@ -39,7 +61,7 @@ export const ExamSwitcher: React.FC<ExamSwitcherProps> = ({
   onSelectExam,
 }) => {
   const { exams: contextExams } = useActiveExam();
-  const exams = contextExams.length > 0 ? contextExams : FALLBACK_EXAMS;
+  const exams = sortExamsByTrackOrder(contextExams.length > 0 ? contextExams : FALLBACK_EXAMS);
   const currentId = selectedExamId ?? exams[0]?.id;
   const currentSlug = selectedExamSlug?.toLowerCase();
 

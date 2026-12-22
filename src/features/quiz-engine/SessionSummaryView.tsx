@@ -16,7 +16,11 @@ import {
   WrongAnswersReviewList,
   type ReviewQuestionItem,
 } from '../../components/quiz/WrongAnswersReviewList';
-import { ORDERED_QUADRANTS, SPEED_QUADRANT_META } from './speedQuadrantMeta';
+import {
+  normalizeSpeedQuadrant,
+  ORDERED_QUADRANTS,
+  SPEED_QUADRANT_META,
+} from './speedQuadrantMeta';
 
 export interface SessionAttemptRecord {
   questionId: UUID;
@@ -72,7 +76,13 @@ export function SessionSummaryView({
   };
 
   for (const item of attempts) {
-    quadrantCounts[item.result.speed_quadrant] += 1;
+    const effectiveQuadrant = normalizeSpeedQuadrant({
+      isCorrect: item.result.is_correct,
+      elapsedSec: item.result.time_spent_sec,
+      targetTimeSec: item.result.target_time_sec,
+      serverQuadrant: item.result.speed_quadrant,
+    });
+    quadrantCounts[effectiveQuadrant] += 1;
   }
 
   // Compute weakest skills from this session's attempts
@@ -92,7 +102,13 @@ export function SessionSummaryView({
     if (!item.result.is_correct) {
       existing.wrong += 1;
     }
-    if (item.result.speed_quadrant === 'slow_correct') {
+    const itemQuadrant = normalizeSpeedQuadrant({
+      isCorrect: item.result.is_correct,
+      elapsedSec: item.result.time_spent_sec,
+      targetTimeSec: item.result.target_time_sec,
+      serverQuadrant: item.result.speed_quadrant,
+    });
+    if (itemQuadrant === 'slow_correct') {
       existing.slowCorrect += 1;
     }
     existing.totalTime += item.result.time_spent_sec;

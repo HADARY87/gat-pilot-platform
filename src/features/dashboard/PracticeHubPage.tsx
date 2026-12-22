@@ -3,6 +3,7 @@ import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import { getTahsiliSkillMeta, normalizeTahsiliHeader } from '../../lib/tahsiliSkillMeta';
 import {
   BookOpen,
   ChevronDown,
@@ -35,7 +36,10 @@ export function PracticeHubPage() {
   const [selectedSectionFilter, setSelectedSectionFilter] = useState<string>('all');
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
-  const isStepExam = (activeExam?.slug ?? '').toLowerCase() === 'step';
+  const examSlugLower = (activeExam?.slug ?? '').toLowerCase();
+  const isGatExam = examSlugLower === 'gat';
+  const isStepExam = examSlugLower === 'step';
+  const isTahsiliExam = examSlugLower === 'tahsili';
   const examTitleAr = activeExam?.title_ar ?? 'اختبار القدرات العامة';
 
   const sectionsQuery = useQuery({
@@ -51,6 +55,15 @@ export function PracticeHubPage() {
     enabled: hasResolvedExamId,
     staleTime: 120_000,
   });
+
+  const skillQuestionCountsQuery = useQuery({
+    queryKey: ['exam-skill-question-counts', activeExam?.id],
+    queryFn: () => examService.getSkillQuestionCounts(activeExam!.id),
+    enabled: hasResolvedExamId,
+    staleTime: 5 * 60_000,
+  });
+
+  const skillQuestionCounts = skillQuestionCountsQuery.data ?? {};
 
   const analyticsQuery = useQuery({
     queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
@@ -247,13 +260,20 @@ export function PracticeHubPage() {
                       : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                   ].join(' ')}
                 >
-                  {sec.title_ar}
+                  {isTahsiliExam && sec.title_ar === 'الأحياء' ? 'الأحياء وعلوم البيئة' : sec.title_ar}
                 </button>
               ))}
             </div>
 
             {visibleSections.map((section) => {
-              const sectionSkills = skills.filter((sk) => sk.section_id === section.id);
+              const sectionSkills = skills
+                .filter((sk) => sk.section_id === section.id)
+                .sort((a, b) => {
+                  const aAxis = typeof a.axis_order === 'number' ? a.axis_order : 999;
+                  const bAxis = typeof b.axis_order === 'number' ? b.axis_order : 999;
+                  if (aAxis !== bAxis) return aAxis - bAxis;
+                  return (a.sort_order ?? 9999) - (b.sort_order ?? 9999);
+                });
               const sectionWeightPct =
                 typeof section.weight === 'number' && Number.isFinite(section.weight)
                   ? Math.round(section.weight * 100)
@@ -274,20 +294,25 @@ export function PracticeHubPage() {
                 >
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => setExpandedSectionId(isExpanded ? '__none__' : section.id)}
                     className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors hover:bg-slate-50"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm font-extrabold text-slate-900 sm:text-base">
-                          {section.title_ar}
+                          {isTahsiliExam && section.title_ar === 'الأحياء'
+                            ? 'الأحياء وعلوم البيئة'
+                            : section.title_ar}
                         </h3>
                         <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-extrabold text-emerald-800 tabular-nums">
-                          {fmtGat(`وزن القسم ${sectionWeightPct}%`)}
+                          {isGatExam ? fmtGat(`وزن القسم ${sectionWeightPct}%`) : `وزن القسم ${sectionWeightPct}%`}
                         </span>
                       </div>
                       <p className="text-xs text-slate-500">
-                        {fmtGat(`${sectionSkills.length} مهارة فرعية • الوزن النسبي للقسم ${sectionWeightPct}%`)}
+                        {isGatExam
+                          ? fmtGat(`${sectionSkills.length} مهارة فرعية • الوزن النسبي للقسم ${sectionWeightPct}%`)
+                          : `${sectionSkills.length} مهارة فرعية • الوزن النسبي للقسم ${sectionWeightPct}%`}
                       </p>
                     </div>
                     <ChevronDown
@@ -315,6 +340,14 @@ export function PracticeHubPage() {
                                   Math.min(100, Math.round((1 - metric.wrong_rate) * 100))
                                 )
                               : 0;
+                          const qCount = skillQuestionCounts[skill.id] ?? 0;
+                          const tahsiliMeta = isTahsiliExam
+                            ? getTahsiliSkillMeta({
+                                slug: skill.slug,
+                                titleAr: skill.title_ar,
+                                axisAr: skill.axis_ar,
+                              })
+                            : null;
 
                           return (
                             <div
@@ -325,18 +358,67 @@ export function PracticeHubPage() {
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-sm font-bold text-slate-900">
-                                      {stripAnswerHintSuffix(skill.title_ar)}
+                                      {tahsiliMeta
+                                        ? tahsiliMeta.topicTitleAr
+                                        : stripAnswerHintSuffix(skill.title_ar)}
                                     </span>
-                                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700 tabular-nums">
-                                      {fmtGat(`وزن المهارة ${skillSharePct}%`)}
-                                    </span>
+                                    {isTahsiliExam && skill.axis_ar ? (
+                                      <span className="inline-flex items-center rounded-md border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--brand-text)]">
+                                        {normalizeTahsiliHeader(skill.axis_ar)}
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                                        <span>وزن المهارة</span>
+                                        <bdi
+                                          dir="ltr"
+                                          style={{ unicodeBidi: 'isolate' }}
+                                          className="font-mono tabular-nums"
+                                        >
+                                          {isGatExam ? fmtGat(`${skillSharePct}%`) : `${skillSharePct}%`}
+                                        </bdi>
+                                      </span>
+                                    )}
+                                    {skillQuestionCountsQuery.isSuccess ? (
+                                      qCount > 0 ? (
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--brand-text)]">
+                                          <bdi
+                                            dir="ltr"
+                                            style={{ unicodeBidi: 'isolate' }}
+                                            className="font-mono tabular-nums"
+                                          >
+                                            {qCount}
+                                          </bdi>
+                                          <span>سؤال</span>
+                                        </span>
+                                      ) : (
+                                        <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                          تأسيس ومراجعة
+                                        </span>
+                                      )
+                                    ) : null}
                                   </div>
-                                  <span className="text-xs font-extrabold text-[var(--brand-text)]">
-                                    {metric && metric.attempts_count > 0
-                                      ? fmtGat(`إتقان ${masteryPct}%`)
-                                      : 'جديدة'}
+                                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--brand-text)]">
+                                    {metric && metric.attempts_count > 0 ? (
+                                      <>
+                                        <span>إتقان</span>
+                                        <bdi
+                                          dir="ltr"
+                                          style={{ unicodeBidi: 'isolate' }}
+                                          className="font-mono tabular-nums"
+                                        >
+                                          {isGatExam ? fmtGat(`${masteryPct}%`) : `${masteryPct}%`}
+                                        </bdi>
+                                      </>
+                                    ) : (
+                                      'جديدة'
+                                    )}
                                   </span>
                                 </div>
+                                {tahsiliMeta ? (
+                                  <p className="line-clamp-1 text-xs text-slate-500">
+                                    {tahsiliMeta.summaryAr}
+                                  </p>
+                                ) : null}
                                 <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                                   <div
                                     className="h-full rounded-full bg-[var(--brand-primary)] transition-all"
@@ -354,7 +436,7 @@ export function PracticeHubPage() {
                                   className="min-h-[42px]"
                                   startIcon={<Play className="h-3.5 w-3.5" />}
                                   onClick={() =>
-                                    launchPractice('daily_plan', [skill.id], skill.title_ar)
+                                    launchPractice('daily_plan', [skill.id], stripAnswerHintSuffix(skill.title_ar))
                                   }
                                 >
                                   تدرب على هذه المهارة

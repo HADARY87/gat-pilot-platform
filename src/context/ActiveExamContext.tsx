@@ -7,11 +7,32 @@ import type { Exam } from '../types/domain';
 const STORAGE_ID_KEY = 'gat_pilot_selected_exam_id';
 const STORAGE_SLUG_KEY = 'gat_pilot_selected_exam_slug';
 
+export const EXAM_TRACK_ORDER: Record<string, number> = {
+  gat: 0,
+  tahsili: 1,
+  step: 2,
+};
+
+export function sortExamsByTrackOrder(list: Exam[]): Exam[] {
+  return [...list].sort((a, b) => {
+    const orderA = EXAM_TRACK_ORDER[a.slug.toLowerCase()] ?? 99;
+    const orderB = EXAM_TRACK_ORDER[b.slug.toLowerCase()] ?? 99;
+    return orderA - orderB;
+  });
+}
+
 export const FALLBACK_EXAMS: Exam[] = [
   {
     id: 'fallback-gat',
     slug: 'gat',
     title_ar: 'اختبار القدرات العامة (GAT)',
+    is_active: true,
+    created_at: '',
+  },
+  {
+    id: 'fallback-tahsili',
+    slug: 'tahsili',
+    title_ar: 'اختبار التحصيلي (Tahsili)',
     is_active: true,
     created_at: '',
   },
@@ -33,7 +54,7 @@ export function mergeWithDefaultExams(dbExams: Exam[]): Exam[] {
       result.push(fallback);
     }
   }
-  return result;
+  return sortExamsByTrackOrder(result);
 }
 
 interface ActiveExamContextValue {
@@ -106,14 +127,19 @@ export const ActiveExamProvider: React.FC<{
     return exams[0] ?? null;
   }, [dbExams, exams, overrideExamId, overrideExamSlug, profileTargetExamId]);
 
-  // Sync adaptive brand color (`#059669` GAT emerald vs `#2563EB` STEP royal blue)
+  // Sync green-graded 3-track brand color (GAT #047857 -> Tahsili #15803D -> STEP #4D7C0F)
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const isStep = activeExam?.slug?.toLowerCase() === 'step';
-    document.documentElement.dataset.exam = isStep ? 'step' : 'gat';
+    const slug = activeExam?.slug?.toLowerCase();
+    const isStep = slug === 'step';
+    const isTahsili = slug === 'tahsili';
+    document.documentElement.dataset.exam = isStep ? 'step' : isTahsili ? 'tahsili' : 'gat';
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', isStep ? '#2563EB' : '#059669');
+      themeColorMeta.setAttribute(
+        'content',
+        isStep ? '#4D7C0F' : isTahsili ? '#15803D' : '#047857'
+      );
     }
   }, [activeExam?.slug]);
 

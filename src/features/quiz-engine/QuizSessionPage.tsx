@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,7 +15,17 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
-import { translateDbErrorToArabic } from '../../lib/dbErrors';
+import { classifyDbError, PracticeRpcError } from '../../lib/dbErrors';
+import { applyPageSeo } from '../../lib/pageSeo';
+import {
+  hasMissingDiagramReference,
+  isMeaningfulDistractorText,
+  MISSING_DIAGRAM_WARNING_AR,
+  normalizeOptionText,
+  resolveExamDisplayNameAr,
+  resolveTrackBadgeLabel,
+  stripBackticks,
+} from '../../utils/textSanitizer';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { formatStudentDisplayName } from '../../lib/privacy';
 import {
@@ -64,6 +74,7 @@ import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arab
 import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
+import { normalizeSpeedQuadrant } from './speedQuadrantMeta';
 import { SessionSummaryView, type SessionAttemptRecord } from './SessionSummaryView';
 import { ReportQuestionModal } from '../mistakes/ReportQuestionModal';
 
@@ -180,29 +191,31 @@ function deduplicateQuestions(lists: PublicQuestion[][], maxLimit: number): Publ
   return deduplicateQuestionsByStem(lists.flat(), maxLimit);
 }
 
-function translateQuizError(rawMessage: string): { text: string; isSubscriptionLocked: boolean } {
-  const lower = rawMessage.toLowerCase();
-  if (
-    lower.includes('active subscription required') ||
-    lower.includes('permission denied') ||
-    lower.includes('row-level security') ||
-    lower.includes('403') ||
-    lower.includes('forbidden')
-  ) {
-    return {
-      text: 'هذا الوضع يتطلب اشتراكاً نشطاً. يمكنك تفعيل كود الاشتراك من لوحة الطالب لفتح الجلسة والتدريب فوراً.',
-      isSubscriptionLocked: true,
-    };
+interface QuizErrorState {
+  text: string;
+  isSubscriptionLocked: boolean;
+  requiresLogin: boolean;
+}
+
+function translateQuizError(err: unknown): QuizErrorState {
+  if (err instanceof PracticeRpcError) {
+    if (err.kind === 'auth') {
+      return { text: err.message, isSubscriptionLocked: false, requiresLogin: true };
+    }
+    if (err.kind === 'subscription' || err.kind === 'permission') {
+      return { text: err.message, isSubscriptionLocked: true, requiresLogin: false };
+    }
+    return { text: err.message, isSubscriptionLocked: false, requiresLogin: false };
   }
-  if (lower.includes('unauthorized')) {
-    return {
-      text: 'انتهت جلسة تسجيل الدخول؛ يرجى تسجيل الدخول مرة أخرى.',
-      isSubscriptionLocked: false,
-    };
-  }
+  const rawMessage = err instanceof Error ? err.message : '';
+  const classified = classifyDbError(
+    rawMessage,
+    'حدث خطأ أثناء تحميل أسئلة الجلسة؛ يرجى إعادة المحاولة.'
+  );
   return {
-    text: translateDbErrorToArabic(rawMessage, 'حدث خطأ أثناء تحميل أسئلة الجلسة؛ يرجى إعادة المحاولة.'),
-    isSubscriptionLocked: false,
+    text: classified.message,
+    isSubscriptionLocked: classified.isSubscriptionLocked,
+    requiresLogin: classified.shouldRedirectToLogin,
   };
 }
 
@@ -210,15 +223,14 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
+  const { user, profile, isLoading: isAuthLoading } = useAuth();
   const { activeExam: contextExam } = useActiveExam();
 
   const routeState = (location.state as QuizLocationState | null) ?? null;
 
   const [isInitializing, setIsInitializing] = useState(true);
-  const [initError, setInitError] = useState<{ text: string; isSubscriptionLocked: boolean } | null>(
-    null
-  );
+  const [initError, setInitError] = useState<QuizErrorState | null>(null);
+  const questionStartMsMapRef = useRef<Map<UUID, number>>(new Map());
   const [session, setSession] = useState<QuizSession | null>(null);
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
   const [skillsById, setSkillsById] = useState<Record<UUID, Skill>>({});
@@ -229,6 +241,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitRequiresLogin, setSubmitRequiresLogin] = useState(false);
   const [currentFeedback, setCurrentFeedback] = useState<SubmitAnswerResult | null>(null);
   const [isSkillVideoOpen, setIsSkillVideoOpen] = useState(false);
 
@@ -238,8 +251,25 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const [completedSession, setCompletedSession] = useState<QuizSession | null>(null);
   const [sessionRunKey, setSessionRunKey] = useState(0);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [mediaLoadFailed, setMediaLoadFailed] = useState(false);
 
   const initializeSession = useCallback(async () => {
+    if (isAuthLoading) {
+      setIsInitializing(true);
+      return;
+    }
+    if (!user?.id) {
+      setIsInitializing(false);
+      setSession(null);
+      setQuestions([]);
+      setInitError({
+        text: 'يرجى تسجيل الدخول بحسابك أولاً لبدء جلسة التدريب وحفظ نتائجك.',
+        isSubscriptionLocked: false,
+        requiresLogin: true,
+      });
+      return;
+    }
+
     setIsInitializing(true);
     setInitError(null);
     setSession(null);
@@ -250,7 +280,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     setSelectedOption(null);
     setCurrentFeedback(null);
     setSubmitError(null);
+    setSubmitRequiresLogin(false);
     setElapsedSec(0);
+    questionStartMsMapRef.current.clear();
 
     try {
       const resolvedExamSlug = routeState?.examSlug ?? contextExam?.slug ?? '';
@@ -368,13 +400,13 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
       setQuestions(fetchedQuestions);
       setSession(createdSession);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      setInitError(translateQuizError(msg));
+      setInitError(translateQuizError(err));
     } finally {
       setIsInitializing(false);
     }
   }, [
     contextExam?.slug,
+    isAuthLoading,
     mode,
     profile?.target_exam_id,
     routeState?.dailyPlan,
@@ -430,24 +462,50 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
 
   const currentQuestion = questions[currentIndex] ?? null;
 
-  // Per-question independent live elapsed timer (capped at 300s per PRD 3.2)
+  // Anchor questionStartMs once per question.id on first actual display (never reset on re-render)
+  useEffect(() => {
+    if (!currentQuestion || completedSession || isInitializing) {
+      return;
+    }
+    const existingStart = questionStartMsMapRef.current.get(currentQuestion.id);
+    if (existingStart === undefined) {
+      const now = Date.now();
+      const backdatedStart = elapsedSec > 0 ? now - elapsedSec * 1000 : now;
+      questionStartMsMapRef.current.set(currentQuestion.id, backdatedStart);
+    }
+  }, [currentQuestion, completedSession, isInitializing, elapsedSec]);
+
+  // Per-question independent live elapsed timer derived from anchored start timestamp (capped at 300s)
   useEffect(() => {
     if (!currentQuestion || currentFeedback || completedSession || isInitializing) {
       return;
     }
+    const questionId = currentQuestion.id;
+    if (!questionStartMsMapRef.current.has(questionId)) {
+      const now = Date.now();
+      const backdatedStart = elapsedSec > 0 ? now - elapsedSec * 1000 : now;
+      questionStartMsMapRef.current.set(questionId, backdatedStart);
+    }
 
-    const timerId = window.setInterval(() => {
-      setElapsedSec((prev) => (prev < 300 ? prev + 1 : 300));
-    }, 1000);
+    const syncElapsed = () => {
+      const startMs = questionStartMsMapRef.current.get(questionId);
+      if (startMs === undefined) return;
+      const measured = Math.min(300, Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
+      setElapsedSec(measured);
+    };
+
+    syncElapsed();
+    const timerId = window.setInterval(syncElapsed, 500);
 
     return () => {
       window.clearInterval(timerId);
     };
   }, [currentQuestion, currentFeedback, completedSession, isInitializing]);
 
-  // Reset skill video toggle whenever question changes
+  // Reset skill video toggle & broken-diagram flag whenever question changes
   useEffect(() => {
     setIsSkillVideoOpen(false);
+    setMediaLoadFailed(false);
   }, [currentQuestion?.id]);
 
   const isEnglishQuestion = isEnglishContent(
@@ -466,6 +524,10 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
 
   const mediaUrl = useMemo(() => {
+    const directUrl = currentQuestion?.image_url?.trim();
+    if (directUrl) {
+      return directUrl;
+    }
     if (!currentQuestion?.media_rel_path) {
       return null;
     }
@@ -474,23 +536,58 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     } catch {
       return null;
     }
-  }, [currentQuestion?.media_rel_path]);
+  }, [currentQuestion?.image_url, currentQuestion?.media_rel_path]);
+
+  const isMissingDiagram = useMemo(
+    () => hasMissingDiagramReference(currentQuestion, mediaLoadFailed),
+    [currentQuestion, mediaLoadFailed]
+  );
+
+  const flagMissingAsset = useCallback(() => {
+    setIsReportModalOpen(true);
+  }, []);
 
   async function handleSelectAndSubmitOption(option: OptionKey) {
+    if (!user?.id) {
+      setSubmitError('يرجى تسجيل الدخول بحسابك أولاً لإرسال إجابتك.');
+      setSubmitRequiresLogin(true);
+      return;
+    }
     if (!session || !currentQuestion || isSubmitting || currentFeedback) {
       return;
     }
 
+    const anchoredStart = questionStartMsMapRef.current.get(currentQuestion.id);
+    const measuredElapsedSec = anchoredStart !== undefined
+      ? Math.min(300, Math.max(0, Math.floor((Date.now() - anchoredStart) / 1000)))
+      : Math.min(300, Math.max(0, elapsedSec));
+    setElapsedSec(measuredElapsedSec);
+
     setSelectedOption(option);
     setSubmitError(null);
+    setSubmitRequiresLogin(false);
     setIsSubmitting(true);
     try {
-      const feedback = await practiceService.submitQuestionAnswer({
+      const rawFeedback = await practiceService.submitQuestionAnswer({
         sessionId: session.id,
         questionId: currentQuestion.id,
         selectedOption: option,
-        timeSpentSec: elapsedSec,
+        timeSpentSec: measuredElapsedSec,
       });
+
+      const effectiveTimeSec = measuredElapsedSec > 0 ? measuredElapsedSec : rawFeedback.time_spent_sec;
+      const feedback: SubmitAnswerResult = {
+        ...rawFeedback,
+        explanation_ar: stripBackticks(rawFeedback.explanation_ar),
+        selected_distractor_reason: stripBackticks(rawFeedback.selected_distractor_reason),
+        time_spent_sec: effectiveTimeSec,
+        speed_quadrant: normalizeSpeedQuadrant({
+          isCorrect: rawFeedback.is_correct,
+          elapsedSec: effectiveTimeSec,
+          targetTimeSec: rawFeedback.target_time_sec || currentQuestion.target_time_sec,
+          serverQuadrant: rawFeedback.speed_quadrant,
+        }),
+      };
 
       setCurrentFeedback(feedback);
       setAttempts((prev) => [
@@ -507,12 +604,21 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
       void queryClient.invalidateQueries({ queryKey: ['student-analytics-overview'] });
     } catch (err) {
       setSelectedOption(null);
-      setSubmitError(
-        err instanceof Error ? err.message : 'تعذّر التحقق من الإجابة؛ يرجى المحاولة مجدداً.'
-      );
+      const classified = translateQuizError(err);
+      setSubmitError(classified.text);
+      setSubmitRequiresLogin(classified.requiresLogin);
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function handleSkipQuestion() {
+    if (currentIndex >= questions.length - 1 || currentFeedback) return;
+    setCurrentIndex((prev) => prev + 1);
+    setSelectedOption(null);
+    setCurrentFeedback(null);
+    setSubmitError(null);
+    setElapsedSec(0);
   }
 
   async function handleNextOrFinish() {
@@ -589,32 +695,47 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const extendedFeedback = currentFeedback as ExtendedSubmitAnswerResult | null;
   const extendedQuestion = currentQuestion as ExtendedPublicQuestion | null;
 
-  const evidenceQuote =
+  const evidenceQuote = stripBackticks(
     extendedFeedback?.evidence_quote?.trim() ||
-    extendedQuestion?.evidence_quote?.trim() ||
-    null;
+      extendedQuestion?.evidence_quote?.trim() ||
+      ''
+  ).trim() || null;
 
   const distractorEntries = useMemo(() => {
     const map =
       extendedFeedback?.distractor_explanations ??
       extendedQuestion?.distractor_explanations ??
+      extendedQuestion?.distractor_map ??
       null;
     if (!map || typeof map !== 'object') return [];
     return OPTION_KEYS.map((key) => ({
       key,
-      reason: typeof map[key] === 'string' ? map[key]!.trim() : '',
-    })).filter((entry) => entry.reason.length > 0);
-  }, [extendedFeedback?.distractor_explanations, extendedQuestion?.distractor_explanations]);
+      reason: typeof map[key] === 'string' ? stripBackticks(map[key]).trim() : '',
+    })).filter((entry) => isMeaningfulDistractorText(entry.reason));
+  }, [
+    extendedFeedback?.distractor_explanations,
+    extendedQuestion?.distractor_explanations,
+    extendedQuestion?.distractor_map,
+  ]);
 
   const activeExamSlugLower = (routeState?.examSlug ?? contextExam?.slug ?? 'gat').toLowerCase();
   const isGatSession = activeExamSlugLower === 'gat';
-  const activeExamSlugUpper = activeExamSlugLower.toUpperCase();
+  const activeExamDisplayName = resolveExamDisplayNameAr(activeExamSlugLower);
   const modeHeading =
     mode === 'diagnostic'
-      ? `الاختبار التشخيصي (${activeExamSlugUpper})`
+      ? `الاختبار التشخيصي (${activeExamDisplayName})`
       : routeState?.focusSectionTitleAr
-        ? `تدريب: ${routeState.focusSectionTitleAr}`
+        ? `تدريب: ${stripBackticks(routeState.focusSectionTitleAr)}`
         : 'جلسة التدريب اليومي التكيّفي';
+
+  useEffect(() => {
+    const pagePath = mode === 'diagnostic' ? '/practice/diagnostic' : '/practice/daily-plan';
+    applyPageSeo({
+      title: `${modeHeading} | منصة الصفوة التعليمية`,
+      description: `جلسة ${modeHeading} التفاعلية على منصة الصفوة التعليمية.`,
+      path: pagePath,
+    });
+  }, [mode, modeHeading]);
 
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900">
@@ -690,11 +811,23 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                 )}
               </div>
               <h2 className="text-base font-bold text-slate-900">
-                {initError.isSubscriptionLocked ? 'وضع مخصص للمشتركين' : 'تعذّر بدء الجلسة'}
+                {initError.requiresLogin
+                  ? 'تسجيل الدخول مطلوب'
+                  : initError.isSubscriptionLocked
+                    ? 'وضع مخصص للمشتركين'
+                    : 'تعذّر بدء الجلسة'}
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-slate-600">{initError.text}</p>
               <div className="mt-2 flex w-full max-w-xs flex-col gap-2.5">
-                {initError.isSubscriptionLocked ? (
+                {initError.requiresLogin ? (
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    onClick={() => navigate('/login', { state: { from: location } })}
+                  >
+                    تسجيل الدخول للمتابعة
+                  </Button>
+                ) : initError.isSubscriptionLocked ? (
                   <>
                     <Button
                       variant="primary"
@@ -804,10 +937,11 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="primary">
-                    {skillsById[currentQuestion.skill_id]?.title_ar ??
-                      ((routeState?.examSlug ?? contextExam?.slug ?? '').toLowerCase() === 'step'
-                        ? 'مهارة STEP'
-                        : 'مهارة قدرات')}
+                    {resolveTrackBadgeLabel({
+                      skillTitleAr: skillsById[currentQuestion.skill_id]?.title_ar,
+                      examSlug: routeState?.examSlug ?? contextExam?.slug,
+                      subject: currentQuestion.subject,
+                    })}
                   </Badge>
                   <Badge variant="neutral">
                     {currentQuestion.question_type === 'comparison' ? 'سؤال مقارنة' : 'اختيار من متعدد'}
@@ -844,7 +978,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               <CardContent className="space-y-5">
                 {/* Question Stem (RTL/LTR + Inter/IBM Plex + KaTeX) */}
                 <div
-                  dir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                  dir={isEnglishQuestion ? 'ltr' : 'auto'}
+                  style={{ unicodeBidi: 'isolate' }}
                   className={
                     isEnglishQuestion ? 'font-en text-left leading-relaxed' : 'text-start'
                   }
@@ -852,7 +987,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   <MathText
                     as="div"
                     className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                    text={currentDisplayedStem}
+                    text={normalizeOptionText(currentDisplayedStem)}
                     arabicNotation={isGatSession && !isEnglishQuestion}
                   />
                 </div>
@@ -863,7 +998,44 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     src={mediaUrl}
                     alt="شكل توضيحي للسؤال"
                     arabicNotation={isGatSession && !isEnglishQuestion}
+                    onLoadError={() => setMediaLoadFailed(true)}
                   />
+                ) : null}
+
+                {/* Missing or Broken Diagram Non-Blocking Warning Banner */}
+                {isMissingDiagram ? (
+                  <div
+                    role="note"
+                    dir="rtl"
+                    className="flex flex-col gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-3 text-xs font-medium text-amber-950 sm:flex-row sm:items-center sm:justify-between sm:text-sm"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                      <span>{MISSING_DIAGRAM_WARNING_AR}</span>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        startIcon={<Flag className="h-3.5 w-3.5" />}
+                        onClick={flagMissingAsset}
+                      >
+                        إبلاغ عن رسم ناقص
+                      </Button>
+                      {!currentFeedback && currentIndex < questions.length - 1 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          endIcon={<ChevronLeft className="h-3.5 w-3.5" />}
+                          onClick={handleSkipQuestion}
+                        >
+                          تجاوز السؤال
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
                 ) : null}
 
                 {/* 4 Options with >= 52px Mobile Touch Targets (Single-Click Immediate Selection) */}
@@ -878,10 +1050,12 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                       disabled={Boolean(currentFeedback) || isSubmitting}
                       onClick={() => void handleSelectAndSubmitOption(key)}
                     >
-                      <MathText
-                        text={getOptionText(currentQuestion, key)}
-                        arabicNotation={isGatSession && !isEnglishQuestion}
-                      />
+                      <span dir={isEnglishQuestion ? 'ltr' : 'auto'} style={{ unicodeBidi: 'isolate' }}>
+                        <MathText
+                          text={normalizeOptionText(getOptionText(currentQuestion, key))}
+                          arabicNotation={isGatSession && !isEnglishQuestion}
+                        />
+                      </span>
                     </OptionCard>
                   ))}
                 </div>
@@ -892,7 +1066,21 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 ps-3.5 pe-3.5 py-3 text-xs font-medium text-amber-900 sm:text-sm"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                    <span>{submitError}</span>
+                    <div className="space-y-1.5">
+                      <span>{submitError}</span>
+                      {submitRequiresLogin ? (
+                        <div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate('/login', { state: { from: location } })}
+                          >
+                            تسجيل الدخول الآن
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
               </CardContent>
@@ -930,6 +1118,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   selectedOption={selectedOption}
                   result={currentFeedback}
                   question={extendedQuestion}
+                  triggerHint={extendedQuestion?.trigger_hint ?? null}
+                  coreSolution={extendedQuestion?.core_solution ?? null}
                   examSlug={routeState?.examSlug ?? contextExam?.slug}
                   videoUrl={
                     currentQuestion.video_url ||
@@ -1001,10 +1191,12 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                               >
                                 ({isGatSession && !isEnglishQuestion ? GAT_ARABIC_OPTION_LABELS[key] : key})
                               </span>{' '}
-                              <MathText
-                                text={reason}
-                                arabicNotation={isGatSession && !isEnglishQuestion}
-                              />
+                              <span dir="auto" style={{ unicodeBidi: 'isolate' }}>
+                                <MathText
+                                  text={normalizeOptionText(reason)}
+                                  arabicNotation={isGatSession && !isEnglishQuestion}
+                                />
+                              </span>
                             </div>
                           );
                         })}

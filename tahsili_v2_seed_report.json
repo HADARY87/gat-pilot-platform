@@ -1,0 +1,13 @@
+{
+  "expected_from_gaps": 125,
+  "generated_rows": 125,
+  "existing_active_before": 475,
+  "projected_total_after_promote": 600,
+  "projected_options": {
+    "A": 150,
+    "B": 150,
+    "C": 150,
+    "D": 150
+  },
+  "dry_run": false
+}

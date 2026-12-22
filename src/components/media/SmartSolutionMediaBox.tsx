@@ -5,6 +5,7 @@ import { useQuestionSolutionQuery } from '../../services/aiMediaService';
 import { useAuth } from '../../features/auth';
 import { MathText } from '../math/MathText';
 import { formatStudentDisplayName } from '../../lib/privacy';
+import { stripBackticks } from '../../utils/textSanitizer';
 import { LiteSkillVideoPlayer } from './LiteSkillVideoPlayer';
 
 export interface QuickTrickCardProps {
@@ -45,7 +46,7 @@ export function QuickTrickCard({
   arabicNotation,
 }: QuickTrickCardProps) {
   const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
-  const quickTrick = solutionQuery.data?.quick_trick?.trim() || null;
+  const quickTrick = stripBackticks(solutionQuery.data?.quick_trick).trim() || null;
 
   if (!quickTrick || isDuplicateQuickTrick(quickTrick, explanationAr)) {
     return null;
@@ -99,7 +100,7 @@ export function SmartSolutionMediaBox({
   const solutionQuery = useQuestionSolutionQuery(questionId, Boolean(questionId));
   const solution = solutionQuery.data;
 
-  const rawQuickTrick = !hideQuickTrick ? solution?.quick_trick?.trim() || null : null;
+  const rawQuickTrick = !hideQuickTrick ? stripBackticks(solution?.quick_trick).trim() || null : null;
   const quickTrick =
     rawQuickTrick && !isDuplicateQuickTrick(rawQuickTrick, explanationAr)
       ? rawQuickTrick

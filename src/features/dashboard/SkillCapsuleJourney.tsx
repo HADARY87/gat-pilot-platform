@@ -1,3 +1,4 @@
+﻿import { sanitizeQuestionSvg } from '../../utils/sanitizeSvg';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
@@ -285,10 +286,17 @@ function groupSkillsByAxis(skills: SmartBridgeSkill[]): AxisGroup[] {
     }
   }
 
-  return Array.from(map.values()).sort((a, b) => {
-    if (a.axisOrder !== b.axisOrder) return a.axisOrder - b.axisOrder;
-    return a.axisTitleAr.localeCompare(b.axisTitleAr, 'ar');
-  });
+  return Array.from(map.values())
+    .map((group) => ({
+      ...group,
+      skills: [...group.skills].sort(
+        (a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999)
+      ),
+    }))
+    .sort((a, b) => {
+      if (a.axisOrder !== b.axisOrder) return a.axisOrder - b.axisOrder;
+      return a.axisTitleAr.localeCompare(b.axisTitleAr, 'ar');
+    });
 }
 
 function sanitizeSvgMarkup(rawSvg: string): string {
@@ -417,7 +425,7 @@ function R2SvgDiagramCard({
           className="r2-svg-stage overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-3"
           data-hint-visible={showHintLayer ? 'true' : 'false'}
           aria-label={`رسم توضيحي لمهارة ${skillTitleAr}`}
-          dangerouslySetInnerHTML={{ __html: svgMarkup }}
+          dangerouslySetInnerHTML={{ __html: sanitizeQuestionSvg(svgMarkup) ?? "" }}
         />
       ) : (
         <ResilientMediaImage
@@ -443,8 +451,10 @@ export interface SkillCapsuleJourneyProps {
   examSlug: string;
   examTitleAr: string;
   skill: SmartBridgeSkill;
-  /** Optional full list of active exam skills so the Smart Bridge can group by axis_order & axis_ar */
+  /** Optional full list of active exam skills so the Smart Bridge can group by `axis_order` & `axis_ar` */
   allSkills?: SmartBridgeSkill[];
+  /** Optional real count of published questions linked to this `skill_id` */
+  skillQuestionCount?: number | null;
   /** Optional handler to switch active skill directly from the axis-grouped navigator */
   onSelectSkill?: (skill: Skill) => void;
   /** Initial stage when opening the capsule (defaults to 'foundation' standalone worked example) */
@@ -463,6 +473,7 @@ export function SkillCapsuleJourney({
   examTitleAr,
   skill,
   allSkills,
+  skillQuestionCount = null,
   onSelectSkill,
   initialStage = 'foundation',
   stageRequestKey = 0,
@@ -709,7 +720,7 @@ export function SkillCapsuleJourney({
         examId,
         examSlug,
         focusSkillIds: [skill.id],
-        focusSectionTitleAr: skill.title_ar,
+        focusSectionTitleAr: stripAnswerHintSuffix(skill.title_ar),
         returnToFoundationSkillId: skill.id,
       },
     });
@@ -764,8 +775,7 @@ export function SkillCapsuleJourney({
         <div className="flex flex-wrap items-center gap-2">
           {skill.axis_ar ? (
             <Badge variant="neutral" size="sm">
-              {typeof skill.axis_order === 'number' ? fmtGat(`المحور ${skill.axis_order}: `) : ''}
-              {skill.axis_ar}
+              {skill.axis_ar === 'الأحياء' ? 'الأحياء وعلوم البيئة' : skill.axis_ar}
             </Badge>
           ) : null}
           <Badge variant="primary" size="md">
@@ -802,8 +812,10 @@ export function SkillCapsuleJourney({
                   {showAllSectionSkills
                     ? 'مهارات القسم الحالي'
                     : skill.axis_ar
-                      ? `مهارات محور: ${skill.axis_ar}`
-                      : 'خريطة المحاور والمهارات'}
+                      ? skill.axis_ar === 'الأحياء'
+                        ? 'الأحياء وعلوم البيئة'
+                        : skill.axis_ar
+                      : 'خريطة المهارات'}
                 </span>
                 {hasMoreSectionSkills ? (
                   <button
@@ -819,8 +831,7 @@ export function SkillCapsuleJourney({
                 {axisGroups.map((group) => (
                   <div key={`${group.axisOrder}-${group.axisTitleAr}`} className="space-y-1.5">
                     <div className="text-[11px] font-bold text-slate-500">
-                      {group.axisOrder < 999 ? fmtGat(`${group.axisOrder}. `) : ''}
-                      {group.axisTitleAr}
+                      {group.axisTitleAr === 'الأحياء' ? 'الأحياء وعلوم البيئة' : group.axisTitleAr}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {group.skills.map((item) => {
@@ -859,11 +870,17 @@ export function SkillCapsuleJourney({
         >
           <Card padding="md" className="space-y-4 border-[#E2E8F0] bg-white shadow-xs">
             <div className="space-y-1 text-start">
-              <p className="text-xs font-bold text-[var(--brand-primary)]">
-                شرح ومثال محلول • بطاقة التأسيس
+              <p className="flex flex-wrap items-center gap-1 text-xs font-bold text-[var(--brand-primary)]">
+                <span>شرح ومثال محلول</span>
+                <bdi aria-hidden="true" style={{ unicodeBidi: 'isolate' }} className="mx-1 inline-block opacity-70">
+                  •
+                </bdi>
+                <span>بطاقة التأسيس</span>
               </p>
               <h2 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
-                {isGatExam ? fmtGat(foundationLesson?.title_ar?.trim() || skill.title_ar) : (foundationLesson?.title_ar?.trim() || skill.title_ar)}
+                {isGatExam
+                  ? fmtGat(stripAnswerHintSuffix(foundationLesson?.title_ar?.trim() || skill.title_ar))
+                  : stripAnswerHintSuffix(foundationLesson?.title_ar?.trim() || skill.title_ar)}
               </h2>
             </div>
 
@@ -1005,7 +1022,7 @@ export function SkillCapsuleJourney({
               </div>
             ) : null}
 
-            {/* Primary Action CTA underneath Worked Example -> Transition to 3 Practice Questions */}
+            {/* Primary Action CTA underneath Worked Example -> Transition to Practice Questions */}
             <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:justify-center">
               <Button
                 variant="primary"
@@ -1013,7 +1030,11 @@ export function SkillCapsuleJourney({
                 startIcon={<Play className="h-4 w-4 fill-current" />}
                 onClick={() => setStage('questions')}
               >
-                {fmtGat('ابدأ 3 أسئلة')}
+                {typeof skillQuestionCount === 'number' && skillQuestionCount > 0
+                  ? isGatExam
+                    ? fmtGat(`ابدأ التدريب (${Math.min(3, skillQuestionCount)} أسئلة)`)
+                    : `ابدأ التدريب (${Math.min(3, skillQuestionCount)} أسئلة)`
+                  : 'ابدأ الأسئلة التطبيقية'}
               </Button>
               <Button
                 variant="outline"
@@ -1028,7 +1049,7 @@ export function SkillCapsuleJourney({
         </div>
       ) : null}
 
-      {/* Stage B: 3 Live Skill Application Questions */}
+      {/* Stage B: Live Skill Application Questions */}
       {stage === 'questions' ? (
         isLoadingQuestions ? (
           <Card
@@ -1037,7 +1058,7 @@ export function SkillCapsuleJourney({
           >
             <Loader2 className="h-8 w-8 animate-spin text-[var(--brand-primary)]" />
             <p className="text-sm font-semibold text-slate-700">
-              {fmtGat(`جارٍ تجهيز 3 أسئلة تطبيقية لمهارة «${stripAnswerHintSuffix(skill.title_ar)}»...`)}
+              {`جارٍ تجهيز الأسئلة التطبيقية لمهارة «${stripAnswerHintSuffix(skill.title_ar)}»...`}
             </p>
           </Card>
         ) : loadError ? (
@@ -1398,3 +1419,4 @@ function profileName(v: string | null): string | null {
   const t = v?.trim();
   return t ? t : null;
 }
+

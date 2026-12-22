@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
+import { PracticeRpcError } from '../../lib/dbErrors';
+import { resolveTrackBadgeLabel } from '../../utils/textSanitizer';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -229,7 +231,10 @@ export function MistakeReviewSession({
       } catch (err) {
         if (!active) return;
         const msg = err instanceof Error ? err.message : '';
-        const isLocked = msg.toLowerCase().includes('active subscription required');
+        const isLocked =
+          err instanceof PracticeRpcError
+            ? err.kind === 'subscription' || err.kind === 'permission'
+            : msg.toLowerCase().includes('active subscription required');
         setLoadError({
           text: isLocked
             ? 'جلسة مراجعة دفتر الأخطاء تتطلب اشتراكاً نشطاً. يمكنك تفعيل كود الاشتراك من لوحة الطالب.'
@@ -467,7 +472,11 @@ export function MistakeReviewSession({
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="primary">
-              {skillsById[currentQuestion.skill_id]?.title_ar ?? 'مهارة قدرات'}
+              {resolveTrackBadgeLabel({
+                skillTitleAr: skillsById[currentQuestion.skill_id]?.title_ar,
+                examSlug: exam.slug,
+                subject: currentQuestion.subject,
+              })}
             </Badge>
             <Badge variant="info">{fmtGat(`المرحلة الحالية: ${prevStage} / 3`)}</Badge>
           </div>

@@ -1,3 +1,4 @@
+﻿import { sanitizeRichHtml } from '../../utils/sanitizeSvg';
 import { Fragment, useMemo } from 'react';
 import katex from 'katex';
 import { useActiveExam } from '../../context/ActiveExamContext';
@@ -442,7 +443,12 @@ export function MathText({
     >
       {renderedSegments.map((segment, index) => {
         if (segment.type === 'text') {
-          return renderPlainTextWithIsolatedMath(segment.value, index, effectiveArabicNotation);
+          const prevIsMath = index > 0 && renderedSegments[index - 1]?.type !== 'text';
+          const value =
+            prevIsMath && /^\s*؟/.test(segment.value)
+              ? segment.value.replace(/^\s*(?!\u200F)؟/, '\u200F؟')
+              : segment.value;
+          return renderPlainTextWithIsolatedMath(value, index, effectiveArabicNotation);
         }
 
         if (segment.type === 'block-math') {
@@ -452,7 +458,7 @@ export function MathText({
               dir="ltr"
               style={{ unicodeBidi: 'isolate' }}
               className="my-2.5 block max-w-full overflow-x-auto py-1 text-center"
-              dangerouslySetInnerHTML={{ __html: segment.html }}
+              dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(segment.html) }}
             />
           );
         }
@@ -463,7 +469,7 @@ export function MathText({
             dir="ltr"
             style={{ unicodeBidi: 'isolate' }}
             className="mx-1 inline-block max-w-full overflow-x-auto align-middle"
-            dangerouslySetInnerHTML={{ __html: segment.html }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(segment.html) }}
           />
         );
       })}

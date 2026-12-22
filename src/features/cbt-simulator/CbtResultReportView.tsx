@@ -12,6 +12,7 @@ import {
   BarChart3,
 } from 'lucide-react';
 import { buildMediaUrl } from '../../lib/media';
+import { resolveTrackBadgeLabel } from '../../utils/textSanitizer';
 import type {
   OptionKey,
   PublicQuestion,
@@ -140,7 +141,7 @@ export function CbtResultReportView({
     return Array.from(map.entries())
       .map(([skillId, s]) => ({
         skillId,
-        titleAr: skillsById[skillId]?.title_ar ?? 'مهارة قدرات',
+        titleAr: resolveTrackBadgeLabel({ skillTitleAr: skillsById[skillId]?.title_ar, examSlug }),
         total: s.total,
         correct: s.correct,
         accuracyPct: Math.round((s.correct / s.total) * 100),
@@ -384,7 +385,11 @@ export function CbtResultReportView({
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="neutral">{fmtGat(`سؤال ${originalIndex + 1}`)}</Badge>
                   <Badge variant="primary">
-                    {skillsById[item.question.skill_id]?.title_ar ?? 'مهارة قدرات'}
+                    {resolveTrackBadgeLabel({
+                      skillTitleAr: skillsById[item.question.skill_id]?.title_ar,
+                      examSlug,
+                      subject: item.question.subject,
+                    })}
                   </Badge>
                   {quadrantMeta ? (
                     <Badge variant={quadrantMeta.badgeVariant}>{quadrantMeta.titleAr}</Badge>

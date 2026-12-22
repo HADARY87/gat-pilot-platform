@@ -1,3 +1,9 @@
+import {
+  formatExponentsAndLimits,
+  isolateMathAndUnits,
+  stripBackticks,
+} from '../utils/textSanitizer';
+
 /**
  * Shared frontend text sanitizer for question stems, reading passages, options,
  * explanations, and quick tricks.
@@ -112,6 +118,7 @@ export function sanitizeQuestionText(raw: string | null | undefined): string {
   }
 
   cleaned = refineCommitteePhrasing(cleaned);
+  cleaned = isolateMathAndUnits(formatExponentsAndLimits(stripBackticks(cleaned)));
 
   // Clean up redundant spaces/newlines left after stripping tags or editorial clauses
   return cleaned

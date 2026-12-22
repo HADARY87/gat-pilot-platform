@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import { getTahsiliSkillMeta, normalizeTahsiliHeader } from '../../lib/tahsiliSkillMeta';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import {
   CheckCircle2,
@@ -161,7 +162,8 @@ const GAT_SLUG_TO_GROUP_KEY = new Map<string, string>(
 function buildDashboardParentGroups(
   filteredSkills: Skill[],
   sections: Section[],
-  isStepExam: boolean
+  isStepExam: boolean,
+  isTahsiliExam: boolean
 ): DashboardParentSkillGroup[] {
   if (filteredSkills.length === 0) return [];
 
@@ -174,6 +176,54 @@ function buildDashboardParentGroups(
         titleAr: `${b.titleAr} (${b.titleEn})`,
         weightLabel: `${b.weightPct}%`,
         skills: b.skills,
+      }));
+  }
+
+  if (isTahsiliExam) {
+    const sectionById = new Map(sections.map((s) => [s.id, s] as const));
+    const axisMap = new Map<
+      string,
+      { axisOrder: number; titleAr: string; weightLabel: string; skills: Skill[] }
+    >();
+
+    for (const sk of filteredSkills) {
+      const sec = sectionById.get(sk.section_id);
+      const axisOrder =
+        typeof sk.axis_order === 'number' && Number.isFinite(sk.axis_order)
+          ? sk.axis_order
+          : (sec?.sort_order ?? 999);
+      const rawTitleAr = sk.axis_ar?.trim() || sec?.title_ar || 'مهارات التحصيلي';
+      const titleAr = normalizeTahsiliHeader(rawTitleAr);
+      const weightPct =
+        typeof sec?.weight === 'number' && Number.isFinite(sec.weight)
+          ? Math.round(sec.weight * 100)
+          : 25;
+      const key = `tahsili:${axisOrder}:${sk.section_id}:${titleAr}`;
+      const existing = axisMap.get(key);
+      if (existing) {
+        existing.skills.push(sk);
+      } else {
+        axisMap.set(key, {
+          axisOrder,
+          titleAr,
+          weightLabel: `${weightPct}%`,
+          skills: [sk],
+        });
+      }
+    }
+
+    return Array.from(axisMap.entries())
+      .sort((a, b) => {
+        if (a[1].axisOrder !== b[1].axisOrder) return a[1].axisOrder - b[1].axisOrder;
+        return a[1].titleAr.localeCompare(b[1].titleAr, 'ar');
+      })
+      .map(([key, group]) => ({
+        key,
+        titleAr: group.titleAr,
+        weightLabel: group.weightLabel,
+        skills: [...group.skills].sort(
+          (a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999)
+        ),
       }));
   }
 
@@ -271,6 +321,15 @@ export function DashboardPage() {
     staleTime: 15 * 60_000,
   });
 
+  const skillQuestionCountsQuery = useQuery({
+    queryKey: ['exam-skill-question-counts', activeExam?.id],
+    queryFn: () => examService.getSkillQuestionCounts(activeExam!.id),
+    enabled: hasResolvedExamId,
+    staleTime: 5 * 60_000,
+  });
+
+  const skillQuestionCounts = skillQuestionCountsQuery.data ?? {};
+
   const analyticsQuery = useQuery({
     queryKey: ['student-analytics-overview', activeExam?.id, user?.id],
     queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
@@ -295,6 +354,7 @@ export function DashboardPage() {
   const examSlugLower = (activeExam?.slug ?? '').toLowerCase();
   const isGatExam = examSlugLower === 'gat';
   const isStepExam = examSlugLower === 'step';
+  const isTahsiliExam = examSlugLower === 'tahsili';
 
   const filteredSkills = useMemo(
     () =>
@@ -305,8 +365,8 @@ export function DashboardPage() {
   );
 
   const parentGroups = useMemo(
-    () => buildDashboardParentGroups(filteredSkills, sections, isStepExam),
-    [filteredSkills, sections, isStepExam]
+    () => buildDashboardParentGroups(filteredSkills, sections, isStepExam, isTahsiliExam),
+    [filteredSkills, sections, isStepExam, isTahsiliExam]
   );
 
   function toggleParentGroup(groupKey: string) {
@@ -414,6 +474,11 @@ export function DashboardPage() {
               examTitleAr={examTitleAr}
               skill={selectedSkill}
               allSkills={skills.filter((sk) => sk.section_id === selectedSkill.section_id)}
+              skillQuestionCount={
+                skillQuestionCountsQuery.isSuccess
+                  ? (skillQuestionCounts[selectedSkill.id] ?? 0)
+                  : null
+              }
               onSelectSkill={(sk) => openSkillCapsule(sk, 'foundation')}
               initialStage={capsuleInitialStage}
               stageRequestKey={stageRequestKey}
@@ -473,10 +538,28 @@ export function DashboardPage() {
                     ) : null}
                   </div>
                   <h2 className="text-base font-extrabold text-[#090D16] sm:text-lg">
-                    {activeSkill ? activeSkill.title_ar : 'ابدأ خطتك التدريبية اليومية'}
+                    {activeSkill
+                      ? isTahsiliExam
+                        ? getTahsiliSkillMeta({
+                            slug: activeSkill.slug,
+                            titleAr: normalizeTahsiliHeader(activeSkill.title_ar),
+                            axisAr: activeSkill.axis_ar,
+                          }).topicTitleAr
+                        : stripAnswerHintSuffix(activeSkill.title_ar)
+                      : 'ابدأ خطتك التدريبية اليومية'}
                   </h2>
                   <p className="text-xs text-slate-600">
-                    شرح سريع للمهارة ثم 3 أسئلة تطبيقية مباشرة دون تشتيت.
+                    {activeSkill && isTahsiliExam
+                      ? getTahsiliSkillMeta({
+                          slug: activeSkill.slug,
+                          titleAr: normalizeTahsiliHeader(activeSkill.title_ar),
+                          axisAr: activeSkill.axis_ar,
+                        }).summaryAr
+                      : activeSkill &&
+                          skillQuestionCountsQuery.isSuccess &&
+                          (skillQuestionCounts[activeSkill.id] ?? 0) > 0
+                        ? `شرح سريع للمهارة مع ${skillQuestionCounts[activeSkill.id]} أسئلة تطبيقية مباشرة دون تشتيت.`
+                        : 'شرح سريع للمهارة مع أسئلة تطبيقية مباشرة دون تشتيت.'}
                   </p>
                 </div>
 
@@ -543,7 +626,10 @@ export function DashboardPage() {
                           : 'border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50',
                       ].join(' ')}
                     >
-                      {sec.title_ar} ({`${secCount} مهارة`})
+                      {isTahsiliExam && sec.title_ar === 'الأحياء'
+                        ? 'الأحياء وعلوم البيئة'
+                        : sec.title_ar}{' '}
+                      ({`${secCount} مهارة`})
                     </button>
                   );
                 })}
@@ -594,9 +680,13 @@ export function DashboardPage() {
                         {isGroupCompleted ? (
                           <CheckCircle2 className="h-4 w-4" />
                         ) : (
-                          <span dir="ltr" className={isGatExam ? '' : 'font-en'}>
+                          <bdi
+                            dir="ltr"
+                            style={{ unicodeBidi: 'isolate' }}
+                            className={`tabular-nums ${isGatExam ? '' : 'font-en'}`.trim()}
+                          >
                             {fmtGat(String(groupIdx + 1))}
-                          </span>
+                          </bdi>
                         )}
                       </span>
 
@@ -624,9 +714,13 @@ export function DashboardPage() {
                               </h2>
                               {group.weightLabel ? (
                                 <Badge variant="info" size="sm">
-                                  <span dir="ltr" className="font-en">
+                                  <bdi
+                                    dir="ltr"
+                                    style={{ unicodeBidi: 'isolate' }}
+                                    className="font-en tabular-nums"
+                                  >
                                     {group.weightLabel}
-                                  </span>
+                                  </bdi>
                                 </Badge>
                               ) : null}
                               {isGroupActive ? (
@@ -644,10 +738,26 @@ export function DashboardPage() {
                               ) : null}
                             </div>
 
-                            <p className="text-xs font-semibold text-slate-600">
-                              {fmtGat(
-                                `${group.skills.length} مهارات فرعية • مكتمل ${completedInGroup} من ${group.skills.length}`
-                              )}
+                            <p className="flex flex-wrap items-center gap-1 text-xs font-semibold text-slate-600">
+                              <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="tabular-nums">
+                                {fmtGat(String(group.skills.length))}
+                              </bdi>
+                              <span>مهارات فرعية</span>
+                              <bdi
+                                aria-hidden="true"
+                                style={{ unicodeBidi: 'isolate' }}
+                                className="mx-1 inline-block text-slate-400"
+                              >
+                                •
+                              </bdi>
+                              <span>مكتمل</span>
+                              <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="tabular-nums">
+                                {fmtGat(String(completedInGroup))}
+                              </bdi>
+                              <span>من</span>
+                              <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="tabular-nums">
+                                {fmtGat(String(group.skills.length))}
+                              </bdi>
                             </p>
                           </div>
 
@@ -672,6 +782,13 @@ export function DashboardPage() {
                               const isActive = skill.id === activeSkillId;
                               const hasVideo = Boolean(skill.video_url?.trim());
                               const mastery = getSkillMasteryBadge(metric);
+                              const tahsiliMeta = isTahsiliExam
+                                ? getTahsiliSkillMeta({
+                                    slug: skill.slug,
+                                    titleAr: skill.title_ar,
+                                    axisAr: skill.axis_ar,
+                                  })
+                                : null;
 
                               return (
                                 <button
@@ -690,7 +807,9 @@ export function DashboardPage() {
                                   <div className="min-w-0 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <h3 className="text-xs font-extrabold text-[#090D16] sm:text-sm">
-                                        {stripAnswerHintSuffix(skill.title_ar)}
+                                        {tahsiliMeta
+                                          ? tahsiliMeta.topicTitleAr
+                                          : stripAnswerHintSuffix(skill.title_ar)}
                                       </h3>
 
                                       {isActive ? (
@@ -713,6 +832,12 @@ export function DashboardPage() {
                                       ) : null}
                                     </div>
 
+                                    {tahsiliMeta ? (
+                                      <p className="line-clamp-1 text-[11px] font-medium text-slate-500">
+                                        {tahsiliMeta.summaryAr}
+                                      </p>
+                                    ) : null}
+
                                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 sm:text-xs">
                                       {hasVideo ? (
                                         <span className="inline-flex items-center gap-1 font-semibold text-[var(--brand-primary)]">
@@ -720,15 +845,56 @@ export function DashboardPage() {
                                           <span>فيديو شرح في دقيقة</span>
                                         </span>
                                       ) : null}
-                                      <span>
-                                        {metric && metric.attempts_count > 0
-                                          ? fmtGat(
-                                              `دقتك: ${Math.round(
-                                                (metric.correct_count / metric.attempts_count) * 100
-                                              )}% (${metric.attempts_count} أسئلة)`
-                                            )
-                                          : fmtGat('3 أسئلة تطبيقية مباشرة')}
-                                      </span>
+                                      {metric && metric.attempts_count > 0 ? (
+                                        <span className="inline-flex items-center gap-1">
+                                          <span>دقتك:</span>
+                                          <bdi
+                                            dir="ltr"
+                                            style={{ unicodeBidi: 'isolate' }}
+                                            className="font-mono font-semibold tabular-nums"
+                                          >
+                                            {isGatExam
+                                              ? fmtGat(
+                                                  `${Math.round(
+                                                    (metric.correct_count / metric.attempts_count) * 100
+                                                  )}%`
+                                                )
+                                              : `${Math.round(
+                                                  (metric.correct_count / metric.attempts_count) * 100
+                                                )}%`}
+                                          </bdi>
+                                          <span>(</span>
+                                          <bdi
+                                            dir="ltr"
+                                            style={{ unicodeBidi: 'isolate' }}
+                                            className="font-mono tabular-nums"
+                                          >
+                                            {isGatExam
+                                              ? fmtGat(String(metric.attempts_count))
+                                              : metric.attempts_count}
+                                          </bdi>
+                                          <span>أسئلة)</span>
+                                        </span>
+                                      ) : skillQuestionCountsQuery.isSuccess ? (
+                                        (skillQuestionCounts[skill.id] ?? 0) > 0 ? (
+                                          <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                            <bdi
+                                              dir="ltr"
+                                              style={{ unicodeBidi: 'isolate' }}
+                                              className="font-mono tabular-nums"
+                                            >
+                                              {skillQuestionCounts[skill.id]}
+                                            </bdi>
+                                            <span>سؤال متاح</span>
+                                          </span>
+                                        ) : (
+                                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                            تأسيس ومراجعة
+                                          </span>
+                                        )
+                                      ) : (
+                                        <span>جاهز للتدريب</span>
+                                      )}
                                     </div>
                                   </div>
 

@@ -61,3 +61,37 @@ export const ORDERED_QUADRANTS: SpeedQuadrant[] = [
   'rushed_wrong',
   'slow_wrong',
 ];
+
+/**
+ * Matches the DB rushing threshold (`target_time_sec * 0.5`) while guaranteeing
+ * that `rushed_wrong` is NEVER assigned when `elapsedSec <= 0`.
+ */
+export function resolveRushedThresholdSec(targetTimeSec: number): number {
+  const safeTarget = Number.isFinite(targetTimeSec) && targetTimeSec > 0 ? targetTimeSec : 60;
+  return safeTarget * 0.5;
+}
+
+export function normalizeSpeedQuadrant(params: {
+  isCorrect: boolean;
+  elapsedSec: number;
+  targetTimeSec: number;
+  serverQuadrant?: SpeedQuadrant | null;
+}): SpeedQuadrant {
+  const safeElapsed = Number.isFinite(params.elapsedSec) ? Math.max(0, Math.round(params.elapsedSec)) : 0;
+  const safeTarget =
+    Number.isFinite(params.targetTimeSec) && params.targetTimeSec > 0 ? params.targetTimeSec : 60;
+
+  if (params.isCorrect) {
+    if (safeElapsed > 0) {
+      return safeElapsed <= safeTarget ? 'fast_correct' : 'slow_correct';
+    }
+    return params.serverQuadrant === 'slow_correct' ? 'slow_correct' : 'fast_correct';
+  }
+
+  // Only classify as `rushed_wrong` when elapsedSec is strictly positive and below threshold
+  const threshold = resolveRushedThresholdSec(safeTarget);
+  if (safeElapsed > 0 && safeElapsed < threshold) {
+    return 'rushed_wrong';
+  }
+  return 'slow_wrong';
+}

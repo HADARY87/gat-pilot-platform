@@ -20,6 +20,7 @@ import {
 import { analyticsService, errorReasonService, examService, practiceService } from '../../services';
 import type { DetailedStudentMistake } from '../../services/practice.service';
 import { isEnglishContent } from '../../lib/textDirection';
+import { resolveTrackBadgeLabel } from '../../utils/textSanitizer';
 import { buildMediaUrl } from '../../lib/media';
 import { formatArabicPoints, formatArabicQuestions } from '../../lib/arabicPlural';
 import { GAT_ARABIC_OPTION_LABELS } from '../../lib/arabicNotation';
@@ -480,9 +481,10 @@ export function MistakeNotebookPage() {
                 {displayedMistakes.map((mistake) => {
                   const skill = skillsById[mistake.skill_id];
                   const isGatExam = (activeExam?.slug ?? '').toLowerCase() === 'gat';
-                  const defaultSkillLabel =
-                    (activeExam?.slug ?? '').toLowerCase() === 'step' ? 'مهارة STEP' : 'مهارة قدرات';
-                  const skillTitle = mistake.skill_title_ar || skill?.title_ar || defaultSkillLabel;
+                  const skillTitle = resolveTrackBadgeLabel({
+                    skillTitleAr: mistake.skill_title_ar || skill?.title_ar,
+                    examSlug: activeExam?.slug,
+                  });
                   const hasOptions = Boolean(
                     mistake.option_a || mistake.option_b || mistake.option_c || mistake.option_d
                   );

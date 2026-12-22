@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { BookOpen, CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
+import {
+  normalizeOptionText,
+  resolveDistractorTrapMessage,
+} from '../../utils/textSanitizer';
 import type {
   DistractorExplanations,
   OptionKey,
@@ -17,13 +21,20 @@ import {
 } from '../../components/quiz/VideoExplanationModal';
 import { QuickTrickCard, SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
 import { MistakeAutopsyBar } from '../mistakes/MistakeAutopsyBar';
-import { ARABIC_OPTION_NAMES, SPEED_QUADRANT_META } from './speedQuadrantMeta';
+import {
+  ARABIC_OPTION_NAMES,
+  normalizeSpeedQuadrant,
+  SPEED_QUADRANT_META,
+} from './speedQuadrantMeta';
 
 export interface AnswerFeedbackPanelProps {
   questionId?: UUID;
   selectedOption: OptionKey;
   result: SubmitAnswerResult;
-  question?: { distractor_explanations?: DistractorExplanations | null } | null;
+  question?: {
+    distractor_explanations?: DistractorExplanations | null;
+    distractor_map?: DistractorExplanations | null;
+  } | null;
   videoUrl?: string | null;
   examSlug?: string | null;
   onReviewExplanation?: () => void;
@@ -54,11 +65,34 @@ export function AnswerFeedbackPanel({
     : ARABIC_OPTION_NAMES[result.correct_option];
 
   const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const quadrant = SPEED_QUADRANT_META[result.speed_quadrant];
-  const specificDistractorText =
-    question?.distractor_explanations?.[selectedOption]?.trim() ||
-    result.selected_distractor_reason?.trim() ||
-    '';
+
+  const safeElapsedSec = Number.isFinite(result.time_spent_sec)
+    ? Math.max(0, Math.round(result.time_spent_sec))
+    : 0;
+  const effectiveQuadrantKey = normalizeSpeedQuadrant({
+    isCorrect: result.is_correct,
+    elapsedSec: safeElapsedSec,
+    targetTimeSec: result.target_time_sec,
+    serverQuadrant: result.speed_quadrant,
+  });
+  const quadrant = SPEED_QUADRANT_META[effectiveQuadrantKey];
+
+  const cleanExplanation = normalizeOptionText(result.explanation_ar);
+  const cleanCoreSolution = coreSolution ? normalizeOptionText(coreSolution) : '';
+  const cleanTriggerHint = triggerHint ? normalizeOptionText(triggerHint) : '';
+
+  const trapAlert = resolveDistractorTrapMessage({
+    candidates: [
+      question?.distractor_explanations?.[selectedOption],
+      question?.distractor_map?.[selectedOption],
+      result.selected_distractor_reason,
+    ],
+    selectedOptionLabel: selectedOptionDisplay,
+    correctOptionLabel: correctOptionDisplay,
+    explanationAr: cleanCoreSolution || cleanExplanation,
+  });
+  const isolatedTrapText = normalizeOptionText(trapAlert.text);
+
   const cleanVideoUrl = videoUrl?.trim() ? videoUrl.trim() : null;
 
   return (
@@ -97,7 +131,7 @@ export function AnswerFeedbackPanel({
         <div className="flex flex-col gap-1.5 rounded-xl border border-white/80 bg-white/80 ps-3 pe-3 py-2.5 text-xs text-slate-700 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <Clock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
           <span>
-            زمنك في هذا السؤال: <strong className="text-slate-900">{fmtGat(`${result.time_spent_sec} ثانية`)}</strong>
+            زمنك في هذا السؤال: <strong className="text-slate-900">{fmtGat(`${safeElapsedSec} ثانية`)}</strong>
           </span>
           <span className="text-slate-300">|</span>
           <span>
@@ -113,7 +147,7 @@ export function AnswerFeedbackPanel({
         {/* Quick Trick Card above Detailed Explanation */}
         <QuickTrickCard
           questionId={questionId}
-          explanationAr={result.explanation_ar}
+          explanationAr={cleanExplanation}
           arabicNotation={isGatExam}
         />
 
@@ -127,20 +161,19 @@ export function AnswerFeedbackPanel({
             <div className="flex items-center gap-2 text-xs font-bold text-amber-900 sm:text-sm">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
               <span>
-                {specificDistractorText
+                {trapAlert.hasSpecificReason
                   ? `تنبيه فخ شائع — لماذا الخيار (${selectedOptionDisplay}) مضلل؟`
                   : 'تنبيه فخ شائع'}
               </span>
             </div>
-            <MathText
-              as="div"
-              className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
-              text={
-                specificDistractorText ||
-                `فخ شائع يقع فيه كثير من الطلاب عند التسرّع في الخيار (${selectedOptionDisplay}) — راجع مفتاح الحل أدناه لتتجنبه في الاختبار.`
-              }
-              arabicNotation={isGatExam}
-            />
+            <div dir="auto" style={{ unicodeBidi: 'isolate' }}>
+              <MathText
+                as="div"
+                className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
+                text={isolatedTrapText}
+                arabicNotation={isGatExam}
+              />
+            </div>
           </div>
         ) : null}
 
@@ -156,24 +189,30 @@ export function AnswerFeedbackPanel({
               <WatchVideoButton onClick={() => setIsVideoOpen(true)} />
             ) : null}
           </div>
-          {triggerHint ? (
-            <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
+          {cleanTriggerHint ? (
+            <div
+              dir="auto"
+              style={{ unicodeBidi: 'isolate' }}
+              className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950"
+            >
               <strong className="text-emerald-900">المفتاح الذهني: </strong>
-              <MathText as="span" text={triggerHint} arabicNotation={isGatExam} />
+              <MathText as="span" text={cleanTriggerHint} arabicNotation={isGatExam} />
             </div>
           ) : null}
-          <MathText
-            as="div"
-            className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
-            text={coreSolution || result.explanation_ar}
-            arabicNotation={isGatExam}
-          />
+          <div dir="auto" style={{ unicodeBidi: 'isolate' }}>
+            <MathText
+              as="div"
+              className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
+              text={cleanCoreSolution || cleanExplanation}
+              arabicNotation={isGatExam}
+            />
+          </div>
           <div className="mt-3">
             <SmartSolutionMediaBox
               questionId={questionId}
               fallbackVideoUrl={cleanVideoUrl}
               hideQuickTrick
-              explanationAr={result.explanation_ar}
+              explanationAr={cleanExplanation}
               arabicNotation={isGatExam}
             />
           </div>
@@ -209,4 +248,3 @@ export function AnswerFeedbackPanel({
     </Card>
   );
 }
-

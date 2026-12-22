@@ -3,6 +3,7 @@ import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import { resolveTrackBadgeLabel, stripBackticks } from '../../utils/textSanitizer';
 import {
   ArrowRight,
   Award,
@@ -463,7 +464,14 @@ export function PublicDiagnosticPage() {
             <Card padding="md">
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="primary">{stripAnswerHintSuffix(currentQuestion.skill_title_ar)}</Badge>
+                  <Badge variant="primary">
+                    {resolveTrackBadgeLabel({
+                      skillTitleAr: currentQuestion.skill_title_ar
+                        ? stripAnswerHintSuffix(currentQuestion.skill_title_ar)
+                        : null,
+                      examSlug: selectedExam,
+                    })}
+                  </Badge>
                   <Badge variant="neutral">
                     {fmtGat(`السؤال ${currentIndex + 1} من ${questions.length}`)}
                   </Badge>
@@ -482,7 +490,7 @@ export function PublicDiagnosticPage() {
                   <MathText
                     as="div"
                     className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                    text={extractedAudio.cleanedStem || currentQuestion.stem_ar}
+                    text={stripBackticks(extractedAudio.cleanedStem || currentQuestion.stem_ar)}
                     arabicNotation={isGatDiagnostic && !isEnglishQuestion}
                   />
                 </div>
@@ -513,7 +521,7 @@ export function PublicDiagnosticPage() {
                         }
                       >
                         <MathText
-                          text={getOptionText(currentQuestion, key)}
+                          text={stripBackticks(getOptionText(currentQuestion, key))}
                           arabicNotation={isGatDiagnostic && !isEnglishQuestion}
                         />
                       </OptionCard>

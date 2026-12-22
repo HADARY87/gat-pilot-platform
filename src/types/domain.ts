@@ -68,6 +68,9 @@ export interface Skill {
   section_id: UUID;
   slug: string;
   title_ar: string;
+  axis_ar?: string | null;
+  axis_order?: number | null;
+  sort_order?: number | null;
   target_time_sec: number;
   video_url?: string | null;
   video_start_sec?: number | null;
@@ -99,12 +102,22 @@ export interface PublicQuestion {
   question_type: QuestionType;
   stem_ar: string;
   media_rel_path: string | null;
+  image_url?: string | null;
+  diagram_svg?: string | null;
   option_a: string;
   option_b: string;
   option_c: string;
   option_d: string;
   target_time_sec: number;
   difficulty_level: DifficultyLevel;
+  /** Optional Tahsili / multi-track metadata fields */
+  subject?: string | null;
+  grade_level?: number | string | null;
+  concept_id?: string | null;
+  trigger_hint?: string | null;
+  core_solution?: string | null;
+  quick_trick_ar?: string | null;
+  distractor_map?: DistractorExplanations | null;
   /** Optional STEP / reading comprehension, listening, video & modular bank lifecycle fields */
   passage_text?: string | null;
   reading_passage?: string | null;

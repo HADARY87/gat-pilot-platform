@@ -22,7 +22,13 @@ import {
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
 import { buildMediaUrl } from '../../lib/media';
-import { translateDbErrorToArabic } from '../../lib/dbErrors';
+import { PracticeRpcError, translateDbErrorToArabic } from '../../lib/dbErrors';
+import { applyPageSeo } from '../../lib/pageSeo';
+import {
+  normalizeOptionText,
+  resolveExamDisplayNameAr,
+  resolveTrackBadgeLabel,
+} from '../../utils/textSanitizer';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
@@ -277,6 +283,7 @@ export function CbtSimulatorPage() {
   const durationLimitSecRef = useRef<number | null>(null);
   const endsAtMsRef = useRef<number | null>(null);
   const questionEnteredAtMsRef = useRef<number | null>(null);
+  const questionStartMsMapRef = useRef<Map<UUID, number>>(new Map());
 
   // Load exam catalog dynamically (Guardrail 5)
   useEffect(() => {
@@ -399,6 +406,7 @@ export function CbtSimulatorPage() {
       durationLimitSecRef.current = null;
       endsAtMsRef.current = null;
       questionEnteredAtMsRef.current = null;
+      questionStartMsMapRef.current.clear();
 
       try {
         const presetConfig = getCbtPresetConfig(effectivePreset, exam.slug);
@@ -461,6 +469,9 @@ export function CbtSimulatorPage() {
         durationLimitSecRef.current = durationLimitSec;
         endsAtMsRef.current = startedAtMs + durationLimitSec * 1000;
         questionEnteredAtMsRef.current = startedAtMs;
+        if (fetchedQuestions[0]) {
+          questionStartMsMapRef.current.set(fetchedQuestions[0].id, startedAtMs);
+        }
         setSession(createdSession);
         setQuestions(fetchedQuestions);
         setCurrentIndex(0);
@@ -474,8 +485,15 @@ export function CbtSimulatorPage() {
         setIsZenMode(false);
         setPhase('running');
       } catch (err) {
+        if (err instanceof PracticeRpcError && err.kind === 'auth') {
+          navigate('/login');
+          return;
+        }
+        const isLocked =
+          err instanceof PracticeRpcError
+            ? err.kind === 'subscription' || err.kind === 'permission'
+            : (err instanceof Error ? err.message : '').toLowerCase().includes('active subscription required');
         const msg = err instanceof Error ? err.message : '';
-        const isLocked = msg.toLowerCase().includes('active subscription required');
         setErrorState({
           text: isLocked
             ? 'محاكي اختبار قياس المحوسب (CBT) مخصص للمشتركين. فعّل اشتراكك أو رمز التفعيل من لوحة الطالب أو صفحة الباقات لفتحه.'
@@ -512,10 +530,16 @@ export function CbtSimulatorPage() {
   const navigateToQuestion = useCallback(
     (targetIndex: number) => {
       flushCurrentQuestionElapsed();
-      setCurrentIndex(Math.max(0, Math.min(questions.length - 1, targetIndex)));
-      questionEnteredAtMsRef.current = Date.now();
+      const clamped = Math.max(0, Math.min(questions.length - 1, targetIndex));
+      setCurrentIndex(clamped);
+      const now = Date.now();
+      questionEnteredAtMsRef.current = now;
+      const nextQ = questions[clamped];
+      if (nextQ && !questionStartMsMapRef.current.has(nextQ.id)) {
+        questionStartMsMapRef.current.set(nextQ.id, now);
+      }
     },
-    [flushCurrentQuestionElapsed, questions.length]
+    [flushCurrentQuestionElapsed, questions]
   );
 
   const finalizeAndGradeCbt = useCallback(
@@ -675,6 +699,16 @@ export function CbtSimulatorPage() {
       void finalizeAndGradeCbt(true);
     }
   }, [phase, remainingSec, finalizeAndGradeCbt]);
+
+  // Keep browser document.title synced with active CBT route & exam track
+  useEffect(() => {
+    const examNameAr = resolveExamDisplayNameAr(exam?.slug ?? contextExam?.slug);
+    applyPageSeo({
+      title: `محاكي الاختبار (${examNameAr}) | منصة الصفوة التعليمية`,
+      description: `محاكي اختبار ${examNameAr} المحوسب بالزمن الرسمي على منصة الصفوة التعليمية.`,
+      path: '/practice/cbt',
+    });
+  }, [exam?.slug, contextExam?.slug]);
 
   // Sync Zen Exam Mode attribute to hide global mobile bottom nav cleanly
   useEffect(() => {
@@ -1383,8 +1417,11 @@ export function CbtSimulatorPage() {
                       {`السؤال ${currentIndex + 1} من ${questions.length}`}
                     </Badge>
                     <Badge variant="primary">
-                      {skillsById[currentQuestion.skill_id]?.title_ar ??
-                        ((exam?.slug ?? '').toLowerCase() === 'step' ? 'مهارة STEP' : 'مهارة قدرات')}
+                      {resolveTrackBadgeLabel({
+                        skillTitleAr: skillsById[currentQuestion.skill_id]?.title_ar,
+                        examSlug: exam?.slug,
+                        subject: currentQuestion.subject,
+                      })}
                     </Badge>
                   </div>
 
@@ -1411,7 +1448,8 @@ export function CbtSimulatorPage() {
 
                 <CardContent className="space-y-5">
                   <div
-                    dir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                    dir={isEnglishQuestion ? 'ltr' : 'auto'}
+                    style={{ unicodeBidi: 'isolate' }}
                     className={
                       isEnglishQuestion ? 'font-en text-left leading-relaxed' : 'text-start'
                     }
@@ -1419,7 +1457,7 @@ export function CbtSimulatorPage() {
                     <MathText
                       as="div"
                       className="text-base font-semibold leading-loose text-slate-900 sm:text-lg"
-                      text={currentDisplayedStem}
+                      text={normalizeOptionText(currentDisplayedStem)}
                       arabicNotation={isGatExam && !isEnglishQuestion}
                     />
                   </div>
@@ -1451,10 +1489,12 @@ export function CbtSimulatorPage() {
                             setAnswersByQuestionId(updated);
                           }}
                         >
-                          <MathText
-                            text={getOptionText(currentQuestion, key)}
-                            arabicNotation={isGatExam && !isEnglishQuestion}
-                          />
+                          <span dir={isEnglishQuestion ? 'ltr' : 'auto'} style={{ unicodeBidi: 'isolate' }}>
+                            <MathText
+                              text={normalizeOptionText(getOptionText(currentQuestion, key))}
+                              arabicNotation={isGatExam && !isEnglishQuestion}
+                            />
+                          </span>
                         </OptionCard>
                       );
                     })}

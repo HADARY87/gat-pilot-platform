@@ -1,4 +1,5 @@
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import { isMeaningfulDistractorText, stripBackticks } from '../../utils/textSanitizer';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useMemo, useState } from 'react';
 import {
@@ -224,7 +225,7 @@ export function WrongAnswersReviewList({
                     <MathText
                       as="div"
                       className="text-sm font-bold leading-loose text-slate-900 sm:text-base"
-                      text={cleanedStem}
+                      text={stripBackticks(cleanedStem)}
                       arabicNotation={isGatExam && !isEnglish}
                     />
                   </div>
@@ -277,7 +278,7 @@ export function WrongAnswersReviewList({
                             <MathText
                               as="span"
                               className="min-w-0 flex-1 leading-relaxed"
-                              text={getOptionText(item.question, key)}
+                              text={stripBackticks(getOptionText(item.question, key))}
                               arabicNotation={isGatExam && !isEnglish}
                             />
                           </div>
@@ -312,7 +313,7 @@ export function WrongAnswersReviewList({
                           <MathText
                             as="div"
                             className="mt-1 text-slate-800"
-                            text={item.explanationAr}
+                            text={stripBackticks(item.explanationAr)}
                             arabicNotation={isGatExam && !isEnglish}
                           />
                         </div>
@@ -331,9 +332,9 @@ export function WrongAnswersReviewList({
                       </div>
                     )}
 
-                    {!item.isCorrect && item.distractorReason ? (
+                    {!item.isCorrect && isMeaningfulDistractorText(item.distractorReason) ? (
                       <p className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-900">
-                        <strong>لماذا كان اختيارك غير صحيح:</strong> {item.distractorReason}
+                        <strong>لماذا كان اختيارك غير صحيح:</strong> {stripBackticks(item.distractorReason)}
                       </p>
                     ) : null}
 

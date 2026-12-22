@@ -19,29 +19,40 @@
 }
 
 :root {
-  /* Daytime-First Bright Saudi Identity — Default: GAT Bright Emerald (#059669) */
-  --brand-primary: #059669;
-  --brand-primary-hover: #047857;
-  --brand-primary-active: #065f46;
+  /* Green-Graded 3-Track Scale — 1. GAT Deep Emerald Green (#047857, H161) */
+  --brand-primary: #047857;
+  --brand-primary-hover: #065f46;
+  --brand-primary-active: #064e3b;
   --brand-soft: #ecfdf5;
   --brand-border: #a7f3d0;
   --brand-text: #065f46;
-  --brand-ring: rgba(5, 150, 105, 0.25);
+  --brand-ring: rgba(4, 120, 87, 0.25);
 
   /* Semantic accents */
   --accent-amber: #f59e0b;
   --accent-coral: #e11d48;
 }
 
+:root[data-exam='tahsili'] {
+  /* Green-Graded 3-Track Scale — 2. Tahsili Jade/Pine Green (#15803D, H142) */
+  --brand-primary: #15803d;
+  --brand-primary-hover: #166534;
+  --brand-primary-active: #14532d;
+  --brand-soft: #f0fdf4;
+  --brand-border: #bbf7d0;
+  --brand-text: #166534;
+  --brand-ring: rgba(21, 128, 61, 0.25);
+}
+
 :root[data-exam='step'] {
-  /* Adaptive Identity for STEP — Bright Royal/Sky Blue (#2563EB) */
-  --brand-primary: #2563eb;
-  --brand-primary-hover: #1d4ed8;
-  --brand-primary-active: #1e40af;
-  --brand-soft: #eff6ff;
-  --brand-border: #bfdbfe;
-  --brand-text: #1e40af;
-  --brand-ring: rgba(37, 99, 235, 0.25);
+  /* Green-Graded 3-Track Scale — 3. STEP Olive/Leaf Green (#4D7C0F, H86) */
+  --brand-primary: #4d7c0f;
+  --brand-primary-hover: #3f6212;
+  --brand-primary-active: #365314;
+  --brand-soft: #f7fee7;
+  --brand-border: #d9f99d;
+  --brand-text: #365314;
+  --brand-ring: rgba(77, 124, 15, 0.25);
 }
 
 @layer base {

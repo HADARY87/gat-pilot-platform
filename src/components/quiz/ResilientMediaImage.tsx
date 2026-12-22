@@ -9,6 +9,8 @@ export interface ResilientMediaImageProps {
   className?: string;
   /** Optional GAT mode: localizes SVG diagram digits (`٠-٩`) & variables (`س, ص, ع`). Auto-enabled for GAT; never touches STEP. */
   arabicNotation?: boolean;
+  /** Optional callback invoked when the image fails to load even after fallback. */
+  onLoadError?: () => void;
 }
 
 function resolveStaticQuestionSvgFallback(src: string): string | null {
@@ -39,6 +41,7 @@ export function ResilientMediaImage({
   alt = 'شكل توضيحي للسؤال',
   className = 'mx-auto max-h-64 w-auto rounded-lg object-contain',
   arabicNotation,
+  onLoadError,
 }: ResilientMediaImageProps) {
   const { activeExam } = useActiveExam();
   const effectiveArabicNotation =
@@ -151,6 +154,7 @@ export function ResilientMediaImage({
               setUseUpstreamFallback(true);
             } else {
               setHasError(true);
+              onLoadError?.();
             }
           }}
           className={className}
