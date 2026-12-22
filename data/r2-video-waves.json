@@ -1,0 +1,16 @@
+{
+  "bucket": "alsafwa-media",
+  "pilot_sample": {
+    "concept_id": "tahsili-math-g10-c01",
+    "skill_id": "math-linear-functions",
+    "r2_key": "tahsili/math/tahsili-math-g10-c01.mp4",
+    "duration_sec": 95,
+    "loudness_lufs": -14.93,
+    "status": "sample_ready"
+  },
+  "waves": [
+    { "wave": 1, "target_concepts": 45, "scope": "core-high-weight", "status": "planned" },
+    { "wave": 2, "target_concepts": 45, "scope": "secondary-applied", "status": "planned" },
+    { "wave": 3, "target_concepts": 40, "scope": "long-tail-and-step-gat-bridge", "status": "planned" }
+  ]
+}

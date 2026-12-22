@@ -1,0 +1,1305 @@
+{
+  "total": 130,
+  "concepts": [
+    {
+      "concept_id": "tahsili-math-g10-c01",
+      "slug": "tahsili-math-g10-c01",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 1",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c01.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g10-c02",
+      "slug": "tahsili-math-g10-c02",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 2",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c02.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g10-c03",
+      "slug": "tahsili-math-g10-c03",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 3",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c03.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g10-c04",
+      "slug": "tahsili-math-g10-c04",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 4",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c04.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g10-c05",
+      "slug": "tahsili-math-g10-c05",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 5",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c05.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g10-c06",
+      "slug": "tahsili-math-g10-c06",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 6",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c06.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g10-c07",
+      "slug": "tahsili-math-g10-c07",
+      "subject": "math",
+      "grade_level": 10,
+      "title_ar": "مفهوم math صف 10 رقم 7",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g10-c07.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c08",
+      "slug": "tahsili-math-g11-c08",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 8",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c08.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c09",
+      "slug": "tahsili-math-g11-c09",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 9",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c09.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c10",
+      "slug": "tahsili-math-g11-c10",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 10",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c10.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c11",
+      "slug": "tahsili-math-g11-c11",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 11",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c11.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c12",
+      "slug": "tahsili-math-g11-c12",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 12",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c12.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c13",
+      "slug": "tahsili-math-g11-c13",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 13",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c13.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c14",
+      "slug": "tahsili-math-g11-c14",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 14",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c14.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c15",
+      "slug": "tahsili-math-g11-c15",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 15",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c15.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c16",
+      "slug": "tahsili-math-g11-c16",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 16",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c16.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c17",
+      "slug": "tahsili-math-g11-c17",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 17",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c17.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g11-c18",
+      "slug": "tahsili-math-g11-c18",
+      "subject": "math",
+      "grade_level": 11,
+      "title_ar": "مفهوم math صف 11 رقم 18",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g11-c18.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c19",
+      "slug": "tahsili-math-g12-c19",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 19",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c19.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c20",
+      "slug": "tahsili-math-g12-c20",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 20",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c20.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c21",
+      "slug": "tahsili-math-g12-c21",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 21",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c21.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c22",
+      "slug": "tahsili-math-g12-c22",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 22",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c22.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c23",
+      "slug": "tahsili-math-g12-c23",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 23",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c23.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c24",
+      "slug": "tahsili-math-g12-c24",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 24",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c24.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c25",
+      "slug": "tahsili-math-g12-c25",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 25",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c25.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c26",
+      "slug": "tahsili-math-g12-c26",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 26",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c26.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c27",
+      "slug": "tahsili-math-g12-c27",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 27",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c27.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c28",
+      "slug": "tahsili-math-g12-c28",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 28",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c28.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c29",
+      "slug": "tahsili-math-g12-c29",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 29",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c29.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c30",
+      "slug": "tahsili-math-g12-c30",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 30",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c30.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c31",
+      "slug": "tahsili-math-g12-c31",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 31",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c31.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c32",
+      "slug": "tahsili-math-g12-c32",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 32",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c32.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c33",
+      "slug": "tahsili-math-g12-c33",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 33",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c33.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c34",
+      "slug": "tahsili-math-g12-c34",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 34",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c34.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c35",
+      "slug": "tahsili-math-g12-c35",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 35",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c35.mp4"
+    },
+    {
+      "concept_id": "tahsili-math-g12-c36",
+      "slug": "tahsili-math-g12-c36",
+      "subject": "math",
+      "grade_level": 12,
+      "title_ar": "مفهوم math صف 12 رقم 36",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/math/tahsili-math-g12-c36.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g10-c01",
+      "slug": "tahsili-physics-g10-c01",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "مفهوم physics صف 10 رقم 1",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g10-c01.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g10-c02",
+      "slug": "tahsili-physics-g10-c02",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "مفهوم physics صف 10 رقم 2",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g10-c02.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g10-c03",
+      "slug": "tahsili-physics-g10-c03",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "مفهوم physics صف 10 رقم 3",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g10-c03.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g10-c04",
+      "slug": "tahsili-physics-g10-c04",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "مفهوم physics صف 10 رقم 4",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g10-c04.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g10-c05",
+      "slug": "tahsili-physics-g10-c05",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "مفهوم physics صف 10 رقم 5",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g10-c05.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g10-c06",
+      "slug": "tahsili-physics-g10-c06",
+      "subject": "physics",
+      "grade_level": 10,
+      "title_ar": "مفهوم physics صف 10 رقم 6",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g10-c06.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c07",
+      "slug": "tahsili-physics-g11-c07",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 7",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c07.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c08",
+      "slug": "tahsili-physics-g11-c08",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 8",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c08.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c09",
+      "slug": "tahsili-physics-g11-c09",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 9",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c09.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c10",
+      "slug": "tahsili-physics-g11-c10",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 10",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c10.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c11",
+      "slug": "tahsili-physics-g11-c11",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 11",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c11.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c12",
+      "slug": "tahsili-physics-g11-c12",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 12",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c12.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c13",
+      "slug": "tahsili-physics-g11-c13",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 13",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c13.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c14",
+      "slug": "tahsili-physics-g11-c14",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 14",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c14.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c15",
+      "slug": "tahsili-physics-g11-c15",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 15",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c15.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g11-c16",
+      "slug": "tahsili-physics-g11-c16",
+      "subject": "physics",
+      "grade_level": 11,
+      "title_ar": "مفهوم physics صف 11 رقم 16",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g11-c16.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c17",
+      "slug": "tahsili-physics-g12-c17",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 17",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c17.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c18",
+      "slug": "tahsili-physics-g12-c18",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 18",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c18.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c19",
+      "slug": "tahsili-physics-g12-c19",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 19",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c19.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c20",
+      "slug": "tahsili-physics-g12-c20",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 20",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c20.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c21",
+      "slug": "tahsili-physics-g12-c21",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 21",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c21.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c22",
+      "slug": "tahsili-physics-g12-c22",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 22",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c22.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c23",
+      "slug": "tahsili-physics-g12-c23",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 23",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c23.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c24",
+      "slug": "tahsili-physics-g12-c24",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 24",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c24.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c25",
+      "slug": "tahsili-physics-g12-c25",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 25",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c25.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c26",
+      "slug": "tahsili-physics-g12-c26",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 26",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c26.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c27",
+      "slug": "tahsili-physics-g12-c27",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 27",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c27.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c28",
+      "slug": "tahsili-physics-g12-c28",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 28",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c28.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c29",
+      "slug": "tahsili-physics-g12-c29",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 29",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c29.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c30",
+      "slug": "tahsili-physics-g12-c30",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 30",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c30.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c31",
+      "slug": "tahsili-physics-g12-c31",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 31",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c31.mp4"
+    },
+    {
+      "concept_id": "tahsili-physics-g12-c32",
+      "slug": "tahsili-physics-g12-c32",
+      "subject": "physics",
+      "grade_level": 12,
+      "title_ar": "مفهوم physics صف 12 رقم 32",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/physics/tahsili-physics-g12-c32.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g10-c01",
+      "slug": "tahsili-chemistry-g10-c01",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "مفهوم chemistry صف 10 رقم 1",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g10-c01.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g10-c02",
+      "slug": "tahsili-chemistry-g10-c02",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "مفهوم chemistry صف 10 رقم 2",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g10-c02.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g10-c03",
+      "slug": "tahsili-chemistry-g10-c03",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "مفهوم chemistry صف 10 رقم 3",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g10-c03.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g10-c04",
+      "slug": "tahsili-chemistry-g10-c04",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "مفهوم chemistry صف 10 رقم 4",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g10-c04.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g10-c05",
+      "slug": "tahsili-chemistry-g10-c05",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "مفهوم chemistry صف 10 رقم 5",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g10-c05.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g10-c06",
+      "slug": "tahsili-chemistry-g10-c06",
+      "subject": "chemistry",
+      "grade_level": 10,
+      "title_ar": "مفهوم chemistry صف 10 رقم 6",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g10-c06.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c07",
+      "slug": "tahsili-chemistry-g11-c07",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 7",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c07.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c08",
+      "slug": "tahsili-chemistry-g11-c08",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 8",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c08.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c09",
+      "slug": "tahsili-chemistry-g11-c09",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 9",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c09.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c10",
+      "slug": "tahsili-chemistry-g11-c10",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 10",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c10.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c11",
+      "slug": "tahsili-chemistry-g11-c11",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 11",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c11.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c12",
+      "slug": "tahsili-chemistry-g11-c12",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 12",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c12.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c13",
+      "slug": "tahsili-chemistry-g11-c13",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 13",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c13.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c14",
+      "slug": "tahsili-chemistry-g11-c14",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 14",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c14.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c15",
+      "slug": "tahsili-chemistry-g11-c15",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 15",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c15.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g11-c16",
+      "slug": "tahsili-chemistry-g11-c16",
+      "subject": "chemistry",
+      "grade_level": 11,
+      "title_ar": "مفهوم chemistry صف 11 رقم 16",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g11-c16.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c17",
+      "slug": "tahsili-chemistry-g12-c17",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 17",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c17.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c18",
+      "slug": "tahsili-chemistry-g12-c18",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 18",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c18.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c19",
+      "slug": "tahsili-chemistry-g12-c19",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 19",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c19.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c20",
+      "slug": "tahsili-chemistry-g12-c20",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 20",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c20.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c21",
+      "slug": "tahsili-chemistry-g12-c21",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 21",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c21.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c22",
+      "slug": "tahsili-chemistry-g12-c22",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 22",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c22.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c23",
+      "slug": "tahsili-chemistry-g12-c23",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 23",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c23.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c24",
+      "slug": "tahsili-chemistry-g12-c24",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 24",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c24.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c25",
+      "slug": "tahsili-chemistry-g12-c25",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 25",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c25.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c26",
+      "slug": "tahsili-chemistry-g12-c26",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 26",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c26.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c27",
+      "slug": "tahsili-chemistry-g12-c27",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 27",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c27.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c28",
+      "slug": "tahsili-chemistry-g12-c28",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 28",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c28.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c29",
+      "slug": "tahsili-chemistry-g12-c29",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 29",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c29.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c30",
+      "slug": "tahsili-chemistry-g12-c30",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 30",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c30.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c31",
+      "slug": "tahsili-chemistry-g12-c31",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 31",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c31.mp4"
+    },
+    {
+      "concept_id": "tahsili-chemistry-g12-c32",
+      "slug": "tahsili-chemistry-g12-c32",
+      "subject": "chemistry",
+      "grade_level": 12,
+      "title_ar": "مفهوم chemistry صف 12 رقم 32",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/chemistry/tahsili-chemistry-g12-c32.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g10-c01",
+      "slug": "tahsili-biology-g10-c01",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مفهوم biology صف 10 رقم 1",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g10-c01.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g10-c02",
+      "slug": "tahsili-biology-g10-c02",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مفهوم biology صف 10 رقم 2",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g10-c02.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g10-c03",
+      "slug": "tahsili-biology-g10-c03",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مفهوم biology صف 10 رقم 3",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g10-c03.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g10-c04",
+      "slug": "tahsili-biology-g10-c04",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مفهوم biology صف 10 رقم 4",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g10-c04.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g10-c05",
+      "slug": "tahsili-biology-g10-c05",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مفهوم biology صف 10 رقم 5",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g10-c05.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g10-c06",
+      "slug": "tahsili-biology-g10-c06",
+      "subject": "biology",
+      "grade_level": 10,
+      "title_ar": "مفهوم biology صف 10 رقم 6",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g10-c06.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c07",
+      "slug": "tahsili-biology-g11-c07",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 7",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c07.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c08",
+      "slug": "tahsili-biology-g11-c08",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 8",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c08.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c09",
+      "slug": "tahsili-biology-g11-c09",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 9",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c09.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c10",
+      "slug": "tahsili-biology-g11-c10",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 10",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c10.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c11",
+      "slug": "tahsili-biology-g11-c11",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 11",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c11.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c12",
+      "slug": "tahsili-biology-g11-c12",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 12",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c12.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c13",
+      "slug": "tahsili-biology-g11-c13",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 13",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c13.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c14",
+      "slug": "tahsili-biology-g11-c14",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 14",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c14.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g11-c15",
+      "slug": "tahsili-biology-g11-c15",
+      "subject": "biology",
+      "grade_level": 11,
+      "title_ar": "مفهوم biology صف 11 رقم 15",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g11-c15.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c16",
+      "slug": "tahsili-biology-g12-c16",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 16",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c16.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c17",
+      "slug": "tahsili-biology-g12-c17",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 17",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c17.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c18",
+      "slug": "tahsili-biology-g12-c18",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 18",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c18.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c19",
+      "slug": "tahsili-biology-g12-c19",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 19",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c19.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c20",
+      "slug": "tahsili-biology-g12-c20",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 20",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c20.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c21",
+      "slug": "tahsili-biology-g12-c21",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 21",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c21.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c22",
+      "slug": "tahsili-biology-g12-c22",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 22",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c22.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c23",
+      "slug": "tahsili-biology-g12-c23",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 23",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c23.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c24",
+      "slug": "tahsili-biology-g12-c24",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 24",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c24.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c25",
+      "slug": "tahsili-biology-g12-c25",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 25",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c25.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c26",
+      "slug": "tahsili-biology-g12-c26",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 26",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c26.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c27",
+      "slug": "tahsili-biology-g12-c27",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 27",
+      "lab_type": "reaction-explorer",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c27.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c28",
+      "slug": "tahsili-biology-g12-c28",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 28",
+      "lab_type": "compare-hotspot",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c28.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c29",
+      "slug": "tahsili-biology-g12-c29",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 29",
+      "lab_type": "graph-sandbox",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c29.mp4"
+    },
+    {
+      "concept_id": "tahsili-biology-g12-c30",
+      "slug": "tahsili-biology-g12-c30",
+      "subject": "biology",
+      "grade_level": 12,
+      "title_ar": "مفهوم biology صف 12 رقم 30",
+      "lab_type": "law-proportionality",
+      "video_duration_sec": 90,
+      "r2_key": "tahsili/biology/tahsili-biology-g12-c30.mp4"
+    }
+  ]
+}
