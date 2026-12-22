@@ -27,7 +27,7 @@ import { GAT_ARABIC_OPTION_LABELS } from '../../lib/arabicNotation';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
-import { MathText } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import {
   VideoExplanationModal,
@@ -688,12 +688,31 @@ export function MistakeNotebookPage() {
                                             >
                                               {useGatNotation ? GAT_ARABIC_OPTION_LABELS[key] : key}
                                             </span>
-                                            <MathText
-                                              as="span"
-                                              className="min-w-0 flex-1 leading-relaxed"
-                                              text={optionTexts[key]}
-                                              arabicNotation={useGatNotation}
-                                            />
+                                            <span
+                                              dir={
+                                                isEnglish ||
+                                                (!useGatNotation && isNumericOrMathOption(optionTexts[key]))
+                                                  ? 'ltr'
+                                                  : 'auto'
+                                              }
+                                              style={{ unicodeBidi: 'isolate' }}
+                                              className={
+                                                isEnglish ||
+                                                (!useGatNotation && isNumericOrMathOption(optionTexts[key]))
+                                                  ? 'min-w-0 flex-1 leading-relaxed tabular-nums'
+                                                  : 'min-w-0 flex-1 leading-relaxed'
+                                              }
+                                            >
+                                              <MathText
+                                                as="span"
+                                                text={optionTexts[key]}
+                                                arabicNotation={
+                                                  useGatNotation &&
+                                                  !isEnglish &&
+                                                  !isNumericOrMathOption(optionTexts[key])
+                                                }
+                                              />
+                                            </span>
                                           </div>
 
                                           <div className="flex shrink-0 items-center gap-1.5">

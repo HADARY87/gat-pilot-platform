@@ -45,15 +45,16 @@ const STANDALONE_VAR_OP_SRC = `(?:(?:[-−–+]\\s*)?${VAR_CHAR_SRC}${EXP_SRC}?(
 const STANDALONE_ARITH_SRC = `(?:${SIMPLE_ATOM_SRC}(?:\\s*[+\\-−–×÷*/^]\\s*${SIMPLE_ATOM_SRC})+)`;
 const STANDALONE_POWER_OR_ROOT_SRC = `(?:√\\s*(?:\\([^()\\n]{1,40}\\)|${SIMPLE_ATOM_SRC})|(?:${FRAC_OR_NUM_SRC}|${VAR_CHAR_SRC})(?:\\s*√\\s*${SIMPLE_ATOM_SRC}|${EXP_SRC}))`;
 const STANDALONE_RATIO_SRC = `(?:${NUM_SRC}(?:(?:\\s+:\\s+|:)${NUM_SRC})+(?![\\s0-9\\u0660-\\u0669.,٫]*[/=+\\-−–×÷*]))`;
+const STANDALONE_LIMIT_OR_INT_SRC = `(?:lim\\s*(?:_\\{[^}]+\\}|\\([^()\\n]{1,40}\\))|∫(?:_\\{[^}]+\\}(?:\\^\\{[^}]+\\})?)?(?:\\s*[^\\n،؛؟]{1,40}\\s*d[xyz])?)`;
 const STANDALONE_FRAC_OR_SIGN_SRC = `(?:(?:[-−–+]\\s*)?${DIGIT_SRC}+(?:[.,٫]${DIGIT_SRC}+)?(?:\\s*/\\s*${DIGIT_SRC}+(?:[.,٫]${DIGIT_SRC}+)?)+)`;
 const PLAIN_MATH_EXPR_RE = new RegExp(
-  `(${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*|${STANDALONE_ABS_SRC}|${STANDALONE_POWER_OR_ROOT_SRC}|${STANDALONE_RATIO_SRC}|${STANDALONE_ALGEBRA_SRC}|${STANDALONE_VAR_OP_SRC}|${STANDALONE_ARITH_SRC}|${STANDALONE_FRAC_OR_SIGN_SRC})`,
+  `(${STANDALONE_LIMIT_OR_INT_SRC}|${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*|${STANDALONE_ABS_SRC}|${STANDALONE_POWER_OR_ROOT_SRC}|${STANDALONE_RATIO_SRC}|${STANDALONE_ALGEBRA_SRC}|${STANDALONE_VAR_OP_SRC}|${STANDALONE_ARITH_SRC}|${STANDALONE_FRAC_OR_SIGN_SRC})`,
   'g'
 );
 const RTL_EQUATION_ATOMIC_LTR_RE =
   /((?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:(?<![0-9\u0660-\u0669])[-−–][0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?|[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
 const HAS_PLAIN_MATH_HINT_RE =
-  /[≤≥≠<>=÷×^√²³¹⁰⁴⁵⁶⁷⁸⁹]|(?:\s\/\s)|(?:[0-9\u0660-\u0669](?:\s+:\s+|:)[0-9\u0660-\u0669])|(?:[0-9\u0660-\u0669]\s*[+\-−–×÷*/^]\s*[0-9\u0660-\u0669])|(?:[-−–][0-9\u0660-\u0669])|(?:\|[^|\n]+\|)|(?:[0-9\u0660-\u0669]\s*(?:نق|[سصعأبجدهـكنمرطل])(?![\u0621-\u064A\u064B-\u065F]))/;
+  /[≤≥≠<>=÷×^√²³¹⁰⁴⁵⁶⁷⁸⁹→∫]|(?:\blim\b)|(?:\s\/\s)|(?:[0-9\u0660-\u0669](?:\s+:\s+|:)[0-9\u0660-\u0669])|(?:[0-9\u0660-\u0669]\s*[+\-−–×÷*/^]\s*[0-9\u0660-\u0669])|(?:[-−–][0-9\u0660-\u0669])|(?:\|[^|\n]+\|)|(?:[0-9\u0660-\u0669]\s*(?:نق|[سصعأبجدهـكنمرطل])(?![\u0621-\u064A\u064B-\u065F]))/;
 const HAS_GAT_VAR_OP_HINT_RE =
   /(?:^|[\s(])(?<![\u0621-\u064AA-Za-z])(?:نق|[سصعأبجدهـكنمرطلxyz])(?:[0-9\u0660-\u0669])?(?![\u0621-\u064A\u064B-\u065FA-Za-z])\s*[+\-−–×÷*/^≤≥≠<>=]\s*[-−–+]?\s*(?:[0-9\u0660-\u0669]|نق|[سصعأبجدهـكنمرطلxyz]|\()/;
 
@@ -221,6 +222,20 @@ function repairControlCharCorruptedLatex(input: string): string {
     .replace(/\x08(egin\s*\{|eta\b)/g, '\\b$1');
 }
 
+/**
+ * Detects purely numeric, symbolic, power, limit, integral, or formula option text
+ * (no multi-letter Arabic prose words) so it can be wrapped in an isolated LTR container
+ * with `tabular-nums` without affecting Arabic labels or prose options.
+ */
+export function isNumericOrMathOption(raw: string): boolean {
+  const cleaned = raw.replace(/[\u2066\u2069\u200E\u200F]/g, '').trim();
+  if (!cleaned) return false;
+  if (/[\u0621-\u064A]{2,}/.test(cleaned)) return false;
+  return /^[0-9\u0660-\u0669A-Za-z\s+\-−–×÷*/^_.,٫()%٪°=≤≥≠<>√π∫⇌→'²³¹⁰⁴⁵⁶⁷⁸⁹⁺⁻{}\$]+$/.test(
+    cleaned
+  );
+}
+
 function normalizeRawLatexInText(input: string): string {
   if (!input) return '';
 
@@ -238,6 +253,38 @@ function normalizeRawLatexInText(input: string): string {
     .map((part, idx) => {
       if (idx % 2 === 1) return part; // Already inside valid LaTeX delimiters
       let seg = part;
+
+      // Convert un-delimited Unicode integrals: ∫_{a}^{b} expr dx or ∫_a^b expr dx -> $\int_{a}^{b} expr\,dx$
+      seg = seg.replace(
+        /∫\s*(?:_\{([^}]+)\}|_([0-9A-Za-z+\-]+))?\s*(?:\^\{([^}]+)\}|\^([0-9A-Za-z+\-]+))?\s*([^\n،؛؟$]{1,60}?\s*d[xyz])/g,
+        (_m, lBrace: string | undefined, lSimp: string | undefined, uBrace: string | undefined, uSimp: string | undefined, body: string) => {
+          const lower = lBrace ?? lSimp;
+          const upper = uBrace ?? uSimp;
+          const bounds = `${lower ? `_{${lower}}` : ''}${upper ? `^{${upper}}` : ''}`;
+          const texBody = body
+            .replace(/²/g, '^2')
+            .replace(/³/g, '^3')
+            .replace(/\s+(d[xyz])$/, '\\,$1')
+            .trim();
+          return `$\\int${bounds} ${texBody}$`;
+        }
+      );
+
+      // Convert un-delimited limits: lim_{x -> a} / lim_{x->a} / lim (x → a) -> $\lim_{x \to a}$
+      seg = seg.replace(
+        /\blim\s*(?:_\{([^}]+)\}|\(([^()]{1,30}[→\-]>?[^()]{1,20})\))/g,
+        (_m, subBrace: string | undefined, parenSub: string | undefined) => {
+          const sub = (subBrace ?? parenSub ?? '')
+            .replace(/->|→/g, '\\to ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          return `$\\lim_{${sub}}$`;
+        }
+      );
+
+      // Convert un-delimited equilibrium arrow ⇌ in chemical equations to KaTeX
+      seg = seg.replace(/⇌/g, '$\\rightleftharpoons$');
+
       // Wrap unwrapped \frac{a}{b} or frac{a}{b}
       seg = seg.replace(
         /\\?frac\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}\{([^{}]+(?:\{[^{}]*\}[^{}]*)*)\}/g,
@@ -245,13 +292,20 @@ function normalizeRawLatexInText(input: string): string {
       );
       // Wrap unwrapped \sqrt{x} or sqrt{x}
       seg = seg.replace(/\\?sqrt\{([^{}]+)\}/g, (_m, inner: string) => `$\\sqrt{${inner}}$`);
+
+      // Wrap un-delimited braced exponents/subscripts like x^{2} or x_{1} (outside Arabic words)
+      seg = seg.replace(
+        /(?<![\\$A-Za-z0-9\u0621-\u064A])([A-Za-z0-9]+(?:\s*(?:\^\{[^{}]+\}|_\{[^{}]+\}))+)(?![A-Za-z0-9{}$])/g,
+        (_m, expr: string) => `$${expr}$`
+      );
+
       // Strip stray backslash before plain digits/spaces outside math (e.g. "\10" -> "/ 10")
       seg = seg.replace(/(?<!\\)\\(\d+(?:\.\d+)?)/g, '/$1');
       // Clean stray unclosed '$' before a LaTeX command (e.g. "$3^2 + 3^3 = 36")
       const unescapedDollars = seg.match(/(?<!\\)\$/g);
       if (unescapedDollars && unescapedDollars.length % 2 === 1) {
         seg = seg.replace(
-          /(?<!\\)\$([^\n$]*?(?:\\(?:sqrt|frac|times|div|le|ge)|[\^_])[^\n$]*)$/,
+          /(?<!\\)\$([^\n$]*?(?:\\(?:sqrt|frac|times|div|le|ge|int|lim)|[\^_])[^\n$]*)$/,
           (_m, expr: string) => `$${expr.trim()}$`
         );
       }
@@ -444,10 +498,10 @@ export function MathText({
       {renderedSegments.map((segment, index) => {
         if (segment.type === 'text') {
           const prevIsMath = index > 0 && renderedSegments[index - 1]?.type !== 'text';
-          const value =
-            prevIsMath && /^\s*؟/.test(segment.value)
-              ? segment.value.replace(/^\s*(?!\u200F)؟/, '\u200F؟')
-              : segment.value;
+          let value = segment.value.replace(/[ \t]+([؟،؛!.])/g, '$1');
+          if (prevIsMath && /^\s*؟/.test(value)) {
+            value = value.replace(/^\s*(?!\u200F)؟/, '\u200F؟');
+          }
           return renderPlainTextWithIsolatedMath(value, index, effectiveArabicNotation);
         }
 

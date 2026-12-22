@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
-import { Award, Check, Download, Share2, Sparkles, X } from 'lucide-react';
+import { Award, Check, Copy, Download, Share2, Sparkles, X } from 'lucide-react';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { formatStudentDisplayName } from '../../lib/privacy';
 import { Button } from '../ui';
+
+const SHARE_SITE_URL = 'https://alsafwa-platform.workers.dev';
 
 export interface StudentFlexCardProps {
   isOpen: boolean;
@@ -163,50 +165,118 @@ export function StudentFlexCard({
   const isGat = (activeExam?.slug ?? '').toLowerCase() === 'gat';
   const [isExporting, setIsExporting] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [isShareMenuOpen, setIsShareMenuOpen] = useState(false);
 
   if (!isOpen) return null;
+
+  const roundedAccuracy = Math.round(accuracyPct);
+  const shareTitle = 'إنجازي في منصة الصفوة';
+  const shareCaption = `${achievementTitleAr} (${examTitleAr}) — دقة الإنجاز ${roundedAccuracy}%${
+    typeof avgSpeedSec === 'number' && avgSpeedSec > 0
+      ? ` • متوسط الحل ${Math.round(avgSpeedSec)}ث`
+      : ''
+  }\n${SHARE_SITE_URL}`;
+  const whatsappText = `${shareCaption}\n(أرفق صورة البطاقة بعد تنزيلها مباشرة)`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`;
+  const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(SHARE_SITE_URL)}&text=${encodeURIComponent(shareCaption)}`;
+  const xIntentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareCaption)}`;
+
+  async function buildCardBlob(): Promise<Blob | null> {
+    return renderFlexCardPng({
+      achievementTitleAr,
+      examTitleAr,
+      accuracyPct,
+      avgSpeedSec,
+      readinessPct,
+      studentName,
+      arabicNotation: isGat,
+    });
+  }
+
+  function triggerPngDownload(blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'alsafwa-achievement.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copyShareCaption(): Promise<boolean> {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareCaption);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
 
   async function handleShareOrDownload(mode: 'share' | 'download') {
     setIsExporting(true);
     setSavedNotice(null);
     try {
-      const blob = await renderFlexCardPng({
-        achievementTitleAr,
-        examTitleAr,
-        accuracyPct,
-        avgSpeedSec,
-        readinessPct,
-        studentName,
-        arabicNotation: isGat,
-      });
+      const blob = await buildCardBlob();
       if (!blob) return;
 
       const file = new File([blob], 'alsafwa-achievement.png', { type: 'image/png' });
 
-      if (
-        mode === 'share' &&
-        typeof navigator !== 'undefined' &&
-        typeof navigator.share === 'function' &&
-        navigator.canShare?.({ files: [file] })
-      ) {
-        await navigator.share({
-          title: 'إنجازي في منصة الصفوة',
-          text: `${achievementTitleAr} — دقة ${Math.round(accuracyPct)}%`,
-          files: [file],
-        });
-        setSavedNotice('تمت المشاركة بنجاح');
+      if (mode === 'share') {
+        if (
+          typeof navigator !== 'undefined' &&
+          typeof navigator.share === 'function' &&
+          navigator.canShare?.({ files: [file] })
+        ) {
+          try {
+            await navigator.share({
+              title: shareTitle,
+              text: shareCaption,
+              files: [file],
+            });
+            setIsShareMenuOpen(false);
+            setSavedNotice('تمت المشاركة بنجاح');
+            return;
+          } catch {
+            setIsShareMenuOpen(true);
+            setSavedNotice('اختر منصة المشاركة المناسبة بالأسفل');
+            return;
+          }
+        }
+        setIsShareMenuOpen(true);
+        setSavedNotice('اختر منصة المشاركة المناسبة بالأسفل');
         return;
       }
 
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'alsafwa-achievement.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      triggerPngDownload(blob);
       setSavedNotice('تم حفظ البطاقة كصورة PNG');
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleCopyCaption() {
+    const ok = await copyShareCaption();
+    setSavedNotice(ok ? 'تم نسخ نص المشاركة' : 'تعذّر النسخ التلقائي للنص');
+  }
+
+  async function handleDownloadAndCopyForApps(appGroupLabel: string) {
+    setIsExporting(true);
+    setSavedNotice(null);
+    try {
+      const blob = await buildCardBlob();
+      if (blob) {
+        triggerPngDownload(blob);
+      }
+      const copied = await copyShareCaption();
+      setSavedNotice(
+        copied
+          ? `تم تنزيل البطاقة PNG ونسخ النص لـ ${appGroupLabel}`
+          : `تم تنزيل البطاقة PNG — أرفقها داخل ${appGroupLabel}`
+      );
     } finally {
       setIsExporting(false);
     }
@@ -250,26 +320,36 @@ export function StudentFlexCard({
           </div>
 
           <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full border-4 border-emerald-600 bg-emerald-50">
-            <span dir="ltr" className="font-en text-3xl font-extrabold text-emerald-700">
-              {fmtGat(`${Math.round(accuracyPct)}%`)}
+            <span
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="font-en text-3xl font-extrabold tabular-nums text-emerald-700"
+            >
+              {`${roundedAccuracy}%`}
             </span>
             <span className="text-[11px] font-bold text-emerald-800">الدقة</span>
           </div>
 
           <div className="grid w-full grid-cols-2 gap-2 rounded-xl border border-slate-200/80 bg-white/90 p-2.5">
             <div>
-              <p dir={isGat ? 'rtl' : 'ltr'} className="font-en text-sm font-extrabold text-[#090D16]">
+              <p
+                dir="ltr"
+                style={{ unicodeBidi: 'isolate' }}
+                className="font-en text-sm font-extrabold tabular-nums text-[#090D16]"
+              >
                 {typeof avgSpeedSec === 'number' && avgSpeedSec > 0
-                  ? isGat
-                    ? fmtGat(`${Math.round(avgSpeedSec)} ث`)
-                    : `${Math.round(avgSpeedSec)}s`
+                  ? `${Math.round(avgSpeedSec)}s`
                   : 'سريع'}
               </p>
               <p className="text-[10px] font-medium text-slate-500">متوسط الحل</p>
             </div>
             <div>
-              <p dir="ltr" className="font-en text-sm font-extrabold text-[#090D16]">
-                {typeof readinessPct === 'number' ? fmtGat(`${Math.round(readinessPct)}%`) : 'نشط'}
+              <p
+                dir="ltr"
+                style={{ unicodeBidi: 'isolate' }}
+                className="font-en text-sm font-extrabold tabular-nums text-[#090D16]"
+              >
+                {typeof readinessPct === 'number' ? `${Math.round(readinessPct)}%` : 'نشط'}
               </p>
               <p className="text-[10px] font-medium text-slate-500">جاهزيتك</p>
             </div>
@@ -284,6 +364,93 @@ export function StudentFlexCard({
           <div className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
             <Check className="h-4 w-4" aria-hidden="true" />
             <span>{savedNotice}</span>
+          </div>
+        ) : null}
+
+        {isShareMenuOpen ? (
+          <div
+            dir="rtl"
+            role="region"
+            aria-label="خيارات مشاركة إنجازي"
+            className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/90 p-3 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-extrabold text-slate-900">مشاركة البطاقة عبر:</span>
+              <button
+                type="button"
+                onClick={() => setIsShareMenuOpen(false)}
+                className="font-bold text-slate-500 hover:text-slate-800"
+              >
+                إخفاء
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 font-bold text-emerald-900 transition-colors hover:bg-emerald-100"
+              >
+                WhatsApp
+              </a>
+              <a
+                href={telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-sky-200 bg-sky-50 px-2 py-1.5 font-bold text-sky-900 transition-colors hover:bg-sky-100"
+              >
+                Telegram
+              </a>
+              <a
+                href={xIntentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-300 bg-white px-2 py-1.5 font-bold text-slate-900 transition-colors hover:bg-slate-100"
+              >
+                X
+              </a>
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-slate-600">
+              لتطبيقات <strong>Messenger / Snapchat / Instagram / TikTok</strong>، لا يدعم المتصفح إرفاق الصورة تلقائياً — اضغط الزر أدناه لتنزيل PNG ونسخ النص ثم أرفق الصورة داخل التطبيق:
+            </p>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              fullWidth
+              isLoading={isExporting}
+              startIcon={<Download className="h-3.5 w-3.5" />}
+              onClick={() =>
+                void handleDownloadAndCopyForApps('Messenger / Snapchat / Instagram / TikTok')
+              }
+            >
+              تنزيل PNG + نسخ النص لتطبيقات الستوري
+            </Button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                startIcon={<Copy className="h-3.5 w-3.5" />}
+                onClick={() => void handleCopyCaption()}
+              >
+                نسخ نص المشاركة
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isLoading={isExporting}
+                startIcon={<Download className="h-3.5 w-3.5" />}
+                onClick={() => void handleShareOrDownload('download')}
+              >
+                تنزيل البطاقة PNG
+              </Button>
+            </div>
           </div>
         ) : null}
 

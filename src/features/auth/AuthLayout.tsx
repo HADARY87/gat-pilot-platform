@@ -20,11 +20,14 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
 
           <p className="mt-2.5 text-sm font-extrabold text-emerald-800">منصة الصفوة التعليمية</p>
 
-          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-500 px-3 py-0.5 text-[11px] font-bold text-white shadow-sm">
               القدرات العامة GAT
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-500 px-3 py-0.5 text-[11px] font-bold text-white shadow-sm">
+              التحصيلي العلمي Tahsili
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-500 px-3 py-0.5 text-[11px] font-bold text-white shadow-sm">
               كفايات الإنجليزية STEP
             </span>
           </div>

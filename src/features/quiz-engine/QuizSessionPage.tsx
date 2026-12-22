@@ -67,7 +67,7 @@ import {
   TimerBadge,
   type OptionCardState,
 } from '../../components/ui';
-import { MathText } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
@@ -1040,24 +1040,33 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
 
                 {/* 4 Options with >= 52px Mobile Touch Targets (Single-Click Immediate Selection) */}
                 <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
-                  {OPTION_KEYS.map((key) => (
-                    <OptionCard
-                      key={key}
-                      optionKey={key}
-                      contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
-                      arabicLabels={isGatSession && !isEnglishQuestion}
-                      state={resolveOptionState(key)}
-                      disabled={Boolean(currentFeedback) || isSubmitting}
-                      onClick={() => void handleSelectAndSubmitOption(key)}
-                    >
-                      <span dir={isEnglishQuestion ? 'ltr' : 'auto'} style={{ unicodeBidi: 'isolate' }}>
-                        <MathText
-                          text={normalizeOptionText(getOptionText(currentQuestion, key))}
-                          arabicNotation={isGatSession && !isEnglishQuestion}
-                        />
-                      </span>
-                    </OptionCard>
-                  ))}
+                  {OPTION_KEYS.map((key) => {
+                    const optText = normalizeOptionText(getOptionText(currentQuestion, key));
+                    const isLtrMathOpt =
+                      isEnglishQuestion || (!isGatSession && isNumericOrMathOption(optText));
+                    return (
+                      <OptionCard
+                        key={key}
+                        optionKey={key}
+                        contentDir={isLtrMathOpt ? 'ltr' : 'rtl'}
+                        arabicLabels={isGatSession && !isEnglishQuestion}
+                        state={resolveOptionState(key)}
+                        disabled={Boolean(currentFeedback) || isSubmitting}
+                        onClick={() => void handleSelectAndSubmitOption(key)}
+                      >
+                        <span
+                          dir={isLtrMathOpt ? 'ltr' : 'auto'}
+                          style={{ unicodeBidi: 'isolate' }}
+                          className={isLtrMathOpt ? 'inline-block max-w-full tabular-nums' : undefined}
+                        >
+                          <MathText
+                            text={optText}
+                            arabicNotation={isGatSession && !isEnglishQuestion && !isLtrMathOpt}
+                          />
+                        </span>
+                      </OptionCard>
+                    );
+                  })}
                 </div>
 
                 {submitError ? (

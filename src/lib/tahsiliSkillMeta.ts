@@ -49,7 +49,10 @@ export function getTahsiliSkillMeta(params: {
   titleAr?: string | null;
   axisAr?: string | null;
 }): TahsiliSkillMeta {
-  const topicTitleAr = stripAnswerHintSuffix(params.titleAr) || 'مهارة تحصيلي';
+  const topicTitleAr = (stripAnswerHintSuffix(params.titleAr) || 'مهارة تحصيلي')
+  .replace(/[\(\[]?\s*(?:الصف\s*)?(?:أول|ثاني|ثالث)\s+ثانوي\s*[\)\]]?/gi, '')
+  .replace(/\s*[—–-]\s*بند\s*[0-9\u0660-\u0669]+.*$/g, '')
+  .trim() || 'مهارة تحصيلي';
   const slug = (params.slug ?? '').trim().toLowerCase();
   const match = /^(math|phys|chem|bio)_(10|11|12)_\d{2}$/.exec(slug);
 
@@ -58,24 +61,23 @@ export function getTahsiliSkillMeta(params: {
   const subjectAr =
     SUBJECT_BY_PREFIX[prefix] || normalizeTahsiliHeader(params.axisAr);
   const gradeLabelAr = gradeCode ? (GRADE_LABEL_BY_CODE[gradeCode] ?? null) : null;
-  const gradeSuffix = gradeLabelAr ? ` (${gradeLabelAr})` : '';
 
   let summaryAr: string;
   switch (prefix) {
     case 'math':
-      summaryAr = `إتقان قوانين «${topicTitleAr}» وتطبيقاتها السريعة في الرياضيات${gradeSuffix}.`;
+      summaryAr = `إتقان قوانين «${topicTitleAr}» وتطبيقاتها السريعة في الرياضيات.`;
       break;
     case 'phys':
-      summaryAr = `فهم العلاقات الفيزيائية وحل مسائل «${topicTitleAr}» في الفيزياء${gradeSuffix}.`;
+      summaryAr = `فهم العلاقات الفيزيائية وحل مسائل «${topicTitleAr}» في الفيزياء.`;
       break;
     case 'chem':
-      summaryAr = `تمييز المفاهيم والمعادلات الأساسية في «${topicTitleAr}» في الكيمياء${gradeSuffix}.`;
+      summaryAr = `تمييز المفاهيم والمعادلات الأساسية في «${topicTitleAr}» في الكيمياء.`;
       break;
     case 'bio':
-      summaryAr = `استيعاب المفاهيم الحيوية والبيئية الأساسية في «${topicTitleAr}»${gradeSuffix}.`;
+      summaryAr = `استيعاب المفاهيم الحيوية والبيئية الأساسية في «${topicTitleAr}».`;
       break;
     default:
-      summaryAr = `ملخص وتطبيقات «${topicTitleAr}» ضمن منهج ${subjectAr}${gradeSuffix}.`;
+      summaryAr = `ملخص وتطبيقات «${topicTitleAr}» ضمن منهج ${subjectAr}.`;
       break;
   }
 

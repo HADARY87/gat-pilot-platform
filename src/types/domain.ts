@@ -114,10 +114,14 @@ export interface PublicQuestion {
   subject?: string | null;
   grade_level?: number | string | null;
   concept_id?: string | null;
+  cognitive_mode?: 'recall' | 'compare' | 'apply' | 'trap' | string | null;
   trigger_hint?: string | null;
   core_solution?: string | null;
   quick_trick_ar?: string | null;
   distractor_map?: DistractorExplanations | null;
+  batch_id?: string | null;
+  is_active?: boolean;
+  retired_at?: string | null;
   /** Optional STEP / reading comprehension, listening, video & modular bank lifecycle fields */
   passage_text?: string | null;
   reading_passage?: string | null;

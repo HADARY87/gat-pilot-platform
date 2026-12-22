@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Flag, CheckCircle2, AlertCircle, Award, Gift } from 'lucide-react';
 import { practiceService } from '../../services';
+import { translateDbErrorToArabic } from '../../lib/dbErrors';
 import type { QuestionReportReason, UUID } from '../../types/domain';
 import { Button, Modal } from '../../components/ui';
 
@@ -50,10 +51,15 @@ export function ReportQuestionModal({ questionId, isOpen, onClose }: ReportQuest
         reason,
         notes: notes.trim() || null,
       });
+
       setIsSubmitted(true);
     } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
       setErrorMessage(
-        err instanceof Error ? err.message : 'تعذّر إرسال البلاغ؛ يرجى المحاولة لاحقاً.'
+        translateDbErrorToArabic(
+          msg,
+          'تعذّر إرسال البلاغ حالياً؛ يرجى التحقق من الاتصال والمحاولة مرة أخرى.'
+        )
       );
     } finally {
       setIsSubmitting(false);

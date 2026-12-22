@@ -1021,6 +1021,7 @@ export const practiceService = {
         user_id: user.id,
         reason,
         notes: notes?.trim() ? notes.trim() : null,
+        status: 'open',
       })
       .select(REPORT_COLUMNS)
       .single();
@@ -1128,6 +1129,21 @@ export async function listQuestionReportsForAdmin(limit = 100): Promise<AdminQue
     .limit(limit);
   if (error) throw error;
   return (data ?? []) as AdminQuestionReportRow[];
+}
+
+export async function verifyQuestionReportAndReward(
+  reportId: UUID,
+  rewardDays = 3
+): Promise<unknown> {
+  const safeDays = Number.isFinite(rewardDays) && rewardDays >= 1 ? Math.round(rewardDays) : 3;
+  const { data, error } = await supabase.rpc('verify_question_report_and_reward', {
+    p_report_id: reportId,
+    p_reward_days: safeDays,
+  });
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
 }
 
 export function subscribeToQuestionReportsInsert(

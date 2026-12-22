@@ -19,9 +19,11 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { examService, subscriptionService } from '../../services';
+import { translateDbErrorToArabic } from '../../lib/dbErrors';
 import {
   listQuestionReportsForAdmin,
   subscribeToQuestionReportsInsert,
+  verifyQuestionReportAndReward,
 } from '../../services/practice.service';
 import type {
   AdminQuestion,
@@ -148,6 +150,42 @@ export function AdminPanelPage() {
   });
 
   const [liveReportToast, setLiveReportToast] = useState<string | null>(null);
+  const [verifyingReportId, setVerifyingReportId] = useState<string | null>(null);
+  const [rewardDaysInput, setRewardDaysInput] = useState<number>(3);
+  const [reportActionFeedback, setReportActionFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  async function handleVerifyAndGrantDays(reportId: string) {
+    if (!reportId || verifyingReportId) return;
+    const rewardDays =
+      Number.isFinite(rewardDaysInput) && rewardDaysInput >= 1
+        ? Math.round(rewardDaysInput)
+        : 3;
+
+    setReportActionFeedback(null);
+    setVerifyingReportId(reportId);
+    try {
+      await verifyQuestionReportAndReward(reportId, rewardDays);
+
+      setReportActionFeedback({
+        type: 'success',
+        text: `تم توثيق البلاغ #${reportId.slice(0, 8)} ومنح الطالب ${rewardDays} أيام مجانية بنجاح.`,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['admin-question-reports'] });
+    } catch (err) {
+      setReportActionFeedback({
+        type: 'error',
+        text: translateDbErrorToArabic(
+          err instanceof Error ? err.message : '',
+          'تعذّر توثيق البلاغ ومنح الأيام المجانية؛ يرجى المحاولة مرة أخرى.'
+        ),
+      });
+    } finally {
+      setVerifyingReportId(null);
+    }
+  }
 
   const reportsQuery = useQuery({
     queryKey: ['admin-question-reports'],
@@ -1382,6 +1420,45 @@ export function AdminPanelPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-950">
+                <label htmlFor="report-reward-days" className="font-bold">
+                  أيام المكافأة عند التوثيق:
+                </label>
+                <input
+                  id="report-reward-days"
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={rewardDaysInput}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    setRewardDaysInput(Number.isFinite(parsed) && parsed >= 1 ? parsed : 3);
+                  }}
+                  dir="ltr"
+                  className="w-20 rounded-lg border border-emerald-300 bg-white px-2 py-1 text-center font-mono text-xs font-bold text-slate-900"
+                />
+              </div>
+
+              {reportActionFeedback ? (
+                <div
+                  role={reportActionFeedback.type === 'error' ? 'alert' : 'status'}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
+                    reportActionFeedback.type === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                  }`}
+                >
+                  <span>{reportActionFeedback.text}</span>
+                  <button
+                    type="button"
+                    onClick={() => setReportActionFeedback(null)}
+                    className="underline"
+                  >
+                    إغلاق
+                  </button>
+                </div>
+              ) : null}
+
               {reportsQuery.isLoading ? (
                 <p className="text-xs text-slate-500">جاري تحميل البلاغات...</p>
               ) : (reportsQuery.data?.length ?? 0) === 0 ? (
@@ -1389,11 +1466,14 @@ export function AdminPanelPage() {
               ) : (
                 (reportsQuery.data ?? []).map((rep, idx) => {
                   const repId = String(rep.id ?? idx);
+                  const repStatus = String(rep.status ?? 'open').toLowerCase();
+                  const isResolved = repStatus === 'resolved';
                   const qId = String(rep.question_id ?? '');
                   const matchedQ = (questionsQuery.data ?? []).find((q) => q.id === qId);
                   const reasonText = String(
                     rep.reason ?? rep.category ?? rep.details ?? rep.comment ?? 'بلاغ على السؤال'
                   );
+                  const notesText = rep.notes ? String(rep.notes) : '';
                   const createdText = rep.created_at ? String(rep.created_at) : '';
                   return (
                     <div
@@ -1403,6 +1483,12 @@ export function AdminPanelPage() {
                       <div className="space-y-1 text-xs">
                         <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
                           <span>بلاغ #{repId.slice(0, 8)}</span>
+                          <Badge
+                            variant={isResolved ? 'success' : repStatus === 'reviewed' ? 'info' : 'warning'}
+                            size="sm"
+                          >
+                            {isResolved ? 'تم التوثيق' : repStatus === 'reviewed' ? 'قيد المراجعة' : 'مفتوح'}
+                          </Badge>
                           {qId ? (
                             <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-800">
                               Q:{qId.slice(0, 8)}
@@ -1415,26 +1501,43 @@ export function AdminPanelPage() {
                           ) : null}
                         </div>
                         <p className="text-slate-700">{reasonText}</p>
+                        {notesText ? (
+                          <p className="text-[11px] text-slate-600">ملاحظة الطالب: {notesText}</p>
+                        ) : null}
                         {matchedQ ? (
                           <p className="line-clamp-1 text-[11px] text-slate-500">
                             السؤال: {matchedQ.stem_ar}
                           </p>
                         ) : null}
                       </div>
-                      {matchedQ ? (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <Button
                           type="button"
+                          variant={isResolved ? 'outline' : 'primary'}
                           size="sm"
-                          onClick={() => {
-                            setWorkbenchFocusExamId(matchedQ.exam_id);
-                            setWorkbenchFocusQuestionId(matchedQ.id);
-                            setActiveTab('issues_workbench');
-                          }}
+                          disabled={isResolved || verifyingReportId === repId}
+                          isLoading={verifyingReportId === repId}
+                          onClick={() => void handleVerifyAndGrantDays(repId)}
                         >
-                          <Pencil className="ml-1.5 h-3.5 w-3.5" />
-                          تعديل السؤال وإعادة رفعه
+                          <CheckCircle2 className="ml-1.5 h-3.5 w-3.5" />
+                          {isResolved ? 'تمت المكافأة' : 'Verify & Grant Days'}
                         </Button>
-                      ) : null}
+                        {matchedQ ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setWorkbenchFocusExamId(matchedQ.exam_id);
+                              setWorkbenchFocusQuestionId(matchedQ.id);
+                              setActiveTab('issues_workbench');
+                            }}
+                          >
+                            <Pencil className="ml-1.5 h-3.5 w-3.5" />
+                            تعديل السؤال وإعادة رفعه
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })

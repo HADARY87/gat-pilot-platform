@@ -250,7 +250,7 @@ export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassag
             isEnglish ? 'font-en text-left' : 'text-start',
           ].join(' ')}
         >
-          {isGatPassage ? <MathText as="div" text={passage} arabicNotation /> : passage}
+          {isEnglish ? passage : <MathText as="div" text={passage} arabicNotation={isGatPassage} />}
         </div>
       </Card>
     );
@@ -283,7 +283,7 @@ export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassag
             isEnglish ? 'font-en text-left' : 'text-start',
           ].join(' ')}
         >
-          {isGatPassage ? <MathText as="div" text={passage} arabicNotation /> : passage}
+          {isEnglish ? passage : <MathText as="div" text={passage} arabicNotation={isGatPassage} />}
         </div>
       ) : null}
     </Card>

@@ -63,7 +63,7 @@ import {
   OptionCard,
   TimerBadge,
 } from '../../components/ui';
-import { MathText } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { useAuth } from '../auth';
 import { QuestionNavigatorGrid } from './QuestionNavigatorGrid';
 import { CbtResultReportView, type CbtGradedItem } from './CbtResultReportView';
@@ -1473,11 +1473,14 @@ export function CbtSimulatorPage() {
                   <div className="space-y-2.5" role="radiogroup" aria-label="خيارات الإجابة">
                     {OPTION_KEYS.map((key) => {
                       const isSelected = answersByQuestionId[currentQuestion.id] === key;
+                      const optText = normalizeOptionText(getOptionText(currentQuestion, key));
+                      const isLtrMathOpt =
+                        isEnglishQuestion || (!isGatExam && isNumericOrMathOption(optText));
                       return (
                         <OptionCard
                           key={key}
                           optionKey={key}
-                          contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
+                          contentDir={isLtrMathOpt ? 'ltr' : 'rtl'}
                           arabicLabels={isGatExam && !isEnglishQuestion}
                           state={isSelected ? 'selected' : 'default'}
                           onClick={() => {
@@ -1489,10 +1492,14 @@ export function CbtSimulatorPage() {
                             setAnswersByQuestionId(updated);
                           }}
                         >
-                          <span dir={isEnglishQuestion ? 'ltr' : 'auto'} style={{ unicodeBidi: 'isolate' }}>
+                          <span
+                            dir={isLtrMathOpt ? 'ltr' : 'auto'}
+                            style={{ unicodeBidi: 'isolate' }}
+                            className={isLtrMathOpt ? 'inline-block max-w-full tabular-nums' : undefined}
+                          >
                             <MathText
-                              text={normalizeOptionText(getOptionText(currentQuestion, key))}
-                              arabicNotation={isGatExam && !isEnglishQuestion}
+                              text={optText}
+                              arabicNotation={isGatExam && !isEnglishQuestion && !isLtrMathOpt}
                             />
                           </span>
                         </OptionCard>

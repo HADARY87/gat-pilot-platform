@@ -42,7 +42,7 @@ import {
 } from '../../components/quiz/QuestionStimulusPanel';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
-import { MathText } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { Badge, Button, Card, CardContent, CardHeader, OptionCard } from '../../components/ui';
 import { resolveSkillWorkedExample } from './skillWorkedExamples';
 import type {
@@ -1196,21 +1196,38 @@ export function SkillCapsuleJourney({
                         ? 'wrong'
                         : 'default';
 
+                  const optText = getOptionText(currentQuestion, key);
+                  const isLtrMathOpt = isEnglish || (!isGatExam && isNumericOrMathOption(optText));
+
                   return (
                     <OptionCard
                       key={key}
                       optionKey={key}
-                      contentDir={isEnglish ? 'ltr' : 'rtl'}
+                      contentDir={isLtrMathOpt ? 'ltr' : 'rtl'}
                       arabicLabels={isGatExam && !isEnglish}
                       state={state}
                       disabled={Boolean(feedback)}
                       onClick={() => setSelectedOption(key)}
                     >
-                      <MathText
-                        text={getOptionText(currentQuestion, key)}
-                        className="text-sm font-medium text-[#090D16] sm:text-base"
-                        arabicNotation={isGatExam && !isEnglish}
-                      />
+                      {isLtrMathOpt ? (
+                        <span
+                          dir="ltr"
+                          style={{ unicodeBidi: 'isolate' }}
+                          className="inline-block max-w-full tabular-nums"
+                        >
+                          <MathText
+                            text={optText}
+                            className="text-sm font-medium text-[#090D16] sm:text-base"
+                            arabicNotation={false}
+                          />
+                        </span>
+                      ) : (
+                        <MathText
+                          text={optText}
+                          className="text-sm font-medium text-[#090D16] sm:text-base"
+                          arabicNotation={isGatExam && !isEnglish}
+                        />
+                      )}
                     </OptionCard>
                   );
                 })}
