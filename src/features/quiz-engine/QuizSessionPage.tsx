@@ -107,6 +107,19 @@ export interface QuizSessionPageProps {
 }
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
+
+function renderIsolatedOptionContent(raw: string, arabicNotation: boolean) {
+  const trimmed = raw.trim();
+  const isPercentOnly = /^[0-9٠-٩]+(?:\.[0-9٠-٩]+)?\s*%$/.test(trimmed);
+  if (isPercentOnly) {
+    return (
+      <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-en tabular-nums">
+        {trimmed}
+      </bdi>
+    );
+  }
+  return <MathText text={raw} arabicNotation={arabicNotation} />;
+}
 const QUIZ_STORAGE_PREFIX = 'alsafwa_quiz_active_session_v1:';
 
 interface SavedQuizSnapshot {
@@ -1060,10 +1073,10 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                           style={{ unicodeBidi: 'isolate' }}
                           className={isLtrMathOpt ? 'inline-block max-w-full tabular-nums' : undefined}
                         >
-                          <MathText
-                            text={optText}
-                            arabicNotation={isGatSession && !isEnglishQuestion && !isLtrMathOpt}
-                          />
+                          {renderIsolatedOptionContent(
+                            optText,
+                            isGatSession && !isEnglishQuestion && !isLtrMathOpt
+                          )}
                         </span>
                       </OptionCard>
                     );
