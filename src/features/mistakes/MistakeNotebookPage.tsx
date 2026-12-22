@@ -27,7 +27,8 @@ import { GAT_ARABIC_OPTION_LABELS } from '../../lib/arabicNotation';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
-import { BiDiSafeText, MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { BiDiSafeText } from '../../components/math/BiDiSafeText';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import {
   VideoExplanationModal,
@@ -83,6 +84,7 @@ export function MistakeNotebookPage() {
   const [reviewFocusQuestionId, setReviewFocusQuestionId] = useState<UUID | null>(null);
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
   const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<UUID>>(() => new Set());
+  const [focusReasonQuestionIds, setFocusReasonQuestionIds] = useState<Set<string>>(() => new Set());
   const [loadingSolutionIds, setLoadingSolutionIds] = useState<Set<UUID>>(() => new Set());
   const [solutionsByQuestionId, setSolutionsByQuestionId] = useState<
     Record<
@@ -607,6 +609,39 @@ export function MistakeNotebookPage() {
 
                         <button
                           type="button"
+                          onClick={() => {
+                            setFocusReasonQuestionIds((prev) => {
+                              const next = new Set(prev);
+                              next.add(mistake.question_id);
+                              return next;
+                            });
+                            if (!expandedQuestionIds.has(mistake.question_id)) {
+                              void handleToggleRevealSolution(mistake.question_id);
+                            }
+                          }}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 sm:text-sm"
+                        >
+                          <span>لماذا فشل اختياري؟</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate('/practice', {
+                              state: {
+                                skillId: mistake.skill_id,
+                                focusTrapMode: true,
+                                examSlug: activeExam?.slug,
+                              },
+                            })
+                          }
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
+                        >
+                          <span>تدرب على فخ مشابه</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() =>
                             navigate('/dashboard', {
                               state: { openFoundationSkillId: mistake.skill_id },
@@ -622,6 +657,13 @@ export function MistakeNotebookPage() {
                       {/* Expandable Answer & Explanation Panel */}
                       {expandedQuestionIds.has(mistake.question_id) ? (
                         <div className="mt-4 space-y-3 rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-4 text-start">
+                          {focusReasonQuestionIds.has(mistake.question_id) ? (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950">
+                              <span>اختيارك السابق: </span>
+                              <code dir="ltr">{mistake.last_selected_option ?? 'غير مسجل'}</code>
+                              <span> — راجع تشريح المشتتات والقاعدة أدناه لتفادي تكرار الفخ على نفس المهارة.</span>
+                            </div>
+                          ) : null}
                           {loadingSolutionIds.has(mistake.question_id) && !mistake.correct_option ? (
                             <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-slate-600">
                               <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />

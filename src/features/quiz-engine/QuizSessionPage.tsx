@@ -67,7 +67,8 @@ import {
   TimerBadge,
   type OptionCardState,
 } from '../../components/ui';
-import { BiDiSafeText, MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { BiDiSafeText } from '../../components/math/BiDiSafeText';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';

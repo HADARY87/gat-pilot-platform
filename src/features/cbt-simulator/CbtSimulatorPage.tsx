@@ -63,7 +63,8 @@ import {
   OptionCard,
   TimerBadge,
 } from '../../components/ui';
-import { BiDiSafeText, MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { BiDiSafeText } from '../../components/math/BiDiSafeText';
 import { useAuth } from '../auth';
 import { QuestionNavigatorGrid } from './QuestionNavigatorGrid';
 import { CbtResultReportView, type CbtGradedItem } from './CbtResultReportView';

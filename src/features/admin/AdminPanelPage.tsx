@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -38,6 +38,7 @@ import { ExamSwitcher } from '../../components/ExamSwitcher';
 import { MathText } from '../../components/math/MathText';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { getQuestionByIdForAdminEdit, resolveAuditFindingById } from '../../services/adminSuite.service';
+import { listOpenAgentAuditReports, resolveAgentAuditReport, type AgentAuditReport } from '../../services/agentAudit.service';
 
 const QuickQuestionImporter = lazy(() =>
   import('./QuickQuestionImporter').then((m) => ({ default: m.QuickQuestionImporter }))
@@ -88,6 +89,37 @@ export function AdminPanelPage() {
   const queryClient = useQueryClient();
   const { activeExam: contextExam, setActiveExam } = useActiveExam();
   const [activeTab, setActiveTab] = useState<AdminTab>('questions');
+
+  const [agentAuditReports, setAgentAuditReports] = useState<AgentAuditReport[]>([]);
+  const [loadingAgentAudit, setLoadingAgentAudit] = useState(false);
+  const [resolvingAuditId, setResolvingAuditId] = useState<string | null>(null);
+
+  const loadAgentAuditReports = async () => {
+    setLoadingAgentAudit(true);
+    try {
+      const rows = await listOpenAgentAuditReports(25);
+      setAgentAuditReports(rows);
+    } catch {
+      // Keep panel usable if table or RLS is not yet applied
+    } finally {
+      setLoadingAgentAudit(false);
+    }
+  };
+
+  const handleResolveAgentAudit = async (reportId: string) => {
+    if (!reportId || resolvingAuditId) return;
+    setResolvingAuditId(reportId);
+    try {
+      await resolveAgentAuditReport(reportId);
+      setAgentAuditReports((prev) => prev.filter((r) => r.id !== reportId));
+    } finally {
+      setResolvingAuditId(null);
+    }
+  };
+
+  useEffect(() => {
+    void loadAgentAuditReports();
+  }, []);
   const [publishFilter, setPublishFilter] = useState<PublishFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSkillId, setFilterSkillId] = useState<string>('all');
@@ -468,6 +500,51 @@ export function AdminPanelPage() {
 
   return (
     <div className="min-h-dvh overflow-x-hidden bg-slate-50 text-slate-900">
+      <section className="mb-6 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900">بلاغات الوكلاء التشغيلية (المفتوحة)</h2>
+            <p className="text-xs text-slate-600">يقرأ من <code dir="ltr">agent_audit_reports</code> ويعرض <code dir="ltr">status = 'open'</code> فقط.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadAgentAuditReports()}
+            disabled={loadingAgentAudit}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {loadingAgentAudit ? 'جاري التحديث...' : 'تحديث'}
+          </button>
+        </div>
+        {agentAuditReports.length === 0 ? (
+          <p className="text-xs text-slate-500">لا توجد بلاغات تشغيلية مفتوحة حالياً.</p>
+        ) : (
+          <div className="space-y-2">
+            {agentAuditReports.map((rep) => (
+              <div key={rep.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className={rep.severity === 'blocker' ? 'rounded bg-rose-100 px-2 py-0.5 font-bold text-rose-800' : 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-800'}>
+                      {rep.severity}
+                    </span>
+                    <code dir="ltr" className="text-slate-700">{rep.agent_role}</code>
+                    {rep.batch_id ? <code dir="ltr" className="text-slate-500">batch:{rep.batch_id}</code> : null}
+                    {rep.skill_id ? <code dir="ltr" className="text-slate-500">skill:{rep.skill_id}</code> : null}
+                  </div>
+                  <p className="text-xs font-semibold text-slate-900">{rep.summary}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleResolveAgentAudit(rep.id)}
+                  disabled={resolvingAuditId === rep.id}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {resolvingAuditId === rep.id ? 'جاري الإغلاق...' : 'إغلاق البلاغ'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
           <div className="flex flex-wrap items-center gap-2.5">
