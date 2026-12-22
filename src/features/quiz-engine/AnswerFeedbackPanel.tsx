@@ -1,250 +1,233 @@
-﻿import { ConceptLabPanel } from '../../components/ConceptLabPanel';
-import { useState } from 'react';
-import { BookOpen, CheckCircle2, XCircle, AlertTriangle, Lightbulb, Clock } from 'lucide-react';
-import { useActiveExam } from '../../context/ActiveExamContext';
-import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
-import {
-  normalizeOptionText,
-  resolveDistractorTrapMessage,
-} from '../../utils/textSanitizer';
-import type {
-  DistractorExplanations,
-  OptionKey,
-  SubmitAnswerResult,
-  UUID,
-} from '../../types/domain';
-import { Badge, Button, Card, CardContent } from '../../components/ui';
-import { MathText } from '../../components/math/MathText';
-import {
-  VideoExplanationModal,
-  WatchVideoButton,
-} from '../../components/quiz/VideoExplanationModal';
-import { QuickTrickCard, SmartSolutionMediaBox } from '../../components/media/SmartSolutionMediaBox';
-import { MistakeAutopsyBar } from '../mistakes/MistakeAutopsyBar';
-import {
-  ARABIC_OPTION_NAMES,
-  normalizeSpeedQuadrant,
-  SPEED_QUADRANT_META,
-} from './speedQuadrantMeta';
+﻿import React from 'react';
+import type { DistractorExplanations } from '../../types/domain';
+
+export type OptionKey = 'A' | 'B' | 'C' | 'D';
+
+export interface QuestionAnatomyFields {
+  id?: string;
+  correct_option?: OptionKey | string | null;
+  trigger_hint?: string | null;
+  core_solution?: string | null;
+  distractor_map?: DistractorExplanations | Record<string, string> | null;
+  distractor_explanations?: DistractorExplanations | Record<string, string> | null;
+  explanation_ar?: string | null;
+  quick_trick?: string | null;
+}
+
+export interface FeedbackResultLike {
+  is_correct?: boolean;
+  isCorrect?: boolean;
+  correct_option?: OptionKey | string | null;
+  explanation_ar?: string | null;
+  trigger_hint?: string | null;
+  core_solution?: string | null;
+  distractor_map?: DistractorExplanations | Record<string, string> | null;
+  distractor_explanations?: DistractorExplanations | Record<string, string> | null;
+}
 
 export interface AnswerFeedbackPanelProps {
-  questionId?: UUID;
-  selectedOption: OptionKey;
-  result: SubmitAnswerResult;
-  question?: {
-    distractor_explanations?: DistractorExplanations | null;
-    distractor_map?: DistractorExplanations | null;
-  } | null;
-  videoUrl?: string | null;
-  examSlug?: string | null;
-  onReviewExplanation?: () => void;
-  labType?: string | null;
+  question?: QuestionAnatomyFields | null;
+  questionId?: string;
+  selectedOption?: OptionKey | null;
+  isCorrect?: boolean;
+  result?: FeedbackResultLike | null;
   triggerHint?: string | null;
   coreSolution?: string | null;
+  examSlug?: string;
+  videoUrl?: string | null;
+  track?: 'tahsili' | 'gat' | 'step';
+  renderMath?: (text: string) => React.ReactNode;
+  onOpenLab?: () => void;
+  onReviewExplanation?: () => void | Promise<void>;
 }
 
-export function AnswerFeedbackPanel({
-  questionId,
-  selectedOption,
-  result,
+const defaultRenderMath = (text: string): React.ReactNode => text;
+
+export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
   question,
-  videoUrl,
+  selectedOption,
+  isCorrect,
+  result,
+  triggerHint: triggerHintProp,
+  coreSolution: coreSolutionProp,
   examSlug,
+  videoUrl,
+  track,
+  renderMath = defaultRenderMath,
+  onOpenLab,
   onReviewExplanation,
-  labType,
-  triggerHint,
-  coreSolution,
-}: AnswerFeedbackPanelProps) {
-  const { activeExam } = useActiveExam();
-  const isGatExam = (examSlug ?? activeExam?.slug ?? '').toLowerCase() === 'gat';
-  const selectedOptionDisplay = isGatExam
-    ? GAT_ARABIC_OPTION_LABELS[selectedOption]
-    : ARABIC_OPTION_NAMES[selectedOption];
-  const correctOptionDisplay = isGatExam
-    ? GAT_ARABIC_OPTION_LABELS[result.correct_option]
-    : ARABIC_OPTION_NAMES[result.correct_option];
+}) => {
+  const resolvedCorrect =
+    typeof isCorrect === 'boolean'
+      ? isCorrect
+      : Boolean(result?.is_correct ?? result?.isCorrect);
 
-  const [isVideoOpen, setIsVideoOpen] = useState(false);
+  const resolvedTrack: 'tahsili' | 'gat' | 'step' =
+    track ??
+    (examSlug?.toLowerCase().includes('step')
+      ? 'step'
+      : examSlug?.toLowerCase().includes('gat')
+      ? 'gat'
+      : 'tahsili');
 
-  const safeElapsedSec = Number.isFinite(result.time_spent_sec)
-    ? Math.max(0, Math.round(result.time_spent_sec))
-    : 0;
-  const effectiveQuadrantKey = normalizeSpeedQuadrant({
-    isCorrect: result.is_correct,
-    elapsedSec: safeElapsedSec,
-    targetTimeSec: result.target_time_sec,
-    serverQuadrant: result.speed_quadrant,
-  });
-  const quadrant = SPEED_QUADRANT_META[effectiveQuadrantKey];
+  const isolate = (raw?: string | null): React.ReactNode => {
+    const trimmed = raw?.trim();
+    if (!trimmed) return null;
+    return (
+      <span
+        dir={resolvedTrack === 'step' ? 'ltr' : 'auto'}
+        style={{ unicodeBidi: 'isolate' }}
+      >
+        {renderMath(trimmed)}
+      </span>
+    );
+  };
 
-  const cleanExplanation = normalizeOptionText(result.explanation_ar);
-  const cleanCoreSolution = coreSolution ? normalizeOptionText(coreSolution) : '';
-  const cleanTriggerHint = triggerHint ? normalizeOptionText(triggerHint) : '';
+  const triggerHint =
+    triggerHintProp?.trim() ||
+    question?.trigger_hint?.trim() ||
+    result?.trigger_hint?.trim() ||
+    question?.quick_trick?.trim() ||
+    null;
 
-  const trapAlert = resolveDistractorTrapMessage({
-    candidates: [
-      question?.distractor_explanations?.[selectedOption],
-      question?.distractor_map?.[selectedOption],
-      result.selected_distractor_reason,
-    ],
-    selectedOptionLabel: selectedOptionDisplay,
-    correctOptionLabel: correctOptionDisplay,
-    explanationAr: cleanCoreSolution || cleanExplanation,
-  });
-  const isolatedTrapText = normalizeOptionText(trapAlert.text);
+  const coreSolution =
+    coreSolutionProp?.trim() ||
+    question?.core_solution?.trim() ||
+    result?.core_solution?.trim() ||
+    question?.explanation_ar?.trim() ||
+    result?.explanation_ar?.trim() ||
+    null;
 
-  const cleanVideoUrl = videoUrl?.trim() ? videoUrl.trim() : null;
+  const correctOption = question?.correct_option ?? result?.correct_option ?? null;
+
+  const rawMap: Record<string, string | undefined> = {
+    ...((question?.distractor_explanations as Record<string, string> | undefined) ?? {}),
+    ...((result?.distractor_explanations as Record<string, string> | undefined) ?? {}),
+    ...((question?.distractor_map as Record<string, string> | undefined) ?? {}),
+    ...((result?.distractor_map as Record<string, string> | undefined) ?? {}),
+  };
+
+  const entries: Array<[string, string]> = Object.entries(rawMap)
+    .filter(([key, value]) => Boolean(value && value.trim()) && key !== correctOption)
+    .map(([key, value]) => [key, (value as string).trim()]);
+
+  const orderedDistractors: Array<[string, string]> =
+    !resolvedCorrect && selectedOption && rawMap[selectedOption]?.trim()
+      ? [
+          [selectedOption, rawMap[selectedOption]!.trim()],
+          ...entries.filter(([key]) => key !== selectedOption),
+        ]
+      : entries;
+
+  if (!triggerHint && !coreSolution && orderedDistractors.length === 0 && !videoUrl) {
+    return null;
+  }
 
   return (
-    <Card
-      padding="md"
-      className={`${quadrant.cardBorderClass} ${quadrant.cardBgClass} transition-all`}
+    <section
+      dir="rtl"
+      aria-label="Answer feedback"
+      className="mt-3 rounded-xl border border-emerald-700/40 bg-slate-950/85 p-3.5 text-sm text-slate-100"
     >
-      <CardContent className="space-y-4">
-        {/* Status & Speed Quadrant Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            {result.is_correct ? (
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
-            ) : (
-              <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-rose-600" aria-hidden="true" />
-            )}
-
-            <div>
-              <p className="text-base font-bold text-slate-900">
-                {result.is_correct
-                  ? 'أحسنت! إجابة صحيحة'
-                  : `إجابة غير صحيحة — الإجابة الصحيحة هي (${correctOptionDisplay})`}
-              </p>
-              <p className="mt-0.5 text-xs leading-relaxed text-slate-700">
-                {quadrant.shortDescAr}
-              </p>
-            </div>
-          </div>
-
-          <Badge variant={quadrant.badgeVariant} size="md">
-            {quadrant.titleAr}
-          </Badge>
-        </div>
-
-        {/* Time Benchmark Comparison */}
-        <div className="flex flex-col gap-1.5 rounded-xl border border-white/80 bg-white/80 ps-3 pe-3 py-2.5 text-xs text-slate-700 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-          <Clock className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
-          <span>
-            زمنك في هذا السؤال: <strong className="text-slate-900">{fmtGat(`${safeElapsedSec} ثانية`)}</strong>
-          </span>
-          <span className="text-slate-300">|</span>
-          <span>
-            الزمن المعياري: <strong className="text-slate-900">{fmtGat(`${result.target_time_sec} ثانية`)}</strong>
-          </span>
-        </div>
-
-        {/* Mistake Autopsy 1-Tap Bar (only when answer is wrong) */}
-        {!result.is_correct && questionId ? (
-          <MistakeAutopsyBar questionId={questionId} />
-        ) : null}
-
-        {/* Quick Trick Card above Detailed Explanation */}
-        <QuickTrickCard
-          questionId={questionId}
-          explanationAr={cleanExplanation}
-          arabicNotation={isGatExam}
-        />
-
-        {/* Common Trap Alert («فخ شائع») — rendered ONLY when the answer is incorrect */}
-        {!result.is_correct ? (
-          <div
-            dir="rtl"
-            role="note"
-            className="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-start text-amber-950"
-          >
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-900 sm:text-sm">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-              <span>
-                {trapAlert.hasSpecificReason
-                  ? `تنبيه فخ شائع — لماذا الخيار (${selectedOptionDisplay}) مضلل؟`
-                  : 'تنبيه فخ شائع'}
-              </span>
-            </div>
-            <div dir="auto" style={{ unicodeBidi: 'isolate' }}>
-              <MathText
-                as="div"
-                className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
-                text={isolatedTrapText}
-                arabicNotation={isGatExam}
-              />
-            </div>
-          </div>
-        ) : null}
-
-        {/* Detailed Explanation */}
-        <div dir="rtl" className="rounded-xl border border-slate-200/80 bg-white ps-4 pe-4 py-3.5 text-start">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-teal-900 sm:text-sm">
-              <Lightbulb className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
-              <span>الشرح التفصيلي</span>
-            </div>
-
-            {cleanVideoUrl ? (
-              <WatchVideoButton onClick={() => setIsVideoOpen(true)} />
-            ) : null}
-          </div>
-          {cleanTriggerHint ? (
-            <div
-              dir="auto"
-              style={{ unicodeBidi: 'isolate' }}
-              className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950"
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span
+          className={
+            resolvedCorrect
+              ? 'font-semibold text-emerald-400'
+              : 'font-semibold text-amber-300'
+          }
+        >
+          {resolvedCorrect
+            ? 'إجابة صحيحة — تشريح سريع'
+            : 'مراجعة الخطأ — تشريح المشتتات'}
+        </span>
+        <div className="flex items-center gap-2">
+          {onReviewExplanation && (
+            <button
+              type="button"
+              onClick={() => void onReviewExplanation()}
+              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20"
             >
-              <strong className="text-emerald-900">المفتاح الذهني: </strong>
-              <MathText as="span" text={cleanTriggerHint} arabicNotation={isGatExam} />
-            </div>
-          ) : null}
-          <div dir="auto" style={{ unicodeBidi: 'isolate' }}>
-            <MathText
-              as="div"
-              className="mt-1.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
-              text={cleanCoreSolution || cleanExplanation}
-              arabicNotation={isGatExam}
-            />
-          </div>
-          <div className="mt-3">
-            <SmartSolutionMediaBox
-              questionId={questionId}
-              fallbackVideoUrl={cleanVideoUrl}
-              hideQuickTrick
-              explanationAr={cleanExplanation}
-              arabicNotation={isGatExam}
-            />
-          </div>
-
-          {onReviewExplanation ? (
-            <div className="mt-3 pt-2 border-t border-slate-100 flex justify-start">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                startIcon={<BookOpen className="h-3.5 w-3.5" />}
-                onClick={onReviewExplanation}
-              >
-                راجع الشرح الكامل
-              </Button>
-            </div>
-          ) : null}
+              مراجعة الشرح
+            </button>
+          )}
+          {onOpenLab && (
+            <button
+              type="button"
+              onClick={onOpenLab}
+              className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-500/20"
+            >
+              فتح المعمل المصغّر
+            </button>
+          )}
         </div>
-        {labType ? (
-          <ConceptLabPanel
-            labType={labType}
-            defaultOpen={!result.is_correct}
-            isLtr={!isGatExam && labType === 'step-grammar-trap'}
-          />
-        ) : null}
-      </CardContent>
+      </div>
 
-      <VideoExplanationModal
-        videoUrl={cleanVideoUrl}
-        isOpen={isVideoOpen}
-        onClose={() => setIsVideoOpen(false)}
-      />
-    </Card>
+      <dl className="space-y-2">
+        {triggerHint && (
+          <div className="rounded-lg bg-slate-900/80 px-3 py-2">
+            <dt className="text-xs font-semibold text-emerald-300">
+              1. مفتاح الانطلاق
+            </dt>
+            <dd className="mt-0.5 leading-relaxed">{isolate(triggerHint)}</dd>
+          </div>
+        )}
+
+        {coreSolution && (
+          <div className="rounded-lg bg-slate-900/80 px-3 py-2">
+            <dt className="text-xs font-semibold text-emerald-300">
+              2. الحل الجوهري
+            </dt>
+            <dd className="mt-0.5 leading-relaxed">{isolate(coreSolution)}</dd>
+          </div>
+        )}
+
+        {orderedDistractors.length > 0 && (
+          <div className="rounded-lg bg-slate-900/80 px-3 py-2">
+            <dt className="text-xs font-semibold text-amber-300">
+              3. خريطة المشتتات
+            </dt>
+            <dd className="mt-1 space-y-1">
+              {orderedDistractors.slice(0, 3).map(([optionKey, reason]) => {
+                const pickedByStudent = !resolvedCorrect && selectedOption === optionKey;
+                return (
+                  <div
+                    key={optionKey}
+                    className={
+                      pickedByStudent
+                        ? 'flex items-start gap-2 rounded border border-rose-500/40 bg-rose-950/40 px-2 py-1 text-xs text-rose-100'
+                        : 'flex items-start gap-2 rounded px-2 py-1 text-xs text-slate-300'
+                    }
+                  >
+                    <span
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
+                      className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-amber-200"
+                    >
+                      {optionKey}
+                      {pickedByStudent ? ' (اختيارك)' : ''}
+                    </span>
+                    <span className="leading-relaxed">{isolate(reason)}</span>
+                  </div>
+                );
+              })}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {videoUrl && (
+        <div className="mt-2.5">
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-emerald-300 underline hover:text-emerald-200"
+          >
+            مشاهدة شرح المفهوم / المهارة
+          </a>
+        </div>
+      )}
+    </section>
   );
-}
+};
