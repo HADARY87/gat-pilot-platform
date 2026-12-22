@@ -63,7 +63,7 @@ import {
   OptionCard,
   TimerBadge,
 } from '../../components/ui';
-import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { BiDiSafeText, MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { useAuth } from '../auth';
 import { QuestionNavigatorGrid } from './QuestionNavigatorGrid';
 import { CbtResultReportView, type CbtGradedItem } from './CbtResultReportView';
@@ -1497,8 +1497,9 @@ export function CbtSimulatorPage() {
                             style={{ unicodeBidi: 'isolate' }}
                             className={isLtrMathOpt ? 'inline-block max-w-full tabular-nums' : undefined}
                           >
-                            <MathText
+                            <BiDiSafeText
                               text={optText}
+                              forceLtr={isLtrMathOpt}
                               arabicNotation={isGatExam && !isEnglishQuestion && !isLtrMathOpt}
                             />
                           </span>

@@ -531,4 +531,5 @@ export function MathText({
   );
 }
 
+export { BiDiSafeText, type BiDiSafeTextProps } from './BiDiSafeText';
 export default MathText;

@@ -1,0 +1,88 @@
+import { Fragment } from 'react';
+import { MathText, type MathTextProps } from './MathText';
+
+/**
+ * Matches standalone percentages (45%, 100%), numeric values with SI/math units
+ * (cm³, m/s, 12 V, 45°), and inline arithmetic/equation chunks so they stay
+ * isolated in `<bdi dir="ltr">` inside RTL Arabic prose.
+ */
+const BIDI_TOKEN_RE =
+  /((?:[-−–+]?\d+(?:[.,]\d+)?\s*(?:%|°|cm³|cm²|m\/s²?|m\/s|kg|mol|atm|ohm|Ω|J|V|A|C|N|W|Hz|M))|(?:\d+(?:[.,]\d+)?\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?(?:\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?)*))/g;
+
+export interface BiDiSafeTextProps extends MathTextProps {
+  /** Force explicit LTR isolation on the outer wrapper when displaying pure formulas or English text. */
+  forceLtr?: boolean;
+}
+
+/**
+ * Unified BiDi/LTR isolation layer for questions, options (`option_a..d`), and explanations.
+ * Guarantees percentages, equations, units, English digits, and math symbols render in
+ * `<bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>` regardless of which question batch is loaded.
+ */
+export function BiDiSafeText({
+  text,
+  forceLtr = false,
+  arabicNotation,
+  className = '',
+  as: Component = 'span',
+}: BiDiSafeTextProps) {
+  if (!text) return null;
+
+  // Delegate formulas/KaTeX directly to MathText when LaTeX or GAT notation is active
+  const hasLatexOrComplexMath = /[$\\∫√⇌^_{}]|\blim\b/.test(text);
+  if (hasLatexOrComplexMath || arabicNotation) {
+    return (
+      <Component
+        dir={forceLtr ? 'ltr' : undefined}
+        style={{ unicodeBidi: 'isolate' }}
+        className={className}
+      >
+        <MathText text={text} arabicNotation={arabicNotation} />
+      </Component>
+    );
+  }
+
+  const parts = text.split(BIDI_TOKEN_RE);
+  if (parts.length === 1) {
+    return (
+      <Component
+        dir={forceLtr ? 'ltr' : undefined}
+        style={{ unicodeBidi: 'isolate' }}
+        className={className}
+      >
+        <MathText text={text} arabicNotation={false} />
+      </Component>
+    );
+  }
+
+  return (
+    <Component
+      dir={forceLtr ? 'ltr' : undefined}
+      style={{ unicodeBidi: 'isolate' }}
+      className={className}
+    >
+      {parts.map((part, idx) => {
+        if (!part) return null;
+        if (idx % 2 === 1) {
+          return (
+            <bdi
+              key={`bidi-${idx}`}
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="inline-block tabular-nums"
+            >
+              {part}
+            </bdi>
+          );
+        }
+        return (
+          <Fragment key={`txt-${idx}`}>
+            <MathText text={part} arabicNotation={false} />
+          </Fragment>
+        );
+      })}
+    </Component>
+  );
+}
+
+export default BiDiSafeText;

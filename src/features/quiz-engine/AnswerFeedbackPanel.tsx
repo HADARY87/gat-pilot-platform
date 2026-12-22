@@ -1,6 +1,7 @@
 import React from 'react';
 import type { DistractorExplanations } from '../../types/domain';
 import { normalizeDistractorMap } from '../../lib/questionRenderGuard';
+import { BiDiSafeText } from '../../components/math/BiDiSafeText';
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D';
 
@@ -74,13 +75,22 @@ export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
   const isolate = (raw?: string | null): React.ReactNode => {
     const trimmed = raw?.trim();
     if (!trimmed) return null;
+    if (renderMath !== defaultRenderMath) {
+      return (
+        <span
+          dir={resolvedTrack === 'step' ? 'ltr' : 'auto'}
+          style={{ unicodeBidi: 'isolate' }}
+        >
+          {renderMath(trimmed)}
+        </span>
+      );
+    }
     return (
-      <span
-        dir={resolvedTrack === 'step' ? 'ltr' : 'auto'}
-        style={{ unicodeBidi: 'isolate' }}
-      >
-        {renderMath(trimmed)}
-      </span>
+      <BiDiSafeText
+        text={trimmed}
+        forceLtr={resolvedTrack === 'step'}
+        arabicNotation={resolvedTrack === 'gat'}
+      />
     );
   };
 

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PanelErrorBoundary } from '../../components/common/PanelErrorBoundary';
+import { examService } from '../../services';
 import {
   clampFiniteNumber,
   normalizeDistractorMap,
@@ -14,6 +15,7 @@ export interface ConceptLabPanelProps {
   skillId?: string | null;
   subject?: string | null;
   labConfigJson?: unknown;
+  defaultOpen?: boolean;
   distractorMap?: Record<string, string | undefined> | null;
   distractorExplanations?: Record<string, string | undefined> | null;
   stepRuleNote?: string | null;
@@ -22,6 +24,7 @@ export interface ConceptLabPanelProps {
 interface ParsedLabConfig extends Record<string, unknown> {
   mode?: string;
   family?: string;
+  source?: string;
   initialValue?: number;
   min?: number;
   max?: number;
@@ -36,6 +39,65 @@ type LabFamily =
   | 'compare-hotspot'
   | 'numeric-proportional'
   | 'universal-fallback';
+
+/** Local decoupled concept/skill defaults so labs always work even if question payloads are empty. */
+function buildLocalConceptFallback(
+  track: string,
+  conceptId?: string | null,
+  skillId?: string | null,
+  subject?: string | null
+): ParsedLabConfig {
+  const key = `${conceptId ?? ''} ${skillId ?? ''} ${subject ?? ''} ${track}`.toLowerCase();
+  if (/step|grammar|reading|listening/.test(key)) {
+    return {
+      mode: 'grammar-evidence',
+      family: 'grammar-evidence',
+      source: 'skill_fallback',
+      promptEn: 'Isolate subject-verb agreement, tense clues, and direct textual evidence.',
+    };
+  }
+  if (/chem|bio|كيمي|أحياء|احياء/.test(key)) {
+    return {
+      mode: 'reaction-explorer',
+      family: 'equilibrium-systems',
+      source: 'skill_fallback',
+      min: 0,
+      max: 100,
+      step: 5,
+      initialValue: 50,
+      unit: '%',
+    };
+  }
+  if (/verbal|لفظي|تناظر|قراءة/.test(key)) {
+    return {
+      mode: 'compare-hotspot',
+      family: 'compare-hotspot',
+      source: 'skill_fallback',
+    };
+  }
+  if (/math|phys|quant|رياض|فيزي|كمي/.test(key)) {
+    return {
+      mode: 'numeric-proportional',
+      family: 'numeric-proportional',
+      source: 'skill_fallback',
+      min: 0,
+      max: 100,
+      step: 1,
+      initialValue: 50,
+      unit: '',
+    };
+  }
+  return {
+    mode: 'interactive',
+    family: 'universal-fallback',
+    source: 'skill_fallback',
+    min: 0,
+    max: 100,
+    step: 1,
+    initialValue: 50,
+    unit: '%',
+  };
+}
 
 function resolveLabFamily(
   track: string,
@@ -65,6 +127,7 @@ function resolveLabFamily(
   if (
     normalizedMode === 'graph-sandbox' ||
     normalizedMode === 'law-proportionality' ||
+    normalizedMode === 'numeric-proportional' ||
     /math|phys|quant|رياض|فيزي|كمي/.test(normalizedSubject)
   ) {
     return 'numeric-proportional';
@@ -78,17 +141,45 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   skillId,
   subject,
   labConfigJson,
+  defaultOpen,
   distractorMap,
   distractorExplanations,
   stepRuleNote,
 }) => {
   const hasLabIdentity = Boolean(conceptId || skillId);
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState<boolean>(() => defaultOpen ?? hasLabIdentity);
+  const [remoteLabConfig, setRemoteLabConfig] = useState<unknown>(null);
 
-  const config = useMemo(
-    () => safeJsonParseObject<ParsedLabConfig>(labConfigJson) ?? (hasLabIdentity ? ({ mode: "interactive", source: "skill_fallback", conceptId, skillId, track } as ParsedLabConfig) : null),
-    [labConfigJson]
-  );
+  // Fetch decoupled lab config from public.concept_labs when absent on question payload
+  useEffect(() => {
+    if (labConfigJson || !hasLabIdentity) {
+      setRemoteLabConfig(null);
+      return;
+    }
+    let cancelled = false;
+    void examService
+      .getConceptLabConfig({ conceptId, skillId })
+      .then((cfg) => {
+        if (!cancelled && cfg) {
+          setRemoteLabConfig(cfg);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: local skill_fallback keeps the lab functional offline or before migration
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [labConfigJson, hasLabIdentity, conceptId, skillId]);
+
+  // Priority: valid question labConfigJson -> public.concept_labs row -> local skill_fallback generator
+  const config = useMemo<ParsedLabConfig>(() => {
+    const fromQuestion = safeJsonParseObject<ParsedLabConfig>(labConfigJson);
+    if (fromQuestion) return fromQuestion;
+    const fromRemote = safeJsonParseObject<ParsedLabConfig>(remoteLabConfig);
+    if (fromRemote) return fromRemote;
+    return buildLocalConceptFallback(String(track), conceptId, skillId, subject);
+  }, [labConfigJson, remoteLabConfig, track, conceptId, skillId, subject]);
 
   const family = useMemo(
     () => resolveLabFamily(String(track), subject, config.family || config.mode),
@@ -131,7 +222,7 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
         >
           {family === 'grammar-evidence' && (
             <div className="rounded-lg bg-slate-950/70 p-2.5 text-slate-200">
-              <div className="font-medium text-emerald-300">Grammar & Evidence Check</div>
+              <div className="font-medium text-emerald-300">Grammar &amp; Evidence Check</div>
               <p className="mt-1">
                 {stepRuleNote ||
                   config.promptEn ||
@@ -144,9 +235,9 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
             <div className="space-y-2 rounded-lg bg-slate-950/70 p-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-teal-300">محاكاة الاتزان والأنظمة</span>
-                <span className="font-mono text-teal-200">
+                <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono text-teal-200 tabular-nums">
                   {sliderValue} {config.unit || '%'}
-                </span>
+                </bdi>
               </div>
               <input
                 type="range"
@@ -178,9 +269,9 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span>محاكاة المعامل والتناسب</span>
-                <span className="font-mono text-sky-300">
+                <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono text-sky-300 tabular-nums">
                   {sliderValue} {config.unit || ''}
-                </span>
+                </bdi>
               </div>
               <input
                 type="range"
@@ -223,6 +314,6 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
 
 export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = (props) => (
   <PanelErrorBoundary label="المختبر التفاعلي">
-    <ConceptLabInner {...props}/>
+    <ConceptLabInner {...props} />
   </PanelErrorBoundary>
 );

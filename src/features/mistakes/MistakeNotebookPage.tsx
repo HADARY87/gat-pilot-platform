@@ -27,7 +27,7 @@ import { GAT_ARABIC_OPTION_LABELS } from '../../lib/arabicNotation';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import type { OptionKey, PublicQuestion, Skill, StudentMistake, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
-import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { BiDiSafeText, MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import {
   VideoExplanationModal,
@@ -703,9 +703,10 @@ export function MistakeNotebookPage() {
                                                   : 'min-w-0 flex-1 leading-relaxed'
                                               }
                                             >
-                                              <MathText
+                                              <BiDiSafeText
                                                 as="span"
                                                 text={optionTexts[key]}
+                                                forceLtr={isEnglish || (!useGatNotation && isNumericOrMathOption(optionTexts[key]))}
                                                 arabicNotation={
                                                   useGatNotation &&
                                                   !isEnglish &&

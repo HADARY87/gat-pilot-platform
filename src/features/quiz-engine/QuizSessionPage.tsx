@@ -67,7 +67,7 @@ import {
   TimerBadge,
   type OptionCardState,
 } from '../../components/ui';
-import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { BiDiSafeText, MathText, isNumericOrMathOption } from '../../components/math/MathText';
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arabicNotation';
@@ -108,18 +108,7 @@ export interface QuizSessionPageProps {
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
 
-function renderIsolatedOptionContent(raw: string, arabicNotation: boolean) {
-  const trimmed = raw.trim();
-  const isPercentOnly = /^[0-9٠-٩]+(?:\.[0-9٠-٩]+)?\s*%$/.test(trimmed);
-  if (isPercentOnly) {
-    return (
-      <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-en tabular-nums">
-        {trimmed}
-      </bdi>
-    );
-  }
-  return <MathText text={raw} arabicNotation={arabicNotation} />;
-}
+
 const QUIZ_STORAGE_PREFIX = 'alsafwa_quiz_active_session_v1:';
 
 interface SavedQuizSnapshot {
@@ -1073,10 +1062,11 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                           style={{ unicodeBidi: 'isolate' }}
                           className={isLtrMathOpt ? 'inline-block max-w-full tabular-nums' : undefined}
                         >
-                          {renderIsolatedOptionContent(
-                            optText,
-                            isGatSession && !isEnglishQuestion && !isLtrMathOpt
-                          )}
+                          <BiDiSafeText
+                            text={optText}
+                            forceLtr={isLtrMathOpt}
+                            arabicNotation={isGatSession && !isEnglishQuestion && !isLtrMathOpt}
+                          />
                         </span>
                       </OptionCard>
                     );

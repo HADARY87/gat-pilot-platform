@@ -120,6 +120,50 @@ export const examService = {
     return counts;
   },
 
+  /**
+   * Fetches decoupled interactive lab configuration from `public.concept_labs`
+   * keyed by `concept_id` or `skill_id` (returns null safely if unavailable).
+   */
+  async getConceptLabConfig(params: {
+    conceptId?: string | null;
+    skillId?: string | null;
+  }): Promise<Record<string, unknown> | null> {
+    const cid = params.conceptId?.trim();
+    const sid = params.skillId?.trim();
+    if (!cid && !sid) return null;
+
+    let query = supabase
+      .from('concept_labs')
+      .select('lab_type, lab_config_json, explanation_summary_ar, video_url')
+      .eq('is_active', true);
+
+    if (cid && sid) {
+      query = query.or(`concept_id.eq.${cid},skill_id.eq.${sid}`);
+    } else if (cid) {
+      query = query.eq('concept_id', cid);
+    } else if (sid) {
+      query = query.eq('skill_id', sid);
+    }
+
+    const { data, error } = await query.limit(1);
+    if (error || !Array.isArray(data) || data.length === 0) {
+      return null;
+    }
+
+    const row = data[0] as {
+      lab_type?: string | null;
+      lab_config_json?: Record<string, unknown> | null;
+    };
+    const baseCfg =
+      row.lab_config_json && typeof row.lab_config_json === 'object'
+        ? row.lab_config_json
+        : {};
+    return {
+      ...baseCfg,
+      mode: (baseCfg.mode as string | undefined) ?? row.lab_type ?? undefined,
+    };
+  },
+
   async getExamCatalog(examSlug: string): Promise<ExamCatalog> {
     const exam = await this.getExamBySlug(examSlug);
     const [sections, skills] = await Promise.all([
