@@ -1,4 +1,4 @@
-# AGENTS.md — Platform Governance (gat-pilot-platform)
+# AGENTS.md - Platform Governance (gat-pilot-platform)
 
 ## Core Architecture Guardrails
 - **Question-Bank Independence:** Analytics, study plans, `ConceptLabPanel`, `BiDiSafeText`, and Cloudflare R2 video bindings must key off `skill_id` or `concept_id` (plus `batch_id` lifecycle), never hard-depend on mutable `question_id`.
@@ -18,6 +18,7 @@
 - [ ] `npm run build` exits `0` with zero `circular re-export` warnings.
 - [ ] No leftover `*.bak` or untracked temporary artifacts in `src/`.
 - [ ] Batch swap (`swap_question_batch`) verified only on staged `batch_id` with `empty_skills = 0`.
+
 ## Admin Reporting Routing
-- Write full audit outputs locally to eports/agent_audit.md (terminal/CI logs stay out of the admin UI).
-- Escalate only operational blockers (severity = 'blocker', empty_skills > 0, batch rotation conflicts, or missing R2/lab bindings) into public.agent_audit_reports for AdminPanelPage.
+- Write full audit outputs locally to `reports/agent_audit.md` (terminal and CI logs stay out of the admin UI).
+- Escalate only operational blockers (`severity = 'blocker'`, `empty_skills > 0`, batch rotation conflicts, or missing R2/lab bindings) into `public.agent_audit_reports` for `AdminPanelPage`.
