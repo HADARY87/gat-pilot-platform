@@ -82,10 +82,11 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   distractorExplanations,
   stepRuleNote,
 }) => {
+  const hasLabIdentity = Boolean(conceptId || skillId);
   const [isOpen, setIsOpen] = useState(false);
 
   const config = useMemo(
-    () => safeJsonParseObject<ParsedLabConfig>(labConfigJson),
+    () => safeJsonParseObject<ParsedLabConfig>(labConfigJson) ?? (hasLabIdentity ? ({ mode: "interactive", source: "skill_fallback", conceptId, skillId, track } as ParsedLabConfig) : null),
     [labConfigJson]
   );
 
