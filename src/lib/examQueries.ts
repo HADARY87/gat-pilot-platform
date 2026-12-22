@@ -18,6 +18,7 @@ export async function fetchActiveQuestions(examKey: ExamKey, limit = 40) {
     )
     .eq('exam_id', examId)
     .eq('is_active', true)
+    .is('retired_at', null)
     .limit(limit);
 
   if (error) throw error;
