@@ -1,5 +1,6 @@
-﻿import React from 'react';
+import React from 'react';
 import type { DistractorExplanations } from '../../types/domain';
+import { normalizeDistractorMap } from '../../lib/questionRenderGuard';
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D';
 
@@ -98,18 +99,18 @@ export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
     result?.explanation_ar?.trim() ||
     null;
 
-  const correctOption = question?.correct_option ?? result?.correct_option ?? null;
 
-  const rawMap: Record<string, string | undefined> = {
-    ...((question?.distractor_explanations as Record<string, string> | undefined) ?? {}),
-    ...((result?.distractor_explanations as Record<string, string> | undefined) ?? {}),
-    ...((question?.distractor_map as Record<string, string> | undefined) ?? {}),
-    ...((result?.distractor_map as Record<string, string> | undefined) ?? {}),
-  };
-
-  const entries: Array<[string, string]> = Object.entries(rawMap)
-    .filter(([key, value]) => Boolean(value && value.trim()) && key !== correctOption)
-    .map(([key, value]) => [key, (value as string).trim()]);
+  const rawMap = normalizeDistractorMap(
+    {
+      ...((question?.distractor_explanations as Record<string, string | undefined> | undefined) ?? {}),
+      ...((result?.distractor_explanations as Record<string, string | undefined> | undefined) ?? {}),
+    },
+    {
+      ...((question?.distractor_map as Record<string, string | undefined> | undefined) ?? {}),
+      ...((result?.distractor_map as Record<string, string | undefined> | undefined) ?? {}),
+    }
+  );
+  const entries: Array<[string, string]> = Object.entries(rawMap);
 
   const orderedDistractors: Array<[string, string]> =
     !resolvedCorrect && selectedOption && rawMap[selectedOption]?.trim()
