@@ -75,3 +75,58 @@ export function detectWordingFlags(text?: string | null): string[] {
   }
   return flags;
 }
+export function normalizeDistractorMap(
+  distractorMap?: Record<string, string | undefined> | null,
+  distractorExplanations?: Record<string, string | undefined> | null
+): Record<string, string> {
+  return normalizeLegacyFeedback({
+    distractor_map: distractorMap,
+    distractor_explanations: distractorExplanations,
+  }).distractors;
+}
+
+export function resolveTrackDirection(
+  track: ExamTrack | string | undefined,
+  text?: string
+): 'ltr' | 'rtl' {
+  if (track === 'step') return 'ltr';
+  if (text) {
+    const dir = resolveOptionDirection(text, (track as ExamTrack) || 'tahsili');
+    if (dir === 'ltr') return 'ltr';
+  }
+  return 'rtl';
+}
+
+export function safeJsonParseObject<T extends Record<string, unknown>>(
+  raw: unknown
+): Partial<T> {
+  if (!raw) return {};
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Partial<T>;
+  if (typeof raw !== 'string') return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Partial<T>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export function clampFiniteNumber(value: unknown, fallback: number, min: number, max: number): number {
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+export function sanitizeHttpsMediaUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
