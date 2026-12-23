@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import './index.css';
+import './styles/bidi-guard.css';
 import { envValidation } from './config/env';
 import { Button, Card } from './components/ui';
 import { AppErrorBoundary } from './components/AppErrorBoundary';

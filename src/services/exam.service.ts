@@ -132,36 +132,52 @@ export const examService = {
     const sid = params.skillId?.trim();
     if (!cid && !sid) return null;
 
-    let query = supabase
-      .from('concept_labs')
-      .select('lab_type, lab_config_json, explanation_summary_ar, video_url')
-      .eq('is_active', true);
-
-    if (cid && sid) {
-      query = query.or(`concept_id.eq.${cid},skill_id.eq.${sid}`);
-    } else if (cid) {
-      query = query.eq('concept_id', cid);
-    } else if (sid) {
-      query = query.eq('skill_id', sid);
-    }
-
-    const { data, error } = await query.limit(1);
-    if (error || !Array.isArray(data) || data.length === 0) {
-      return null;
-    }
-
-    const row = data[0] as {
+    const mapLabRow = (row: {
       lab_type?: string | null;
       lab_config_json?: Record<string, unknown> | null;
+    }): Record<string, unknown> => {
+      const baseCfg =
+        row.lab_config_json && typeof row.lab_config_json === 'object'
+          ? row.lab_config_json
+          : {};
+      return {
+        ...baseCfg,
+        mode: (baseCfg.mode as string | undefined) ?? row.lab_type ?? undefined,
+      };
     };
-    const baseCfg =
-      row.lab_config_json && typeof row.lab_config_json === 'object'
-        ? row.lab_config_json
-        : {};
-    return {
-      ...baseCfg,
-      mode: (baseCfg.mode as string | undefined) ?? row.lab_type ?? undefined,
+
+    const queryByField = async (
+      field: 'concept_id' | 'skill_id',
+      value: string
+    ): Promise<Record<string, unknown> | null> => {
+      const { data, error } = await supabase
+        .from('concept_labs')
+        .select('lab_type, lab_config_json, explanation_summary_ar, video_url')
+        .eq('is_active', true)
+        .eq(field, value)
+        .limit(1);
+
+      if (error || !Array.isArray(data) || data.length === 0) {
+        return null;
+      }
+      return mapLabRow(
+        data[0] as {
+          lab_type?: string | null;
+          lab_config_json?: Record<string, unknown> | null;
+        }
+      );
     };
+
+    if (cid) {
+      const byConcept = await queryByField('concept_id', cid);
+      if (byConcept) return byConcept;
+    }
+
+    if (sid) {
+      return queryByField('skill_id', sid);
+    }
+
+    return null;
   },
 
   async getExamCatalog(examSlug: string): Promise<ExamCatalog> {

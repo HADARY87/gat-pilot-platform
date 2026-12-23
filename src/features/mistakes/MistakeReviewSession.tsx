@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { PracticeRpcError } from '../../lib/dbErrors';
 import { resolveTrackBadgeLabel } from '../../utils/textSanitizer';
@@ -38,7 +38,8 @@ import {
   type OptionCardState,
 } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
-import { AnswerFeedbackPanel } from '../quiz-engine';
+import { AnswerFeedbackPanel, ConceptLabPanel } from '../quiz-engine';
+import { PanelErrorBoundary } from '../../components/common/PanelErrorBoundary';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { ReportQuestionModal } from './ReportQuestionModal';
@@ -119,6 +120,7 @@ export function MistakeReviewSession({
   const [isCompleted, setIsCompleted] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const labSectionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -587,7 +589,26 @@ export function MistakeReviewSession({
               skillsById[currentQuestion.skill_id]?.video_url ||
               null
             }
+            onOpenLab={() =>
+              labSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
           />
+          <div ref={labSectionRef} className="scroll-mt-24">
+            <PanelErrorBoundary label="المختبر التفاعلي">
+              <ConceptLabPanel
+                track={exam.slug}
+                conceptId={currentQuestion.concept_id ?? null}
+                skillId={currentQuestion.skill_id ?? null}
+                subject={currentQuestion.subject ?? null}
+                labConfigJson={
+                  (currentQuestion as { lab_config_json?: unknown }).lab_config_json
+                }
+                distractorMap={
+                  currentQuestion.distractor_map as Record<string, string | undefined> | null | undefined
+                }
+              />
+            </PanelErrorBoundary>
+          </div>
           {!feedback.is_correct ? (
             <ErrorReasonQuickCard
               questionId={currentQuestion.id}

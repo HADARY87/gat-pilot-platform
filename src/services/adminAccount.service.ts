@@ -14,7 +14,7 @@ export async function archiveAndResetAccountForTest(identifier: string): Promise
     throw new Error('يرجى إدخال البريد الإلكتروني أو معرّف المستخدم.');
   }
 
-  let accessToken = '';
+  let accessToken: string;
   try {
     const { data } = await supabase.auth.getSession();
     accessToken = data?.session?.access_token ?? '';

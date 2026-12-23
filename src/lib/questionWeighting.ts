@@ -78,7 +78,7 @@ function secureRandomIndex(maxExclusive: number): number {
   if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
     const buf = new Uint32Array(1);
     const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
-    let value = 0;
+    let value: number;
     do {
       cryptoApi.getRandomValues(buf);
       value = buf[0];

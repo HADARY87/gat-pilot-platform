@@ -1,6 +1,6 @@
 import { applyPageSeo } from '../../lib/pageSeo';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import { resolveTrackBadgeLabel, stripBackticks } from '../../utils/textSanitizer';
@@ -48,6 +48,7 @@ import {
 } from '../../components/quiz/QuestionStimulusPanel';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { useAuth } from '../auth';
+import { diagnosticRemainingSeconds } from './diagnosticClock';
 
 type DiagnosticLength = 10 | 20 | 24;
 
@@ -113,11 +114,15 @@ export function PublicDiagnosticPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<string, OptionKey>>({});
   const [remainingSec, setRemainingSec] = useState(DIAGNOSTIC_DURATION_SEC);
+  const [endsAtMs, setEndsAtMs] = useState<number | null>(null);
+  const autoSubmittedRef = useRef(false);
+  const gradingRef = useRef(false);
   const [result, setResult] = useState<PublicDiagnosticResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const finishAndGrade = useCallback(async () => {
-    if (phase !== 'running' || questions.length === 0) return;
+    if (phase !== 'running' || questions.length === 0 || gradingRef.current) return;
+    gradingRef.current = true;
     setPhase('grading');
     try {
       const graded = await diagnosticService.gradePublicDiagnostic({
@@ -134,27 +139,28 @@ export function PublicDiagnosticPage() {
         err instanceof Error ? err.message : 'تعذّر احتساب النتيجة؛ يرجى المحاولة مرة أخرى.'
       );
       setPhase('running');
+    } finally {
+      gradingRef.current = false;
     }
   }, [answersByQuestionId, phase, questionSource, questions, selectedExam]);
 
-  // 15-minute countdown timer
+  // Recompute from the deadline rather than counting timer callbacks.
   useEffect(() => {
-    if (phase !== 'running') return;
-    const timer = window.setInterval(() => {
-      setRemainingSec((prev: number) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [phase]);
+    if (phase !== 'running' || endsAtMs === null) return;
+    const sync = () => setRemainingSec(diagnosticRemainingSeconds(endsAtMs));
+    sync();
+    const timer = window.setInterval(sync, 1000);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [endsAtMs, phase]);
 
-  // Auto-submit when timer expires
+  // Try automatic grading once. A failed request stays available for a manual retry.
   useEffect(() => {
-    if (phase === 'running' && remainingSec === 0) {
+    if (phase === 'running' && remainingSec === 0 && !autoSubmittedRef.current) {
+      autoSubmittedRef.current = true;
       void finishAndGrade();
     }
   }, [finishAndGrade, phase, remainingSec]);
@@ -174,6 +180,8 @@ export function PublicDiagnosticPage() {
       setQuestionSource(source);
       setCurrentIndex(0);
       setAnswersByQuestionId({});
+      autoSubmittedRef.current = false;
+      setEndsAtMs(Date.now() + activeLengthMeta.durationSec * 1000);
       setRemainingSec(activeLengthMeta.durationSec);
       setResult(null);
       setPhase('running');
@@ -513,12 +521,11 @@ export function PublicDiagnosticPage() {
                         contentDir={isEnglishQuestion ? 'ltr' : 'rtl'}
                         arabicLabels={isGatDiagnostic && !isEnglishQuestion}
                         state={isSelected ? 'selected' : 'default'}
-                        onClick={() =>
-                          setAnswersByQuestionId((prev) => ({
-                            ...prev,
-                            [currentQuestion.id]: key,
-                          }))
-                        }
+                        disabled={remainingSec === 0}
+                        onClick={() => {
+                          if (endsAtMs === null || diagnosticRemainingSeconds(endsAtMs) === 0) return;
+                          setAnswersByQuestionId((prev) => ({ ...prev, [currentQuestion.id]: key }));
+                        }}
                       >
                         <MathText
                           text={stripBackticks(getOptionText(currentQuestion, key))}
@@ -542,7 +549,7 @@ export function PublicDiagnosticPage() {
                   السابق
                 </Button>
 
-                {currentIndex < questions.length - 1 ? (
+                {remainingSec > 0 && currentIndex < questions.length - 1 ? (
                   <Button
                     variant="primary"
                     size="md"

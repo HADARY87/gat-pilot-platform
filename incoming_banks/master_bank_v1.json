@@ -1,0 +1,16 @@
+[
+  {
+    "exam_slug": "tahsili",
+    "skill_id": "",
+    "concept_id": "",
+    "cognitive_mode": "apply",
+    "batch_id": "master_bank_v1",
+    "stem_ar": "",
+    "options": { "A": "", "B": "", "C": "", "D": "" },
+    "correct_option": "A",
+    "trigger_hint": "",
+    "core_solution": "",
+    "distractor_map": { "B": "", "C": "", "D": "" },
+    "content_hash": ""
+  }
+]

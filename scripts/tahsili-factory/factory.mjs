@@ -31,6 +31,7 @@ function hasBalancedKatex(text) {
   return ((unescaped.match(/\$/g) || []).length % 2) === 0;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Retained for the offline factory; not wired to a CLI.
 function buildQuotaPlan(totalQuestions) {
   const perSubject = Math.floor(totalQuestions / 4);
   const plan = [];
@@ -71,6 +72,7 @@ function buildQuotaPlan(totalQuestions) {
   console.log("Total planned questions:", summary.total);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Retained for the offline factory; not wired to a CLI.
 function validateBatch(inputPath) {
   const raw = JSON.parse(fs.readFileSync(inputPath, "utf8").replace(/^\uFEFF/, ""));
   const items = Array.isArray(raw) ? raw : raw.questions || [];
@@ -144,6 +146,7 @@ function sqlEsc(val) {
   return "'" + String(val).replace(/'/g, "''") + "'";
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Retained for the offline factory; not wired to a CLI.
 function exportToSql(questions, batchId) {
   const optionLetters = ["A", "B", "C", "D"];
   const lines = [

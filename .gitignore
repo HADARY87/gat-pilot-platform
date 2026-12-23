@@ -59,3 +59,6 @@ video-factory/public/audio/step-*/
 video-factory/public/audio/pct/
 video-factory/public/audio/raw_pct/
 video-factory/public/audio/scene*_ar*.mp3
+
+# Wrangler local runtime state and diagnostics
+/.wrangler/

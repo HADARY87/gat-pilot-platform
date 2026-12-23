@@ -1,4 +1,4 @@
-﻿name: CI Build & Quality Check
+name: CI Build & Quality Check
 on:
   push:
     branches: [ main ]
@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - name: Secret leak check on tracked files
         run: |
@@ -19,9 +19,8 @@ jobs:
             echo "ERROR: Potential hardcoded private secret detected in tracked files!"
             exit 1
           fi
-      - name: Migrations sanity check
-        run: |
-          test -d supabase/migrations && ls -1 supabase/migrations/*.sql | head -n 10
+      - name: Report migration version prefixes (read-only)
+        run: node scripts/check-migration-versions.mjs
       - name: Question bank quality audit (when DB env is configured)
         run: |
           if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
@@ -30,10 +29,30 @@ jobs:
             echo "Skipping DB audit in unconfigured CI env; script syntax check only."
             node --check scripts/audit-questions.mjs
           fi
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint:eslint
-      - run: npm test
-      - run: npm run build
-      - name: Dependency security audit
+      - name: Install app dependencies
+        id: dependencies
+        run: npm ci
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm run typecheck
+      - name: ESLint
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm run lint:eslint -- --max-warnings=0
+      - name: Run tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm test
+      - name: Build app
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm run build
+      - name: Audit app production dependencies
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm run security:audit
+      - name: Report all app dependency advisories (non-blocking)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        continue-on-error: true
+        run: npm audit --package-lock-only
+      - name: Report video factory production dependency advisories (non-blocking)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: video-factory
+        run: npm audit --omit=dev --package-lock-only

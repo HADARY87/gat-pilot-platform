@@ -20,9 +20,6 @@ const supabase = createClient(
 const EXAM_ID = "9b62f663-4008-4e14-966a-08245201e714";
 const SOURCE_BATCH = "tahsili_balanced_v1";
 const TARGET_BATCH = "tahsili_balanced_v2";
-const DEFAULT_SKILL_BY_SUBJECT = {
-  biology: "03742fc5-6a40-4bea-ad2e-c136d7537aa1"
-};
 const DEFAULT_SECTION_ID = process.env.SECTION_ID || "718c8cd6-2b41-4252-a713-eb19dd4f8c76";
 const DEFAULT_SKILL_ID = process.env.SKILL_ID || "03742fc5-6a40-4bea-ad2e-c136d7537aa1";
 const OPTIONS = ["A", "B", "C", "D"];

@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { MathText, type MathTextProps } from './MathText';
+import { stripBidiControlChars } from '../../lib/bidiSanitizer';
 
 /**
  * Matches standalone percentages (45%, 100%), numeric values with SI/math units
@@ -7,7 +8,7 @@ import { MathText, type MathTextProps } from './MathText';
  * isolated in `<bdi dir="ltr">` inside RTL Arabic prose.
  */
 const BIDI_TOKEN_RE =
-  /((?:[-−–+]?\d+(?:[.,]\d+)?\s*(?:%|°|cm³|cm²|m\/s²?|m\/s|kg|mol|atm|ohm|Ω|J|V|A|C|N|W|Hz|M))|(?:\d+(?:[.,]\d+)?\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?(?:\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?)*))/g;
+  /((?:[-−–+]?\d+(?:[.,]\d+)?\s*(?:%|°|cm³|cm²|m\/s²?|m\/s|kg|mol|atm|ohm|Ω|J|V|A|C|N|W|Hz|M))|(?:\d+(?:[.,]\d+)?\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?(?:\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?)*)|(?:<=>|->|=>|<-|⇌|→|←|⇒|⇔))/g;
 
 export interface BiDiSafeTextProps extends MathTextProps {
   /** Force explicit LTR isolation on the outer wrapper when displaying pure formulas or English text. */
@@ -27,30 +28,34 @@ export function BiDiSafeText({
   as: Component = 'span',
 }: BiDiSafeTextProps) {
   if (!text) return null;
+  const cleanedText = stripBidiControlChars(text);
+  if (!cleanedText) return null;
 
   // Delegate formulas/KaTeX directly to MathText when LaTeX or GAT notation is active
-  const hasLatexOrComplexMath = /[$\\∫√⇌^_{}]|\blim\b/.test(text);
+  const hasLatexOrComplexMath = /[$\\∫√⇌^_{}]|\blim\b/.test(cleanedText);
   if (hasLatexOrComplexMath || arabicNotation) {
     return (
       <Component
         dir={forceLtr ? 'ltr' : undefined}
+        data-math-ltr={forceLtr ? 'true' : undefined}
         style={{ unicodeBidi: 'isolate' }}
-        className={className}
+        className={`${forceLtr ? 'math-isolate ' : ''}${className}`.trim()}
       >
-        <MathText text={text} arabicNotation={arabicNotation} />
+        <MathText text={cleanedText} arabicNotation={arabicNotation} />
       </Component>
     );
   }
 
-  const parts = text.split(BIDI_TOKEN_RE);
+  const parts = cleanedText.split(BIDI_TOKEN_RE);
   if (parts.length === 1) {
     return (
       <Component
         dir={forceLtr ? 'ltr' : undefined}
+        data-math-ltr={forceLtr ? 'true' : undefined}
         style={{ unicodeBidi: 'isolate' }}
-        className={className}
+        className={`${forceLtr ? 'math-isolate ' : ''}${className}`.trim()}
       >
-        <MathText text={text} arabicNotation={false} />
+        <MathText text={cleanedText} arabicNotation={false} />
       </Component>
     );
   }
@@ -58,8 +63,9 @@ export function BiDiSafeText({
   return (
     <Component
       dir={forceLtr ? 'ltr' : undefined}
+      data-math-ltr={forceLtr ? 'true' : undefined}
       style={{ unicodeBidi: 'isolate' }}
-      className={className}
+      className={`${forceLtr ? 'math-isolate ' : ''}${className}`.trim()}
     >
       {parts.map((part, idx) => {
         if (!part) return null;
@@ -68,8 +74,9 @@ export function BiDiSafeText({
             <bdi
               key={`bidi-${idx}`}
               dir="ltr"
+              data-math-ltr="true"
               style={{ unicodeBidi: 'isolate' }}
-              className="inline-block tabular-nums"
+              className="math-isolate inline-block tabular-nums"
             >
               {part}
             </bdi>

@@ -122,7 +122,7 @@ export function LoginPage() {
       await authService.resetPasswordForEmail(email.trim(), { turnstileUnavailable });
       setResetFeedback({
         type: 'success',
-        text: 'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني. تفقد البريد الوارد ومجلد الرسائل غير المرغوب فيها (Spam).',
+        text: 'إذا كان البريد مسجلاً، ستصلك رسالة لاستعادة كلمة المرور. تفقد البريد الوارد ومجلد الرسائل غير المرغوب فيها.',
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';

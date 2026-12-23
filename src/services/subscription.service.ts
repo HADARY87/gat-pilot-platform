@@ -132,7 +132,7 @@ export const subscriptionService = {
     const targetUserId = await resolveUserId(userId);
     const nowMs = Date.now();
 
-    let rowsRaw: Array<Record<string, unknown>> = [];
+    let rowsRaw: Array<Record<string, unknown>>;
 
     const primary = await supabase
       .from('subscriptions')

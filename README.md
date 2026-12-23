@@ -27,12 +27,12 @@
 ## 1. التشغيل المحلي (Local Development)
 
 ### المتطلبات
-- **Node.js 18+** و**npm 9+**.
+- استخدم **Node.js 22 LTS** (الإصدار 22.13 أو أحدث ضمن سلسلة 22) محليًا وعلى GitHub.
 
 ### الخطوات
 ```bash
 # 1. تثبيت الحزم
-npm install
+npm ci
 
 # 2. إنشاء ملف البيئة المحلي من القالب
 cp .env.example .env.local
@@ -53,9 +53,16 @@ npm run dev
 
 ### فحص الأنواع وبناء الإنتاج
 ```bash
-npx tsc --noEmit
+npm run typecheck
+npm run lint:eslint
+npm test
 npm run build
+npm run security:audit
 ```
+
+`npm run lint` اسم قديم لفحص الأنواع فقط؛ `npm run lint:eslint` يفحص قواعد الكود. على ويندوز، انسخ ملف إعدادات التطوير بأمر `Copy-Item .env.example .env.local` من PowerShell بدل `cp` عند الحاجة.
+
+لشرح مسارات الترحيـلات وأدوات المحتوى، راجع [صيانة الكود محليًا](docs/local-maintenance.md).
 
 ---
 

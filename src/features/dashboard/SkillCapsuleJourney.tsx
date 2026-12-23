@@ -43,6 +43,8 @@ import {
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
+import { PanelErrorBoundary } from '../../components/common/PanelErrorBoundary';
+import { ConceptLabPanel } from '../quiz-engine';
 import { Badge, Button, Card, CardContent, CardHeader, OptionCard } from '../../components/ui';
 import { resolveSkillWorkedExample } from './skillWorkedExamples';
 import type {
@@ -264,6 +266,15 @@ function normalizeFoundationLesson(
   return raw;
 }
 
+function normalizeGroupLabel(raw?: string | null): string {
+  return stripAnswerHintSuffix(raw ?? '')
+    .replace(/^(?:القسم|قسم|محور|المحور)\s+/u, '')
+    .replace(/^ال(?=[أ-ي])/u, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 function groupSkillsByAxis(skills: SmartBridgeSkill[]): AxisGroup[] {
   const map = new Map<string, AxisGroup>();
 
@@ -272,6 +283,12 @@ function groupSkillsByAxis(skills: SmartBridgeSkill[]): AxisGroup[] {
       ? sk.axis_order
       : 999;
     const title = sk.axis_ar?.trim() || 'محور المهارات الأساسية';
+    const normAxis = normalizeGroupLabel(sk.axis_ar);
+    const normSkill = normalizeGroupLabel(sk.title_ar);
+    // Exclude redundant skill entries whose normalized title mirrors the parent axis/section label or equals "كمي" / "القسم الكمي"
+    if (normSkill === 'كمي' || (normAxis && normSkill && normAxis === normSkill)) {
+      continue;
+    }
     const key = `${order}::${title}`;
 
     const existing = map.get(key);
@@ -287,6 +304,7 @@ function groupSkillsByAxis(skills: SmartBridgeSkill[]): AxisGroup[] {
   }
 
   return Array.from(map.values())
+    .filter((group) => normalizeGroupLabel(group.axisTitleAr) !== 'كمي')
     .map((group) => ({
       ...group,
       skills: [...group.skills].sort(
@@ -1235,14 +1253,15 @@ export function SkillCapsuleJourney({
 
               {/* Post-Answer Secure RPC Feedback + Reverse Bridge on missed question */}
               {feedback ? (
-                <div
-                  className={[
-                    'space-y-3 rounded-2xl border p-4 text-start',
-                    feedback.is_correct
-                      ? 'border-emerald-200 bg-emerald-50/70'
-                      : 'border-amber-200 bg-amber-50/70',
-                  ].join(' ')}
-                >
+                <>
+                  <div
+                    className={[
+                      'space-y-3 rounded-2xl border p-4 text-start',
+                      feedback.is_correct
+                        ? 'border-emerald-200 bg-emerald-50/70'
+                        : 'border-amber-200 bg-amber-50/70',
+                    ].join(' ')}
+                  >
                   <div className="flex items-center gap-2 text-sm font-extrabold text-[#090D16]">
                     {feedback.is_correct ? (
                       <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -1307,6 +1326,31 @@ export function SkillCapsuleJourney({
                     ) : null}
                   </div>
                 </div>
+                <PanelErrorBoundary label="المختبر التفاعلي">
+                  <ConceptLabPanel
+                    track={examSlug}
+                    conceptId={currentQuestion.concept_id ?? null}
+                    skillId={currentQuestion.skill_id ?? skill.id}
+                    subject={currentQuestion.subject ?? null}
+                    labConfigJson={
+                      (currentQuestion as { lab_config_json?: unknown }).lab_config_json
+                    }
+                    distractorMap={
+                      currentQuestion.distractor_map as
+                        | Record<string, string | undefined>
+                        | null
+                        | undefined
+                    }
+                    distractorExplanations={
+                      (
+                        currentQuestion as {
+                          distractor_explanations?: Record<string, string | undefined> | null;
+                        }
+                      ).distractor_explanations ?? null
+                    }
+                  />
+                </PanelErrorBoundary>
+                </>
               ) : null}
 
               <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mt-3 rounded-2xl border border-[#E2E8F0] bg-white/95 p-2 shadow-md backdrop-blur-xs md:static md:mt-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none scroll-mb-36">

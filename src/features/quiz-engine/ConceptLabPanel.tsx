@@ -150,6 +150,11 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   const [isOpen, setIsOpen] = useState<boolean>(() => defaultOpen ?? hasLabIdentity);
   const [remoteLabConfig, setRemoteLabConfig] = useState<unknown>(null);
 
+  // Sync open state when switching questions/skills or when defaultOpen changes
+  useEffect(() => {
+    setIsOpen(defaultOpen ?? Boolean(conceptId || skillId));
+  }, [conceptId, skillId, defaultOpen]);
+
   // Fetch decoupled lab config from public.concept_labs when absent on question payload
   useEffect(() => {
     if (labConfigJson || !hasLabIdentity) {
@@ -193,6 +198,13 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
     clampFiniteNumber(config.initialValue, Math.round((minVal + maxVal) / 2), minVal, maxVal)
   );
 
+  // Reset slider to each skill/lab config's clamped initial value when config changes
+  useEffect(() => {
+    setSliderValue(
+      clampFiniteNumber(config.initialValue, Math.round((minVal + maxVal) / 2), minVal, maxVal)
+    );
+  }, [config.initialValue, minVal, maxVal, conceptId, skillId]);
+
   const distractors = useMemo(
     () => normalizeDistractorMap(distractorMap, distractorExplanations),
     [distractorMap, distractorExplanations]
@@ -209,8 +221,11 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
         className="flex w-full items-center justify-between text-right text-sm font-semibold text-sky-300"
       >
         <span>المختبر التفاعلي</span>
-        <span className="text-xs text-slate-400">
-          {isOpen ? 'إخفاء' : 'فتح'} · {conceptId || skillId || String(track)}
+        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+          <span>{isOpen ? 'إخفاء' : 'فتح'}</span>
+          <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+            · {conceptId || skillId || String(track)}
+          </bdi>
         </span>
       </button>
 

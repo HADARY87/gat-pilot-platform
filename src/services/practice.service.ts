@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // Practice, Quiz Engine & SRS Mistake Service — Isolated Data Access Layer
 // GUARDRAIL 4: Zero-Leak Answer Protection via Server-Side SECURITY DEFINER RPCs
 // ============================================================================
@@ -714,19 +714,18 @@ export const practiceService = {
       // Ignore storage read errors
     }
 
-    // 3. Secondary direct read (succeeds for admin users or policies permitting read on answered questions)
+    // 3. Secondary RPC read (uses SECURITY DEFINER get_question_solution instead of direct column SELECT)
     try {
-      const { data, error } = await supabase
-        .from('questions')
-        .select('correct_option, explanation_ar, video_url')
-        .eq('id', questionId)
-        .maybeSingle();
+      const { data, error } = await supabase.rpc('get_question_solution', {
+        p_question_id: questionId,
+      });
 
-      if (!error && data && data.correct_option) {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!error && row && row.correct_option) {
         return {
-          correct_option: data.correct_option as OptionKey,
-          explanation_ar: String(data.explanation_ar ?? ''),
-          video_url: data.video_url ? String(data.video_url) : null,
+          correct_option: row.correct_option as OptionKey,
+          explanation_ar: String(row.explanation_ar ?? ''),
+          video_url: row.video_url ? String(row.video_url) : null,
         };
       }
     } catch {

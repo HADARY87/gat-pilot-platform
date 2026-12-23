@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // Cloudflare Worker: Static SPA Assets + Media Proxy + Security Headers
 // ============================================================================
 
@@ -447,7 +447,7 @@ async function handleFallbackLogin(request: Request, env: WorkerEnv): Promise<Re
     return jsonNoStoreResponse({ error: 'Authentication service unreachable' }, 502);
   }
 
-  let upstreamData: Record<string, unknown> | null = null;
+  let upstreamData: Record<string, unknown> | null;
   try {
     upstreamData = (await upstreamRes.json()) as Record<string, unknown>;
   } catch {
@@ -549,85 +549,24 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
 
   const supabaseUrl = resolveServerSupabaseUrl(env);
   const anonKey = resolveAnonKey(env);
-  const serviceRoleKey = resolveServiceRoleKey(env);
-  if (!anonKey && !serviceRoleKey) {
-    // Non-leaking config diagnostic: names the missing setting category only, never values.
+  if (!anonKey) {
     return jsonNoStoreResponse(
       { error: 'Password recovery service unavailable', code: 'server_auth_key_missing' },
       503
     );
   }
 
-  const runAdminRecovery = async (): Promise<Response> => {
-    if (!serviceRoleKey) {
-      return jsonNoStoreResponse(
-        { error: 'Password recovery service unavailable', code: 'server_admin_key_missing' },
-        503
-      );
-    }
-    try {
-      const adminRes = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
-        method: 'POST',
-        headers: buildSupabaseKeyHeaders(serviceRoleKey),
-        body: JSON.stringify({
-          type: 'recovery',
-          email: normalizedEmail,
-          ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
-        }),
-      });
-
-      // Never forward the upstream body: it contains the action link / OTP.
-      if (adminRes.status === 429) {
-        return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
-      }
-
-      // Non-enumerating: success and "user not found"-style responses look identical.
-      if (
-        adminRes.ok ||
-        adminRes.status === 400 ||
-        adminRes.status === 404 ||
-        adminRes.status === 422
-      ) {
-        return jsonNoStoreResponse({ ok: true }, 200);
-      }
-
-      if (adminRes.status === 401 || adminRes.status === 403) {
-        return jsonNoStoreResponse(
-          { error: 'Password recovery service unavailable', code: 'server_admin_key_rejected' },
-          503
-        );
-      }
-
-      return jsonNoStoreResponse(
-        { error: 'Password recovery service unreachable', code: 'upstream_error' },
-        502
-      );
-    } catch {
-      return jsonNoStoreResponse(
-        { error: 'Password recovery service unreachable', code: 'upstream_unreachable' },
-        502
-      );
-    }
-  };
-
-  if (!anonKey && serviceRoleKey) {
-    return runAdminRecovery();
-  }
-
+  // Use the endpoint that requests email delivery. Generating an admin link does not send it.
+  const recoveryUrl = new URL(`${supabaseUrl}/auth/v1/recover`);
+  if (safeRedirectTo) recoveryUrl.searchParams.set('redirect_to', safeRedirectTo);
   let upstreamRes: Response;
   try {
-    upstreamRes = await fetch(`${supabaseUrl}/auth/v1/recover`, {
+    upstreamRes = await fetch(recoveryUrl.toString(), {
       method: 'POST',
       headers: buildSupabaseKeyHeaders(anonKey),
-      body: JSON.stringify({
-        email: normalizedEmail,
-        ...(safeRedirectTo ? { redirect_to: safeRedirectTo } : {}),
-      }),
+      body: JSON.stringify({ email: normalizedEmail }),
     });
   } catch {
-    if (serviceRoleKey) {
-      return runAdminRecovery();
-    }
     return jsonNoStoreResponse(
       { error: 'Password recovery service unreachable', code: 'upstream_unreachable' },
       502
@@ -635,42 +574,25 @@ async function handleFallbackResetPassword(request: Request, env: WorkerEnv): Pr
   }
 
   if (!upstreamRes.ok) {
-    let upstreamData: Record<string, unknown> | null = null;
-    try {
-      upstreamData = (await upstreamRes.json()) as Record<string, unknown>;
-    } catch {
-      upstreamData = null;
-    }
-    const rawMsg = String(
-      upstreamData?.error_description || upstreamData?.msg || upstreamData?.error || ''
-    );
-    const lower = rawMsg.toLowerCase();
+    const data = (await upstreamRes.json().catch(() => null)) as Record<string, unknown> | null;
+    const lower = String(data?.error_description || data?.msg || data?.message || data?.error || '').toLowerCase();
     if (upstreamRes.status === 429 || lower.includes('rate limit') || lower.includes('too many')) {
       return jsonNoStoreResponse({ error: 'Too many requests. Please try again later.' }, 429);
     }
     if (lower.includes('captcha')) {
-      if (serviceRoleKey) {
-        return runAdminRecovery();
-      }
       return jsonNoStoreResponse({ error: 'captcha protection: request disallowed' }, 403);
     }
-    if (lower.includes('user not found') || lower.includes('email not found')) {
+    if (data?.code === 'user_not_found' || lower.includes('user not found') || lower.includes('email not found')) {
+      // Keep the response identical to successful requests to avoid disclosing account existence.
       return jsonNoStoreResponse({ ok: true }, 200);
     }
-    // Anon/publishable key rejected by the gateway: try the server admin path before failing.
     if (upstreamRes.status === 401 || upstreamRes.status === 403) {
-      if (serviceRoleKey) {
-        return runAdminRecovery();
-      }
       return jsonNoStoreResponse(
         { error: 'Password recovery service unavailable', code: 'server_anon_key_rejected' },
         503
       );
     }
     if (upstreamRes.status >= 500) {
-      if (serviceRoleKey) {
-        return runAdminRecovery();
-      }
       return jsonNoStoreResponse(
         { error: 'Password recovery service unreachable', code: 'upstream_error' },
         502
@@ -740,7 +662,7 @@ async function handleAdminGenerateReplacementQuestion(
   }
 
   // 1. Verify authenticated user via Supabase Auth
-  let userId = '';
+  let userId: string;
   try {
     const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: 'GET',
@@ -1041,7 +963,7 @@ async function handleAdminArchiveAndDeleteUser(
     Authorization: `Bearer ${serviceRoleKey}`,
   };
 
-  let callerId = '';
+  let callerId: string;
   try {
     const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: 'GET',
@@ -1257,44 +1179,35 @@ async function handleAdminArchiveAndDeleteUser(
     if (guardError) return guardError;
   }
 
-  let archivePayload: Record<string, unknown> = {};
   const archiveIdentifier = targetUserId || rawIdentifier;
-  const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/admin_archive_and_reset_account`, {
-    method: 'POST',
-    headers: adminAuthHeaders,
-    body: JSON.stringify({ p_identifier: archiveIdentifier }),
-  });
-
-  if (rpcRes.ok) {
-    archivePayload = (await rpcRes.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!targetUserId && typeof archivePayload.archived_user_id === 'string') {
-      targetUserId = archivePayload.archived_user_id.trim();
-      if (targetUserId) {
-        const guardError = await assertNotAdminAccount(targetUserId);
-        if (guardError) return guardError;
-      }
-    }
-    if (!targetEmail && typeof archivePayload.email === 'string') {
-      targetEmail = archivePayload.email.trim();
-    }
-  } else {
-    const rpcDetail = await rpcRes.text().catch(() => '');
-    console.error(
-      JSON.stringify({
-        fn: 'handleAdminArchiveAndDeleteUser',
-        step: 'archive_rpc',
-        status: rpcRes.status,
-        detail: rpcDetail.slice(0, 240),
-      })
-    );
+  let rpcRes: Response;
+  try {
+    rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/admin_archive_and_reset_account`, {
+      method: 'POST',
+      headers: adminAuthHeaders,
+      body: JSON.stringify({ p_identifier: archiveIdentifier }),
+    });
+  } catch {
+    return buildArchiveDeleteError('archive_rpc', 502, 'Archive could not be confirmed; Auth account was not deleted');
   }
-
-  if (!targetUserId || !UUID_RE.test(targetUserId)) {
-    return buildArchiveDeleteError(
-      'resolve_target',
-      404,
-      'Target user not found in profiles or Auth'
-    );
+  if (!rpcRes.ok) {
+    return buildArchiveDeleteError('archive_rpc', 502, 'Archive failed; Auth account was not deleted');
+  }
+  const archivePayload = (await rpcRes.json().catch(() => null)) as Record<string, unknown> | null;
+  const archivedUserId = typeof archivePayload?.archived_user_id === 'string'
+    ? archivePayload.archived_user_id.trim() : '';
+  const archiveId = typeof archivePayload?.archive_id === 'string' ? archivePayload.archive_id.trim() : '';
+  if (
+    archivePayload?.ok === false || !archiveId || !UUID_RE.test(archivedUserId) ||
+    (targetUserId && targetUserId.toLowerCase() !== archivedUserId.toLowerCase())
+  ) {
+    return buildArchiveDeleteError('archive_receipt', 502, 'Archive was not confirmed for this user; Auth account was not deleted');
+  }
+  targetUserId = archivedUserId;
+  const guardError = await assertNotAdminAccount(targetUserId);
+  if (guardError) return guardError;
+  if (!targetEmail && typeof archivePayload?.email === 'string') {
+    targetEmail = archivePayload.email.trim();
   }
 
   const delRes = await fetch(
@@ -1343,7 +1256,7 @@ async function handleAdminArchiveAndDeleteUser(
   return jsonNoStoreResponse(
     {
       ok: true,
-      archive_id: archivePayload.archive_id ?? null,
+      archive_id: archiveId,
       archived_user_id: targetUserId,
       email: targetEmail || null,
       auth_user_deleted: true,
@@ -1401,7 +1314,7 @@ export default {
         return buildNotFoundResponse(request, url.pathname);
       }
 
-      let decodedKey = '';
+      let decodedKey: string;
       try {
         decodedKey = decodeURIComponent(rawKey);
       } catch {
@@ -1425,9 +1338,8 @@ export default {
       const r2Url = `${R2_PUBLIC_ORIGIN}/${key}`;
       const upstreamReqHeaders = new Headers();
       const rangeHeader = request.headers.get('range');
-      let parsedRange: ReturnType<typeof parseByteRangeHeader> | null = null;
       if (rangeHeader) {
-        parsedRange = parseByteRangeHeader(rangeHeader);
+        const parsedRange = parseByteRangeHeader(rangeHeader);
         if (!parsedRange.valid) {
           return buildRangeNotSatisfiableResponse('bytes */*');
         }

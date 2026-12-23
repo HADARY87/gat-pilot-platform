@@ -2,9 +2,10 @@
 import { Fragment, useMemo } from 'react';
 import katex from 'katex';
 import { useActiveExam } from '../../context/ActiveExamContext';
-import { formatArabicNotation } from '../../lib/arabicNotation';
+import { formatArabicNotation, normalizeGatGeometrySegments } from '../../lib/arabicNotation';
 import { sanitizeKatexHtml } from '../../lib/htmlSanitizer';
 import { sanitizeQuestionText } from '../../lib/questionTextSanitizer';
+import { stripBidiControlChars } from '../../lib/bidiSanitizer';
 
 export interface MathTextProps {
   text: string;
@@ -113,8 +114,9 @@ function renderIsolatedLtrMathToken(expr: string, key: string, arabicNotation = 
     <bdi
       key={key}
       dir="ltr"
+      data-math-ltr="true"
       style={{ unicodeBidi: 'isolate' }}
-      className="mx-0.5 inline-block font-semibold tabular-nums"
+      className="math-isolate mx-0.5 inline-block font-semibold tabular-nums"
     >
       {arabicNotation ? wrapBidiSafeNumericToken(displayExpr) : displayExpr}
     </bdi>
@@ -122,7 +124,7 @@ function renderIsolatedLtrMathToken(expr: string, key: string, arabicNotation = 
 }
 
 const STANDALONE_NUMERIC_TOKEN_RE =
-  /((?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:[-−–+]?[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
+  /((?:<=>|->|=>|<-|⇌|→|←|⇒|⇔)|(?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:[-−–+]?[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
 
 function renderProseWithIsolatedNumbers(
   text: string,
@@ -215,12 +217,15 @@ function findClosingInlineDollar(input: string, startIndex: number): number {
   return -1;
 }
 
+// These patterns intentionally detect literal control characters in damaged input.
+/* eslint-disable no-control-regex */
 function repairControlCharCorruptedLatex(input: string): string {
   return input
     .replace(/\x09(ext\s*\{|imes\b|heta\b|riangle\b)/g, '\\t$1')
     .replace(/\x0c(rac\s*\{)/g, '\\f$1')
     .replace(/\x08(egin\s*\{|eta\b)/g, '\\b$1');
 }
+/* eslint-enable no-control-regex */
 
 /**
  * Detects purely numeric, symbolic, power, limit, integral, or formula option text
@@ -425,7 +430,7 @@ function isolateArabicInKatexHtml(sanitizedHtml: string): string {
 
 const HTML_ENTITY_SPLIT_RE = /(&(?:#[0-9]+|#x[0-9a-fA-F]+|[A-Za-z]+);)/g;
 
-function applyArabicNotationToKatexHtml(sanitizedHtml: string): string {
+function applyArabicNotationToKatexHtml(sanitizedHtml: string, contextText?: string): string {
   return sanitizedHtml
     .split(/(<annotation\b[^>]*>[\s\S]*?<\/annotation>)/gi)
     .map((part, idx) => {
@@ -433,9 +438,11 @@ function applyArabicNotationToKatexHtml(sanitizedHtml: string): string {
       return part.replace(/(>)([^<]+)(<)/g, (_m, open: string, text: string, close: string) => {
         const formatted = text
           .split(HTML_ENTITY_SPLIT_RE)
-          .map((chunk, chunkIdx) =>
-            chunkIdx % 2 === 1 ? chunk : formatArabicNotation(chunk, { enabled: true })
-          )
+          .map((chunk, chunkIdx) => {
+            if (chunkIdx % 2 === 1) return chunk;
+            const withSegments = normalizeGatGeometrySegments(chunk, contextText ?? chunk);
+            return formatArabicNotation(withSegments, { enabled: true });
+          })
           .join('');
         return `${open}${formatted}${close}`;
       });
@@ -443,7 +450,12 @@ function applyArabicNotationToKatexHtml(sanitizedHtml: string): string {
     .join('');
 }
 
-function renderLatexSafely(latex: string, displayMode: boolean, arabicNotation = false): string {
+function renderLatexSafely(
+  latex: string,
+  displayMode: boolean,
+  arabicNotation = false,
+  contextText?: string
+): string {
   const rendered = katex.renderToString(normalizeLatexEscapes(latex, arabicNotation), {
     displayMode,
     throwOnError: false,
@@ -452,7 +464,9 @@ function renderLatexSafely(latex: string, displayMode: boolean, arabicNotation =
     output: 'htmlAndMathml',
   });
   const sanitized = sanitizeKatexHtml(rendered);
-  const formatted = arabicNotation ? applyArabicNotationToKatexHtml(sanitized) : sanitized;
+  const formatted = arabicNotation
+    ? applyArabicNotationToKatexHtml(sanitized, contextText)
+    : sanitized;
   return isolateArabicInKatexHtml(formatted);
 }
 
@@ -473,17 +487,21 @@ export function MathText({
     ((activeExam?.slug ?? '').toLowerCase() === 'gat' && !isLikelyEnglishProse(text));
 
   const renderedSegments = useMemo(() => {
-    const tokens = tokenizeMathText(sanitizeQuestionText(text));
+    const cleanInput = stripBidiControlChars(text);
+    const tokens = tokenizeMathText(sanitizeQuestionText(cleanInput));
     return tokens.map((segment) => {
       if (segment.type === 'text') {
-        return segment;
+        return effectiveArabicNotation
+          ? { ...segment, value: normalizeGatGeometrySegments(segment.value, cleanInput) }
+          : segment;
       }
       return {
         ...segment,
         html: renderLatexSafely(
           segment.latex,
           segment.type === 'block-math',
-          effectiveArabicNotation
+          effectiveArabicNotation,
+          cleanInput
         ),
       };
     });
@@ -510,8 +528,9 @@ export function MathText({
             <span
               key={index}
               dir="ltr"
+              data-math-ltr="true"
               style={{ unicodeBidi: 'isolate' }}
-              className="my-2.5 block max-w-full overflow-x-auto py-1 text-center"
+              className="math-isolate my-2.5 block max-w-full overflow-x-auto py-1 text-center"
               dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(segment.html) }}
             />
           );
@@ -521,8 +540,9 @@ export function MathText({
           <span
             key={index}
             dir="ltr"
+            data-math-ltr="true"
             style={{ unicodeBidi: 'isolate' }}
-            className="mx-1 inline-block max-w-full overflow-x-auto align-middle"
+            className="math-isolate mx-1 inline-block max-w-full overflow-x-auto align-middle"
             dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(segment.html) }}
           />
         );

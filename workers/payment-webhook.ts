@@ -58,18 +58,6 @@ interface ActivationRpcResponse {
   ends_at?: string | null;
 }
 
-interface PaymentTxRow {
-  id: string;
-  gateway_payment_id: string;
-  status: string;
-}
-
-interface SubscriptionRow {
-  id: string;
-  ends_at?: string | null;
-  expires_at?: string | null;
-}
-
 const PAYMENT_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -157,93 +145,6 @@ async function fetchActivePlan(
   if (!res.ok) return null;
   const rows = (await res.json()) as PlanRow[];
   return rows[0] ?? null;
-}
-
-async function fallbackServiceRoleActivation(params: {
-  supabaseUrl: string;
-  serviceRoleKey: string;
-  userId: string;
-  plan: PlanRow;
-  paymentMethod: string;
-  paymentId: string;
-  amountSar: number;
-}): Promise<ActivationRpcResponse> {
-  const { supabaseUrl, serviceRoleKey, userId, plan, paymentMethod, paymentId, amountSar } = params;
-  const headers = {
-    apikey: serviceRoleKey,
-    Authorization: `Bearer ${serviceRoleKey}`,
-    'Content-Type': 'application/json',
-    Prefer: 'return=representation',
-  };
-
-  // Idempotency check on gateway_payment_id
-  const existingTxRes = await fetch(
-    `${supabaseUrl}/rest/v1/payment_transactions?gateway_payment_id=eq.${encodeURIComponent(paymentId)}&status=eq.paid&select=id,gateway_payment_id,status&limit=1`,
-    { method: 'GET', headers }
-  );
-  if (existingTxRes.ok) {
-    const existingRows = (await existingTxRes.json()) as PaymentTxRow[];
-    if (existingRows.length > 0) {
-      const subRes = await fetch(
-        `${supabaseUrl}/rest/v1/subscriptions?user_id=eq.${encodeURIComponent(userId)}&status=eq.active&order=created_at.desc&select=id,ends_at&limit=1`,
-        { method: 'GET', headers }
-      );
-      const subRows = subRes.ok ? ((await subRes.json()) as SubscriptionRow[]) : [];
-      return {
-        status: 'already_activated',
-        subscription_id: subRows[0]?.id,
-        plan_title_ar: plan.title_ar,
-        ends_at: subRows[0]?.ends_at ?? subRows[0]?.expires_at ?? null,
-      };
-    }
-  }
-
-  const startsAt = new Date();
-  const durationDays = Number(plan.duration_days) > 0 ? Number(plan.duration_days) : 30;
-  const endsAt = new Date(startsAt.getTime() + durationDays * 24 * 60 * 60 * 1000);
-
-  const txInsertRes = await fetch(`${supabaseUrl}/rest/v1/payment_transactions`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      user_id: userId,
-      plan_id: plan.id,
-      plan_tier_id: plan.code,
-      amount_sar: amountSar,
-      payment_method: paymentMethod,
-      provider: 'moyasar',
-      gateway_payment_id: paymentId,
-      status: 'paid',
-    }),
-  });
-  if (!txInsertRes.ok) {
-    throw new Error(`Failed to record payment transaction (${txInsertRes.status}).`);
-  }
-
-  const subInsertRes = await fetch(`${supabaseUrl}/rest/v1/subscriptions`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      user_id: userId,
-      plan_id: plan.id,
-      status: 'active',
-      starts_at: startsAt.toISOString(),
-      ends_at: endsAt.toISOString(),
-      created_at: startsAt.toISOString(),
-    }),
-  });
-  if (!subInsertRes.ok) {
-    throw new Error(`Failed to activate subscription (${subInsertRes.status}).`);
-  }
-
-  const insertedSubs = (await subInsertRes.json()) as SubscriptionRow[];
-  return {
-    status: 'activated',
-    subscription_id: insertedSubs[0]?.id,
-    plan_title_ar: plan.title_ar,
-    starts_at: startsAt.toISOString(),
-    ends_at: endsAt.toISOString(),
-  };
 }
 
 export async function handleMoyasarPaymentVerification(
@@ -485,9 +386,9 @@ export async function handleMoyasarPaymentVerification(
     moyasarPayment.source?.company ?? moyasarPayment.source?.type ?? 'card'
   ).toLowerCase();
 
-  // Invoke activate_paid_subscription RPC via SUPABASE_SERVICE_ROLE_KEY
+  // Record the verified payment and its subscription in one database transaction.
   try {
-    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/activate_paid_subscription`, {
+    const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/activate_verified_moyasar_payment`, {
       method: 'POST',
       headers: {
         apikey: serviceRoleKey,
@@ -495,27 +396,21 @@ export async function handleMoyasarPaymentVerification(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        p_plan_tier_id: activePlan.code,
+        p_user_id: metaUserId,
+        p_plan_id: activePlan.id,
         p_payment_method: paymentMethod,
         p_gateway_payment_id: rawPaymentId,
         p_amount_sar: expectedAmountSar,
       }),
     });
 
-    let activationData: ActivationRpcResponse;
-    if (rpcRes.ok) {
-      activationData = (await rpcRes.json()) as ActivationRpcResponse;
-    } else {
-      // Fallback when activate_paid_subscription requires auth.uid() inside a server-to-server webhook
-      activationData = await fallbackServiceRoleActivation({
-        supabaseUrl,
-        serviceRoleKey,
-        userId: metaUserId,
-        plan: activePlan,
-        paymentMethod,
-        paymentId: rawPaymentId,
-        amountSar: expectedAmountSar,
-      });
+    if (!rpcRes.ok) throw new Error(`Atomic activation RPC returned ${rpcRes.status}.`);
+    const activationData = (await rpcRes.json()) as ActivationRpcResponse;
+    if (
+      (activationData?.status !== 'activated' && activationData?.status !== 'already_activated') ||
+      !UUID_RE.test(activationData.subscription_id ?? '')
+    ) {
+      throw new Error('Atomic activation RPC did not confirm a linked subscription.');
     }
 
     return jsonResponse(request, 200, {

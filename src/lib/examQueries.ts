@@ -14,7 +14,7 @@ export async function fetchActiveQuestions(examKey: ExamKey, limit = 40) {
   const { data, error } = await supabase
     .from('questions')
     .select(
-      'id, exam_id, section_id, skill_id, subject, grade_level, concept_id, cognitive_mode, question_type, difficulty_level, target_time_sec, stem_ar, option_a, option_b, option_c, option_d, correct_option, explanation_ar, trigger_hint, core_solution, distractor_map, distractor_explanations, diagram_svg, batch_id, retired_at'
+      'id, exam_id, section_id, skill_id, subject, grade_level, concept_id, cognitive_mode, question_type, difficulty_level, target_time_sec, stem_ar, option_a, option_b, option_c, option_d, diagram_svg, batch_id, retired_at'
     )
     .eq('exam_id', examId)
     .eq('is_active', true)
@@ -23,4 +23,13 @@ export async function fetchActiveQuestions(examKey: ExamKey, limit = 40) {
 
   if (error) throw error;
   return data ?? [];
+}
+
+export async function fetchQuestionSolution(questionId: string) {
+  const { data, error } = await supabase.rpc('get_question_solution', {
+    p_question_id: questionId,
+  });
+
+  if (error) throw error;
+  return data;
 }

@@ -40,6 +40,39 @@ const STANDALONE_RADIUS_RE = /(?<![\\A-Za-z])r(?![A-Za-z(])/g;
 const ARABIC_OPTION_REF_RE =
   /(الخيار|الإجابة(?:\s+الصحيحة)?|البديل|فقرة)\s*(\(\s*)?([ABCD])(\s*\))?(?![A-Za-z])/g;
 
+const GAT_GEOMETRY_SEGMENT_MAP: Record<string, string> = {
+  AB: 'أ ب',
+  AC: 'أ جـ',
+  AD: 'أ د',
+  BC: 'ب جـ',
+  BD: 'ب د',
+  CD: 'جـ د',
+  DA: 'د أ',
+  CB: 'جـ ب',
+  BA: 'ب أ',
+};
+
+const GAT_GEOMETRY_CONTEXT_RE = /(?:مثلث|الضلع|الوتر|القطعة|أ ب|ب جـ)/;
+const GAT_GEOMETRY_SEGMENT_RE = /(?<![\\A-Za-z])(AB|AC|AD|BC|BD|CD|DA|CB|BA)(?![A-Za-z])/g;
+
+/**
+ * Narrow GAT-only geometry segment label normalizer (never affects STEP or English prose).
+ * Converts standalone uppercase 2-letter segment tokens (AB, AC, AD, BC, BD, CD, DA, CB, BA)
+ * to Arabic segment notation (أ ب, أ جـ, ...) ONLY when the surrounding context contains
+ * Arabic geometry markers (مثلث، الضلع، الوتر، القطعة، أ ب، ب جـ).
+ */
+export function normalizeGatGeometrySegments(value: string, context?: string): string {
+  if (!value) return value;
+  const scope = context ?? value;
+  if (!GAT_GEOMETRY_CONTEXT_RE.test(scope)) {
+    return value;
+  }
+  return value.replace(
+    GAT_GEOMETRY_SEGMENT_RE,
+    (match) => GAT_GEOMETRY_SEGMENT_MAP[match] ?? match
+  );
+}
+
 /**
  * Converts ASCII digits (`0-9`) to Arabic-Indic digits (`٠-٩`).
  */

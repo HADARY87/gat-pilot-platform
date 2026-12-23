@@ -1,0 +1,39 @@
+/* ============================================================================
+ * Global BiDi & Math LTR Isolation Guard (alsafwa-platform)
+ * Zero per-question patches: isolates formulas, KaTeX, and numeric option
+ * values cleanly inside RTL Arabic prose and keeps option badges anchored.
+ * ============================================================================ */
+
+.math-isolate,
+.katex,
+.katex-display,
+[data-math-ltr="true"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+.katex-display {
+  display: block;
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* Keep A/B/C/D (and أ/ب/ج/د) option badges anchored stably regardless of value direction */
+.option-row-fixed {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.option-value-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dir-aware directional icon rotation (prefer over hardcoded flipped Unicode glyphs) */
+[dir="rtl"] .bidi-chevron {
+  transform: rotate(180deg);
+}

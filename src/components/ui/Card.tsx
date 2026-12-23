@@ -151,7 +151,7 @@ export function OptionCard({
           .join(' ')}
         {...rest}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="option-row-fixed flex min-w-0 flex-1 items-center gap-3">
           <span
             dir={arabicLabels ? 'rtl' : 'ltr'}
             className={[
@@ -168,6 +168,7 @@ export function OptionCard({
           <span
             dir={contentDir}
             className={[
+              isLtr ? 'option-value-ltr' : '',
               'min-w-0 flex-1 text-sm font-medium leading-relaxed sm:text-base',
               isLtr ? 'font-en text-left' : 'text-start',
               isStruck ? 'line-through decoration-slate-500 decoration-2' : '',

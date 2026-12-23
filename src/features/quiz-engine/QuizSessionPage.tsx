@@ -256,6 +256,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
   const [sessionRunKey, setSessionRunKey] = useState(0);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [mediaLoadFailed, setMediaLoadFailed] = useState(false);
+  const labSectionRef = useRef<HTMLDivElement | null>(null);
 
   const initializeSession = useCallback(async () => {
     if (isAuthLoading) {
@@ -1140,6 +1141,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     skillsById[currentQuestion.skill_id]?.video_url ||
                     null
                   }
+                  onOpenLab={() =>
+                    labSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  }
                   onReviewExplanation={() =>
                     navigate('/dashboard', {
                       state: {
@@ -1149,15 +1153,17 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     })
                   }
                 />
-                <ConceptLabPanel
-                  track={routeState?.examSlug ?? contextExam?.slug ?? 'tahsili'}
-                  conceptId={extendedQuestion?.concept_id ?? null}
-                  skillId={currentQuestion.skill_id ?? null}
-                  subject={extendedQuestion?.subject ?? currentQuestion.subject ?? null}
-                  labConfigJson={(extendedQuestion as { lab_config_json?: unknown } | undefined)?.lab_config_json}
-                  distractorMap={extendedQuestion?.distractor_map as Record<string, string | undefined> | null | undefined}
-                  distractorExplanations={extendedQuestion?.distractor_explanations as Record<string, string | undefined> | null | undefined}
-                />
+                <div ref={labSectionRef} className="scroll-mt-24">
+                  <ConceptLabPanel
+                    track={routeState?.examSlug ?? contextExam?.slug ?? 'tahsili'}
+                    conceptId={extendedQuestion?.concept_id ?? null}
+                    skillId={currentQuestion.skill_id ?? null}
+                    subject={extendedQuestion?.subject ?? currentQuestion.subject ?? null}
+                    labConfigJson={(extendedQuestion as { lab_config_json?: unknown } | undefined)?.lab_config_json}
+                    distractorMap={extendedQuestion?.distractor_map as Record<string, string | undefined> | null | undefined}
+                    distractorExplanations={extendedQuestion?.distractor_explanations as Record<string, string | undefined> | null | undefined}
+                  />
+                </div>
 
                 {evidenceQuote ? (
                   <Card padding="md" className="border-sky-200/80 bg-sky-50/50">
