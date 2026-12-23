@@ -1,11 +1,19 @@
-import type { LabSkillDefinition } from './types';
+import type { LabControlValue, LabSkillDefinition } from './types';
 
-function readNum(raw: number | boolean | undefined, fallback: number): number {
+function readNum(raw: LabControlValue | undefined, fallback: number): number {
   return typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
 }
 
-function readBool(raw: number | boolean | undefined, fallback: boolean): boolean {
+function readBool(raw: LabControlValue | undefined, fallback: boolean): boolean {
   return typeof raw === 'boolean' ? raw : fallback;
+}
+
+function readStr(raw: LabControlValue | undefined, fallback: string): string {
+  return typeof raw === 'string' && raw.length > 0 ? raw : fallback;
+}
+
+function cleanZero(n: number): number {
+  return n === 0 || Object.is(n, -0) ? 0 : n;
 }
 
 const TRIG_TABLE: Record<number, { sin: string; cos: string; tan: string }> = {
@@ -51,7 +59,15 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
     titleAr: 'زوايا المضلعات المنتظمة',
     summaryAr: 'استكشف مجموع الزوايا الداخلية والزاوية الداخلية الواحدة بتغيير عدد الأضلاع.',
     trapNoteAr: 'فخ شائع: الخلط بين مجموع الزوايا الداخلية (n−2)×180° ومجموع الزوايا الخارجية الثابت 360°.',
-    aliases: ['polygon-angles', 'math_10_05', 'math_10_03', 'مضلعات', 'الأشكال الرباعية', 'زوايا المضلع'],
+    aliases: [
+      'polygon-angles',
+      'math_10_05',
+      'math_10_03',
+      'polygon',
+      'مضلعات',
+      'الأشكال الرباعية',
+      'زوايا المضلع',
+    ],
     controls: [
       { kind: 'slider', id: 'n', labelAr: 'عدد الأضلاع (n)', min: 3, max: 12, step: 1, defaultValue: 6 },
       { kind: 'toggle', id: 'isExterior', labelAr: 'نوع الزاوية', onLabelAr: 'خارجية', offLabelAr: 'داخلية', defaultValue: false },
@@ -79,13 +95,96 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
     },
   },
   {
+    id: 'reflection-lab',
+    track: 'tahsili',
+    subject: 'math',
+    titleAr: 'الانعكاس والتحويلات الهندسية',
+    summaryAr: 'بدّل بين الانعكاس حول محور x ومحور y ونقطة الأصل وراقب تغيّر إشارة الإحداثيين (x, y).',
+    trapNoteAr: 'فخ شائع: عكس الإحداثي x بدلاً من y عند الانعكاس حول محور x؛ تذكّر أن المحور الذي تنعكس حوله يبقى إحداثيه ثابتاً.',
+    aliases: [
+      'reflection-lab',
+      'math_10_06',
+      'math_12_03',
+      'reflection',
+      'reflect',
+      'axis',
+      'origin',
+      'transformation',
+      'symmetry',
+      'انعكاس',
+      'الانعكاس',
+      'تناظر',
+      'التناظر',
+      'التحويلات الهندسية',
+      'التشابه والتحويلات الهندسية',
+    ],
+    controls: [
+      {
+        kind: 'choice',
+        id: 'target',
+        labelAr: 'مرجع الانعكاس',
+        defaultValue: 'x-axis',
+        options: [
+          { value: 'x-axis', labelAr: 'محور x' },
+          { value: 'y-axis', labelAr: 'محور y' },
+          { value: 'origin', labelAr: 'نقطة الأصل' },
+        ],
+      },
+      { kind: 'slider', id: 'x', labelAr: 'الإحداثي (x)', min: -6, max: 6, step: 1, defaultValue: 3 },
+      { kind: 'slider', id: 'y', labelAr: 'الإحداثي (y)', min: -6, max: 6, step: 1, defaultValue: 4 },
+    ],
+    compute: (values) => {
+      const target = readStr(values.target, 'x-axis');
+      const x = cleanZero(Math.round(readNum(values.x, 3)));
+      const y = cleanZero(Math.round(readNum(values.y, 4)));
+
+      if (target === 'y-axis') {
+        const nx = cleanZero(-x);
+        return {
+          formulaLtr: `(x, y) → (-x, y)  |  (${x}, ${y}) → (${nx}, ${y})`,
+          resultLabelAr: 'الصورة حول محور y',
+          resultValueLtr: `(${nx}, ${y})`,
+          insightAr: 'في الانعكاس حول محور y نعكس إشارة x فقط ويبقى y كما هو.',
+        };
+      }
+
+      if (target === 'origin') {
+        const nx = cleanZero(-x);
+        const ny = cleanZero(-y);
+        return {
+          formulaLtr: `(x, y) → (-x, -y)  |  (${x}, ${y}) → (${nx}, ${ny})`,
+          resultLabelAr: 'الصورة حول نقطة الأصل',
+          resultValueLtr: `(${nx}, ${ny})`,
+          insightAr: 'في الانعكاس (التناظر) حول نقطة الأصل نعكس إشارة كل من x وy معاً (يكافئ دوراناً 180°).',
+        };
+      }
+
+      const ny = cleanZero(-y);
+      return {
+        formulaLtr: `(x, y) → (x, -y)  |  (${x}, ${y}) → (${x}, ${ny})`,
+        resultLabelAr: 'الصورة حول محور x',
+        resultValueLtr: `(${x}, ${ny})`,
+        insightAr: 'في الانعكاس حول محور x يبقى x ثابتاً ونعكس إشارة y فقط.',
+      };
+    },
+  },
+  {
     id: 'trig-unit',
     track: 'tahsili',
     subject: 'math',
     titleAr: 'دائرة الوحدة والنسب المثلثية',
     summaryAr: 'تحقق من قيم sin وcos وtan والإشارة حسب الربع على دائرة الوحدة.',
     trapNoteAr: 'فخ شائع: إهمال إشارة الربع (ASTC) عند حساب cos في الربع الثاني أو sin في الثالث.',
-    aliases: ['trig-unit', 'math_11_11', 'math_12_06', 'math_12_07', 'حساب المثلثات', 'المتطابقات المثلثية', 'دائرة الوحدة'],
+    aliases: [
+      'trig-unit',
+      'math_11_11',
+      'math_12_06',
+      'math_12_07',
+      'trig',
+      'حساب المثلثات',
+      'المتطابقات المثلثية',
+      'دائرة الوحدة',
+    ],
     controls: [
       { kind: 'slider', id: 'angle', labelAr: 'الزاوية (θ)', min: 0, max: 360, step: 15, defaultValue: 60, unit: '°' },
       { kind: 'toggle', id: 'showTan', labelAr: 'الدالة المعروضة', onLabelAr: 'tan(θ)', offLabelAr: 'sin / cos', defaultValue: false },
@@ -110,7 +209,7 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
           : `sin(${snapped}°) = ${row.sin}, cos(${snapped}°) = ${row.cos}`,
         resultLabelAr: 'الموقع على دائرة الوحدة',
         resultValueLtr: `${snapped}°`,
-        insightAr: `${quad}. عند cos(θ)=0 تكون tan(θ) غير معرّفة.`,
+        insightAr: `${quad}. عند cos(θ) = 0 تكون tan(θ) غير معرّفة.`,
       };
     },
   },
@@ -121,7 +220,7 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
     titleAr: 'النهايات الكسرية وإزالة عدم التعيين',
     summaryAr: 'قارن التعويض المباشر مع التحليل الجبري لإيجاد النهاية عند القيمة الحرجة.',
     trapNoteAr: 'فخ شائع: اعتبار الناتج 0/0 يعني عدم وجود نهاية بدلاً من تحليل البسط واختصار العامل المشترك.',
-    aliases: ['limits-rational', 'math_12_15', 'تقدير النهايات', 'النهايات'],
+    aliases: ['limits-rational', 'math_12_15', 'limits', 'تقدير النهايات', 'النهايات'],
     controls: [
       { kind: 'slider', id: 'a', labelAr: 'القيمة التي تقترب منها x (a)', min: 1, max: 6, step: 1, defaultValue: 2 },
       { kind: 'toggle', id: 'factored', labelAr: 'طريقة الحل', onLabelAr: 'بعد التحليل', offLabelAr: 'تعويض مباشر', defaultValue: true },
@@ -142,7 +241,7 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
         formulaLtr: `lim (x → ${a}) (x + ${a}) = ${limitVal}`,
         resultLabelAr: 'قيمة النهاية',
         resultValueLtr: `${limitVal}`,
-        insightAr: `بعد تحليل (x²−${a * a})=(x−${a})(x+${a}) واختصار (x−${a}) تصبح النهاية ${limitVal}.`,
+        insightAr: `بعد تحليل (x²−${a * a}) = (x−${a})(x+${a}) واختصار (x−${a}) تصبح النهاية ${limitVal}.`,
       };
     },
   },
@@ -153,7 +252,7 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
     titleAr: 'مشتقة دالة القوة وميل المماس',
     summaryAr: 'عدّل المعامل والأس ونقطة التعويض لملاحظة قاعدة القوة وميل المماس فوراً.',
     trapNoteAr: 'فخ شائع: نسيان ضرب المعامل في الأس القديم أو نسيان طرح 1 من الأس عند الاشتقاق.',
-    aliases: ['derivative-power', 'math_12_16', 'math_12_17', 'المشتقة', 'الاشتقاق', 'تطبيقات الاشتقاق'],
+    aliases: ['derivative-power', 'math_12_16', 'math_12_17', 'derivative', 'المشتقة', 'الاشتقاق', 'تطبيقات الاشتقاق'],
     controls: [
       { kind: 'slider', id: 'c', labelAr: 'المعامل (c)', min: 1, max: 6, step: 1, defaultValue: 3 },
       { kind: 'slider', id: 'p', labelAr: 'الأس (p)', min: 1, max: 4, step: 1, defaultValue: 2 },
@@ -168,10 +267,10 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
       const slope = newC * Math.pow(x, newP);
       const derivTerm = newP === 0 ? `${newC}` : newP === 1 ? `${newC}x` : `${newC}x^${newP}`;
       return {
-        formulaLtr: `f(x)=${c}x^${p}  ⇒  f'(x)=${derivTerm}`,
+        formulaLtr: `f(x) = ${c}x^${p}  ⇒  f'(x) = ${derivTerm}`,
         resultLabelAr: 'ميل المماس عند x',
         resultValueLtr: `f'(${x}) = ${slope}`,
-        insightAr: `بقاعدة القوة: اضرب (${c}×${p}=${newC}) واطرح 1 من الأس ليصبح ${newP}.`,
+        insightAr: `بقاعدة القوة: اضرب (${c}×${p} = ${newC}) واطرح 1 من الأس ليصبح ${newP}.`,
       };
     },
   },
@@ -182,11 +281,19 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
     titleAr: 'الاحتمال الأساسي والحدث المتمم',
     summaryAr: 'قارن احتمال وقوع الحدث P(A) باحتمال عدم وقوعه P(A′) عند تغيير عدد الحالات.',
     trapNoteAr: 'فخ شائع: نسيان طرح احتمال الحدث من 1 عند طلب احتمال «عدم» الوقوع.',
-    aliases: ['probability-basic', 'math_11_10', 'math_12_14', 'الاحتمالات', 'التباديل والتوافيق', 'التوزيع الطبيعي'],
+    aliases: [
+      'probability-basic',
+      'math_11_10',
+      'math_12_14',
+      'probability',
+      'الاحتمالات',
+      'التباديل والتوافيق',
+      'التوزيع الطبيعي',
+    ],
     controls: [
       { kind: 'slider', id: 'fav', labelAr: 'الحالات المواتية', min: 0, max: 12, step: 1, defaultValue: 3 },
       { kind: 'slider', id: 'total', labelAr: 'فضاء العينة الكلي', min: 4, max: 20, step: 1, defaultValue: 12 },
-      { kind: 'toggle', id: 'complement', labelAr: 'المطلوب', onLabelAr: "المتمم P(A')", offLabelAr: 'الحدث P(A)', defaultValue: false },
+      { kind: 'toggle', id: 'complement', labelAr: 'المطلوب', onLabelAr: 'المتمم P(A′)', offLabelAr: 'الحدث P(A)', defaultValue: false },
     ],
     compute: (values) => {
       const total = Math.max(1, Math.round(readNum(values.total, 12)));
@@ -196,11 +303,11 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
       const pct = +((num / total) * 100).toFixed(1);
       return {
         formulaLtr: complement
-          ? `P(A') = 1 - ${fav}/${total} = ${num}/${total}`
+          ? `P(A′) = 1 - ${fav}/${total} = ${num}/${total}`
           : `P(A) = ${fav}/${total}`,
         resultLabelAr: complement ? 'احتمال عدم الوقوع' : 'احتمال الوقوع',
         resultValueLtr: `${pct}%`,
-        insightAr: 'يجب أن يبقى مجموع P(A)+P(A′) مساوياً لـ 1 دائماً (100%).',
+        insightAr: 'يجب أن يبقى مجموع P(A) + P(A′) مساوياً لـ 1 دائماً (100%).',
       };
     },
   },
