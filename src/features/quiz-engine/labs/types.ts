@@ -1,4 +1,4 @@
-export type LabControlValue = number | boolean;
+export type LabControlValue = number | boolean | string;
 
 export type LabControlValues = Record<string, LabControlValue>;
 
@@ -22,7 +22,20 @@ export interface LabToggleControl {
   defaultValue: boolean;
 }
 
-export type LabControl = LabSliderControl | LabToggleControl;
+export interface LabChoiceOption {
+  value: string;
+  labelAr: string;
+}
+
+export interface LabChoiceControl {
+  kind: 'choice';
+  id: string;
+  labelAr: string;
+  options: readonly LabChoiceOption[];
+  defaultValue: string;
+}
+
+export type LabControl = LabSliderControl | LabToggleControl | LabChoiceControl;
 
 export interface LabComputeOutput {
   formulaLtr: string;

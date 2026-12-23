@@ -155,8 +155,8 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   const [remoteLabConfig, setRemoteLabConfig] = useState<unknown>(null);
 
   const registeredLab = useMemo(
-    () => resolveSkillLab({ track: safeTrack, conceptId, skillId }),
-    [safeTrack, conceptId, skillId]
+    () => resolveSkillLab({ track: safeTrack, conceptId, skillId, subject }),
+    [safeTrack, conceptId, skillId, subject]
   );
 
   const [labValues, setLabValues] = useState<LabControlValues>(() =>
@@ -359,6 +359,40 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
                           className="w-full accent-emerald-600"
                         />
                       </label>
+                    );
+                  }
+
+                  if (ctrl.kind === 'choice') {
+                    const selected =
+                      typeof labValues[ctrl.id] === 'string'
+                        ? (labValues[ctrl.id] as string)
+                        : ctrl.defaultValue;
+                    return (
+                      <div key={ctrl.id} className="flex min-w-0 flex-col gap-1 sm:col-span-2">
+                        <span className="font-semibold text-emerald-900">{ctrl.labelAr}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {ctrl.options.map((opt) => {
+                            const isActive = selected === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                aria-pressed={isActive}
+                                onClick={() =>
+                                  setLabValues((prev) => ({ ...prev, [ctrl.id]: opt.value }))
+                                }
+                                className={`min-w-[84px] flex-1 rounded-md border px-2 py-1 font-semibold transition ${
+                                  isActive
+                                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                }`}
+                              >
+                                {opt.labelAr}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   }
 
