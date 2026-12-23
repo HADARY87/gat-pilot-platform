@@ -17,7 +17,7 @@ export function Card({ padding = 'md', className = '', children, ...rest }: Card
   return (
     <div
       className={[
-        'rounded-2xl border border-slate-200 bg-white text-start shadow-sm',
+        'min-w-0 rounded-2xl border border-slate-200 bg-white text-start shadow-sm',
         paddingClasses[padding],
         className,
       ]
@@ -33,7 +33,7 @@ export function Card({ padding = 'md', className = '', children, ...rest }: Card
 export function CardHeader({ className = '', children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`mb-4 flex items-start justify-between gap-3 text-start ${className}`.trim()}
+      className={`mb-4 flex min-w-0 flex-wrap items-start justify-between gap-2 text-start sm:gap-3 ${className}`.trim()}
       {...rest}
     >
       {children}
@@ -43,7 +43,7 @@ export function CardHeader({ className = '', children, ...rest }: HTMLAttributes
 
 export function CardContent({ className = '', children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`text-start ${className}`.trim()} {...rest}>
+    <div className={`w-full min-w-0 overflow-x-auto text-start ${className}`.trim()} {...rest}>
       {children}
     </div>
   );

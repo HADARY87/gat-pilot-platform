@@ -409,9 +409,9 @@ function R2SvgDiagramCard({
       `}</style>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#090D16]">
-          <Layers className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-          <span>الشكل التوضيحي التفاعلي</span>
+        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-xs font-bold text-[#090D16]">
+          <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+          <span className="truncate">الشكل التوضيحي التفاعلي</span>
         </span>
 
         {isSvgAsset && !fetchFailed ? (
@@ -419,6 +419,7 @@ function R2SvgDiagramCard({
             type="button"
             variant="outline"
             size="sm"
+            className="shrink-0"
             startIcon={
               showHintLayer ? (
                 <EyeOff className="h-3.5 w-3.5" />
@@ -440,7 +441,7 @@ function R2SvgDiagramCard({
         </div>
       ) : svgMarkup && !fetchFailed ? (
         <div
-          className="r2-svg-stage overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-3"
+          className="r2-svg-stage w-full min-w-0 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-white p-3"
           data-hint-visible={showHintLayer ? 'true' : 'false'}
           aria-label={`رسم توضيحي لمهارة ${skillTitleAr}`}
           dangerouslySetInnerHTML={{ __html: sanitizeQuestionSvg(svgMarkup) ?? "" }}
@@ -780,23 +781,23 @@ export function SkillCapsuleJourney({
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 pb-36 md:pb-8">
       {/* Focused Journey Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onExit}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>العودة إلى مساري</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {skill.axis_ar ? (
-            <Badge variant="neutral" size="sm">
+            <Badge variant="neutral" size="sm" className="hidden sm:inline-flex">
               {skill.axis_ar === 'الأحياء' ? 'الأحياء وعلوم البيئة' : skill.axis_ar}
             </Badge>
           ) : null}
-          <Badge variant="primary" size="md">
+          <Badge variant="primary" size="md" className="max-w-full truncate">
             {stripAnswerHintSuffix(skill.title_ar)}
           </Badge>
         </div>
@@ -804,16 +805,16 @@ export function SkillCapsuleJourney({
 
       {/* Collapsible Axis-Grouped Skill Navigator (collapsed by default so Worked Example appears immediately on mobile) */}
       {axisGroups.length > 0 && sectionSkills.length > 1 && onSelectSkill ? (
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white">
+        <div className="w-full min-w-0 rounded-2xl border border-[#E2E8F0] bg-white">
           <button
             type="button"
             aria-expanded={isAxisNavOpen}
             onClick={() => setIsAxisNavOpen((prev) => !prev)}
-            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
+            className="flex min-h-[44px] w-full min-w-0 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-start text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
-              <span>تبديل المهارة / خريطة المهارات</span>
+            <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+              <span className="truncate">تبديل المهارة / خريطة المهارات</span>
             </span>
             <ChevronDown
               className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
@@ -905,15 +906,15 @@ export function SkillCapsuleJourney({
             {/* (a) القاعدة الذهبية */}
             <div
               dir="rtl"
-              className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-start shadow-2xs"
+              className="w-full min-w-0 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-start shadow-2xs"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#090D16] sm:text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-extrabold text-[#090D16] sm:text-sm">
                   <BookOpen className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
                   <span>القاعدة الذهبية</span>
                 </div>
                 {!hasVideo ? (
-                  <Badge variant="neutral" size="sm">
+                  <Badge variant="neutral" size="sm" className="shrink-0">
                     ملخص مكتوب
                   </Badge>
                 ) : null}
@@ -929,7 +930,7 @@ export function SkillCapsuleJourney({
             {/* (b) المعادلة أو الصيغة المفتاحية */}
             <div
               dir="rtl"
-              className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-start"
+              className="w-full min-w-0 overflow-x-auto rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-start"
             >
               <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -954,14 +955,14 @@ export function SkillCapsuleJourney({
             {/* (c) المثال المحلول والاستدلال خطوة بخطوة */}
             <div
               dir="rtl"
-              className="space-y-3 rounded-xl border-2 border-sky-300 bg-sky-50/75 p-4 text-start"
+              className="w-full min-w-0 space-y-3 overflow-x-auto rounded-xl border-2 border-emerald-200 bg-emerald-50/50 p-4 text-start"
             >
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-900 sm:text-sm">
-                <Lightbulb className="h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 sm:text-sm">
+                <Lightbulb className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                 <span>المثال المحلول والاستدلال خطوة بخطوة</span>
               </div>
 
-              <div className="rounded-lg border border-sky-200/80 bg-white/90 p-3">
+              <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-emerald-200/80 bg-white/95 p-3">
                 <MathText
                   as="div"
                   className="text-sm font-bold leading-relaxed text-[#090D16]"
@@ -974,10 +975,10 @@ export function SkillCapsuleJourney({
                 {(lessonSteps.length > 0 ? lessonSteps : workedExample.reasoningSteps).map(
                   (step, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="shrink-0 font-bold text-sky-900">
+                      <span className="shrink-0 font-bold text-emerald-900">
                         {isGatExam ? fmtGat(`${i + 1}.`) : `${i + 1}.`}
                       </span>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 overflow-x-auto">
                         <MathText text={step} arabicNotation={isGatExam} />
                       </div>
                     </li>
@@ -986,7 +987,7 @@ export function SkillCapsuleJourney({
               </ol>
 
               {workedExampleText ? (
-                <div className="rounded-lg border border-sky-200/70 bg-white/70 p-2.5">
+                <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-emerald-200/70 bg-white/80 p-2.5">
                   <MathText
                     as="div"
                     className="text-xs leading-relaxed text-slate-700 sm:text-sm"
@@ -1008,15 +1009,15 @@ export function SkillCapsuleJourney({
             {/* (d) الفخ الشائع */}
             <div
               dir="rtl"
-              className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-start"
+              className="w-full min-w-0 overflow-x-auto rounded-xl border border-emerald-300 bg-emerald-50/80 p-3.5 text-start"
             >
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
                 <span>انتبه لهذا الفخ الشائع</span>
               </div>
               <MathText
                 as="div"
-                className="mt-1.5 text-xs leading-relaxed text-amber-950 sm:text-sm"
+                className="mt-1.5 text-xs leading-relaxed text-emerald-950 sm:text-sm"
                 text={commonTrapText || workedExample.commonTrapAr}
                 arabicNotation={isGatExam}
               />
@@ -1109,17 +1110,17 @@ export function SkillCapsuleJourney({
         ) : currentQuestion ? (
           <Card padding="md" className="space-y-5 border-[#E2E8F0] bg-white shadow-xs">
             <CardHeader>
-              <span className="text-xs font-extrabold text-[var(--brand-primary)]">
+              <span className="min-w-0 flex-1 text-xs font-extrabold text-[var(--brand-primary)]">
                 {fmtGat(`السؤال ${currentIdx + 1} من ${questions.length}`)}
               </span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 {hasFoundationContent ? (
                   <button
                     type="button"
                     onClick={handleReturnToFoundationCard}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
                     <span>بطاقة التأسيس</span>
                   </button>
                 ) : null}
@@ -1127,9 +1128,9 @@ export function SkillCapsuleJourney({
                   <button
                     type="button"
                     onClick={() => setShowReplayVideo((p) => !p)}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
-                    <Clapperboard className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
+                    <Clapperboard className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
                     <span>{showReplayVideo ? 'إخفاء الفيديو' : 'شرح في دقيقة'}</span>
                   </button>
                 ) : null}

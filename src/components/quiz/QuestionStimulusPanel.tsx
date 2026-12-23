@@ -262,11 +262,11 @@ export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassag
         type="button"
         onClick={() => setIsExpanded((prev) => !prev)}
         aria-expanded={isExpanded}
-        className="flex min-h-[48px] w-full items-center justify-between gap-2 bg-[var(--brand-soft)]/70 ps-4 pe-4 py-2.5 text-sm font-bold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)]"
+        className="flex min-h-[48px] w-full min-w-0 flex-wrap items-center justify-between gap-2 bg-[var(--brand-soft)]/70 ps-4 pe-4 py-2.5 text-sm font-bold text-[var(--brand-text)] transition-colors hover:bg-[var(--brand-soft)]"
       >
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex min-w-0 flex-1 items-center gap-2">
           <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{isEnglish ? 'Reading Passage (اضغط للطي/التوسيع)' : 'قطعة القراءة'}</span>
+          <span className="truncate">{isEnglish ? 'Reading Passage (اضغط للطي/التوسيع)' : 'قطعة القراءة'}</span>
         </span>
         {isExpanded ? (
           <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -279,7 +279,7 @@ export function ReadingPassageCard({ passage, examSlug, variant }: ReadingPassag
         <div
           dir={isEnglish ? 'ltr' : 'rtl'}
           className={[
-            'max-h-64 overflow-y-auto whitespace-pre-line border-t border-slate-100 ps-4 pe-4 py-3.5 text-sm leading-7 text-slate-800',
+            'max-h-64 w-full min-w-0 overflow-x-auto overflow-y-auto whitespace-pre-line border-t border-slate-100 ps-4 pe-4 py-3.5 text-sm leading-7 text-slate-800',
             isEnglish ? 'font-en text-left' : 'text-start',
           ].join(' ')}
         >
