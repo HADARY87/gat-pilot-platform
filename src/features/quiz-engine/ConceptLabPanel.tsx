@@ -213,19 +213,37 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   const direction = resolveTrackDirection(track, config.promptEn || stepRuleNote || undefined);
   const trapEntries = Object.entries(distractors).slice(0, 3);
 
+  const labIdentity = conceptId || skillId || String(track);
+  const isRawUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(labIdentity);
+
   return (
-    <div className="mt-3 rounded-xl border border-slate-700/70 bg-slate-900/60 p-3">
+    <div
+      data-concept-lab="true"
+      data-lab-id={labIdentity}
+      className="mt-3 w-full min-w-0 rounded-xl border border-emerald-700/60 bg-emerald-950/90 p-3 shadow-sm"
+    >
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between text-right text-sm font-semibold text-sky-300"
+        className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-start text-sm font-semibold text-emerald-200 transition hover:text-emerald-100"
       >
-        <span>المختبر التفاعلي</span>
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
-          <span>{isOpen ? 'إخفاء' : 'فتح'}</span>
-          <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
-            · {conceptId || skillId || String(track)}
-          </bdi>
+        <span className="min-w-0 flex-1">المختبر التفاعلي</span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-emerald-300/90">
+          <span className="shrink-0 rounded-md border border-emerald-600/50 bg-emerald-900/70 px-2 py-0.5 font-medium text-emerald-100">
+            {isOpen ? 'إخفاء' : 'فتح'}
+          </span>
+          {!isRawUuid ? (
+            <bdi
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="hidden max-w-[200px] truncate text-emerald-300/80 sm:block"
+              title={labIdentity}
+            >
+              {labIdentity}
+            </bdi>
+          ) : (
+            <span className="sr-only">{labIdentity}</span>
+          )}
         </span>
       </button>
 
@@ -233,12 +251,12 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
         <div
           dir={direction}
           style={{ unicodeBidi: 'isolate' }}
-          className="mt-3 space-y-3 border-t border-slate-800 pt-3 text-xs text-slate-200"
+          className="mt-3 w-full min-w-0 space-y-3 overflow-x-auto border-t border-emerald-800/60 pt-3 text-xs text-emerald-100"
         >
           {family === 'grammar-evidence' && (
-            <div className="rounded-lg bg-slate-950/70 p-2.5 text-slate-200">
-              <div className="font-medium text-emerald-300">Grammar &amp; Evidence Check</div>
-              <p className="mt-1">
+            <div className="w-full min-w-0 rounded-lg border border-emerald-800/60 bg-emerald-950/70 p-2.5 text-emerald-50">
+              <div className="font-semibold text-emerald-300">Grammar &amp; Evidence Check</div>
+              <p className="mt-1 leading-relaxed text-emerald-100/95">
                 {stepRuleNote ||
                   config.promptEn ||
                   'Isolate subject-verb agreement, tense clues, and direct textual evidence.'}
@@ -247,10 +265,10 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
           )}
 
           {family === 'equilibrium-systems' && (
-            <div className="space-y-2 rounded-lg bg-slate-950/70 p-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-teal-300">محاكاة الاتزان والأنظمة</span>
-                <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono text-teal-200 tabular-nums">
+            <div className="w-full min-w-0 space-y-2 rounded-lg border border-emerald-800/60 bg-emerald-950/70 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 flex-1 font-semibold text-emerald-300">محاكاة الاتزان والأنظمة</span>
+                <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="shrink-0 font-mono font-bold text-emerald-200 tabular-nums">
                   {sliderValue} {config.unit || '%'}
                 </bdi>
               </div>
@@ -263,28 +281,28 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
                 onChange={(e) =>
                   setSliderValue(clampFiniteNumber(e.target.value, minVal, minVal, maxVal))
                 }
-                className="w-full accent-teal-400"
+                className="w-full accent-emerald-400"
               />
-              <p className="text-slate-300">
+              <p className="leading-relaxed text-emerald-100/90">
                 راقب اتجاه الإزاحة عند تغيّر التركيز أو العامل المؤثر قبل تثبيت القاعدة.
               </p>
             </div>
           )}
 
           {family === 'compare-hotspot' && (
-            <div className="rounded-lg bg-slate-950/70 p-2.5 text-slate-200">
-              <div className="font-medium text-indigo-300">مقارنة العلاقة والمصيدة</div>
-              <p className="mt-1">
+            <div className="w-full min-w-0 rounded-lg border border-emerald-800/60 bg-emerald-950/70 p-2.5 text-emerald-50">
+              <div className="font-semibold text-emerald-300">مقارنة العلاقة والمصيدة</div>
+              <p className="mt-1 leading-relaxed text-emerald-100/90">
                 قارن نوع العلاقة الأساسية (ترادف، تضاد، جزء إلى كل، أو سبب ونتيجة) مع الخيارات المستبعدة.
               </p>
             </div>
           )}
 
           {family === 'numeric-proportional' && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span>محاكاة المعامل والتناسب</span>
-                <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono text-sky-300 tabular-nums">
+            <div className="w-full min-w-0 space-y-2 rounded-lg border border-emerald-800/60 bg-emerald-950/70 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 flex-1 font-semibold text-emerald-300">محاكاة المعامل والتناسب</span>
+                <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }} className="shrink-0 font-mono font-bold text-emerald-200 tabular-nums">
                   {sliderValue} {config.unit || ''}
                 </bdi>
               </div>
@@ -297,26 +315,26 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
                 onChange={(e) =>
                   setSliderValue(clampFiniteNumber(e.target.value, minVal, minVal, maxVal))
                 }
-                className="w-full accent-sky-400"
+                className="w-full accent-emerald-400"
               />
             </div>
           )}
 
           {family === 'universal-fallback' && (
-            <div className="rounded-lg bg-slate-950/70 p-2.5 text-slate-200">
-              <div className="font-medium text-sky-300">مراجعة المفهوم السريعة</div>
-              <p className="mt-1">
+            <div className="w-full min-w-0 rounded-lg border border-emerald-800/60 bg-emerald-950/70 p-2.5 text-emerald-50">
+              <div className="font-semibold text-emerald-300">مراجعة المفهوم السريعة</div>
+              <p className="mt-1 leading-relaxed text-emerald-100/90">
                 استعرض الفكرة المحورية للسؤال وقارن سبب استبعاد المشتتات قبل الانتقال للسؤال التالي.
               </p>
             </div>
           )}
 
           {trapEntries.length > 0 && (
-            <div className="space-y-1">
-              <div className="font-medium text-amber-300">مرجع المصائد</div>
+            <div className="w-full min-w-0 space-y-1">
+              <div className="font-semibold text-emerald-300">مرجع المصائد</div>
               {trapEntries.map(([key, note]) => (
-                <div key={key} className="rounded bg-slate-950/50 px-2 py-1 text-slate-300">
-                  <span className="font-mono text-amber-200">{key}:</span> {note}
+                <div key={key} className="w-full min-w-0 rounded border border-emerald-800/50 bg-emerald-900/40 px-2.5 py-1.5 leading-relaxed text-emerald-50">
+                  <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono font-bold text-emerald-300">{key}:</span> {note}
                 </div>
               ))}
             </div>

@@ -58,33 +58,35 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
       }
     }
     return (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200/90">
-          <span>حرّك المعاملات لملاحظة تغيّر الرأس واتجاه الفتحة:</span>
-          <code dir="ltr" style={{ unicodeBidi: "isolate" }} className="rounded bg-emerald-950/80 px-2 py-1 text-amber-300">
+      <div className="w-full min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100">
+          <span className="min-w-0 flex-1">حرّك المعاملات لملاحظة تغيّر الرأس واتجاه الفتحة:</span>
+          <code dir="ltr" style={{ unicodeBidi: "isolate" }} className="shrink-0 rounded border border-emerald-700/60 bg-emerald-900/70 px-2 py-1 font-bold text-emerald-200">
             y = {aVal}(x {hVal >= 0 ? `- ${hVal}` : `+ ${Math.abs(hVal)}`})² {kVal >= 0 ? `+ ${kVal}` : `- ${Math.abs(kVal)}`}
           </code>
         </div>
-        <svg viewBox="0 0 240 180" className="h-44 w-full rounded-lg border border-emerald-800/60 bg-slate-950/90">
-          <line x1="0" y1="90" x2="240" y2="90" stroke="#334155" strokeWidth="1" />
-          <line x1="120" y1="0" x2="120" y2="180" stroke="#334155" strokeWidth="1" />
-          {points.length > 1 && (
-            <polyline fill="none" stroke="#f59e0b" strokeWidth="2.5" points={points.join(" ")} />
-          )}
-          <circle cx={120 + hVal * 20} cy={90 - kVal * 12} r="4" fill="#10b981" />
-        </svg>
-        <div className="grid grid-cols-3 gap-2 text-xs">
+        <div className="w-full min-w-0 overflow-x-auto">
+          <svg viewBox="0 0 240 180" className="h-44 w-full min-w-[200px] rounded-lg border border-emerald-800/60 bg-emerald-950/95">
+            <line x1="0" y1="90" x2="240" y2="90" stroke="#065f46" strokeWidth="1" />
+            <line x1="120" y1="0" x2="120" y2="180" stroke="#065f46" strokeWidth="1" />
+            {points.length > 1 && (
+              <polyline fill="none" stroke="#34d399" strokeWidth="2.5" points={points.join(" ")} />
+            )}
+            <circle cx={120 + hVal * 20} cy={90 - kVal * 12} r="4" fill="#10b981" />
+          </svg>
+        </div>
+        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
           <label className="flex flex-col gap-1">
             <span dir="ltr" style={{ unicodeBidi: "isolate" }}>a = {aVal}</span>
-            <input type="range" min={-2} max={2} step={0.5} value={aVal} onChange={(e) => setAVal(Number(e.target.value) || 0.5)} className="accent-amber-400" />
+            <input type="range" min={-2} max={2} step={0.5} value={aVal} onChange={(e) => setAVal(Number(e.target.value) || 0.5)} className="w-full accent-emerald-400" />
           </label>
           <label className="flex flex-col gap-1">
             <span dir="ltr" style={{ unicodeBidi: "isolate" }}>h = {hVal}</span>
-            <input type="range" min={-3} max={3} step={1} value={hVal} onChange={(e) => setHVal(Number(e.target.value))} className="accent-amber-400" />
+            <input type="range" min={-3} max={3} step={1} value={hVal} onChange={(e) => setHVal(Number(e.target.value))} className="w-full accent-emerald-400" />
           </label>
           <label className="flex flex-col gap-1">
             <span dir="ltr" style={{ unicodeBidi: "isolate" }}>k = {kVal}</span>
-            <input type="range" min={-4} max={4} step={1} value={kVal} onChange={(e) => setKVal(Number(e.target.value))} className="accent-amber-400" />
+            <input type="range" min={-4} max={4} step={1} value={kVal} onChange={(e) => setKVal(Number(e.target.value))} className="w-full accent-emerald-400" />
           </label>
         </div>
       </div>
@@ -95,24 +97,24 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
     const current = (voltage / resistance).toFixed(2);
     const barWidth = Math.min(100, (Number(current) / 12) * 100);
     return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs text-emerald-200/90">
-          <span>قانون أوم (التناسب الطردي مع الجهد والعكسي مع المقاومة):</span>
-          <code dir="ltr" style={{ unicodeBidi: "isolate" }} className="rounded bg-emerald-950/80 px-2 py-1 text-amber-300">
+      <div className="w-full min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100">
+          <span className="min-w-0 flex-1">قانون أوم (التناسب الطردي مع الجهد والعكسي مع المقاومة):</span>
+          <code dir="ltr" style={{ unicodeBidi: "isolate" }} className="shrink-0 rounded border border-emerald-700/60 bg-emerald-900/70 px-2 py-1 font-bold text-emerald-200">
             I = V / R = {current} A
           </code>
         </div>
-        <div className="h-3 w-full overflow-hidden rounded-full bg-slate-900">
-          <div className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-200" style={{ width: `${barWidth}%` }} />
+        <div className="h-3 w-full overflow-hidden rounded-full bg-emerald-900/80">
+          <div className="h-full bg-gradient-to-r from-emerald-600 to-emerald-300 transition-all duration-200" style={{ width: `${barWidth}%` }} />
         </div>
-        <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
           <label className="flex flex-col gap-1">
             <span dir="ltr" style={{ unicodeBidi: "isolate" }}>V = {voltage} V</span>
-            <input type="range" min={2} max={24} step={2} value={voltage} onChange={(e) => setVoltage(Number(e.target.value))} className="accent-amber-400" />
+            <input type="range" min={2} max={24} step={2} value={voltage} onChange={(e) => setVoltage(Number(e.target.value))} className="w-full accent-emerald-400" />
           </label>
           <label className="flex flex-col gap-1">
             <span dir="ltr" style={{ unicodeBidi: "isolate" }}>R = {resistance} Ω</span>
-            <input type="range" min={1} max={12} step={1} value={resistance} onChange={(e) => setResistance(Number(e.target.value))} className="accent-amber-400" />
+            <input type="range" min={1} max={12} step={1} value={resistance} onChange={(e) => setResistance(Number(e.target.value))} className="w-full accent-emerald-400" />
           </label>
         </div>
       </div>
@@ -127,8 +129,8 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
       reactant: "زيادة تركيز المتفاعلات تزيح الاتزان نحو اليمين لتكوين نواتج أكثر دون تغيير Keq.",
     };
     return (
-      <div className="space-y-3">
-        <div dir="ltr" style={{ unicodeBidi: "isolate" }} className="rounded-lg border border-emerald-800/60 bg-slate-950/80 p-2 text-center font-mono text-xs text-amber-300">
+      <div className="w-full min-w-0 space-y-3">
+        <div dir="ltr" style={{ unicodeBidi: "isolate" }} className="w-full overflow-x-auto rounded-lg border border-emerald-700/60 bg-emerald-900/60 p-2 text-center font-mono text-xs font-semibold text-emerald-200">
           N₂(g) + 3H₂(g) ⇌ 2NH₃(g) + Heat
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
@@ -142,17 +144,17 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
               key={key}
               type="button"
               onClick={() => setStress(key)}
-              className={`rounded-md px-2.5 py-1 transition ${
+              className={`shrink-0 rounded-md px-2.5 py-1 transition ${
                 stress === key
-                  ? "bg-amber-500 text-slate-950 font-semibold"
-                  : "bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900"
+                  ? "bg-emerald-400 text-emerald-950 font-semibold"
+                  : "bg-emerald-900/70 text-emerald-100 hover:bg-emerald-800/80"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <p className="rounded-md bg-emerald-950/50 p-2.5 text-xs leading-relaxed text-emerald-100">
+        <p className="rounded-md border border-emerald-800/60 bg-emerald-950/70 p-2.5 text-xs leading-relaxed text-emerald-50">
           {shiftText[stress]}
         </p>
       </div>
@@ -160,13 +162,13 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
   };
 
   const renderBiologyLab = () => (
-    <div className="space-y-3">
-      <div className="flex gap-2 text-xs">
+    <div className="w-full min-w-0 space-y-3">
+      <div className="flex flex-wrap gap-2 text-xs">
         <button
           type="button"
           onClick={() => setBioTab("mitosis")}
-          className={`flex-1 rounded-md py-1.5 font-semibold ${
-            bioTab === "mitosis" ? "bg-amber-500 text-slate-950" : "bg-emerald-950/70 text-emerald-200"
+          className={`min-w-0 flex-1 rounded-md px-2 py-1.5 font-semibold ${
+            bioTab === "mitosis" ? "bg-emerald-400 text-emerald-950" : "bg-emerald-900/70 text-emerald-100"
           }`}
         >
           الانقسام المتساوي (Mitosis)
@@ -174,14 +176,14 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
         <button
           type="button"
           onClick={() => setBioTab("meiosis")}
-          className={`flex-1 rounded-md py-1.5 font-semibold ${
-            bioTab === "meiosis" ? "bg-amber-500 text-slate-950" : "bg-emerald-950/70 text-emerald-200"
+          className={`min-w-0 flex-1 rounded-md px-2 py-1.5 font-semibold ${
+            bioTab === "meiosis" ? "bg-emerald-400 text-emerald-950" : "bg-emerald-900/70 text-emerald-100"
           }`}
         >
           الانقسام المنصف (Meiosis)
         </button>
       </div>
-      <div className="rounded-md border border-emerald-800/50 bg-slate-950/70 p-3 text-xs leading-relaxed text-emerald-100">
+      <div className="rounded-md border border-emerald-800/60 bg-emerald-950/70 p-3 text-xs leading-relaxed text-emerald-50">
         {bioTab === "mitosis" ? (
           <ul className="list-disc space-y-1 pr-4">
             <li>يحدث في <strong>الخلايا الجسمية</strong> للنمو وتعويض التالف.</li>
@@ -200,33 +202,33 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
   );
 
   const renderGatQuantLab = () => (
-    <div className="space-y-3 text-xs">
-      <div className="flex items-center justify-between text-emerald-200">
-        <span>مثلث المسافة = السرعة × الزمن:</span>
-        <span className="rounded bg-emerald-950 px-2 py-1 font-bold text-amber-300">
+    <div className="w-full min-w-0 space-y-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-emerald-100">
+        <span className="min-w-0 flex-1">مثلث المسافة = السرعة × الزمن:</span>
+        <span className="shrink-0 rounded border border-emerald-700/60 bg-emerald-900/70 px-2 py-1 font-bold text-emerald-200">
           المسافة = {speed * hours} كم
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span>السرعة: {speed} كم/س</span>
-          <input type="range" min={40} max={140} step={10} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="accent-amber-400" />
+          <input type="range" min={40} max={140} step={10} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="w-full accent-emerald-400" />
         </label>
         <label className="flex flex-col gap-1">
           <span>الزمن: {hours} ساعات</span>
-          <input type="range" min={1} max={8} step={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="accent-amber-400" />
+          <input type="range" min={1} max={8} step={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="w-full accent-emerald-400" />
         </label>
       </div>
     </div>
   );
 
   const renderStepGrammarLab = () => (
-    <div dir="ltr" className="space-y-2 text-left text-xs text-emerald-100">
-      <div className="rounded-md border border-emerald-800/60 bg-slate-950/80 p-2.5">
-        <span className="text-emerald-300">Rule Spotlight:</span> Match singular subjects with singular verbs even when a prepositional phrase sits in between.
+    <div dir="ltr" className="w-full min-w-0 space-y-2 text-left text-xs text-emerald-50">
+      <div className="rounded-md border border-emerald-800/60 bg-emerald-900/60 p-2.5">
+        <span className="font-semibold text-emerald-300">Rule Spotlight:</span> Match singular subjects with singular verbs even when a prepositional phrase sits in between.
       </div>
-      <p className="text-emerald-200/80">
-        Example: <span className="underline decoration-amber-400">The list</span> of items <strong className="text-amber-300">is</strong> on the desk.
+      <p className="text-emerald-100/90">
+        Example: <span className="underline decoration-emerald-400">The list</span> of items <strong className="text-emerald-300">is</strong> on the desk.
       </p>
     </div>
   );
@@ -256,22 +258,23 @@ export const ConceptLabPanel: React.FC<ConceptLabPanelProps> = ({
 
   return (
     <div
+      data-concept-lab="true"
       dir={isStep ? "ltr" : "rtl"}
-      className="mt-3 overflow-hidden rounded-xl border border-emerald-700/50 bg-gradient-to-b from-emerald-950/80 to-slate-950/90 shadow-sm"
+      className="mt-3 w-full min-w-0 overflow-hidden rounded-xl border border-emerald-700/60 bg-emerald-950/90 shadow-sm"
     >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-amber-300 transition hover:bg-emerald-900/40"
+        className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-start text-xs font-semibold text-emerald-200 transition hover:bg-emerald-900/50"
       >
-        <span>
+        <span className="min-w-0 flex-1">
           {title || (isStep ? "Interactive Micro-Lab" : "المختبر التفاعلي المصغّر")}
         </span>
-        <span className="text-[11px] text-emerald-300">
+        <span className="shrink-0 whitespace-nowrap rounded-md border border-emerald-600/50 bg-emerald-900/70 px-2 py-0.5 text-[11px] text-emerald-100">
           {open ? (isStep ? "Hide ▲" : "إخفاء ▲") : (isStep ? "Try it ▼" : "جرّب بنفسك ▼")}
         </span>
       </button>
-      {open && <div className="border-t border-emerald-800/50 p-3.5">{renderContent()}</div>}
+      {open && <div className="w-full min-w-0 overflow-x-auto border-t border-emerald-800/60 p-3.5">{renderContent()}</div>}
     </div>
   );
 };
