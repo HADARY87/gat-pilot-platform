@@ -8,6 +8,8 @@ import {
   safeJsonParseObject,
   type ExamTrack,
 } from '../../lib/questionRenderGuard';
+import { resolveSkillLab } from './labs/registry';
+import { getInitialLabValues, type LabControlValues } from './labs/types';
 
 export interface ConceptLabPanelProps {
   track?: ExamTrack | string;
@@ -42,7 +44,6 @@ type LabFamily =
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Local decoupled concept/skill defaults so labs always work safely even if payloads are empty. */
 function buildLocalConceptFallback(
   track: string,
   conceptId?: string | null,
@@ -153,12 +154,25 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   const [isOpen, setIsOpen] = useState<boolean>(() => defaultOpen ?? hasLabIdentity);
   const [remoteLabConfig, setRemoteLabConfig] = useState<unknown>(null);
 
+  const registeredLab = useMemo(
+    () => resolveSkillLab({ track: safeTrack, conceptId, skillId }),
+    [safeTrack, conceptId, skillId]
+  );
+
+  const [labValues, setLabValues] = useState<LabControlValues>(() =>
+    registeredLab ? getInitialLabValues(registeredLab) : {}
+  );
+
+  useEffect(() => {
+    setLabValues(registeredLab ? getInitialLabValues(registeredLab) : {});
+  }, [registeredLab]);
+
   useEffect(() => {
     setIsOpen(defaultOpen ?? Boolean(conceptId || skillId));
   }, [conceptId, skillId, defaultOpen]);
 
   useEffect(() => {
-    if (labConfigJson || !hasLabIdentity) {
+    if (registeredLab || labConfigJson || !hasLabIdentity) {
       setRemoteLabConfig(null);
       return;
     }
@@ -176,7 +190,7 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [labConfigJson, hasLabIdentity, conceptId, skillId]);
+  }, [registeredLab, labConfigJson, hasLabIdentity, conceptId, skillId]);
 
   const config = useMemo<ParsedLabConfig>(() => {
     const fromQuestion = safeJsonParseObject<ParsedLabConfig>(labConfigJson);
@@ -221,6 +235,15 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
     [distractorMap, distractorExplanations]
   );
 
+  const registeredOutput = useMemo(() => {
+    if (!registeredLab) return null;
+    try {
+      return registeredLab.compute(labValues);
+    } catch {
+      return null;
+    }
+  }, [registeredLab, labValues]);
+
   const safePromptEn = typeof config.promptEn === 'string' ? config.promptEn : '';
   const safeUnit = typeof config.unit === 'string' ? config.unit : '';
   const direction = resolveTrackDirection(
@@ -229,7 +252,7 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
   );
   const trapEntries = Object.entries(distractors).slice(0, 3);
 
-  const labIdentity = String(conceptId || skillId || safeTrack);
+  const labIdentity = String(registeredLab?.id || conceptId || skillId || safeTrack);
   const isRawUuid = UUID_RE.test(labIdentity);
 
   return (
@@ -244,7 +267,9 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
         onClick={() => setIsOpen((prev) => !prev)}
         className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-start text-xs font-extrabold text-emerald-900 transition hover:text-emerald-700 sm:text-sm"
       >
-        <span className="min-w-0 flex-1 truncate">المختبر التفاعلي</span>
+        <span className="min-w-0 flex-1 truncate">
+          {registeredLab ? `المختبر التفاعلي: ${registeredLab.titleAr}` : 'المختبر التفاعلي'}
+        </span>
         <span className="inline-flex shrink-0 items-center gap-1.5 text-xs">
           <span className="shrink-0 rounded-md border border-emerald-300 bg-white px-2 py-0.5 font-semibold text-emerald-800">
             {isOpen ? 'إخفاء' : 'فتح'}
@@ -266,97 +291,209 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
 
       {isOpen ? (
         <div
-          dir={direction}
+          dir={registeredLab ? 'rtl' : direction}
           style={{ unicodeBidi: 'isolate' }}
           className="mt-2.5 w-full min-w-0 space-y-2.5 overflow-x-auto border-t border-emerald-200/80 pt-2.5 text-xs text-emerald-950"
         >
-          {family === 'grammar-evidence' ? (
-            <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
-              <div className="font-bold text-emerald-800">Grammar &amp; Evidence Check</div>
-              <p className="mt-1 leading-relaxed text-emerald-950/90">
-                {stepRuleNote ||
-                  safePromptEn ||
-                  'Isolate subject-verb agreement, tense clues, and direct textual evidence.'}
-              </p>
-            </div>
-          ) : null}
+          {registeredLab && registeredOutput ? (
+            <div className="w-full min-w-0 space-y-2.5 rounded-lg border border-emerald-200 bg-white p-3">
+              <p className="leading-relaxed text-emerald-900/90">{registeredLab.summaryAr}</p>
 
-          {family === 'equilibrium-systems' ? (
-            <div className="w-full min-w-0 space-y-2 rounded-lg border border-emerald-200 bg-white p-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 flex-1 font-bold text-emerald-800">
-                  محاكاة الاتزان والأنظمة
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-2">
                 <bdi
                   dir="ltr"
                   style={{ unicodeBidi: 'isolate' }}
-                  className="shrink-0 font-mono font-bold text-emerald-700 tabular-nums"
+                  className="max-w-full overflow-x-auto font-mono text-xs font-bold text-emerald-900 sm:text-sm"
                 >
-                  {sliderValue} {safeUnit || '%'}
+                  {registeredOutput.formulaLtr}
                 </bdi>
-              </div>
-              <input
-                type="range"
-                min={minVal}
-                max={maxVal}
-                step={stepVal}
-                value={clampFiniteNumber(sliderValue, minVal, minVal, maxVal)}
-                onChange={(e) =>
-                  setSliderValue(clampFiniteNumber(e.target.value, minVal, minVal, maxVal))
-                }
-                className="w-full accent-emerald-600"
-              />
-              <p className="leading-relaxed text-emerald-900/90">
-                راقب اتجاه الإزاحة عند تغيّر التركيز أو العامل المؤثر قبل تثبيت القاعدة.
-              </p>
-            </div>
-          ) : null}
-
-          {family === 'compare-hotspot' ? (
-            <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
-              <div className="font-bold text-emerald-800">مقارنة العلاقة والمصيدة</div>
-              <p className="mt-1 leading-relaxed text-emerald-900/90">
-                قارن نوع العلاقة الأساسية (ترادف، تضاد، جزء إلى كل، أو سبب ونتيجة) مع الخيارات المستبعدة.
-              </p>
-            </div>
-          ) : null}
-
-          {family === 'numeric-proportional' ? (
-            <div className="w-full min-w-0 space-y-2 rounded-lg border border-emerald-200 bg-white p-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 flex-1 font-bold text-emerald-800">
-                  محاكاة المعامل والتناسب
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-emerald-800">
+                  <span>{registeredOutput.resultLabelAr}:</span>
+                  <bdi
+                    dir="ltr"
+                    style={{ unicodeBidi: 'isolate' }}
+                    className="rounded border border-emerald-300 bg-white px-2 py-0.5 font-mono text-emerald-900 tabular-nums"
+                  >
+                    {registeredOutput.resultValueLtr}
+                  </bdi>
                 </span>
-                <bdi
-                  dir="ltr"
-                  style={{ unicodeBidi: 'isolate' }}
-                  className="shrink-0 font-mono font-bold text-emerald-700 tabular-nums"
-                >
-                  {sliderValue} {safeUnit}
-                </bdi>
               </div>
-              <input
-                type="range"
-                min={minVal}
-                max={maxVal}
-                step={stepVal}
-                value={clampFiniteNumber(sliderValue, minVal, minVal, maxVal)}
-                onChange={(e) =>
-                  setSliderValue(clampFiniteNumber(e.target.value, minVal, minVal, maxVal))
-                }
-                className="w-full accent-emerald-600"
-              />
-            </div>
-          ) : null}
 
-          {family === 'universal-fallback' ? (
-            <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
-              <div className="font-bold text-emerald-800">مراجعة المفهوم السريعة</div>
-              <p className="mt-1 leading-relaxed text-emerald-900/90">
-                استعرض الفكرة المحورية للسؤال وقارن سبب استبعاد المشتتات قبل الانتقال للسؤال التالي.
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {registeredLab.controls.map((ctrl) => {
+                  if (ctrl.kind === 'slider') {
+                    const current =
+                      typeof labValues[ctrl.id] === 'number'
+                        ? (labValues[ctrl.id] as number)
+                        : ctrl.defaultValue;
+                    return (
+                      <label key={ctrl.id} className="flex min-w-0 flex-col gap-1">
+                        <span className="flex items-center justify-between gap-2 font-semibold text-emerald-900">
+                          <span>{ctrl.labelAr}</span>
+                          <bdi
+                            dir="ltr"
+                            style={{ unicodeBidi: 'isolate' }}
+                            className="font-mono text-emerald-700 tabular-nums"
+                          >
+                            {current}
+                            {ctrl.unit ?? ''}
+                          </bdi>
+                        </span>
+                        <input
+                          type="range"
+                          min={ctrl.min}
+                          max={ctrl.max}
+                          step={ctrl.step}
+                          value={clampFiniteNumber(current, ctrl.defaultValue, ctrl.min, ctrl.max)}
+                          onChange={(e) =>
+                            setLabValues((prev) => ({
+                              ...prev,
+                              [ctrl.id]: clampFiniteNumber(
+                                e.target.value,
+                                ctrl.defaultValue,
+                                ctrl.min,
+                                ctrl.max
+                              ),
+                            }))
+                          }
+                          className="w-full accent-emerald-600"
+                        />
+                      </label>
+                    );
+                  }
+
+                  const active =
+                    typeof labValues[ctrl.id] === 'boolean'
+                      ? (labValues[ctrl.id] as boolean)
+                      : ctrl.defaultValue;
+                  return (
+                    <div key={ctrl.id} className="flex min-w-0 flex-col gap-1">
+                      <span className="font-semibold text-emerald-900">{ctrl.labelAr}</span>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setLabValues((prev) => ({ ...prev, [ctrl.id]: false }))}
+                          className={`flex-1 rounded-md border px-2 py-1 font-semibold transition ${
+                            !active
+                              ? 'border-emerald-600 bg-emerald-600 text-white'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {ctrl.offLabelAr}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLabValues((prev) => ({ ...prev, [ctrl.id]: true }))}
+                          className={`flex-1 rounded-md border px-2 py-1 font-semibold transition ${
+                            active
+                              ? 'border-emerald-600 bg-emerald-600 text-white'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {ctrl.onLabelAr}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="leading-relaxed text-emerald-900">{registeredOutput.insightAr}</p>
+              <p className="rounded-md border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 font-medium leading-relaxed text-emerald-950">
+                {registeredLab.trapNoteAr}
               </p>
             </div>
-          ) : null}
+          ) : (
+            <>
+              {family === 'grammar-evidence' ? (
+                <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
+                  <div className="font-bold text-emerald-800">Grammar &amp; Evidence Check</div>
+                  <p className="mt-1 leading-relaxed text-emerald-950/90">
+                    {stepRuleNote ||
+                      safePromptEn ||
+                      'Isolate subject-verb agreement, tense clues, and direct textual evidence.'}
+                  </p>
+                </div>
+              ) : null}
+
+              {family === 'equilibrium-systems' ? (
+                <div className="w-full min-w-0 space-y-2 rounded-lg border border-emerald-200 bg-white p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 font-bold text-emerald-800">
+                      محاكاة الاتزان والأنظمة
+                    </span>
+                    <bdi
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
+                      className="shrink-0 font-mono font-bold text-emerald-700 tabular-nums"
+                    >
+                      {sliderValue} {safeUnit || '%'}
+                    </bdi>
+                  </div>
+                  <input
+                    type="range"
+                    min={minVal}
+                    max={maxVal}
+                    step={stepVal}
+                    value={clampFiniteNumber(sliderValue, minVal, minVal, maxVal)}
+                    onChange={(e) =>
+                      setSliderValue(clampFiniteNumber(e.target.value, minVal, minVal, maxVal))
+                    }
+                    className="w-full accent-emerald-600"
+                  />
+                  <p className="leading-relaxed text-emerald-900/90">
+                    راقب اتجاه الإزاحة عند تغيّر التركيز أو العامل المؤثر قبل تثبيت القاعدة.
+                  </p>
+                </div>
+              ) : null}
+
+              {family === 'compare-hotspot' ? (
+                <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
+                  <div className="font-bold text-emerald-800">مقارنة العلاقة والمصيدة</div>
+                  <p className="mt-1 leading-relaxed text-emerald-900/90">
+                    قارن نوع العلاقة الأساسية (ترادف، تضاد، جزء إلى كل، أو سبب ونتيجة) مع الخيارات المستبعدة.
+                  </p>
+                </div>
+              ) : null}
+
+              {family === 'numeric-proportional' ? (
+                <div className="w-full min-w-0 space-y-2 rounded-lg border border-emerald-200 bg-white p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 font-bold text-emerald-800">
+                      محاكاة المعامل والتناسب
+                    </span>
+                    <bdi
+                      dir="ltr"
+                      style={{ unicodeBidi: 'isolate' }}
+                      className="shrink-0 font-mono font-bold text-emerald-700 tabular-nums"
+                    >
+                      {sliderValue} {safeUnit}
+                    </bdi>
+                  </div>
+                  <input
+                    type="range"
+                    min={minVal}
+                    max={maxVal}
+                    step={stepVal}
+                    value={clampFiniteNumber(sliderValue, minVal, minVal, maxVal)}
+                    onChange={(e) =>
+                      setSliderValue(clampFiniteNumber(e.target.value, minVal, minVal, maxVal))
+                    }
+                    className="w-full accent-emerald-600"
+                  />
+                </div>
+              ) : null}
+
+              {family === 'universal-fallback' ? (
+                <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
+                  <div className="font-bold text-emerald-800">مراجعة المفهوم السريعة</div>
+                  <p className="mt-1 leading-relaxed text-emerald-900/90">
+                    استعرض الفكرة المحورية للسؤال وقارن سبب استبعاد المشتتات قبل الانتقال للسؤال التالي.
+                  </p>
+                </div>
+              ) : null}
+            </>
+          )}
 
           {trapEntries.length > 0 ? (
             <div className="w-full min-w-0 space-y-1">
