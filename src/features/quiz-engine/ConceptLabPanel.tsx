@@ -520,7 +520,7 @@ const ConceptLabInner: React.FC<ConceptLabPanelProps> = ({
 
               {family === 'universal-fallback' ? (
                 <div className="w-full min-w-0 rounded-lg border border-emerald-200 bg-white p-2.5">
-                  <div className="font-bold text-emerald-800">مراجعة المفهوم السريعة</div>
+                  <div className="font-bold text-emerald-800">استعرض الفكرة المحورية للسؤال وقارن سبب استبعاد المشتتات قبل الانتقال للسؤال التالي.</div>
                   <p className="mt-1 leading-relaxed text-emerald-900/90">
                     استعرض الفكرة المحورية للسؤال وقارن سبب استبعاد المشتتات قبل الانتقال للسؤال التالي.
                   </p>
