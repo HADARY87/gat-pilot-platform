@@ -10,7 +10,7 @@ const LATIN_DIGITS = /[0-9]/;
 const BIDI_OVERRIDE_CONTROL = /[\u202A-\u202E]/;
 const PHYSICAL_UNIT_PATTERN = /(?:m\/s\^?2?|cm|Hz|ohm|\\Omega|\b[VWAm]\b|م\/ث|سم|هيرتز|هرتز|فولت|أوم|وات|متر|(?:^|\s)م(?:\s|$))/;
 
-function hasDirectionError(texts: ReadonlyArray<string>): boolean {
+function hasDirectionError(texts: ReadonlyArray<string>, isEnglishLtr = false): boolean {
   for (const text of texts) {
     // 1. Disallowed explicit BiDi override controls (RLO/LRO/etc.)
     if (BIDI_OVERRIDE_CONTROL.test(text)) return true;
@@ -20,7 +20,14 @@ function hasDirectionError(texts: ReadonlyArray<string>): boolean {
     const isolateClose = (text.match(/\u2069/g) ?? []).length;
     if (isolateOpen !== isolateClose) return true;
 
-    // 3. Raw LTR equation mixed into Arabic text without KaTeX `$...$` or `<bdi dir="ltr">`
+    // 3. Reversed arithmetic tokens (e.g. leading `= 5 + 3` or trailing `10 + =`)
+    if (/(?:^|\s)=\s*\d+\s*[+\-*/×÷]|\d+\s*[+\-*/×÷]\s*=(?:\s|$)/.test(text)) {
+      return true;
+    }
+
+    if (isEnglishLtr) continue;
+
+    // 4. Raw LTR equation mixed into Arabic text without KaTeX `$...$` or `<bdi dir="ltr">`
     const hasArabic = /[\u0600-\u06FF]/.test(text);
     const strippedMathAndBdi = text
       .replace(/\$[^$]*\$/g, ' ')
@@ -152,7 +159,12 @@ export function validateQuestionCard(
     });
   }
 
-  if (hasDirectionError([card.stem, card.options.A, card.options.B, card.options.C, card.options.D])) {
+  if (
+    hasDirectionError(
+      [card.stem, card.options.A, card.options.B, card.options.C, card.options.D],
+      card.subject === 'step'
+    )
+  ) {
     issues.push({
       code: 'DIRECTION_ERROR',
       severity: 'error',

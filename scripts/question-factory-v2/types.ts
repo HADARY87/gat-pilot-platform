@@ -119,6 +119,102 @@ export interface GeometryShadedAreaSpec {
   unit?: string;
 }
 
+export interface GeometryTriangleSpec {
+  kind: 'geometry_triangle';
+  title?: string;
+  sideA: number;
+  sideB: number;
+  sideC?: number;
+  rightAngle?: boolean;
+  unit?: string;
+}
+
+export interface GeometryCircleSpec {
+  kind: 'geometry_circle';
+  title?: string;
+  radius: number;
+  centralAngleDeg?: number;
+  unit?: string;
+}
+
+export interface GeometryAnglesSpec {
+  kind: 'geometry_angles';
+  title?: string;
+  angleA: number;
+  angleB: number;
+  parallelLines?: boolean;
+}
+
+export interface CoordinateGraphSpec {
+  kind: 'coordinate_graph';
+  title?: string;
+  points: ReadonlyArray<{ label: string; x: number; y: number }>;
+}
+
+export interface FunctionGraphSpec {
+  kind: 'function_graph';
+  title?: string;
+  expressionLabel: string;
+  points: ReadonlyArray<{ x: number; y: number }>;
+  xLabel?: string;
+  yLabel?: string;
+}
+
+export interface NumberLineSpec {
+  kind: 'number_line';
+  title?: string;
+  min: number;
+  max: number;
+  markedValues: ReadonlyArray<number>;
+  highlightRange?: { from: number; to: number };
+}
+
+export interface DataTableSpec {
+  kind: 'data_table';
+  title?: string;
+  headers: ReadonlyArray<string>;
+  rows: ReadonlyArray<ReadonlyArray<string | number>>;
+}
+
+export interface VennDiagramSpec {
+  kind: 'venn_diagram';
+  title?: string;
+  labelA: string;
+  labelB: string;
+  onlyA: number;
+  both: number;
+  onlyB: number;
+  outside?: number;
+}
+
+export interface ProbabilityTreeSpec {
+  kind: 'probability_tree';
+  title?: string;
+  rootLabel: string;
+  branches: ReadonlyArray<{
+    label: string;
+    probability: string;
+    children?: ReadonlyArray<{ label: string; probability: string }>;
+  }>;
+}
+
+export interface ChemistryApparatusSpec {
+  kind: 'chemistry_apparatus';
+  title?: string;
+  apparatus: 'beaker' | 'flask' | 'burette';
+  reagentLabel: string;
+  volumeMl: number;
+  temperatureC?: number;
+  phValue?: number;
+}
+
+export interface BiologyDiagramSpec {
+  kind: 'biology_diagram';
+  title?: string;
+  organOrCell: string;
+  labels: ReadonlyArray<{ part: string; role?: string }>;
+}
+
 export type FigureSpec =
   | SineWaveSpec
   | StandingWaveSpec
@@ -129,7 +225,18 @@ export type FigureSpec =
   | PieChartSpec
   | LineGraphSpec
   | CircuitSpec
-  | GeometryShadedAreaSpec;
+  | GeometryShadedAreaSpec
+  | GeometryTriangleSpec
+  | GeometryCircleSpec
+  | GeometryAnglesSpec
+  | CoordinateGraphSpec
+  | FunctionGraphSpec
+  | NumberLineSpec
+  | DataTableSpec
+  | VennDiagramSpec
+  | ProbabilityTreeSpec
+  | ChemistryApparatusSpec
+  | BiologyDiagramSpec;
 
 export interface RawIntakeItem {
   rawId: string;
@@ -149,6 +256,10 @@ export interface RawIntakeItem {
   figureSpec?: FigureSpec | null;
   audioTranscript?: string | null;
   solverClaim?: OptionKey;
+  calcSpec?: {
+    formula: 'product' | 'quotient' | 'sum' | 'diff' | 'percentage' | 'mirror_focal' | 'ohm_current' | 'lens_image';
+    operands: ReadonlyArray<number>;
+  };
   metadata?: Record<string, string | number | boolean | null>;
 }
 
@@ -184,6 +295,7 @@ export interface QuestionCard {
   distractorMap: Partial<Record<OptionKey, string>>;
   contentHash: string;
   solverClaim?: OptionKey;
+  calcSpec?: RawIntakeItem['calcSpec'];
 }
 
 export type ValidationSeverity = 'error' | 'warning';
@@ -221,6 +333,8 @@ export interface SolveGateResult {
   keyOption: OptionKey | null;
   solverName: string;
   reason: string;
+  recomputedValue?: number | null;
+  trapNames?: ReadonlyArray<string>;
 }
 
 export interface IndependentSolver {

@@ -52,3 +52,31 @@ export function buildCoverageReport(
     uncoveredSkills,
   };
 }
+
+export interface GraphicalQuotaEvaluation {
+  passed: boolean;
+  failingSkills: Array<{
+    skillSlug: string;
+    actualFigureShare: number;
+    targetFigureShare: number;
+    figureCount: number;
+    figureGap: number;
+  }>;
+}
+
+export function evaluateGraphicalQuota(report: CoverageReport): GraphicalQuotaEvaluation {
+  const failingSkills = report.rows
+    .filter((row) => row.targetFigureShare > 0 && (row.actualFigureShare < row.targetFigureShare || row.figureGap > 0))
+    .map((row) => ({
+      skillSlug: row.skillSlug,
+      actualFigureShare: row.actualFigureShare,
+      targetFigureShare: row.targetFigureShare,
+      figureCount: row.figureCount,
+      figureGap: row.figureGap,
+    }));
+
+  return {
+    passed: failingSkills.length === 0,
+    failingSkills,
+  };
+}

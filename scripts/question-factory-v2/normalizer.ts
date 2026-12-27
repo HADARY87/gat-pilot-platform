@@ -102,5 +102,6 @@ export function normalizeRawItem(item: RawIntakeItem): QuestionCard {
     distractorMap: { ...(item.distractorMap ?? {}) },
     contentHash,
     solverClaim: item.solverClaim,
+    calcSpec: item.calcSpec,
   };
 }
