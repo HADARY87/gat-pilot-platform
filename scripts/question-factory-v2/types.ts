@@ -50,6 +50,8 @@ export interface StandingWaveSpec {
   harmonics: number;
   length: number;
   unit?: string;
+  pipeMode?: 'string' | 'closed_pipe' | 'open_pipe';
+  wavelength?: number;
 }
 
 export interface DisplacementTimeSpec {
@@ -58,6 +60,8 @@ export interface DisplacementTimeSpec {
   points: ReadonlyArray<{ t: number; x: number }>;
   xLabel?: string;
   yLabel?: string;
+  slopeLabel?: string;
+  unknownEndY?: boolean;
 }
 
 export interface MirrorReflectionSpec {
@@ -66,6 +70,7 @@ export interface MirrorReflectionSpec {
   mirrorType: 'plane' | 'concave' | 'convex';
   incidenceAngleDeg: number;
   focalLength?: number;
+  radiusOfCurvature?: number;
   objectDistance?: number;
 }
 
@@ -76,6 +81,7 @@ export interface LensRaySpec {
   focalLength: number;
   objectDistance: number;
   objectHeight?: number;
+  magnification?: number;
   unit?: string;
 }
 
@@ -105,8 +111,161 @@ export interface CircuitSpec {
   title?: string;
   voltageV: number;
   resistorOhm: number;
+  resistor2Ohm?: number;
   bulbPowerW?: number;
   layout?: 'series' | 'parallel';
+  hideCurrent?: boolean;
+  showAmmeter?: boolean;
+  hasDiode?: boolean;
+  diodeDropV?: number;
+}
+
+export interface ProjectileMotionSpec {
+  kind: 'projectile_motion';
+  title?: string;
+  vx: number;
+  flightTime: number;
+  launchHeight?: number;
+  launchAngleDeg?: number;
+  markApex?: boolean;
+  unitSpeed?: string;
+  unitTime?: string;
+}
+
+export interface FreeBodyForcesSpec {
+  kind: 'free_body_forces';
+  title?: string;
+  mode: 'horizontal' | 'incline' | 'spring';
+  massKg?: number;
+  accelMs2?: number;
+  normalForceN?: number;
+  frictionCoeff?: number;
+  inclineDeg?: number;
+  springK?: number;
+  springX?: number;
+}
+
+export interface TorqueLeverSpec {
+  kind: 'torque_lever';
+  title?: string;
+  forceN: number;
+  armLengthM: number;
+}
+
+export interface MomentumCollisionSpec {
+  kind: 'momentum_collision';
+  title?: string;
+  mode: 'cart_momentum' | 'impulse_force';
+  massKg?: number;
+  velocityMs?: number;
+  forceN?: number;
+  deltaTS?: number;
+}
+
+export interface WorkEnergySceneSpec {
+  kind: 'work_energy_scene';
+  title?: string;
+  mode: 'work_displacement' | 'kinetic_bars';
+  forceN?: number;
+  distanceM?: number;
+  massKg?: number;
+  velocityMs?: number;
+}
+
+export interface FluidBernoulliSpec {
+  kind: 'fluid_bernoulli';
+  title?: string;
+  mode: 'piston_pressure' | 'venturi';
+  forceN?: number;
+  areaM2?: number;
+  area1Cm2?: number;
+  velocity1Ms?: number;
+  area2Cm2?: number;
+}
+
+export interface DoubleSlitSpec {
+  kind: 'double_slit_interference';
+  title?: string;
+  wavelengthNm: number;
+  orderM: number;
+}
+
+export interface OpticsRayConceptSpec {
+  kind: 'optics_ray_concept';
+  title?: string;
+  mode: 'inverse_square' | 'refraction_snell';
+  initialLux?: number;
+  distFactor?: number;
+  cRel?: number;
+  vRel?: number;
+}
+
+export interface ElectricFieldChargesSpec {
+  kind: 'electric_field_charges';
+  title?: string;
+  initialForceN: number;
+  distScale: number;
+}
+
+export interface CapacitorPlatesSpec {
+  kind: 'capacitor_plates';
+  title?: string;
+  capacitanceUf: number;
+  voltageV: number;
+}
+
+export interface MagnetismInductionSpec {
+  kind: 'magnetism_induction';
+  title?: string;
+  mode: 'wire_force' | 'induction_rod';
+  fieldT: number;
+  lengthM: number;
+  currentA?: number;
+  velocityMs?: number;
+}
+
+export interface TransformerAcSpec {
+  kind: 'transformer_ac';
+  title?: string;
+  primaryV: number;
+  turnsRatio: number;
+}
+
+export interface AtomPhotoelectricSpec {
+  kind: 'atom_photoelectric';
+  title?: string;
+  mode: 'photoelectric' | 'bohr_levels' | 'quantum_levels';
+  hConst?: number;
+  frequency?: number;
+  eHighEv?: number;
+  eLowEv?: number;
+  quantumN?: number;
+  unitE?: number;
+}
+
+export interface NuclearDecaySpec {
+  kind: 'nuclear_decay';
+  title?: string;
+  mode: 'half_life' | 'reaction' | 'baryon_quarks' | 'relativity_mass';
+  initialMassG?: number;
+  halfLives?: number;
+  parentA?: number;
+  emittedA?: number;
+  baryonCount?: number;
+  massKg?: number;
+  c2Factor?: number;
+}
+
+export interface InstrumentScaleSpec {
+  kind: 'instrument_scale';
+  title?: string;
+  mode: 'ruler' | 'thermometer' | 'gas_piston';
+  value: number;
+  unitFrom?: string;
+  unitTo?: string;
+  p1Atm?: number;
+  v1L?: number;
+  v2L?: number;
 }
 
 export interface GeometryShadedAreaSpec {
@@ -134,6 +293,7 @@ export interface GeometryCircleSpec {
   title?: string;
   radius: number;
   centralAngleDeg?: number;
+  orbitVelocity?: number;
   unit?: string;
 }
 
@@ -236,7 +396,22 @@ export type FigureSpec =
   | VennDiagramSpec
   | ProbabilityTreeSpec
   | ChemistryApparatusSpec
-  | BiologyDiagramSpec;
+  | BiologyDiagramSpec
+  | ProjectileMotionSpec
+  | FreeBodyForcesSpec
+  | TorqueLeverSpec
+  | MomentumCollisionSpec
+  | WorkEnergySceneSpec
+  | FluidBernoulliSpec
+  | DoubleSlitSpec
+  | OpticsRayConceptSpec
+  | ElectricFieldChargesSpec
+  | CapacitorPlatesSpec
+  | MagnetismInductionSpec
+  | TransformerAcSpec
+  | AtomPhotoelectricSpec
+  | NuclearDecaySpec
+  | InstrumentScaleSpec;
 
 export interface RawIntakeItem {
   rawId: string;

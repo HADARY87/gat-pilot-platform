@@ -52,8 +52,23 @@ const PLAIN_MATH_EXPR_RE = new RegExp(
   `(${STANDALONE_LIMIT_OR_INT_SRC}|${MATH_OPERAND_SRC}\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC}(?:\\s*${MATH_OP_SRC}\\s*${MATH_OPERAND_SRC})*|${STANDALONE_ABS_SRC}|${STANDALONE_POWER_OR_ROOT_SRC}|${STANDALONE_RATIO_SRC}|${STANDALONE_ALGEBRA_SRC}|${STANDALONE_VAR_OP_SRC}|${STANDALONE_ARITH_SRC}|${STANDALONE_FRAC_OR_SIGN_SRC})`,
   'g'
 );
-const RTL_EQUATION_ATOMIC_LTR_RE =
-  /((?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:(?<![0-9\u0660-\u0669])[-−–][0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?|[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
+// Matches plain-text Latin physics/math equations embedded inside Arabic prose
+// (e.g. `f = R/2`, `v = f λ`, `v = f lambda`, `1/f = 1/do + 1/di`, `I = V/R`, `F = ma`, `E = mc²`, `pH = 7`, `m = 4 kg`)
+const LATIN_EQ_SYM_SRC = '[A-Za-z][A-Za-z0-9_⁰¹²³⁴⁵⁶⁷⁸⁹]*(?:\\([^()\\n]{1,20}\\))?';
+const LATIN_EQ_UNIT_OR_NUM_SRC = '[0-9]+(?:[.,][0-9]+)?(?:[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?';
+const LATIN_EQ_ATOM_SRC = `(?:[λμΩΔθαβγπρτφ]|${LATIN_EQ_SYM_SRC}|${LATIN_EQ_UNIT_OR_NUM_SRC})`;
+const LATIN_EQ_SIDE_SRC = `(?:[-−–+]?\\s*${LATIN_EQ_ATOM_SRC}(?:\\s*(?:[+\\-−–×÷*/^]|\\s)\\s*${LATIN_EQ_ATOM_SRC}){0,6})`;
+const PLAIN_LATIN_PHYSICS_EQ_RE = new RegExp(
+  `((?:${LATIN_EQ_SIDE_SRC})\\s*(?:=|<=|>=|≤|≥|≠|∝|<|>)\\s*(?:${LATIN_EQ_SIDE_SRC}))`,
+  'g'
+);
+
+const SI_UNIT_SRC =
+  '(?:cm³|cm²|m\\/s²|m\\/s|km\\/h|kg|mol|atm|ohm|Ω|Pa|Hz|kJ|kW|mA|mL|μC|nC|J|V|A|C|N|W|M|K|L|%|٪|°)';
+const RTL_EQUATION_ATOMIC_LTR_RE = new RegExp(
+  `((?:[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?\\s*ط(?:\\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:(?<![0-9\\u0660-\\u0669])[-−–][0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?(?:\\s*\\/\\s*[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?)?(?:\\s*${SI_UNIT_SRC}(?![A-Za-z]))?|[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?(?:\\s*\\/\\s*[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?)?(?:\\s*${SI_UNIT_SRC}(?![A-Za-z]))?))`,
+  'g'
+);
 const HAS_PLAIN_MATH_HINT_RE =
   /[≤≥≠<>=÷×^√²³¹⁰⁴⁵⁶⁷⁸⁹→∫]|(?:\blim\b)|(?:\s\/\s)|(?:[0-9\u0660-\u0669](?:\s+:\s+|:)[0-9\u0660-\u0669])|(?:[0-9\u0660-\u0669]\s*[+\-−–×÷*/^]\s*[0-9\u0660-\u0669])|(?:[-−–][0-9\u0660-\u0669])|(?:\|[^|\n]+\|)|(?:[0-9\u0660-\u0669]\s*(?:نق|[سصعأبجدهـكنمرطل])(?![\u0621-\u064A\u064B-\u065F]))/;
 const HAS_GAT_VAR_OP_HINT_RE =
@@ -123,8 +138,10 @@ function renderIsolatedLtrMathToken(expr: string, key: string, arabicNotation = 
   );
 }
 
-const STANDALONE_NUMERIC_TOKEN_RE =
-  /((?:<=>|->|=>|<-|⇌|→|←|⇒|⇔)|(?:[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?\s*ط(?:\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:[-−–+]?[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?(?:\s*\/\s*[0-9\u0660-\u0669]+(?:[.,٫][0-9\u0660-\u0669]+)?)?(?:\s*[%٪°])?))/g;
+const STANDALONE_NUMERIC_TOKEN_RE = new RegExp(
+  `((?:<=>|->|=>|<-|⇌|→|←|⇒|⇔)|(?:[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?\\s*ط(?:\\s*[²³¹⁰⁴⁵⁶⁷⁸⁹]+)?)|(?:[-−–+]?[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?(?:\\s*\\/\\s*[0-9\\u0660-\\u0669]+(?:[.,٫][0-9\\u0660-\\u0669]+)?)?(?:\\s*${SI_UNIT_SRC}(?![A-Za-z]))?))`,
+  'g'
+);
 
 function renderProseWithIsolatedNumbers(
   text: string,
@@ -132,12 +149,7 @@ function renderProseWithIsolatedNumbers(
   arabicNotation: boolean
 ) {
   const formatted = arabicNotation ? formatArabicNotation(text, { enabled: true }) : text;
-  // Only isolate standalone numeric/fraction tokens inside Arabic prose (never alter pure English/STEP prose)
-  const normalizedFormatted = formatted.replace(
-    /([\u0621-\u064A]+)\s*([²³¹⁰⁴⁵⁶⁷⁸⁹]+)/g,
-    '<bdi dir="rtl" style="unicode-bidi:isolate">$1$2</bdi>'
-  );
-  void normalizedFormatted;
+  // Only isolate standalone numeric/fraction/unit tokens inside Arabic prose (never alter pure English/STEP prose)
   if (!/[\u0600-\u06FF]/.test(formatted) || !/[0-9\u0660-\u0669]/.test(formatted)) {
     return <Fragment key={keyPrefix}>{formatted}</Fragment>;
   }
@@ -174,6 +186,35 @@ function renderPlainTextWithIsolatedMath(
   keyPrefix: number,
   arabicNotation = false
 ) {
+  // Fast path: isolate plain-text Latin physics/chemistry/math equations (e.g., `f = R/2`, `v = f lambda`, `1/f = 1/do + 1/di`)
+  // inside Arabic prose so RTL BiDi never reverses operands around `=` or `/`.
+  if (!arabicNotation && /[\u0600-\u06FF]/.test(value) && /[=≤≥≠<>∝]/.test(value) && /[A-Za-zλμΩΔ]/.test(value)) {
+    const eqParts = value.split(PLAIN_LATIN_PHYSICS_EQ_RE);
+    if (eqParts.length > 1) {
+      return (
+        <Fragment key={keyPrefix}>
+          {eqParts.map((seg, i) => {
+            if (!seg) return null;
+            if (i % 2 === 1) {
+              return (
+                <bdi
+                  key={`${keyPrefix}-phys-${i}`}
+                  dir="ltr"
+                  data-math-ltr="true"
+                  style={{ unicodeBidi: 'isolate' }}
+                  className="math-isolate mx-0.5 inline-block font-semibold tabular-nums"
+                >
+                  {seg.trim()}
+                </bdi>
+              );
+            }
+            return renderProseWithIsolatedNumbers(seg, `${keyPrefix}-pt-${i}`, false);
+          })}
+        </Fragment>
+      );
+    }
+  }
+
   const hasMathHint =
     HAS_PLAIN_MATH_HINT_RE.test(value) ||
     (arabicNotation && HAS_GAT_VAR_OP_HINT_RE.test(value));
@@ -236,7 +277,8 @@ export function isNumericOrMathOption(raw: string): boolean {
   const cleaned = raw.replace(/[\u2066\u2069\u200E\u200F]/g, '').trim();
   if (!cleaned) return false;
   if (/[\u0621-\u064A]{2,}/.test(cleaned)) return false;
-  return /^[0-9\u0660-\u0669A-Za-z\s+\-−–×÷*/^_.,٫()%٪°=≤≥≠<>√π∫⇌→'²³¹⁰⁴⁵⁶⁷⁸⁹⁺⁻{}\$]+$/.test(
+  if (/^[ط]$/.test(cleaned)) return false;
+  return /^[0-9\u0660-\u0669A-Za-z\s+\-−–×÷*/^_.,٫()%٪°=≤≥≠<>√πθΔαβγλμΩ∫⇌→←'²³¹⁰⁴⁵⁶⁷⁸⁹⁺⁻{}\$]+$/.test(
     cleaned
   );
 }
@@ -488,11 +530,12 @@ export function MathText({
 
   const renderedSegments = useMemo(() => {
     const cleanInput = stripBidiControlChars(text);
-    const tokens = tokenizeMathText(sanitizeQuestionText(cleanInput));
+    const sanitized = stripBidiControlChars(sanitizeQuestionText(cleanInput));
+    const tokens = tokenizeMathText(sanitized);
     return tokens.map((segment) => {
       if (segment.type === 'text') {
         return effectiveArabicNotation
-          ? { ...segment, value: normalizeGatGeometrySegments(segment.value, cleanInput) }
+          ? { ...segment, value: normalizeGatGeometrySegments(segment.value, sanitized) }
           : segment;
       }
       return {
@@ -501,7 +544,7 @@ export function MathText({
           segment.latex,
           segment.type === 'block-math',
           effectiveArabicNotation,
-          cleanInput
+          sanitized
         ),
       };
     });

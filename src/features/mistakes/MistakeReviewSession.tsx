@@ -38,9 +38,10 @@ import {
   type OptionCardState,
 } from '../../components/ui';
 import { MathText } from '../../components/math/MathText';
-import { AnswerFeedbackPanel, ConceptLabPanel } from '../quiz-engine';
-import { PanelErrorBoundary } from '../../components/common/PanelErrorBoundary';
+import { AnswerFeedbackPanel } from '../quiz-engine';
+import { LabShortcutLink } from '../labs/LabShortcutLink';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { InlineDiagramSvg } from '../../components/quiz/InlineDiagramSvg';
 import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { ReportQuestionModal } from './ReportQuestionModal';
 
@@ -506,6 +507,13 @@ export function MistakeReviewSession({
             />
           </div>
 
+          {currentQuestion.diagram_svg ? (
+            <InlineDiagramSvg
+              svg={currentQuestion.diagram_svg}
+              alt="رسم توضيحي للسؤال"
+            />
+          ) : null}
+
           {mediaUrl ? (
             <ResilientMediaImage
               src={mediaUrl}
@@ -594,20 +602,19 @@ export function MistakeReviewSession({
             }
           />
           <div ref={labSectionRef} className="scroll-mt-24">
-            <PanelErrorBoundary label="المختبر التفاعلي">
-              <ConceptLabPanel
-                track={exam.slug}
-                conceptId={currentQuestion.concept_id ?? null}
-                skillId={currentQuestion.skill_id ?? null}
-                subject={currentQuestion.subject ?? null}
-                labConfigJson={
-                  (currentQuestion as { lab_config_json?: unknown }).lab_config_json
-                }
-                distractorMap={
-                  currentQuestion.distractor_map as Record<string, string | undefined> | null | undefined
-                }
-              />
-            </PanelErrorBoundary>
+            <LabShortcutLink
+              track={exam.slug}
+              conceptId={currentQuestion.concept_id ?? null}
+              skillId={currentQuestion.skill_id ?? null}
+              skillTitle={skillsById[currentQuestion.skill_id]?.title_ar ?? null}
+              skillSlug={skillsById[currentQuestion.skill_id]?.slug ?? null}
+              subject={
+                currentQuestion.subject ??
+                skillsById[currentQuestion.skill_id]?.axis_ar ??
+                null
+              }
+              returnLabel="العودة إلى مراجعة الخطأ"
+            />
           </div>
           {!feedback.is_correct ? (
             <ErrorReasonQuickCard

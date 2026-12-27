@@ -1,7 +1,8 @@
 import { applyPageSeo } from '../../lib/pageSeo';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import { resolveTrackBadgeLabel, stripBackticks } from '../../utils/textSanitizer';
 import {
@@ -47,6 +48,7 @@ import {
   SmartListeningPlayer,
 } from '../../components/quiz/QuestionStimulusPanel';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { InlineDiagramSvg } from '../../components/quiz/InlineDiagramSvg';
 import { useAuth } from '../auth';
 import { diagnosticRemainingSeconds } from './diagnosticClock';
 
@@ -104,6 +106,7 @@ function getOptionText(q: PublicDiagnosticQuestion, key: OptionKey): string {
 export function PublicDiagnosticPage() {
   useEffect(() => { applyPageSeo({ title: 'الاختبار التشخيصي المجاني | منصة الصفوة التعليمية', description: 'ابدأ اختباراً تشخيصياً سريعاً لتحديد مستوى جاهزيتك في القدرات وستيب وتوجيه خطة التدريب.', path: '/diagnostic' }); }, []);
   const navigate = useNavigate();
+  const location = useLocation();
   const { session } = useAuth();
 
   const [selectedExam, setSelectedExam] = useState<DiagnosticExamSlug>('gat');
@@ -185,6 +188,7 @@ export function PublicDiagnosticPage() {
       setRemainingSec(activeLengthMeta.durationSec);
       setResult(null);
       setPhase('running');
+      navigate({ pathname: location.pathname, search: '?phase=running' }, { state: location.state });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setErrorMessage(
@@ -193,6 +197,27 @@ export function PublicDiagnosticPage() {
       setPhase('setup');
     }
   }
+
+  // Sync browser Back during running diagnostic back to setup cleanly
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (phase === 'running' && params.get('phase') !== 'running') {
+      setPhase('setup');
+    }
+  }, [location.search, phase]);
+
+  const handleDiagnosticBack = useCallback(() => {
+    if (phase === 'running') {
+      goBackOneStep(navigate, location, location.pathname);
+      setPhase('setup');
+      return;
+    }
+    goBackOneStep(
+      navigate,
+      location,
+      session ? '/dashboard' : getDeepLinkParent(location.pathname)
+    );
+  }, [location, navigate, phase, session]);
 
   const currentQuestion = questions[currentIndex] ?? null;
   const currentPublicQuestion: PublicQuestion | null = useMemo(
@@ -271,6 +296,16 @@ export function PublicDiagnosticPage() {
 
           {phase === 'running' && currentQuestion ? (
             <div className="flex shrink-0 items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="min-h-[36px] px-2"
+                aria-label="العودة لإعداد التشخيص"
+                startIcon={<ArrowRight className="h-4 w-4" />}
+                onClick={handleDiagnosticBack}
+              >
+                رجوع
+              </Button>
               <Badge variant="neutral" size="md">
                 {fmtGat(`${currentIndex + 1} / ${questions.length}`)}
               </Badge>
@@ -287,9 +322,9 @@ export function PublicDiagnosticPage() {
               size="sm"
               className="min-h-[40px]"
               startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate(session ? '/dashboard' : '/login')}
+              onClick={handleDiagnosticBack}
             >
-              {session ? 'لوحة الطالب' : 'تسجيل الدخول'}
+              العودة
             </Button>
           )}
         </div>
@@ -502,6 +537,13 @@ export function PublicDiagnosticPage() {
                     arabicNotation={isGatDiagnostic && !isEnglishQuestion}
                   />
                 </div>
+
+                {currentQuestion.diagram_svg ? (
+                  <InlineDiagramSvg
+                    svg={currentQuestion.diagram_svg}
+                    alt="شكل توضيحي للسؤال"
+                  />
+                ) : null}
 
                 {currentMediaUrl ? (
                   <ResilientMediaImage

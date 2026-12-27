@@ -32,6 +32,7 @@ import { buildMediaUrl } from '../../lib/media';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { isEnglishContent } from '../../lib/textDirection';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { InlineDiagramSvg } from '../../components/quiz/InlineDiagramSvg';
 import {
   extractAudioTranscript,
   extractQuestionAudioUrl,
@@ -43,8 +44,16 @@ import {
 import { LiteSkillVideoPlayer } from '../../components/media/LiteSkillVideoPlayer';
 import { StudentFlexCard } from '../../components/media/StudentFlexCard';
 import { MathText, isNumericOrMathOption } from '../../components/math/MathText';
-import { PanelErrorBoundary } from '../../components/common/PanelErrorBoundary';
-import { ConceptLabPanel } from '../quiz-engine';
+import { withTimeout } from '../../lib/asyncTimeout';
+import {
+  clearViewState,
+  readNavScroll,
+  readViewState,
+  saveNavScroll,
+  saveViewState,
+  scheduleScrollRestore,
+} from '../../lib/backNavigation';
+import { LabShortcutLink } from '../labs/LabShortcutLink';
 import { Badge, Button, Card, CardContent, CardHeader, OptionCard } from '../../components/ui';
 import { resolveSkillWorkedExample } from './skillWorkedExamples';
 import type {
@@ -68,10 +77,13 @@ export interface FoundationLesson {
   core_rule_ar?: string | null;
   concept_ar?: string | null;
   summary_ar?: string | null;
+  equation_ar?: string | null;
   shortcut_ar?: string | null;
   quick_trick_ar?: string | null;
+  problem_ar?: string | null;
   worked_example_ar?: string | null;
   example_ar?: string | null;
+  final_answer_ar?: string | null;
   common_trap_ar?: string | null;
   trap_ar?: string | null;
   steps?: string[] | null;
@@ -483,7 +495,22 @@ export interface SkillCapsuleJourneyProps {
   currentReadinessPct: number;
   studentName?: string | null;
   watermarkText?: string | null;
+  backLabel?: string;
+  onStageChange?: (stage: 'foundation' | 'questions' | 'done') => void;
   onExit: () => void;
+}
+
+interface SavedCapsuleState {
+  questions: PublicQuestion[];
+  session: QuizSession | null;
+  currentIdx: number;
+  selectedOption: OptionKey | null;
+  feedback: SubmitAnswerResult | null;
+  quickTrick: string | null;
+  correctCount: number;
+  missedCount: number;
+  totalTimeSec: number;
+  scrollY: number;
 }
 
 export function SkillCapsuleJourney({
@@ -499,6 +526,8 @@ export function SkillCapsuleJourney({
   currentReadinessPct,
   studentName = null,
   watermarkText = null,
+  backLabel = 'العودة إلى مساري',
+  onStageChange,
   onExit,
 }: SkillCapsuleJourneyProps) {
   const navigate = useNavigate();
@@ -590,48 +619,117 @@ export function SkillCapsuleJourney({
   const [questionStartMs, setQuestionStartMs] = useState<number>(() => Date.now());
   const [isFlexCardOpen, setIsFlexCardOpen] = useState(false);
 
-  // Reset journey state cleanly whenever skill switches or stage request changes
+  const capsuleStateKey = `capsule_state:${examSlug.toLowerCase()}:${skill.id}`;
+  const foundationScrollKey = `capsule_scroll:${examSlug.toLowerCase()}:${skill.id}:foundation`;
+
+  function persistCapsuleState(customScrollY?: number) {
+    if (questions.length === 0) return;
+    const scrollY =
+      typeof customScrollY === 'number'
+        ? customScrollY
+        : typeof window !== 'undefined'
+          ? window.scrollY
+          : 0;
+    saveViewState<SavedCapsuleState>(capsuleStateKey, {
+      questions,
+      session,
+      currentIdx,
+      selectedOption,
+      feedback,
+      quickTrick,
+      correctCount,
+      missedCount,
+      totalTimeSec,
+      scrollY,
+    });
+  }
+
+  // Sync stage cleanly with URL-driven initialStage and restore preserved state when returning from Lab / Back
   useEffect(() => {
     setStage(initialStage);
     setIsAxisNavOpen(false);
     setShowAllSectionSkills(false);
+    setLoadError(null);
+    setIsLoadingQuestions(false);
+    setShowReplayVideo(false);
+
+    if (initialStage === 'questions') {
+      const saved = readViewState<SavedCapsuleState>(capsuleStateKey);
+      if (saved && Array.isArray(saved.questions) && saved.questions.length > 0) {
+        setQuestions(saved.questions);
+        setSession(saved.session ?? null);
+        setCurrentIdx(Math.max(0, Math.min(saved.questions.length - 1, saved.currentIdx ?? 0)));
+        setSelectedOption(saved.selectedOption ?? null);
+        setFeedback(saved.feedback ?? null);
+        setQuickTrick(saved.quickTrick ?? null);
+        setCorrectCount(saved.correctCount ?? 0);
+        setMissedCount(saved.missedCount ?? 0);
+        setTotalTimeSec(saved.totalTimeSec ?? 0);
+        setQuestionStartMs(Date.now());
+        scheduleScrollRestore(saved.scrollY ?? null);
+        return;
+      }
+    }
+
+    if (initialStage === 'foundation') {
+      const savedScroll = readNavScroll(foundationScrollKey);
+      if (savedScroll !== null && savedScroll > 0) {
+        scheduleScrollRestore(savedScroll);
+      }
+    }
+
     setQuestions([]);
     setSession(null);
-    setLoadError(null);
     setCurrentIdx(0);
     setSelectedOption(null);
     setFeedback(null);
     setQuickTrick(null);
-    setShowReplayVideo(false);
     setCorrectCount(0);
     setMissedCount(0);
     setTotalTimeSec(0);
     setQuestionStartMs(Date.now());
-  }, [skill.id, initialStage, stageRequestKey]);
+  }, [skill.id, initialStage, stageRequestKey, capsuleStateKey, foundationScrollKey]);
+
+  // Continuously persist active capsule question state so browser Back from a Lab restores everything
+  useEffect(() => {
+    if (stage !== 'questions' || questions.length === 0) return;
+    persistCapsuleState();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, questions, session, currentIdx, selectedOption, feedback, quickTrick, correctCount, missedCount, totalTimeSec]);
 
   useEffect(() => {
     if (stage !== 'foundation') return;
+    const savedScroll = readNavScroll(foundationScrollKey);
+    if (savedScroll !== null && savedScroll > 0) return;
     window.requestAnimationFrame(() => {
       workedExampleFocusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       workedExampleFocusRef.current?.focus({ preventScroll: true });
     });
-  }, [stage, skill.id, stageRequestKey]);
+  }, [stage, skill.id, stageRequestKey, foundationScrollKey]);
 
-// Preload 3 skill-focused questions when entering questions stage
+// Preload 3 skill-focused questions when entering questions stage (always resolves within timeout)
   useEffect(() => {
-    if (stage !== 'questions' || questions.length > 0) return;
+    if (stage !== 'questions') {
+      setIsLoadingQuestions(false);
+      return;
+    }
+    if (questions.length > 0 || loadError) return;
     let cancelled = false;
 
     async function loadSkillQuestions() {
       setIsLoadingQuestions(true);
       setLoadError(null);
       try {
-        const rawFetched = await practiceService.getQuizQuestions({
-          examSlug,
-          mode: 'daily_plan',
-          skillIds: [skill.id],
-          limit: 12,
-        });
+        const rawFetched = await withTimeout(
+          practiceService.getQuizQuestions({
+            examSlug,
+            mode: 'daily_plan',
+            skillIds: [skill.id],
+            limit: 12,
+          }),
+          12_000,
+          'انتهت مهلة تحميل أسئلة هذه المهارة؛ اضغط إعادة المحاولة.'
+        );
         const uniquePool = deduplicateQuestionsByStem(rawFetched, 12);
         const fetched = selectVariedCapsuleQuestions(uniquePool, 3);
         if (cancelled) return;
@@ -639,11 +737,15 @@ export function SkillCapsuleJourney({
           setLoadError('لا توجد أسئلة منشورة لهذه المهارة حالياً.');
           return;
         }
-        const createdSession = await practiceService.createQuizSession({
-          examId,
-          mode: 'daily_plan',
-          totalQuestions: fetched.length,
-        });
+        const createdSession = await withTimeout(
+          practiceService.createQuizSession({
+            examId,
+            mode: 'daily_plan',
+            totalQuestions: fetched.length,
+          }),
+          10_000,
+          'انتهت مهلة بدء جلسة التدريب؛ اضغط إعادة المحاولة.'
+        );
         if (cancelled) return;
         setQuestions(fetched);
         setSession(createdSession);
@@ -666,7 +768,7 @@ export function SkillCapsuleJourney({
     return () => {
       cancelled = true;
     };
-  }, [stage, questions.length, retryNonce, examSlug, examId, skill.id]);
+  }, [stage, questions.length, loadError, retryNonce, examSlug, examId, skill.id]);
 
   const currentQuestion = questions[currentIdx] ?? null;
   const isEnglish = isEnglishContent(currentQuestion?.stem_ar, examSlug);
@@ -729,11 +831,15 @@ export function SkillCapsuleJourney({
     } catch {
       // Non-blocking completion sync
     }
+    clearViewState(capsuleStateKey);
     setStage('done');
+    onStageChange?.('done');
   }
 
   /** Forward Bridge: launch a full skill-scoped drill in QuizSessionPage */
   function handleLaunchSkillDrill() {
+    saveNavScroll(foundationScrollKey);
+    persistCapsuleState();
     navigate('/practice/daily-plan', {
       state: {
         examId,
@@ -741,15 +847,22 @@ export function SkillCapsuleJourney({
         focusSkillIds: [skill.id],
         focusSectionTitleAr: stripAnswerHintSuffix(skill.title_ar),
         returnToFoundationSkillId: skill.id,
+        returnTo: `/dashboard?skill=${encodeURIComponent(skill.id)}&stage=foundation`,
+        returnLabel: 'العودة إلى بطاقة التأسيس',
+        fromInApp: true,
       },
     });
   }
 
   /** Reverse Bridge: return from weak/missed skill back to its Foundation Card */
   function handleReturnToFoundationCard() {
+    if (onStageChange) {
+      onStageChange('foundation');
+      return;
+    }
     setStage('foundation');
     setShowReplayVideo(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scheduleScrollRestore(readNavScroll(foundationScrollKey) ?? 0);
   }
 
   const accuracyPct =
@@ -768,10 +881,16 @@ export function SkillCapsuleJourney({
     foundationLesson?.summary_ar?.trim() ||
     null;
   const conciseGoldenRule = buildConciseGoldenRule(skill, foundationLesson, examSlug);
+  const equationText =
+    foundationLesson?.equation_ar?.trim() || workedExample.equationOrPatternAr;
   const shortcutText =
     foundationLesson?.shortcut_ar?.trim() || foundationLesson?.quick_trick_ar?.trim() || null;
+  const problemText =
+    foundationLesson?.problem_ar?.trim() || workedExample.problemAr;
   const workedExampleText =
     foundationLesson?.worked_example_ar?.trim() || foundationLesson?.example_ar?.trim() || null;
+  const finalAnswerText =
+    foundationLesson?.final_answer_ar?.trim() || workedExample.finalAnswerAr;
   const commonTrapText =
     foundationLesson?.common_trap_ar?.trim() || foundationLesson?.trap_ar?.trim() || null;
   const lessonSteps = Array.isArray(foundationLesson?.steps)
@@ -784,11 +903,11 @@ export function SkillCapsuleJourney({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          onClick={onExit}
+          onClick={stage === 'questions' ? handleReturnToFoundationCard : onExit}
           className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>العودة إلى مساري</span>
+          <span>{stage === 'questions' ? 'العودة إلى بطاقة التأسيس' : backLabel}</span>
         </button>
 
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -939,7 +1058,7 @@ export function SkillCapsuleJourney({
               <MathText
                 as="div"
                 className="mt-1.5 text-sm font-bold leading-relaxed text-emerald-950"
-                text={workedExample.equationOrPatternAr}
+                text={equationText}
                 arabicNotation={isGatExam}
               />
               {shortcutText ? (
@@ -962,11 +1081,26 @@ export function SkillCapsuleJourney({
                 <span>المثال المحلول والاستدلال خطوة بخطوة</span>
               </div>
 
+              {/* RTL 4-step reasoning flow (right-to-left visual arrows) */}
+              <div
+                dir="rtl"
+                aria-label="خطوات الحل بالترتيب"
+                className="flex flex-wrap items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-white/90 px-2.5 py-2 text-[11px] font-bold text-emerald-900"
+              >
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5">المعطيات</span>
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5">القانون</span>
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5">التبسيط</span>
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-white">التحقق</span>
+              </div>
+
               <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-emerald-200/80 bg-white/95 p-3">
                 <MathText
                   as="div"
                   className="text-sm font-bold leading-relaxed text-[#090D16]"
-                  text={workedExample.problemAr}
+                  text={problemText}
                   arabicNotation={isGatExam}
                 />
               </div>
@@ -1001,7 +1135,7 @@ export function SkillCapsuleJourney({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <span>الإجابة النهائية: </span>
-                  <MathText as="span" text={workedExample.finalAnswerAr} arabicNotation={isGatExam} />
+                  <MathText as="span" text={finalAnswerText} arabicNotation={isGatExam} />
                 </div>
               </div>
             </div>
@@ -1047,7 +1181,14 @@ export function SkillCapsuleJourney({
                 variant="primary"
                 size="md"
                 startIcon={<Play className="h-4 w-4 fill-current" />}
-                onClick={() => setStage('questions')}
+                onClick={() => {
+                  saveNavScroll(foundationScrollKey);
+                  if (onStageChange) {
+                    onStageChange('questions');
+                  } else {
+                    setStage('questions');
+                  }
+                }}
               >
                 {typeof skillQuestionCount === 'number' && skillQuestionCount > 0
                   ? isGatExam
@@ -1194,6 +1335,13 @@ export function SkillCapsuleJourney({
                 );
               })()}
 
+              {currentQuestion.diagram_svg ? (
+                <InlineDiagramSvg
+                  svg={currentQuestion.diagram_svg}
+                  alt="رسم توضيحي للسؤال"
+                />
+              ) : null}
+
               {mediaUrl ? (
                 <ResilientMediaImage
                   src={mediaUrl}
@@ -1327,30 +1475,16 @@ export function SkillCapsuleJourney({
                     ) : null}
                   </div>
                 </div>
-                <PanelErrorBoundary label="المختبر التفاعلي">
-                  <ConceptLabPanel
-                    track={examSlug}
-                    conceptId={currentQuestion.concept_id ?? null}
-                    skillId={currentQuestion.skill_id ?? skill.id}
-                    subject={currentQuestion.subject ?? null}
-                    labConfigJson={
-                      (currentQuestion as { lab_config_json?: unknown }).lab_config_json
-                    }
-                    distractorMap={
-                      currentQuestion.distractor_map as
-                        | Record<string, string | undefined>
-                        | null
-                        | undefined
-                    }
-                    distractorExplanations={
-                      (
-                        currentQuestion as {
-                          distractor_explanations?: Record<string, string | undefined> | null;
-                        }
-                      ).distractor_explanations ?? null
-                    }
-                  />
-                </PanelErrorBoundary>
+                <LabShortcutLink
+                  track={examSlug}
+                  conceptId={currentQuestion.concept_id ?? null}
+                  skillId={currentQuestion.skill_id ?? skill.id}
+                  skillTitle={skill.title_ar ?? null}
+                  skillSlug={skill.slug ?? null}
+                  subject={currentQuestion.subject ?? skill.axis_ar ?? null}
+                  returnLabel="العودة إلى السؤال"
+                  onBeforeOpen={() => persistCapsuleState()}
+                />
                 </>
               ) : null}
 

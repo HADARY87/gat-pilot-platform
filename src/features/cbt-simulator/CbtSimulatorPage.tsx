@@ -1,7 +1,8 @@
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import {
   ArrowRight,
   AlertCircle,
@@ -17,7 +18,6 @@ import {
   ShieldAlert,
   Maximize2,
   Minimize2,
-  Zap,
   Award,
 } from 'lucide-react';
 import { examService, practiceService } from '../../services';
@@ -31,6 +31,7 @@ import {
 } from '../../utils/textSanitizer';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { InlineDiagramSvg } from '../../components/quiz/InlineDiagramSvg';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { StepSectionCardsGrid } from '../../components/quiz/StepSectionCardsGrid';
 import { isEnglishContent } from '../../lib/textDirection';
@@ -121,7 +122,11 @@ function getOptionText(q: PublicQuestion, key: OptionKey): string {
 
 export function CbtSimulatorPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
+  const handleExitCbt = useCallback(() => {
+    goBackOneStep(navigate, location, getDeepLinkParent(location.pathname));
+  }, [location, navigate]);
   const { user, profile } = useAuth();
   const { activeExam: contextExam } = useActiveExam();
 
@@ -867,20 +872,20 @@ export function CbtSimulatorPage() {
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm overflow-x-clip">
           <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 ps-4 pe-4 py-3 sm:ps-6 sm:pe-6">
             <div className="flex items-center gap-2.5">
-              {phase !== 'running' ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  startIcon={<ArrowRight className="h-4 w-4" />}
-                  onClick={() => navigate('/dashboard')}
-                >
-                  مساري
-                </Button>
-              ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="العودة خطوة للخلف"
+                startIcon={<ArrowRight className="h-4 w-4" />}
+                onClick={handleExitCbt}
+              >
+                {phase === 'running' ? 'خروج وحفظ' : 'العودة'}
+              </Button>
+              {phase === 'running' ? (
                 <Badge variant="primary" size="md">
                   محاكي قياس CBT
                 </Badge>
-              )}
+              ) : null}
             </div>
 
             {phase === 'running' ? (
@@ -955,7 +960,7 @@ export function CbtSimulatorPage() {
       )}
 
       <main className="mx-auto max-w-6xl ps-4 pe-4 py-6 sm:ps-6 sm:pe-6 sm:py-8">
-        {/* Phase 1: Setup — 2 Clear Options Only (60s Sprint | Official Qiyas Hall) */}
+        {/* Phase 1: Setup — Official Qiyas Simulator Hall */}
         {phase === 'setup' ? (
           <div className="mx-auto max-w-3xl space-y-5">
             {errorState ? (
@@ -1002,42 +1007,8 @@ export function CbtSimulatorPage() {
               </Card>
             ) : null}
 
-            <div className="grid gap-5 md:grid-cols-5">
-              {/* Card 1: 60-Second Sprint */}
-              <Card
-                padding="lg"
-                className="flex flex-col justify-between border-amber-200 bg-gradient-to-b from-amber-50/70 to-white md:col-span-2"
-              >
-                <div className="space-y-3 text-start">
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-xs">
-                      <Zap className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <Badge variant="warning">60 ثانية</Badge>
-                  </div>
-                  <h1 className="text-lg font-extrabold text-[#090D16] sm:text-xl">
-                    معك 60 ثانية؟
-                  </h1>
-                  <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
-                    سبرنت خاطف من 3 أسئلة بمؤقت تنازلي حي لمدة 60 ثانية لكسر حاجز التردد وبدء
-                    الإنجاز فوراً.
-                  </p>
-                </div>
-
-                <div className="pt-5">
-                  <Button
-                    variant="primary"
-                    fullWidth
-                    startIcon={<Zap className="h-4 w-4" />}
-                    onClick={() => navigate('/practice/sprint')}
-                  >
-                    ابدأ سبرنت 60 ثانية
-                  </Button>
-                </div>
-              </Card>
-
-              {/* Card 2: Official Qiyas Simulator Hall */}
-              <Card padding="lg" className="space-y-5 border-[#E2E8F0] bg-white md:col-span-3">
+            {/* Official Qiyas Simulator Hall */}
+            <Card padding="lg" className="space-y-5 border-[#E2E8F0] bg-white">
                 <div className="space-y-1 text-start">
                   <Badge variant="primary" size="sm">
                     محاكاة رسمية + وضع التركيز الصامت
@@ -1189,8 +1160,7 @@ export function CbtSimulatorPage() {
                     </Button>
                   ) : null}
                 </div>
-              </Card>
-            </div>
+            </Card>
           </div>
         ) : null}
 
@@ -1343,6 +1313,13 @@ export function CbtSimulatorPage() {
                       arabicNotation={isGatExam && !isEnglishQuestion}
                     />
                   </div>
+
+                  {currentQuestion.diagram_svg ? (
+                    <InlineDiagramSvg
+                      svg={currentQuestion.diagram_svg}
+                      alt="شكل توضيحي للسؤال"
+                    />
+                  ) : null}
 
                   {mediaUrl ? (
                     <ResilientMediaImage
@@ -1517,7 +1494,7 @@ export function CbtSimulatorPage() {
             skillsById={skillsById}
             examSlug={exam?.slug ?? contextExam?.slug ?? null}
             wasAutoSubmitted={wasAutoSubmitted}
-            onBackToDashboard={() => navigate('/dashboard')}
+            onBackToDashboard={handleExitCbt}
             onRestartCbt={() => setPhase('setup')}
           />
         ) : null}

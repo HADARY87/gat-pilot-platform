@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import { useEffect } from 'react';
 import { applyPageSeo } from '../../lib/pageSeo';
 import { ArrowRight, Gauge, Lock, ShieldCheck, UserCheck, BellOff, Trash2 } from 'lucide-react';
@@ -8,6 +9,7 @@ import { useAuth } from '../auth';
 
 export function PrivacyPolicyPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { session } = useAuth();
 
   useEffect(() => { applyPageSeo({ title: 'سياسة الخصوصية | منصة الصفوة التعليمية', description: 'اطلع على سياسة الخصوصية وحماية البيانات في منصة الصفوة التعليمية.', path: '/privacy' }); }, []);
@@ -32,9 +34,15 @@ export function PrivacyPolicyPage() {
             size="sm"
             className="min-h-[42px]"
             startIcon={<ArrowRight className="h-4 w-4" />}
-            onClick={() => navigate(session ? '/dashboard' : '/login')}
+            onClick={() =>
+              goBackOneStep(
+                navigate,
+                location,
+                session ? '/dashboard' : getDeepLinkParent(location.pathname)
+              )
+            }
           >
-            {session ? 'لوحة الطالب' : 'تسجيل الدخول'}
+            العودة
           </Button>
         </div>
       </header>

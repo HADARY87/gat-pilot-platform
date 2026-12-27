@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { stripAnswerHintSuffix } from '../../lib/answerHint';
+import {
+  buildFullPath,
+  goBackOneStep,
+  readNavScroll,
+  readViewState,
+  saveNavScroll,
+  saveViewState,
+  scheduleScrollRestore,
+} from '../../lib/backNavigation';
 import {
   BookOpen,
   BookOpenCheck,
@@ -73,17 +81,59 @@ function getSrsStageBadge(stage: number): { label: string; variant: 'danger' | '
 
 export function MistakeNotebookPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, hasActiveSubscription } = useAuth();
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
-  const [activeTab, setActiveTab] = useState<'recovery' | 'analytics' | 'skills'>('recovery');
-  const [filter, setFilter] = useState<MistakeFilter>('due');
-  const [isReviewing, setIsReviewing] = useState(false);
-  const [reviewLimit, setReviewLimit] = useState<number>(20);
-  const [reviewFocusQuestionId, setReviewFocusQuestionId] = useState<UUID | null>(null);
+  const examSlugKey = (activeExam?.slug ?? 'default').toLowerCase();
+  const notebookViewKey = `mistakes_view:${examSlugKey}`;
+  const notebookScrollKey = `mistakes_scroll:${examSlugKey}`;
+
+  const [activeTab, setActiveTab] = useState<'recovery' | 'analytics'>(() => {
+    const saved = readViewState<{ activeTab?: 'recovery' | 'analytics' }>(notebookViewKey);
+    return saved?.activeTab === 'analytics' ? 'analytics' : 'recovery';
+  });
+  const [filter, setFilter] = useState<MistakeFilter>(() => {
+    const saved = readViewState<{ filter?: MistakeFilter }>(notebookViewKey);
+    return saved?.filter === 'active' || saved?.filter === 'mastered' ? saved.filter : 'due';
+  });
+  const isReviewing = searchParams.get('review') === '1';
+  const reviewFocusQuestionId = (searchParams.get('q') as UUID | null) || null;
+  const reviewLimit = useMemo(() => {
+    const raw = Number.parseInt(searchParams.get('limit') || '20', 10);
+    return Number.isFinite(raw) && raw > 0 ? raw : 20;
+  }, [searchParams]);
   const [reportingQuestionId, setReportingQuestionId] = useState<UUID | null>(null);
-  const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<UUID>>(() => new Set());
+  const [expandedQuestionIds, setExpandedQuestionIds] = useState<Set<UUID>>(() => {
+    const saved = readViewState<{ expandedQuestionIds?: UUID[] }>(notebookViewKey);
+    return new Set(Array.isArray(saved?.expandedQuestionIds) ? saved.expandedQuestionIds : []);
+  });
+
+  function persistNotebookState(customScrollY?: number) {
+    saveNavScroll(notebookScrollKey, customScrollY);
+    saveViewState(notebookViewKey, {
+      activeTab,
+      filter,
+      expandedQuestionIds: [...expandedQuestionIds],
+    });
+  }
+
+  // Continuously save notebook filter/tab/expanded cards state
+  useEffect(() => {
+    if (isReviewing) return;
+    saveViewState(notebookViewKey, {
+      activeTab,
+      filter,
+      expandedQuestionIds: [...expandedQuestionIds],
+    });
+  }, [activeTab, filter, expandedQuestionIds, isReviewing, notebookViewKey]);
+
+  // Restore scroll position whenever returning from review question, skill view, or lab
+  useEffect(() => {
+    if (isReviewing) return;
+    scheduleScrollRestore(readNavScroll(notebookScrollKey));
+  }, [isReviewing, notebookScrollKey]);
   const [focusReasonQuestionIds, setFocusReasonQuestionIds] = useState<Set<string>>(() => new Set());
   const [loadingSolutionIds, setLoadingSolutionIds] = useState<Set<UUID>>(() => new Set());
   const [solutionsByQuestionId, setSolutionsByQuestionId] = useState<
@@ -190,10 +240,8 @@ export function MistakeNotebookPage() {
       !mistakesQuery.isLoading &&
       dueMistakes.length > 0
     ) {
-      setReviewLimit(5);
-      setReviewFocusQuestionId(null);
-      setIsReviewing(true);
-      setSearchParams({}, { replace: true });
+      persistNotebookState();
+      setSearchParams({ review: '1', limit: '5' }, { replace: true });
     }
   }, [
     activeExam,
@@ -257,10 +305,20 @@ export function MistakeNotebookPage() {
   );
 
   function handleStartRetest(focusQuestionId: UUID | null = null, limit = 20) {
-    setReviewLimit(limit);
-    setReviewFocusQuestionId(focusQuestionId);
-    setIsReviewing(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    persistNotebookState();
+    const params = new URLSearchParams();
+    params.set('review', '1');
+    params.set('limit', String(limit));
+    if (focusQuestionId) {
+      params.set('q', focusQuestionId);
+    }
+    navigate({ pathname: location.pathname, search: `?${params.toString()}` });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function handleExitReviewToNotebook() {
+    void mistakesQuery.refetch();
+    goBackOneStep(navigate, location, location.pathname);
   }
 
   const isLoading = examsLoading || mistakesQuery.isLoading;
@@ -278,26 +336,20 @@ export function MistakeNotebookPage() {
             focusQuestionId={reviewFocusQuestionId}
             preloadedQuestions={preloadedActiveQuestions}
             maxQuestions={reviewLimit}
-            onExitToNotebook={() => {
-              setIsReviewing(false);
-              setReviewFocusQuestionId(null);
-              setReviewLimit(20);
-              void mistakesQuery.refetch();
-            }}
+            onExitToNotebook={handleExitReviewToNotebook}
           />
         ) : (
           <>
-            {/* Top Segmented Pills: 3 Organized Sections */}
+            {/* Top Segmented Pills: 2 Focused Sections */}
             <div
               role="tablist"
               aria-label="أقسام تطويري"
-              className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xs"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xs"
             >
               {(
                 [
                   { id: 'recovery', label: 'تقدير تدريبي للاستعادة' },
                   { id: 'analytics', label: 'تحليل الأداء' },
-                  { id: 'skills', label: 'فهرس المهارات الحر' },
                 ] as const
               ).map((tab) => {
                 const selected = activeTab === tab.id;
@@ -378,18 +430,20 @@ export function MistakeNotebookPage() {
                 </div>
 
                 {hasActiveSubscription ? (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    fullWidth
-                    disabled={isLoading || dueMistakes.length === 0 || !activeExam}
-                    startIcon={<Play className="h-4 w-4" />}
-                    onClick={() => handleStartRetest(null)}
-                  >
-                    {isLoading ? 'جاري تحميل الأخطاء المستحقة...' : dueMistakes.length > 0
-                      ? `ابدأ مراجعة اليوم (${formatArabicQuestions(dueMistakes.length)})`
-                      : 'لا توجد أسئلة مستحقة للمراجعة اليوم'}
-                  </Button>
+                  <div className="space-y-2.5">
+                    <Button
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      disabled={isLoading || dueMistakes.length === 0 || !activeExam}
+                      startIcon={<Play className="h-4 w-4" />}
+                      onClick={() => handleStartRetest(null)}
+                    >
+                      {isLoading ? 'جاري تحميل الأخطاء المستحقة...' : dueMistakes.length > 0
+                        ? `ابدأ مراجعة اليوم (${formatArabicQuestions(dueMistakes.length)})`
+                        : 'لا توجد أسئلة مستحقة للمراجعة اليوم'}
+                    </Button>
+                  </div>
                 ) : (
                   <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 ps-4 pe-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-2 text-xs text-amber-950 sm:text-sm">
@@ -626,15 +680,19 @@ export function MistakeNotebookPage() {
 
                         <button
                           type="button"
-                          onClick={() =>
-                            navigate('/practice', {
+                          onClick={() => {
+                            persistNotebookState();
+                            navigate('/practice/daily-plan', {
                               state: {
-                                skillId: mistake.skill_id,
-                                focusTrapMode: true,
+                                focusSkillIds: [mistake.skill_id],
+                                focusSectionTitleAr: skillTitle,
                                 examSlug: activeExam?.slug,
+                                returnTo: buildFullPath(location),
+                                returnLabel: 'العودة لدفتر الأخطاء',
+                                fromInApp: true,
                               },
-                            })
-                          }
+                            });
+                          }}
                           className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
                         >
                           <span>تدرب على فخ مشابه</span>
@@ -642,11 +700,17 @@ export function MistakeNotebookPage() {
 
                         <button
                           type="button"
-                          onClick={() =>
-                            navigate('/dashboard', {
-                              state: { openFoundationSkillId: mistake.skill_id },
-                            })
-                          }
+                          onClick={() => {
+                            persistNotebookState();
+                            navigate(`/dashboard?skill=${encodeURIComponent(mistake.skill_id)}&stage=foundation`, {
+                              state: {
+                                openFoundationSkillId: mistake.skill_id,
+                                returnTo: buildFullPath(location),
+                                returnLabel: 'العودة لدفتر الأخطاء',
+                                fromInApp: true,
+                              },
+                            });
+                          }}
                           className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm"
                         >
                           <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
@@ -987,54 +1051,6 @@ export function MistakeNotebookPage() {
                   </div>
                 </details>
               </div>
-            ) : null}
-
-            {/* Tab 3: Free Skill Library (فهرس المهارات الحر) */}
-            {activeTab === 'skills' ? (
-              skillsQuery.data && skillsQuery.data.length > 0 ? (
-                <Card padding="md" className="space-y-4 border-[#E2E8F0] bg-white">
-                  <div className="space-y-1 text-start">
-                    <h2 className="text-base font-extrabold text-[#090D16] sm:text-lg">
-                      فهرس المهارات الحر
-                    </h2>
-                    <p className="text-xs text-slate-600">
-                      اختر أي مهارة للتدريب المباشر والحر في أي وقت
-                    </p>
-                  </div>
-
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {skillsQuery.data.map((skill) => (
-                      <button
-                        key={skill.id}
-                        type="button"
-                        onClick={() =>
-                          navigate('/practice/daily-plan', {
-                            state: {
-                              mode: 'daily_plan',
-                              examId: activeExam?.id ?? null,
-                              examSlug: activeExam?.slug ?? 'gat',
-                              examTitleAr: activeExam?.title_ar ?? 'التدريب الحر',
-                              focusSkillIds: [skill.id],
-                              focusSectionTitleAr: skill.title_ar,
-                            },
-                          })
-                        }
-                        className="flex min-h-[56px] items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-4 py-3 text-start transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--brand-soft)]"
-                      >
-                        <span className="text-sm font-bold text-[#090D16]">{stripAnswerHintSuffix(skill.title_ar)}</span>
-                        <Play
-                          className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </Card>
-              ) : (
-                <Card padding="lg" className="border-[#E2E8F0] bg-white text-center text-sm text-slate-600">
-                  لا توجد مهارات متاحة لهذا الاختبار حالياً.
-                </Card>
-              )
             ) : null}
           </>
         )}

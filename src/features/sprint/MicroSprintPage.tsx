@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatClockTimer, formatUiText as fmtGat } from '../../lib/arabicNotation';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -138,6 +139,7 @@ function getMentorMessage(correct: number, total: number): { title: string; body
 
 export function MicroSprintPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
   const { activeExam: contextExam } = useActiveExam();
@@ -419,7 +421,7 @@ export function MicroSprintPage() {
               size="sm"
               aria-label="العودة إلى لوحة الطالب"
               startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate('/dashboard')}
+              onClick={() => goBackOneStep(navigate, location, getDeepLinkParent(location.pathname))}
             >
               لوحة الطالب
             </Button>
@@ -463,7 +465,7 @@ export function MicroSprintPage() {
             <h1 className="text-base font-bold text-slate-900">تعذّر تشغيل السبرنت</h1>
             <p className="text-sm text-slate-600">{errorText}</p>
             <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-              <Button variant="primary" onClick={() => navigate('/dashboard')}>
+              <Button variant="primary" onClick={() => goBackOneStep(navigate, location, getDeepLinkParent(location.pathname))}>
                 العودة إلى لوحة الطالب
               </Button>
               <Button variant="outline" onClick={() => setRunKey((k) => k + 1)}>
@@ -553,7 +555,7 @@ export function MicroSprintPage() {
                   >
                     سبرنت جديد ⚡
                   </Button>
-                  <Button variant="ghost" fullWidth onClick={() => navigate('/dashboard')}>
+                  <Button variant="ghost" fullWidth onClick={() => goBackOneStep(navigate, location, getDeepLinkParent(location.pathname))}>
                     العودة إلى مساري
                   </Button>
                 </div>

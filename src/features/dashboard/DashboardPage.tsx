@@ -1,5 +1,14 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  goBackOneStep,
+  readNavScroll,
+  readViewState,
+  saveNavScroll,
+  saveViewState,
+  scheduleScrollRestore,
+  type BackNavState,
+} from '../../lib/backNavigation';
 import { useQuery } from '@tanstack/react-query';
 import { stripAnswerHintSuffix } from '../../lib/answerHint';
 import { getTahsiliSkillMeta, normalizeTahsiliHeader } from '../../lib/tahsiliSkillMeta';
@@ -9,21 +18,21 @@ import {
   ChevronDown,
   ChevronUp,
   Clapperboard,
+  FlaskConical,
   KeyRound,
   Loader2,
   Play,
   Sparkles,
-  Target,
 } from 'lucide-react';
 import { analyticsService, examService } from '../../services';
 import type { Section, Skill, SkillPerformanceMetric } from '../../types/domain';
 import { Badge, Button, Card, SmartHubModal } from '../../components/ui';
-import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { StudyPlanCard } from '../../components/StudyPlanCard';
 import { formatStudentDisplayName } from '../../lib/privacy';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth/AuthContext';
+import { resolveSkillLab } from '../quiz-engine/labs/registry';
 import { calculateDaysRemaining } from './dailyPlanGenerator';
 
 const AccessCodeRedemptionCard = lazy(() =>
@@ -292,17 +301,81 @@ export function DashboardPage() {
   const { user, profile, hasActiveSubscription } = useAuth();
   const { activeExam, isLoading: examsLoading } = useActiveExam();
 
+  const examSlugKey = (activeExam?.slug ?? 'default').toLowerCase();
+  const dashboardViewKey = `dashboard_view:${examSlugKey}`;
+  const dashboardScrollKey = `dashboard_scroll:${examSlugKey}`;
+
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [capsuleInitialStage, setCapsuleInitialStage] = useState<'foundation' | 'questions'>('foundation');
   const [stageRequestKey, setStageRequestKey] = useState(0);
   const [selectedSectionId, setSelectedSectionId] = useState<string>('all');
   const [expandedParentKeys, setExpandedParentKeys] = useState<Set<string>>(() => new Set());
   const [isRedeemOpen, setIsRedeemOpen] = useState(false);
+  const prevSkillIdRef = useRef<string | null>(null);
+
+  const navState = (location.state as BackNavState | null) ?? null;
+  const skillBackLabel = navState?.returnLabel?.trim() || 'العودة إلى مساري';
+
+  function persistDashboardState() {
+    saveNavScroll(dashboardScrollKey);
+    saveViewState(dashboardViewKey, {
+      selectedSectionId,
+      expandedParentKeys: [...expandedParentKeys],
+    });
+  }
 
   function openSkillCapsule(skill: Skill, stage: 'foundation' | 'questions') {
+    if (!selectedSkill) {
+      persistDashboardState();
+    }
     setCapsuleInitialStage(stage);
     setStageRequestKey((prev) => prev + 1);
     setSelectedSkill(skill);
+    const params = new URLSearchParams(location.search);
+    params.set('skill', skill.id);
+    params.set('stage', stage);
+    navigate(
+      { pathname: location.pathname, search: `?${params.toString()}` },
+      { state: navState?.returnTo ? navState : { fromInApp: true, returnTo: location.pathname } }
+    );
+  }
+
+  function handleCapsuleStageChange(nextStage: 'foundation' | 'questions' | 'done') {
+    if (!selectedSkill) return;
+    if (nextStage === 'foundation') {
+      const params = new URLSearchParams(location.search);
+      const currentStage = params.get('stage');
+      if (currentStage === 'questions' || currentStage === 'done') {
+        goBackOneStep(
+          navigate,
+          location,
+          `${location.pathname}?skill=${encodeURIComponent(selectedSkill.id)}&stage=foundation`
+        );
+        return;
+      }
+    }
+    saveNavScroll(`capsule_scroll:${examSlugKey}:${selectedSkill.id}:${capsuleInitialStage}`);
+    setCapsuleInitialStage(nextStage === 'questions' ? 'questions' : 'foundation');
+    const params = new URLSearchParams(location.search);
+    params.set('skill', selectedSkill.id);
+    params.set('stage', nextStage);
+    navigate(
+      { pathname: location.pathname, search: `?${params.toString()}` },
+      { state: location.state }
+    );
+  }
+
+  function handleExitSkillCapsule() {
+    if (navState?.returnTo && navState.returnTo !== location.pathname) {
+      goBackOneStep(navigate, location, navState.returnTo);
+      return;
+    }
+    const params = new URLSearchParams(location.search);
+    if (params.has('skill')) {
+      goBackOneStep(navigate, location, location.pathname);
+      return;
+    }
+    setSelectedSkill(null);
   }
 
   const hasResolvedExamId = Boolean(activeExam?.id && !activeExam.id.startsWith('fallback-'));
@@ -379,17 +452,63 @@ export function DashboardPage() {
     });
   }
 
-  // Reverse Bridge support: open a specific skill's foundation card when returning from a drill or "راجع الشرح"
+  // Sync selectedSkill & stage directly from URL search params so Browser Back and In-App Back are identical
   useEffect(() => {
-    const state = location.state as { openFoundationSkillId?: string } | null;
-    const targetId = state?.openFoundationSkillId;
-    if (!targetId || skills.length === 0) return;
-    const matched = skills.find((sk) => sk.id === targetId);
-    if (matched) {
-      openSkillCapsule(matched, 'foundation');
-      navigate(location.pathname, { replace: true, state: null });
+    if (skills.length === 0) return;
+    const params = new URLSearchParams(location.search);
+    const urlSkillId = params.get('skill');
+    const urlStage = params.get('stage');
+
+    if (urlSkillId) {
+      const matched = skills.find((sk) => sk.id === urlSkillId);
+      if (matched) {
+        const resolvedStage: 'foundation' | 'questions' =
+          urlStage === 'questions' ? 'questions' : 'foundation';
+        setSelectedSkill((prev) => (prev?.id === matched.id ? prev : matched));
+        setCapsuleInitialStage(resolvedStage);
+        return;
+      }
     }
-  }, [location.pathname, location.state, navigate, skills]);
+
+    // Legacy Reverse Bridge state support (openFoundationSkillId without ?skill=)
+    const state = location.state as { openFoundationSkillId?: string; returnTo?: string; returnLabel?: string } | null;
+    const targetId = state?.openFoundationSkillId;
+    if (targetId) {
+      const matched = skills.find((sk) => sk.id === targetId);
+      if (matched) {
+        setSelectedSkill(matched);
+        setCapsuleInitialStage('foundation');
+        setStageRequestKey((prev) => prev + 1);
+        const nextParams = new URLSearchParams(location.search);
+        nextParams.set('skill', matched.id);
+        nextParams.set('stage', 'foundation');
+        navigate(
+          { pathname: location.pathname, search: `?${nextParams.toString()}` },
+          { replace: true, state }
+        );
+        return;
+      }
+    }
+
+    // No skill in URL -> return to dashboard list & restore saved view state + scroll
+    if (prevSkillIdRef.current !== null) {
+      setSelectedSkill(null);
+      const savedView = readViewState<{ selectedSectionId?: string; expandedParentKeys?: string[] }>(dashboardViewKey);
+      if (savedView) {
+        if (typeof savedView.selectedSectionId === 'string') {
+          setSelectedSectionId(savedView.selectedSectionId);
+        }
+        if (Array.isArray(savedView.expandedParentKeys)) {
+          setExpandedParentKeys(new Set(savedView.expandedParentKeys));
+        }
+      }
+      scheduleScrollRestore(readNavScroll(dashboardScrollKey));
+    }
+  }, [location.pathname, location.search, location.state, navigate, skills, dashboardScrollKey, dashboardViewKey]);
+
+  useEffect(() => {
+    prevSkillIdRef.current = selectedSkill?.id ?? null;
+  }, [selectedSkill]);
 
   // Auto-open subscription code redemption modal when arriving via ?redeem=1 and clean query param
   useEffect(() => {
@@ -408,13 +527,32 @@ export function DashboardPage() {
     }
   }, [location.pathname, location.search, navigate]);
 
-  // Reset selected skill, expanded groups, and section filter when switching active exam
+  // Reset selected skill, expanded groups, and section filter only when switching to a DIFFERENT exam
+  const prevExamIdRef = useRef<string | undefined>(activeExam?.id);
   useEffect(() => {
-    setSelectedSkill(null);
-    setCapsuleInitialStage('foundation');
-    setSelectedSectionId('all');
-    setExpandedParentKeys(new Set());
+    if (prevExamIdRef.current && prevExamIdRef.current !== activeExam?.id) {
+      setSelectedSkill(null);
+      setCapsuleInitialStage('foundation');
+      setSelectedSectionId('all');
+      setExpandedParentKeys(new Set());
+    }
+    prevExamIdRef.current = activeExam?.id;
   }, [activeExam?.id]);
+
+  // Restore saved dashboard filter/expanded groups on mount when no skill is selected
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.has('skill')) return;
+    const savedView = readViewState<{ selectedSectionId?: string; expandedParentKeys?: string[] }>(dashboardViewKey);
+    if (savedView) {
+      if (typeof savedView.selectedSectionId === 'string') {
+        setSelectedSectionId(savedView.selectedSectionId);
+      }
+      if (Array.isArray(savedView.expandedParentKeys)) {
+        setExpandedParentKeys(new Set(savedView.expandedParentKeys));
+      }
+    }
+  }, [dashboardViewKey, location.search]);
 
   // Scroll to top only when opening directly into questions stage (foundation mode handles its own worked-example scroll/focus)
   useEffect(() => {
@@ -486,7 +624,9 @@ export function DashboardPage() {
               currentReadinessPct={readinessPct}
               studentName={formatStudentDisplayName(profile?.full_name)}
               watermarkText={watermarkText}
-              onExit={() => setSelectedSkill(null)}
+              backLabel={skillBackLabel}
+              onStageChange={handleCapsuleStageChange}
+              onExit={handleExitSkillCapsule}
             />
           </Suspense>
         ) : (
@@ -498,14 +638,6 @@ export function DashboardPage() {
               </h1>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  startIcon={<Target className="h-4 w-4 text-blue-600" />}
-                  onClick={() => navigate('/practice')}
-                >
-                  تدريب حر
-                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -585,17 +717,16 @@ export function DashboardPage() {
             {/* Collapsible Secondary Tools: Study Plan & Guarantee Tracker */}
             <details className="group rounded-2xl border border-[#E2E8F0] bg-white">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-extrabold text-slate-700 hover:text-[#090D16] sm:text-sm">
-                <span>خطة الدراسة ومتابعة الضمان (اختياري)</span>
+                <span>خطة الدراسة اليومية (اختياري)</span>
                 <span className="text-xs font-semibold text-[var(--brand-primary)] group-open:hidden">
-                  عرض التفاصيل ▾
+                  عرض ▾
                 </span>
                 <span className="hidden text-xs font-semibold text-slate-500 group-open:inline">
                   إخفاء ▴
                 </span>
               </summary>
-              <div className="space-y-4 border-t border-[#E2E8F0] p-4">
+              <div className="border-t border-[#E2E8F0] p-4">
                 <StudyPlanCard key={activeExam?.id ?? 'default'} />
-                <GuaranteeTrackerCard />
               </div>
             </details>
             {/* Section Filter Bar for Skills Map (hidden for STEP since its 4 weighted sections are the parent cards below) */}
@@ -791,20 +922,30 @@ export function DashboardPage() {
                                   })
                                 : null;
 
+                              const matchedLab = isTahsiliExam
+                                ? resolveSkillLab({
+                                    track: 'tahsili',
+                                    skillId: skill.id,
+                                    skillTitle: skill.title_ar,
+                                    skillSlug: skill.slug,
+                                    subject: skill.axis_ar,
+                                  })
+                                : null;
+
                               return (
-                                <button
-                                  key={skill.id}
-                                  type="button"
-                                  onClick={() => openSkillCapsule(skill, 'questions')}
-                                  className={[
-                                    'group flex w-full items-center justify-between gap-3 rounded-xl border bg-white p-3.5 text-start transition-all hover:border-[var(--brand-border)] hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]',
-                                    isCompleted
-                                      ? 'border-emerald-200 bg-emerald-50/40'
-                                      : isActive
-                                        ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/30'
-                                        : 'border-slate-200',
-                                  ].join(' ')}
-                                >
+                                <div key={skill.id} className="flex items-stretch gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => openSkillCapsule(skill, 'questions')}
+                                    className={[
+                                      'group flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border bg-white p-3.5 text-start transition-all hover:border-[var(--brand-border)] hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]',
+                                      isCompleted
+                                        ? 'border-emerald-200 bg-emerald-50/40'
+                                        : isActive
+                                          ? 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]/30'
+                                          : 'border-slate-200',
+                                    ].join(' ')}
+                                  >
                                   <div className="min-w-0 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                       <h3 className="text-xs font-extrabold text-[#090D16] sm:text-sm">
@@ -912,6 +1053,18 @@ export function DashboardPage() {
                                     <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                                   </span>
                                 </button>
+                                {matchedLab ? (
+                                  <Link
+                                    to={`/labs/${matchedLab.id}`}
+                                    title={`مختبر: ${matchedLab.titleAr}`}
+                                    aria-label={`افتح مختبر ${matchedLab.titleAr}`}
+                                    className="inline-flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-2.5 text-[10px] font-extrabold text-[#059669] transition hover:border-[#059669] hover:bg-emerald-50"
+                                  >
+                                    <FlaskConical className="h-4 w-4" aria-hidden="true" />
+                                    <span>مختبر</span>
+                                  </Link>
+                                ) : null}
+                                </div>
                               );
                             })}
                           </div>
