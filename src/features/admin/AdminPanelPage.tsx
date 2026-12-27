@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -86,6 +87,7 @@ function generateRandomPilotCode(): string {
 
 export function AdminPanelPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { activeExam: contextExam, setActiveExam } = useActiveExam();
   const [activeTab, setActiveTab] = useState<AdminTab>('questions');
@@ -552,9 +554,9 @@ export function AdminPanelPage() {
               variant="ghost"
               size="sm"
               startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate('/dashboard')}
+              onClick={() => goBackOneStep(navigate, location, getDeepLinkParent(location.pathname))}
             >
-              لوحة الطالب
+              العودة
             </Button>
             <h1 className="text-sm font-bold text-slate-900 sm:text-base">لوحة إدارة المنصة</h1>
             <Badge variant="primary">مشرف</Badge>

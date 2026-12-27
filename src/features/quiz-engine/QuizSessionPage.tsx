@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  buildFullPath,
+  getDeepLinkParent,
+  goBackOneStep,
+  scheduleScrollRestore,
+  type BackNavState,
+} from '../../lib/backNavigation';
 import {
   ArrowRight,
   AlertCircle,
@@ -35,6 +42,7 @@ import {
   saveStudyPlan,
 } from '../../lib/studyPlan';
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
+import { InlineDiagramSvg } from '../../components/quiz/InlineDiagramSvg';
 import { ErrorReasonQuickCard } from '../../components/quiz/ErrorReasonQuickCard';
 import { isEnglishContent } from '../../lib/textDirection';
 import {
@@ -75,12 +83,12 @@ import { GAT_ARABIC_OPTION_LABELS, formatUiText as fmtGat } from '../../lib/arab
 import { useAuth } from '../auth';
 import type { DailyPracticePlan } from '../dashboard';
 import { AnswerFeedbackPanel } from './AnswerFeedbackPanel';
-import { ConceptLabPanel } from './ConceptLabPanel';
+import { LabShortcutLink } from '../labs/LabShortcutLink';
 import { normalizeSpeedQuadrant } from './speedQuadrantMeta';
 import { SessionSummaryView, type SessionAttemptRecord } from './SessionSummaryView';
 import { ReportQuestionModal } from '../mistakes/ReportQuestionModal';
 
-interface QuizLocationState {
+interface QuizLocationState extends BackNavState {
   examId?: UUID | null;
   examSlug?: string;
   dailyPlan?: DailyPracticePlan;
@@ -105,6 +113,8 @@ type ExtendedPublicQuestion = PublicQuestion & {
 
 export interface QuizSessionPageProps {
   mode: Extract<QuizMode, 'diagnostic' | 'daily_plan'>;
+  /** Optional quick sprint cap (e.g. 5 questions) unifying MicroSprint into QuizSessionPage. */
+  sprintLimit?: number;
 }
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
@@ -123,6 +133,8 @@ interface SavedQuizSnapshot {
   currentFeedback: SubmitAnswerResult | null;
   elapsedSec: number;
   attempts: SessionAttemptRecord[];
+  focusSkillIds?: UUID[];
+  scrollY?: number;
   savedAt: string;
 }
 
@@ -223,14 +235,16 @@ function translateQuizError(err: unknown): QuizErrorState {
   };
 }
 
-export function QuizSessionPage({ mode }: QuizSessionPageProps) {
+export function QuizSessionPage({ mode, sprintLimit }: QuizSessionPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const queryClient = useQueryClient();
   const { user, profile, isLoading: isAuthLoading } = useAuth();
   const { activeExam: contextExam } = useActiveExam();
 
   const routeState = (location.state as QuizLocationState | null) ?? null;
+  const backLabel = routeState?.returnLabel?.trim() || 'العودة';
 
   const [isInitializing, setIsInitializing] = useState(true);
   const [initError, setInitError] = useState<QuizErrorState | null>(null);
@@ -295,7 +309,13 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
         clearSavedQuizSnapshot(resolvedExamSlug, mode, user?.id);
       } else if (sessionRunKey === 0 && resolvedExamSlug) {
         const restored = readSavedQuizSnapshot(resolvedExamSlug, mode, user?.id);
-        if (restored) {
+        const requestedSkillsKey = (routeState?.focusSkillIds ?? []).slice().sort().join(',');
+        const restoredSkillsKey = (restored?.focusSkillIds ?? []).slice().sort().join(',');
+        const shouldRestore =
+          Boolean(restored) &&
+          (navigationType === 'POP' || !requestedSkillsKey || requestedSkillsKey === restoredSkillsKey);
+
+        if (restored && shouldRestore) {
           setSkillsById(restored.skillsById ?? {});
           setQuestions(restored.questions);
           setSession(restored.session);
@@ -306,6 +326,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
           setCurrentFeedback(restored.currentFeedback ?? null);
           setElapsedSec(restored.elapsedSec ?? 0);
           setAttempts(Array.isArray(restored.attempts) ? restored.attempts : []);
+          if (typeof restored.scrollY === 'number' && restored.scrollY > 0) {
+            scheduleScrollRestore(restored.scrollY);
+          }
           return;
         }
       }
@@ -350,7 +373,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
         fetchedQuestions = deduplicateQuestionsByStem(raw, 15);
       } else {
         const plan = routeState?.dailyPlan;
-        const totalLimit = plan?.totalQuestions ?? 15;
+        const totalLimit = sprintLimit ?? plan?.totalQuestions ?? 15;
 
         if (plan) {
           const [dueQuestions, weakSkillQuestions, mixedQuestions] = await Promise.all([
@@ -419,6 +442,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     routeState?.focusSkillIds,
     routeState?.quickDiagnosticLimit,
     sessionRunKey,
+    sprintLimit,
     user?.id,
   ]);
 
@@ -426,44 +450,84 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
     void initializeSession();
   }, [initializeSession]);
 
-  // Persist active quiz session state locally so student can resume automatically after reload
+  const persistActiveQuizSnapshot = useCallback(
+    (customScrollY?: number) => {
+      const activeSlug = routeState?.examSlug ?? contextExam?.slug;
+      if (!activeSlug || !session || questions.length === 0 || completedSession || isInitializing) {
+        return;
+      }
+      const scrollY =
+        typeof customScrollY === 'number'
+          ? customScrollY
+          : typeof window !== 'undefined'
+            ? window.scrollY
+            : 0;
+      writeSavedQuizSnapshot(
+        {
+          examSlug: activeSlug,
+          mode,
+          session,
+          questions,
+          skillsById,
+          currentIndex,
+          selectedOption,
+          currentFeedback,
+          elapsedSec,
+          attempts,
+          focusSkillIds: routeState?.focusSkillIds,
+          scrollY,
+          savedAt: new Date().toISOString(),
+        },
+        user?.id
+      );
+    },
+    [
+      attempts,
+      completedSession,
+      contextExam?.slug,
+      currentFeedback,
+      currentIndex,
+      elapsedSec,
+      isInitializing,
+      mode,
+      questions,
+      routeState?.examSlug,
+      routeState?.focusSkillIds,
+      selectedOption,
+      session,
+      skillsById,
+      user?.id,
+    ]
+  );
+
+  // Persist active quiz session state locally so student can resume automatically after reload or back
   useEffect(() => {
-    const activeSlug = routeState?.examSlug ?? contextExam?.slug;
-    if (!activeSlug || !session || questions.length === 0 || completedSession || isInitializing) {
-      return;
-    }
-    writeSavedQuizSnapshot(
-      {
-        examSlug: activeSlug,
-        mode,
-        session,
-        questions,
-        skillsById,
-        currentIndex,
-        selectedOption,
-        currentFeedback,
-        elapsedSec,
-        attempts,
-        savedAt: new Date().toISOString(),
-      },
-      user?.id
+    persistActiveQuizSnapshot();
+  }, [persistActiveQuizSnapshot]);
+
+  const handleBackOneStep = useCallback(() => {
+    persistActiveQuizSnapshot();
+    goBackOneStep(
+      navigate,
+      location,
+      routeState?.returnTo ?? getDeepLinkParent(location.pathname)
     );
-  }, [
-    attempts,
-    completedSession,
-    contextExam?.slug,
-    currentFeedback,
-    currentIndex,
-    elapsedSec,
-    isInitializing,
-    mode,
-    questions,
-    routeState?.examSlug,
-    selectedOption,
-    session,
-    skillsById,
-    user?.id,
-  ]);
+  }, [location, navigate, persistActiveQuizSnapshot, routeState?.returnTo]);
+
+  const handleOpenFoundationFromQuestion = useCallback(
+    (skillId: UUID) => {
+      persistActiveQuizSnapshot();
+      navigate(`/dashboard?skill=${encodeURIComponent(skillId)}&stage=foundation`, {
+        state: {
+          openFoundationSkillId: skillId,
+          returnTo: buildFullPath(location),
+          returnLabel: 'العودة إلى السؤال',
+          fromInApp: true,
+        },
+      });
+    },
+    [location, navigate, persistActiveQuizSnapshot]
+  );
 
   const currentQuestion = questions[currentIndex] ?? null;
 
@@ -750,11 +814,11 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             <Button
               variant="ghost"
               size="sm"
-              aria-label="العودة إلى لوحة الطالب"
+              aria-label="العودة خطوة للخلف"
               startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate('/dashboard')}
+              onClick={handleBackOneStep}
             >
-              لوحة الطالب
+              {backLabel}
             </Button>
             <span className="hidden truncate text-sm font-bold text-slate-800 sm:inline">{modeHeading}</span>
           </div>
@@ -851,8 +915,8 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                   </>
                 ) : (
                   <>
-                    <Button variant="primary" fullWidth onClick={() => navigate('/dashboard')}>
-                      العودة إلى لوحة الطالب
+                    <Button variant="primary" fullWidth onClick={handleBackOneStep}>
+                      {backLabel}
                     </Button>
                     <Button
                       variant="outline"
@@ -873,7 +937,7 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
             attempts={attempts}
             skillsById={skillsById}
             examSlug={contextExam?.slug ?? null}
-            onBackToDashboard={() => navigate('/dashboard')}
+            onBackToDashboard={handleBackOneStep}
             onRestartSession={() => setSessionRunKey((k) => k + 1)}
           />
         ) : !currentQuestion ? (
@@ -890,17 +954,13 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
               {routeState?.returnToFoundationSkillId ? (
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    navigate('/dashboard', {
-                      state: { openFoundationSkillId: routeState.returnToFoundationSkillId },
-                    })
-                  }
+                  onClick={() => handleOpenFoundationFromQuestion(routeState.returnToFoundationSkillId!)}
                 >
                   العودة إلى بطاقة التأسيس
                 </Button>
               ) : null}
-              <Button variant="primary" onClick={() => navigate('/dashboard')}>
-                العودة إلى لوحة الطالب
+              <Button variant="primary" onClick={handleBackOneStep}>
+                {backLabel}
               </Button>
             </div>
           </Card>
@@ -996,6 +1056,14 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     arabicNotation={isGatSession && !isEnglishQuestion}
                   />
                 </div>
+
+                {/* Optional Inline Deterministic Diagram SVG */}
+                {currentQuestion.diagram_svg ? (
+                  <InlineDiagramSvg
+                    svg={currentQuestion.diagram_svg}
+                    alt="شكل توضيحي للسؤال"
+                  />
+                ) : null}
 
                 {/* Optional Geometry / Question Diagram from Cloudflare R2 */}
                 {mediaUrl ? (
@@ -1145,23 +1213,26 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                     labSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                   }
                   onReviewExplanation={() =>
-                    navigate('/dashboard', {
-                      state: {
-                        openFoundationSkillId:
-                          routeState?.returnToFoundationSkillId ?? currentQuestion.skill_id,
-                      },
-                    })
+                    handleOpenFoundationFromQuestion(
+                      routeState?.returnToFoundationSkillId ?? currentQuestion.skill_id
+                    )
                   }
                 />
                 <div ref={labSectionRef} className="scroll-mt-24">
-                  <ConceptLabPanel
+                  <LabShortcutLink
                     track={routeState?.examSlug ?? contextExam?.slug ?? 'tahsili'}
                     conceptId={extendedQuestion?.concept_id ?? null}
                     skillId={currentQuestion.skill_id ?? null}
-                    subject={extendedQuestion?.subject ?? currentQuestion.subject ?? null}
-                    labConfigJson={(extendedQuestion as { lab_config_json?: unknown } | undefined)?.lab_config_json}
-                    distractorMap={extendedQuestion?.distractor_map as Record<string, string | undefined> | null | undefined}
-                    distractorExplanations={extendedQuestion?.distractor_explanations as Record<string, string | undefined> | null | undefined}
+                    skillTitle={skillsById[currentQuestion.skill_id]?.title_ar ?? null}
+                    skillSlug={skillsById[currentQuestion.skill_id]?.slug ?? null}
+                    subject={
+                      extendedQuestion?.subject ??
+                      currentQuestion.subject ??
+                      skillsById[currentQuestion.skill_id]?.axis_ar ??
+                      null
+                    }
+                    returnLabel="العودة إلى السؤال"
+                    onBeforeOpen={() => persistActiveQuizSnapshot()}
                   />
                 </div>
 
@@ -1258,12 +1329,9 @@ export function QuizSessionPage({ mode }: QuizSessionPageProps) {
                         size="sm"
                         startIcon={<BookOpen className="h-3.5 w-3.5" />}
                         onClick={() =>
-                          navigate('/dashboard', {
-                            state: {
-                              openFoundationSkillId:
-                                routeState?.returnToFoundationSkillId ?? currentQuestion.skill_id,
-                            },
-                          })
+                          handleOpenFoundationFromQuestion(
+                            routeState?.returnToFoundationSkillId ?? currentQuestion.skill_id
+                          )
                         }
                       >
                         مراجعة بطاقة التأسيس لهذه المهارة

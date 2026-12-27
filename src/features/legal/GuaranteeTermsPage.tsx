@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import { useEffect } from 'react';
 import { applyPageSeo } from '../../lib/pageSeo';
 import { ArrowRight, Award, CheckCircle2, Clock, Gauge, Info, ShieldCheck } from 'lucide-react';
@@ -9,6 +10,7 @@ import { useAuth } from '../auth';
 
 export function GuaranteeTermsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { session } = useAuth();
 
   useEffect(() => { applyPageSeo({ title: 'شروط ضمان التحسن | منصة الصفوة التعليمية', description: 'تعرف على شروط وأهلية ضمان التحسن وآلية المتابعة والاسترداد في منصة الصفوة التعليمية.', path: '/guarantee' }); }, []);
@@ -33,9 +35,15 @@ export function GuaranteeTermsPage() {
             size="sm"
             className="min-h-[42px]"
             startIcon={<ArrowRight className="h-4 w-4" />}
-            onClick={() => navigate(session ? '/dashboard' : '/login')}
+            onClick={() =>
+              goBackOneStep(
+                navigate,
+                location,
+                session ? '/dashboard' : getDeepLinkParent(location.pathname)
+              )
+            }
           >
-            {session ? 'لوحة الطالب' : 'تسجيل الدخول'}
+            العودة
           </Button>
         </div>
       </header>

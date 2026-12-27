@@ -1,3 +1,5 @@
+import { TAHSILI_PHYSICS_FOUNDATION_LESSONS } from './tahsiliPhysicsLessons';
+
 export interface WorkedExampleData {
   ruleAr: string;
   equationOrPatternAr: string;
@@ -594,6 +596,19 @@ export function resolveSkillWorkedExample(
   skill: { slug?: string | null; title_ar?: string | null },
   examSlug: string
 ): WorkedExampleData {
+  const slugKey = skill.slug?.trim() ?? '';
+  if (slugKey && TAHSILI_PHYSICS_FOUNDATION_LESSONS[slugKey]) {
+    const lesson = TAHSILI_PHYSICS_FOUNDATION_LESSONS[slugKey];
+    return {
+      ruleAr: lesson.core_rule_ar,
+      equationOrPatternAr: lesson.equation_ar,
+      problemAr: lesson.problem_ar,
+      reasoningSteps: lesson.steps,
+      finalAnswerAr: lesson.final_answer_ar,
+      commonTrapAr: lesson.common_trap_ar,
+    };
+  }
+
   const title = skill.title_ar?.trim() || 'المهارة الحالية';
   const haystack = `${skill.slug ?? ''} ${title}`.toLowerCase();
   const isStep = examSlug.toLowerCase() === 'step';
@@ -625,15 +640,15 @@ export function resolveSkillWorkedExample(
   // Domain-specific GAT Quantitative/General fallback (never null or empty)
   return {
     ruleAr: `في مهارة «${title}»، استخرج المعطيات العددية أولاً، ثم اربطها مباشرة بالقانون الأساسي واختصر قبل الضرب أو القسمة لتجنب أخطاء الحساب.`,
-    equationOrPatternAr: '$\\text{المعطيات} \\rightarrow \\text{القانون المباشر} \\rightarrow \\text{تبسيط وتحقق سريع}$',
-    problemAr: 'إذا اشترى طالب $٣$ كتب بسعر $٢٥$ ريالاً للكتاب الواحد وحصل على خصم إجمالي $١٥$ ريالاً، فكم يدفع؟',
+    equationOrPatternAr: 'المعطيات ← القانون المباشر ← التبسيط ← التحقق',
+    problemAr: 'إذا اشترى طالب $3$ كتب بسعر $25$ ريالاً للكتاب الواحد وحصل على خصم إجمالي $15$ ريالاً، فكم يدفع؟',
     reasoningSteps: [
-      'نحسب السعر الإجمالي قبل الخصم: $٣ \\times ٢٥ = ٧٥$ ريالاً.',
-      'نطرح قيمة الخصم الإجمالي: $٧٥ - ١٥ = ٦٠$ ريالاً.',
-      'نتحقق من منطقية الناتج: $٦٠$ أقل من $٧٥$ بمقدار الخصم تماماً.',
+      'نحسب السعر الإجمالي قبل الخصم: $3 \\times 25 = 75$ ريالاً.',
+      'نطرح قيمة الخصم الإجمالي: $75 - 15 = 60$ ريالاً.',
+      'نتحقق من منطقية الناتج: $60$ أقل من $75$ بمقدار الخصم تماماً.',
     ],
-    finalAnswerAr: '$٦٠$ ريالاً',
+    finalAnswerAr: '$60$ ريالاً',
     commonTrapAr:
-      'طرح الخصم من سعر الكتاب الواحد ثم الضرب في $٣$ بدلاً من طرحه من الإجمالي كما نصّ السؤال.',
+      'طرح الخصم من سعر الكتاب الواحد ثم الضرب في $3$ بدلاً من طرحه من الإجمالي كما نصّ السؤال.',
   };
 }

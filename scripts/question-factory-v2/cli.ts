@@ -12,6 +12,20 @@ import {
   type DiscoveryStateStore,
 } from './discovery/autonomousDiscover';
 import {
+  PHYSICS_FILL_GROUPS,
+  runPhysicsCompleteFill,
+  type PhysicsFillGroupId,
+} from './discovery/physicsFillRunner';
+import {
+  generateDiagramContactSheets,
+  runPhysicsDiagramAudit,
+} from './auditAndFixPhysicsDiagrams';
+import {
+  generateFoundationLessonPreview360Html,
+  runFoundationLessonAudit,
+} from './auditAndFixFoundationLessons';
+import { runTahsiliBidiAudit } from './auditAndFixTahsiliBidi';
+import {
   formatStructuredError,
   publishBatchById,
   rollbackBatchById,
@@ -317,6 +331,95 @@ export async function runBatchActionCli(
         verboseLog: deps.verboseLog,
       }
     );
+    log(JSON.stringify(report, null, 2));
+    return report;
+  }
+
+  if (cmd === 'fill-physics') {
+    let write = false;
+    let groupArg = 'all';
+    for (let i = 1; i < args.length; i += 1) {
+      const tok = args[i];
+      if (tok === '--write') write = true;
+      else if (tok === '--dry-run') write = false;
+      else if (tok === '--group' && args[i + 1]) {
+        groupArg = args[i + 1];
+        i += 1;
+      }
+    }
+    const groups: ReadonlyArray<PhysicsFillGroupId> =
+      groupArg === 'all'
+        ? PHYSICS_FILL_GROUPS
+        : ([groupArg] as PhysicsFillGroupId[]);
+    const report = await runPhysicsCompleteFill({
+      groups,
+      write,
+      env: deps.env,
+      supabaseAdapter: deps.supabaseAdapter,
+    });
+    log(JSON.stringify(report, null, 2));
+    return report;
+  }
+
+  if (cmd === 'audit-diagrams') {
+    let write = false;
+    let contactSheets = false;
+    let contactSheetsOnly = false;
+    for (let i = 1; i < args.length; i += 1) {
+      const tok = args[i];
+      if (tok === '--write') write = true;
+      else if (tok === '--dry-run') write = false;
+      else if (tok === '--contact-sheets') contactSheets = true;
+      else if (tok === '--contact-sheets-only') contactSheetsOnly = true;
+    }
+    if (contactSheetsOnly) {
+      const files = generateDiagramContactSheets();
+      const out = { mode: 'contact-sheets-only', files };
+      log(JSON.stringify(out, null, 2));
+      return out;
+    }
+    const report = await runPhysicsDiagramAudit({
+      write,
+      contactSheets,
+      env: deps.env,
+    });
+    log(JSON.stringify(report, null, 2));
+    return report;
+  }
+
+  if (cmd === 'audit-lessons') {
+    let write = false;
+    let previewHtml = false;
+    let previewOnly = false;
+    for (let i = 1; i < args.length; i += 1) {
+      const tok = args[i];
+      if (tok === '--write') write = true;
+      else if (tok === '--dry-run') write = false;
+      else if (tok === '--preview') previewHtml = true;
+      else if (tok === '--preview-only') previewOnly = true;
+    }
+    if (previewOnly) {
+      const previewPath = generateFoundationLessonPreview360Html();
+      const out = { mode: 'preview-only', previewPath };
+      log(JSON.stringify(out, null, 2));
+      return out;
+    }
+    const report = await runFoundationLessonAudit({
+      write,
+      previewHtml,
+      env: deps.env,
+    });
+    log(JSON.stringify(report, null, 2));
+    return report;
+  }
+
+  if (cmd === 'audit-bidi') {
+    let write = false;
+    for (let i = 1; i < args.length; i += 1) {
+      if (args[i] === '--write') write = true;
+      else if (args[i] === '--dry-run') write = false;
+    }
+    const report = await runTahsiliBidiAudit({ write, env: deps.env });
     log(JSON.stringify(report, null, 2));
     return report;
   }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getDeepLinkParent, goBackOneStep } from '../../lib/backNavigation';
 import { useQuery } from '@tanstack/react-query';
 import { applyPageSeo } from '../../lib/pageSeo';
 import {
@@ -308,6 +309,7 @@ export function PricingPage() {
   const [codeMessage, setCodeMessage] = useState<string | null>(null);
   const [redeemedPlanTitle, setRedeemedPlanTitle] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const isSubscriptionActive = useMemo(() => {
     if (hasActiveSubscription) return true;
@@ -428,9 +430,15 @@ export function PricingPage() {
               size="sm"
               className="min-h-[42px]"
               startIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => navigate(session ? '/dashboard' : '/login')}
+              onClick={() =>
+                goBackOneStep(
+                  navigate,
+                  location,
+                  session ? '/dashboard' : getDeepLinkParent(location.pathname)
+                )
+              }
             >
-              {session ? 'لوحة الطالب' : 'تسجيل الدخول'}
+              العودة
             </Button>
           </div>
         </div>
