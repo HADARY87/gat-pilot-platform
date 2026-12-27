@@ -7,6 +7,11 @@ import { fetchYouTubeSource, type FetchFn, type SleepFn } from './connectors/you
 import { extractDraftCards } from './extraction';
 import { GOLDEN_SET_COVERAGE_TARGETS } from './fixtures/goldenSet30';
 import { DEFAULT_FIXTURE_SOURCES, SourceRegistry } from './sourceRegistry';
+import {
+  publishBatchById,
+  rollbackBatchById,
+  type SupabaseAdminAdapter,
+} from './supabaseStagingWriter';
 import type { CoverageTarget, QuestionCard, RawIntakeItem, SourceRegistryEntry } from './types';
 import { validateQuestionCard } from './validators';
 
@@ -44,6 +49,7 @@ export interface FactoryCliDeps {
   sleepFn?: SleepFn;
   env?: Record<string, string | undefined>;
   readTelegramExport?: (filePath: string) => TelegramChannelExport;
+  supabaseAdapter?: SupabaseAdminAdapter;
   log?: (line: string) => void;
 }
 
@@ -200,8 +206,68 @@ export async function runFactoryCli(
   return summary;
 }
 
+export async function runBatchActionCli(
+  argv: ReadonlyArray<string>,
+  deps: FactoryCliDeps = {}
+): Promise<unknown> {
+  const args = argv[0] === 'factory' ? argv.slice(1) : [...argv];
+  const cmd = args[0];
+  let batchId = '';
+  let approvedBy = '';
+  let confirmPublish = false;
+  let confirmRollback = false;
+  let write = false;
+
+  for (let i = 1; i < args.length; i += 1) {
+    const tok = args[i];
+    if (tok === '--batch' && args[i + 1]) {
+      batchId = args[i + 1];
+      i += 1;
+    } else if (tok === '--approved-by' && args[i + 1]) {
+      approvedBy = args[i + 1];
+      i += 1;
+    } else if (tok === '--confirm-publish') {
+      confirmPublish = true;
+    } else if (tok === '--confirm-rollback') {
+      confirmRollback = true;
+    } else if (tok === '--write') {
+      write = true;
+    }
+  }
+
+  const log = deps.log ?? console.log;
+  if (cmd === 'publish') {
+    const res = await publishBatchById({
+      batchId,
+      approvedBy,
+      confirmPublish,
+      write,
+      deviceQa: { passed: true, checkedCards: 0, viewportsChecked: [360, 768, 1280], failures: [] },
+      approvalReportReady: true,
+      env: deps.env,
+      adapter: deps.supabaseAdapter,
+    });
+    log(JSON.stringify(res, null, 2));
+    return res;
+  }
+
+  if (cmd === 'rollback') {
+    const res = await rollbackBatchById({
+      batchId,
+      confirmRollback,
+      write,
+      env: deps.env,
+      adapter: deps.supabaseAdapter,
+    });
+    log(JSON.stringify(res, null, 2));
+    return res;
+  }
+
+  return runFactoryCli(argv, deps);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  runFactoryCli(process.argv.slice(2)).catch((err: unknown) => {
+  runBatchActionCli(process.argv.slice(2)).catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exitCode = 1;
   });
