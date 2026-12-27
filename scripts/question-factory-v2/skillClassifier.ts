@@ -1,0 +1,128 @@
+import type { RawIntakeItem, SubjectKey } from './types';
+
+export interface SkillCandidate {
+  skillSlug: string;
+  subject: SubjectKey;
+  score: number;
+  evidence: string[];
+}
+
+export interface RealSkillClassification {
+  skillSlug: string;
+  subject: SubjectKey;
+  confidence: number;
+  evidenceWords: string[];
+  ambiguous: boolean;
+  candidateSkills: SkillCandidate[];
+  isWitnessQuestion: boolean;
+}
+
+interface SkillDefinition {
+  slug: string;
+  subject: SubjectKey;
+  keywords: ReadonlyArray<string>;
+}
+
+const SKILL_DEFINITIONS: ReadonlyArray<SkillDefinition> = [
+  // Tahsili Physics
+  { slug: 'phys_10_02', subject: 'physics', keywords: ['إزاحة', 'سرعة متوسطة', 'منحنى الموقع', 'تسارع', 'السقوط الحر'] },
+  { slug: 'phys_11_09', subject: 'physics', keywords: ['موجة', 'الموجة', 'طول موجي', 'تردد', 'موجة موقوفة', 'بطون', 'سعة الموجة'] },
+  { slug: 'phys_11_10', subject: 'physics', keywords: ['صوت', 'دوبلر', 'رنين', 'عمود هوائي', 'ديسيبل'] },
+  { slug: 'phys_12_01', subject: 'physics', keywords: ['الضوء', 'استقطاب', 'الاستضاءة', 'شدة الإضاءة', 'موجة مستعرضة'] },
+  { slug: 'phys_12_02', subject: 'physics', keywords: ['مرآة', 'المرايا', 'انعكاس', 'زاوية السقوط', 'نصف قطر تكور'] },
+  { slug: 'phys_12_03', subject: 'physics', keywords: ['انكسار', 'سنل', 'معامل الانكسار', 'الانعكاس الكلي', 'زاوية حرجة'] },
+  { slug: 'phys_12_04', subject: 'physics', keywords: ['عدسة', 'العدسات', 'محدبة', 'مقعرة', 'بعد بؤري', 'قصر النظر', 'التكبير'] },
+  { slug: 'phys_12_05', subject: 'physics', keywords: ['تداخل', 'حيود', 'يونج', 'هدب', 'شقي يونج'] },
+  { slug: 'phys_12_08', subject: 'physics', keywords: ['تيار', 'أوم', 'مقاومة', 'دائرة', 'بطارية', 'مصباح', 'قدرة كهربائية', 'التوازي'] },
+
+  // Tahsili Chemistry & Biology
+  { slug: 'chem_10_03', subject: 'chemistry', keywords: ['معادلة كيميائية', 'مول', 'أفوجادرو', 'تفاعل', 'تأكسد', 'حمض', 'قاعدة', 'pH'] },
+  { slug: 'bio_10_01', subject: 'biology', keywords: ['خلية', 'ميتوكندريا', 'انقسام', 'وراثة', 'DNA', 'إنزيم', 'تمثيل ضوئي'] },
+
+  // Tahsili Math
+  { slug: 'math_12_01', subject: 'math', keywords: ['مساحة مظللة', 'مربع', 'دائرة', 'محيط', 'نصف قطر'] },
+  { slug: 'math_11_01', subject: 'math', keywords: ['رسم بياني', 'أعمدة', 'قطاعات دائرية', 'ميل الخط', 'التمثيل البياني'] },
+
+  // GAT Quantitative
+  { slug: 'quant-powers', subject: 'gat', keywords: ['أسس', 'الأس', 'قوى', 'جذر', 'مربع كامل'] },
+  { slug: 'quant-percentages', subject: 'gat', keywords: ['نسبة مئوية', 'خصم', 'ربح', 'خسارة', 'السعر الأصلي', 'سعر البيع'] },
+  { slug: 'quant-shaded-areas', subject: 'gat', keywords: ['المساحة المظللة', 'مربع خارجي', 'دائرة تمس'] },
+  { slug: 'quant-triangles-pythagoras', subject: 'gat', keywords: ['فيثاغورس', 'مثلث قائم', 'الوتر', 'زاوية داخلية'] },
+
+  // GAT Verbal
+  { slug: 'gat-analogy', subject: 'gat', keywords: ['التناظر اللفظي', 'العلاقة المشابهة', 'اختر الزوج', 'تناظر'] },
+  { slug: 'gat-contextual-error', subject: 'gat', keywords: ['الخطأ السياقي', 'الكلمة التي لا تتفق', 'سياق الجملة'] },
+  { slug: 'gat-sentence-completion', subject: 'gat', keywords: ['إكمال الجمل', 'املأ الفراغ', 'الفراغين'] },
+
+  // STEP
+  { slug: 'step-grammar-core', subject: 'step', keywords: ['grammar', 'choose the correct', 'verb', 'tense', 'conditional', 'if she', 'have been', 'clause'] },
+  { slug: 'step-reading-core', subject: 'step', keywords: ['passage', 'according to the text', 'author implies', 'main idea', 'paragraph'] },
+  { slug: 'step-compositional-core', subject: 'step', keywords: ['punctuation', 'capitalization', 'cohesion', 'comma', 'correctly punctuated'] },
+];
+
+export function classifySkillWithEvidence(
+  item: RawIntakeItem,
+  options: { ambiguityDelta?: number; witnessThreshold?: number } = {}
+): RealSkillClassification {
+  const ambiguityDelta = options.ambiguityDelta ?? 0.12;
+  const witnessThreshold = options.witnessThreshold ?? 0.85;
+  const hay = `${item.stem} ${item.explanation ?? ''}`.toLowerCase();
+
+  const candidates: SkillCandidate[] = [];
+  for (const def of SKILL_DEFINITIONS) {
+    const matched = def.keywords.filter((kw) => hay.includes(kw.toLowerCase()));
+    if (matched.length > 0) {
+      const score = Math.min(0.95, 0.55 + matched.length * 0.15);
+      candidates.push({
+        skillSlug: def.slug,
+        subject: def.subject,
+        score,
+        evidence: matched,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score || b.evidence.length - a.evidence.length);
+
+  if (item.skillSlugHint && item.skillSlugHint.trim()) {
+    const slug = item.skillSlugHint.trim();
+    const matchedCand = candidates.find((c) => c.skillSlug === slug);
+    const evidenceWords = matchedCand?.evidence ?? [`hint:${slug}`];
+    const confidence = matchedCand ? Math.max(0.9, matchedCand.score) : 0.9;
+    return {
+      skillSlug: slug,
+      subject: item.subjectHint ?? matchedCand?.subject ?? 'physics',
+      confidence,
+      evidenceWords,
+      ambiguous: false,
+      candidateSkills: candidates.slice(0, 3),
+      isWitnessQuestion: Boolean(item.metadata?.isWitness) || confidence >= witnessThreshold,
+    };
+  }
+
+  if (candidates.length === 0) {
+    return {
+      skillSlug: 'unclassified',
+      subject: item.subjectHint ?? 'physics',
+      confidence: 0.2,
+      evidenceWords: [],
+      ambiguous: false,
+      candidateSkills: [],
+      isWitnessQuestion: false,
+    };
+  }
+
+  const top = candidates[0];
+  const second = candidates[1];
+  const ambiguous = Boolean(second && top.score - second.score < ambiguityDelta);
+
+  return {
+    skillSlug: top.skillSlug,
+    subject: item.subjectHint ?? top.subject,
+    confidence: ambiguous ? Math.min(top.score, 0.59) : top.score,
+    evidenceWords: top.evidence,
+    ambiguous,
+    candidateSkills: candidates.slice(0, 3),
+    isWitnessQuestion: !ambiguous && top.score >= witnessThreshold,
+  };
+}

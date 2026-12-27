@@ -1,4 +1,6 @@
 export type SourceType = 'youtube' | 'telegram' | 'teacher_file' | 'official' | 'web';
+export type ExamKey = 'gat' | 'tahsili' | 'step';
+export type UpdateCadence = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
 export interface SourceRegistryEntry {
   id: string;
@@ -8,6 +10,10 @@ export interface SourceRegistryEntry {
   rightsNote: string;
   lastChecked: string | null;
   enabled: boolean;
+  exam?: ExamKey;
+  section?: string;
+  skillsCovered?: ReadonlyArray<string>;
+  updateCadence?: UpdateCadence;
 }
 
 export interface Provenance {
@@ -160,6 +166,11 @@ export interface QuestionCard {
   skillSlug: string;
   conceptId: string | null;
   skillConfidence: number;
+  skillEvidenceWords?: ReadonlyArray<string>;
+  skillAmbiguous?: boolean;
+  candidateSkills?: ReadonlyArray<{ skillSlug: string; score: number; evidence: ReadonlyArray<string> }>;
+  isWitnessQuestion?: boolean;
+  sourceStemSimilarity?: number;
   grade: GradeLevel | null;
   cognitiveMode: CognitiveMode;
   difficultyLevel: 1 | 2 | 3 | 4 | 5;
@@ -180,13 +191,19 @@ export type ValidationSeverity = 'error' | 'warning';
 export interface ValidationIssue {
   code:
     | 'LOW_SKILL_CONFIDENCE'
+    | 'AMBIGUOUS_SKILL_LINK'
     | 'KATEX_UNBALANCED'
     | 'KATEX_EMPTY'
     | 'DUPLICATE_CONTENT_HASH'
     | 'MISSING_ANSWER'
     | 'MISSING_OPTION'
+    | 'DUPLICATE_OPTIONS'
     | 'INCOMPLETE_DISTRACTOR_MAP'
-    | 'MISSING_FIGURE_SPEC';
+    | 'MISSING_FIGURE_SPEC'
+    | 'DIRECTION_ERROR'
+    | 'NUMERAL_MIXED'
+    | 'UNIT_INCONSISTENCY'
+    | 'TOO_SIMILAR_TO_SOURCE';
   severity: ValidationSeverity;
   message: string;
 }
@@ -224,6 +241,7 @@ export interface CoverageTarget {
   skillSlug: string;
   targetWeight: number;
   targetCount: number;
+  targetFigureShare?: number;
 }
 
 export interface SkillCoverageRow {
@@ -233,12 +251,17 @@ export interface SkillCoverageRow {
   targetWeight: number;
   gap: number;
   coveragePct: number;
+  figureCount: number;
+  actualFigureShare: number;
+  targetFigureShare: number;
+  figureGap: number;
 }
 
 export interface CoverageReport {
   totalCards: number;
   rows: SkillCoverageRow[];
   totalGap: number;
+  totalFigureGap: number;
   uncoveredSkills: string[];
 }
 

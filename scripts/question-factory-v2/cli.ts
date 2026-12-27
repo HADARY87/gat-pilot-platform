@@ -1,0 +1,208 @@
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { buildCoverageReport } from './coverageMap';
+import { parseTelegramExport, type TelegramChannelExport } from './connectors/telegramConnector';
+import { fetchWebSource } from './connectors/webConnector';
+import { fetchYouTubeSource, type FetchFn, type SleepFn } from './connectors/youtubeConnector';
+import { extractDraftCards } from './extraction';
+import { GOLDEN_SET_COVERAGE_TARGETS } from './fixtures/goldenSet30';
+import { DEFAULT_FIXTURE_SOURCES, SourceRegistry } from './sourceRegistry';
+import type { CoverageTarget, QuestionCard, RawIntakeItem, SourceRegistryEntry } from './types';
+import { validateQuestionCard } from './validators';
+
+export interface FactoryCliArgs {
+  command: 'run';
+  sourceId: string;
+  dryRun: boolean;
+  telegramExportPath?: string;
+  videoUrls?: string[];
+  pageUrls?: string[];
+}
+
+export interface FactoryDryRunSummary {
+  sourceId: string;
+  sourceType: SourceRegistryEntry['type'];
+  dryRun: boolean;
+  dbWrites: number;
+  fetched: number;
+  extracted: number;
+  validated: number;
+  quarantined: number;
+  duplicates: number;
+  coverageGaps: {
+    totalGap: number;
+    uncoveredSkills: string[];
+    bySkill: Array<{ skillSlug: string; actual: number; target: number; gap: number }>;
+  };
+  warnings: string[];
+}
+
+export interface FactoryCliDeps {
+  registry?: SourceRegistry;
+  coverageTargets?: ReadonlyArray<CoverageTarget>;
+  fetchFn?: FetchFn;
+  sleepFn?: SleepFn;
+  env?: Record<string, string | undefined>;
+  readTelegramExport?: (filePath: string) => TelegramChannelExport;
+  log?: (line: string) => void;
+}
+
+export function parseFactoryCliArgs(argv: ReadonlyArray<string>): FactoryCliArgs {
+  const args = argv[0] === 'factory' ? argv.slice(1) : [...argv];
+  if (args[0] !== 'run') {
+    throw new Error('Usage: factory run --source <id> --dry-run [--telegram-export <path>]');
+  }
+
+  let sourceId = '';
+  let dryRun = false;
+  let telegramExportPath: string | undefined;
+  const videoUrls: string[] = [];
+  const pageUrls: string[] = [];
+
+  for (let i = 1; i < args.length; i += 1) {
+    const token = args[i];
+    if (token === '--source' && args[i + 1]) {
+      sourceId = args[i + 1];
+      i += 1;
+    } else if (token === '--dry-run') {
+      dryRun = true;
+    } else if (token === '--telegram-export' && args[i + 1]) {
+      telegramExportPath = args[i + 1];
+      i += 1;
+    } else if (token === '--video-url' && args[i + 1]) {
+      videoUrls.push(args[i + 1]);
+      i += 1;
+    } else if (token === '--page-url' && args[i + 1]) {
+      pageUrls.push(args[i + 1]);
+      i += 1;
+    }
+  }
+
+  if (!sourceId) {
+    throw new Error('Missing required flag: --source <id>');
+  }
+
+  return {
+    command: 'run',
+    sourceId,
+    dryRun,
+    telegramExportPath,
+    videoUrls: videoUrls.length > 0 ? videoUrls : undefined,
+    pageUrls: pageUrls.length > 0 ? pageUrls : undefined,
+  };
+}
+
+export async function runFactoryCli(
+  argv: ReadonlyArray<string>,
+  deps: FactoryCliDeps = {}
+): Promise<FactoryDryRunSummary> {
+  const parsed = parseFactoryCliArgs(argv);
+  const registry = deps.registry ?? new SourceRegistry(DEFAULT_FIXTURE_SOURCES);
+  const source = registry.get(parsed.sourceId);
+  if (!source) {
+    throw new Error(`Source '${parsed.sourceId}' not found in registry.`);
+  }
+  if (!parsed.dryRun) {
+    throw new Error('Live database writes are disabled in Phase 2 draft CLI; pass --dry-run.');
+  }
+
+  const warnings: string[] = [];
+  let rawItems: RawIntakeItem[] = [];
+
+  if (source.type === 'youtube') {
+    const res = await fetchYouTubeSource(source, {
+      fetchFn: deps.fetchFn,
+      sleepFn: deps.sleepFn,
+      env: deps.env,
+      videoUrls: parsed.videoUrls,
+    });
+    rawItems = res.items;
+    warnings.push(...res.warnings);
+  } else if (source.type === 'telegram') {
+    if (!parsed.telegramExportPath && !deps.readTelegramExport) {
+      throw new Error('Telegram source requires --telegram-export <path-to-result.json>.');
+    }
+    const payload = deps.readTelegramExport
+      ? deps.readTelegramExport(parsed.telegramExportPath ?? '')
+      : (JSON.parse(fs.readFileSync(parsed.telegramExportPath!, 'utf8')) as TelegramChannelExport);
+    const res = parseTelegramExport(source, payload);
+    rawItems = res.items;
+    warnings.push(...res.warnings);
+  } else if (source.type === 'web' || source.type === 'official') {
+    const res = await fetchWebSource(source, {
+      fetchFn: deps.fetchFn,
+      sleepFn: deps.sleepFn,
+      pageUrls: parsed.pageUrls,
+    });
+    rawItems = res.items;
+    warnings.push(...res.warnings);
+  } else {
+    warnings.push(`Source type '${source.type}' uses local file adapter; no live fetch performed.`);
+  }
+
+  const drafts = extractDraftCards(rawItems);
+  const seenHashes = new Set<string>();
+  let validated = 0;
+  let quarantined = 0;
+  let duplicates = 0;
+  const validatedCards: QuestionCard[] = [];
+
+  for (const draft of drafts) {
+    const v = validateQuestionCard(draft.card, { seenHashes });
+    const isDuplicate = v.issues.some((i) => i.code === 'DUPLICATE_CONTENT_HASH');
+    if (isDuplicate) {
+      duplicates += 1;
+      continue;
+    }
+
+    if (draft.status === 'quarantined') {
+      quarantined += 1;
+      continue;
+    }
+
+    // In draft extraction, distractor_map may not yet be authored; count as validated if core checks pass
+    const coreErrors = v.issues.filter((i) => i.code !== 'INCOMPLETE_DISTRACTOR_MAP');
+    if (coreErrors.length === 0) {
+      validated += 1;
+      validatedCards.push(draft.card);
+    } else {
+      quarantined += 1;
+    }
+  }
+
+  const coverage = buildCoverageReport(
+    validatedCards,
+    deps.coverageTargets ?? GOLDEN_SET_COVERAGE_TARGETS
+  );
+
+  const summary: FactoryDryRunSummary = {
+    sourceId: source.id,
+    sourceType: source.type,
+    dryRun: true,
+    dbWrites: 0,
+    fetched: rawItems.length,
+    extracted: drafts.length,
+    validated,
+    quarantined,
+    duplicates,
+    coverageGaps: {
+      totalGap: coverage.totalGap,
+      uncoveredSkills: coverage.uncoveredSkills,
+      bySkill: coverage.rows
+        .filter((r) => r.gap > 0)
+        .map((r) => ({ skillSlug: r.skillSlug, actual: r.actualCount, target: r.targetCount, gap: r.gap })),
+    },
+    warnings,
+  };
+
+  const log = deps.log ?? console.log;
+  log(JSON.stringify(summary, null, 2));
+  return summary;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runFactoryCli(process.argv.slice(2)).catch((err: unknown) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exitCode = 1;
+  });
+}

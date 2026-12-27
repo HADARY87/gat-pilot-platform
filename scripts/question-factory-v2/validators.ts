@@ -3,7 +3,34 @@ import type { OptionKey, QuestionCard, ValidationIssue, ValidationResult } from 
 const OPTION_KEYS: ReadonlyArray<OptionKey> = ['A', 'B', 'C', 'D'];
 
 const DIAGRAM_CUE_PATTERN =
-  /(في الشكل|الرسم البياني|الشكل المجاور|في الدائرة الكهربائية|التمثيل البياني|من الرسم|من الشكل|in the figure|shown in the graph|diagram below)/i;
+  /(في الشكل|الرسم البياني|الشكل المجاور|في الدائرة الكهربائية|التمثيل البياني|من الرسم|من الشكل|في الجدول|الجدول المجاور|في المخطط|الخريطة|in the figure|shown in the graph|diagram below|in the table|in the chart)/i;
+
+const ARABIC_INDIC_DIGITS = /[\u0660-\u0669]/;
+const LATIN_DIGITS = /[0-9]/;
+const BIDI_OVERRIDE_CONTROL = /[\u202A-\u202E]/;
+const PHYSICAL_UNIT_PATTERN = /(?:m\/s\^?2?|cm|Hz|ohm|\\Omega|\b[VWAm]\b|م\/ث|سم|هيرتز|هرتز|فولت|أوم|وات|متر|(?:^|\s)م(?:\s|$))/;
+
+function hasDirectionError(texts: ReadonlyArray<string>): boolean {
+  for (const text of texts) {
+    // 1. Disallowed explicit BiDi override controls (RLO/LRO/etc.)
+    if (BIDI_OVERRIDE_CONTROL.test(text)) return true;
+
+    // 2. Unbalanced BiDi isolate pairs (\u2066-\u2068 vs \u2069)
+    const isolateOpen = (text.match(/[\u2066-\u2068]/g) ?? []).length;
+    const isolateClose = (text.match(/\u2069/g) ?? []).length;
+    if (isolateOpen !== isolateClose) return true;
+
+    // 3. Raw LTR equation mixed into Arabic text without KaTeX `$...$` or `<bdi dir="ltr">`
+    const hasArabic = /[\u0600-\u06FF]/.test(text);
+    const strippedMathAndBdi = text
+      .replace(/\$[^$]*\$/g, ' ')
+      .replace(/<bdi[^>]*dir=["']ltr["'][^>]*>[\s\S]*?<\/bdi>/gi, ' ');
+    if (hasArabic && /[A-Za-z]\s*=\s*[-+]?\d/.test(strippedMathAndBdi)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export interface ValidateOptions {
   minSkillConfidence?: number;
@@ -105,6 +132,62 @@ export function validateQuestionCard(
         code: 'INCOMPLETE_DISTRACTOR_MAP',
         severity: 'error',
         message: `distractor_map missing explanations for: ${missingDistractors.join(', ')}`,
+      });
+    }
+  }
+
+  if (card.skillAmbiguous) {
+    issues.push({
+      code: 'AMBIGUOUS_SKILL_LINK',
+      severity: 'error',
+      message: `Ambiguous skill link for '${card.skillSlug}' with close candidates.`,
+    });
+  }
+
+  if (card.sourceStemSimilarity !== undefined && card.sourceStemSimilarity >= 0.72) {
+    issues.push({
+      code: 'TOO_SIMILAR_TO_SOURCE',
+      severity: 'error',
+      message: `Draft stem similarity (${card.sourceStemSimilarity.toFixed(2)}) exceeds mimicry ceiling.`,
+    });
+  }
+
+  if (hasDirectionError([card.stem, card.options.A, card.options.B, card.options.C, card.options.D])) {
+    issues.push({
+      code: 'DIRECTION_ERROR',
+      severity: 'error',
+      message: 'RTL/LTR direction hygiene error (unisolated LTR equation or broken BiDi control).',
+    });
+  }
+
+  const combinedForNumerals = [card.stem, card.options.A, card.options.B, card.options.C, card.options.D].join(' ');
+  if (ARABIC_INDIC_DIGITS.test(combinedForNumerals) && LATIN_DIGITS.test(combinedForNumerals)) {
+    issues.push({
+      code: 'NUMERAL_MIXED',
+      severity: 'error',
+      message: 'Mixed Arabic-Indic (٠-٩) and Latin (0-9) numerals in the same question.',
+    });
+  }
+
+  const normalizedOpts = OPTION_KEYS.map((k) => card.options[k].trim().toLowerCase().replace(/\s+/g, ' '));
+  const nonEmptyOpts = normalizedOpts.filter(Boolean);
+  if (nonEmptyOpts.length === 4 && new Set(nonEmptyOpts).size < 4) {
+    issues.push({
+      code: 'DUPLICATE_OPTIONS',
+      severity: 'error',
+      message: 'Options A-D must all be unique.',
+    });
+  }
+
+  // Unit consistency: if options are numeric and some carry physical units while others omit them
+  const numericOpts = OPTION_KEYS.map((k) => card.options[k].trim()).filter((o) => /\d|[\u0660-\u0669]/.test(o));
+  if (numericOpts.length === 4) {
+    const withUnits = numericOpts.filter((o) => PHYSICAL_UNIT_PATTERN.test(o)).length;
+    if (withUnits > 0 && withUnits < 4) {
+      issues.push({
+        code: 'UNIT_INCONSISTENCY',
+        severity: 'error',
+        message: `Inconsistent units across numeric options (${withUnits}/4 include units).`,
       });
     }
   }
