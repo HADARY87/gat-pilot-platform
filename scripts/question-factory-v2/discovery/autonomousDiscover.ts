@@ -5,7 +5,12 @@ import { extractDraftCard } from '../extraction';
 import { GOLDEN_SET_COVERAGE_TARGETS } from '../fixtures/goldenSet30';
 import { DeterministicFixtureSolver, runIndependentSolveGate } from '../solveGate';
 import { SourceRegistry } from '../sourceRegistry';
-import type { CoverageTarget, ExamKey, OptionKey, QuestionCard, RawIntakeItem } from '../types';
+import {
+  assertSupabaseEnv,
+  writeStagingToSupabase,
+  type SupabaseAdminAdapter,
+} from '../supabaseStagingWriter';
+import type { CoverageTarget, ExamKey, OptionKey, ProcessedItem, QuestionCard, RawIntakeItem } from '../types';
 import { validateQuestionCard } from '../validators';
 import { scoreAndRegisterCandidates } from './candidateScoring';
 import { discoverViaGoogle, type DiscoveredCandidate } from './googleDiscovery';
@@ -24,6 +29,8 @@ export interface AutonomousDiscoverParams {
   section: string;
   limit: number;
   dryRun: boolean;
+  write?: boolean;
+  batchId?: string;
   year?: number;
   verbose?: boolean;
 }
@@ -38,6 +45,7 @@ export interface AutonomousDiscoverDeps {
   registry?: SourceRegistry;
   stateStore?: DiscoveryStateStore;
   coverageTargets?: ReadonlyArray<CoverageTarget>;
+  supabaseAdapter?: SupabaseAdminAdapter;
   nowIso?: string;
   verboseLog?: (line: string) => void;
 }
@@ -45,7 +53,10 @@ export interface AutonomousDiscoverDeps {
 export interface AutonomousDiscoverReport {
   exam: ExamKey;
   section: string;
+  batchId: string | null;
   dryRun: boolean;
+  staged: number;
+  skippedDuplicates: number;
   dbWrites: number;
   queriesRun: number;
   candidatesByPlatform: {
@@ -91,8 +102,14 @@ export async function runAutonomousDiscovery(
   params: AutonomousDiscoverParams,
   deps: AutonomousDiscoverDeps = {}
 ): Promise<AutonomousDiscoverReport> {
-  if (!params.dryRun) {
-    throw new Error('Autonomous discovery requires --dry-run (zero DB writes).');
+  const isWrite = params.write === true;
+  const batchId = params.batchId?.trim() || null;
+
+  if (isWrite) {
+    if (!batchId) {
+      throw new Error('Missing required flag: --batch <batch_id> is required when using --write.');
+    }
+    assertSupabaseEnv(deps.env ?? process.env);
   }
 
   const registry = deps.registry ?? new SourceRegistry();
@@ -266,6 +283,7 @@ export async function runAutonomousDiscovery(
   }
   let duplicates = 0;
   const readyCards: QuestionCard[] = [];
+  const validatedProcessedItems: ProcessedItem[] = [];
 
   for (let idx = 0; idx < allRawItems.length; idx += 1) {
     const raw = allRawItems[idx];
@@ -310,6 +328,31 @@ export async function runAutonomousDiscovery(
 
     validated += 1;
     readyCards.push(gen.card);
+    validatedProcessedItems.push({
+      card: gen.card,
+      validation: v,
+      solveGate,
+      status: 'staged_ready',
+    });
+  }
+
+  let staged = 0;
+  let skippedDuplicates = 0;
+  let dbWrites = 0;
+  if (isWrite && batchId) {
+    const stageRes = await writeStagingToSupabase(batchId, validatedProcessedItems, {
+      write: true,
+      env: deps.env,
+      adapter: deps.supabaseAdapter,
+    });
+    staged = stageRes.insertedCount;
+    skippedDuplicates = stageRes.skippedDuplicateCount;
+    dbWrites = stageRes.dbWrites;
+    for (const u of stageRes.quarantinedUnmapped) {
+      quarantined += 1;
+      bumpReason('UNMAPPED_LIVE_SKILL_SLUG');
+      warnings.push(`[staging] quarantined ${u.rawId}: ${u.reason}`);
+    }
   }
 
   // 6. Update scheduler state (last_checked per source) for idempotent re-runs
@@ -346,8 +389,11 @@ export async function runAutonomousDiscovery(
   return {
     exam: params.exam,
     section: params.section,
-    dryRun: true,
-    dbWrites: 0,
+    batchId,
+    dryRun: !isWrite,
+    staged,
+    skippedDuplicates,
+    dbWrites,
     queriesRun: queries.length,
     candidatesByPlatform: {
       youtube: allCandidates.filter((c) => c.platform === 'youtube').length,

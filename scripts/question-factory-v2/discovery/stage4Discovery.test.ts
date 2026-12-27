@@ -2,6 +2,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { runBatchActionCli } from '../cli';
 import type { HttpResponseLike } from '../connectors/youtubeConnector';
 import { SourceRegistry } from '../sourceRegistry';
+import {
+  matchLiveSkillRecord,
+  PHYSICS_FACTORY_TO_LIVE_SLUG_MAP,
+  resolveLiveSkillSlug,
+} from '../liveSkillSlugMap';
+import {
+  formatStructuredError,
+  insertStagingRowsWithPartialIndexDedup,
+  SupabaseWriteError,
+  writeStagingToSupabase,
+  type SupabaseAdminAdapter,
+} from '../supabaseStagingWriter';
+import type { ProcessedItem, StagingQuestionRow } from '../types';
 import { scoreAndRegisterCandidates } from './candidateScoring';
 import { discoverViaGoogle, extractTelegramSlugFromUrl } from './googleDiscovery';
 import { generateOriginalSiblingWithRetry } from './originalSiblingGenerator';
@@ -470,5 +483,297 @@ describe('Question Factory v2 — Stage 4 Autonomous Discovery (Offline Fixtures
     expect(geminiBio.generatorMode).toBe('gemini_llm');
     expect(geminiBio.status).toBe('generated_ready');
     expect(geminiBio.card.skillSlug).toBe('bio_10_01');
+  });
+
+  it('discover --write --batch <id> stages validated items inactive/unpublished with mocked Supabase and guards missing batch or env', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('t.me/s/')) return mockResp(TG_PUBLIC_PREVIEW_HTML);
+      return mockResp('', 404);
+    });
+
+    // 1. --write without --batch fails safely
+    await expect(
+      runBatchActionCli(['factory', 'discover', '--exam', 'tahsili', '--section', 'physics', '--limit', '2', '--write'], {
+        fetchFn: fetchMock,
+        env: { SUPABASE_URL: 'https://mock.supabase.invalid', SUPABASE_SERVICE_ROLE_KEY: 'mock-key' },
+        rateLimitMs: 0,
+        log: () => {},
+      })
+    ).rejects.toThrow(/--batch/);
+
+    // 2. --write with --batch but missing env fails safely (no secret values logged)
+    await expect(
+      runBatchActionCli(
+        ['factory', 'discover', '--exam', 'tahsili', '--section', 'physics', '--limit', '2', '--write', '--batch', 'phys_discovery_v1'],
+        {
+          fetchFn: fetchMock,
+          env: {},
+          rateLimitMs: 0,
+          log: () => {},
+        }
+      )
+    ).rejects.toThrow(/SUPABASE_URL/);
+
+    // 3. --write --batch phys_discovery_v1 with mocked Supabase stages inactive/unpublished and skips duplicates on re-run
+    const stored = new Map<string, StagingQuestionRow>();
+    const mockAdapter: SupabaseAdminAdapter = {
+      async resolveIdsBySlugs({ examSlugs, sectionSlugs, skillSlugs }) {
+        return {
+          examIdBySlug: Object.fromEntries(examSlugs.map((s) => [s, `uuid-exam-${s}`])),
+          sectionIdBySlug: Object.fromEntries(sectionSlugs.map((s) => [s, `uuid-sec-${s}`])),
+          skillIdBySlug: Object.fromEntries(skillSlugs.map((s) => [s, `uuid-skill-${s}`])),
+        };
+      },
+      async insertStagingRowsOnConflictIgnore(rows) {
+        let insertedCount = 0;
+        let skippedDuplicateCount = 0;
+        for (const r of rows) {
+          if (stored.has(r.content_hash)) {
+            skippedDuplicateCount += 1;
+          } else {
+            stored.set(r.content_hash, r);
+            insertedCount += 1;
+          }
+        }
+        return { insertedCount, skippedDuplicateCount };
+      },
+      async publishBatchRows() {
+        return 0;
+      },
+      async rollbackBatchRows() {
+        return 0;
+      },
+      async getBatchVisibilityCounts(batchId) {
+        return { batchId, totalInBatch: stored.size, visibleCount: 0, hiddenCount: stored.size };
+      },
+    };
+
+    const fakeEnv = { SUPABASE_URL: 'https://mock.supabase.invalid', SUPABASE_SERVICE_ROLE_KEY: 'mock-secret' };
+    const writeReport = (await runBatchActionCli(
+      ['factory', 'discover', '--exam', 'tahsili', '--section', 'physics', '--limit', '2', '--write', '--batch', 'phys_discovery_v1'],
+      {
+        fetchFn: fetchMock,
+        env: fakeEnv,
+        rateLimitMs: 0,
+        supabaseAdapter: mockAdapter,
+        log: () => {},
+      }
+    )) as {
+      batchId: string | null;
+      dryRun: boolean;
+      validated: number;
+      staged: number;
+      skippedDuplicates: number;
+      dbWrites: number;
+    };
+
+    expect(writeReport.batchId).toBe('phys_discovery_v1');
+    expect(writeReport.dryRun).toBe(false);
+    expect(writeReport.validated).toBeGreaterThan(0);
+    expect(writeReport.staged).toBe(writeReport.validated);
+    expect(writeReport.dbWrites).toBe(writeReport.staged);
+    expect(writeReport.skippedDuplicates).toBe(0);
+
+    for (const row of stored.values()) {
+      expect(row.batch_id).toBe('phys_discovery_v1');
+      expect(row.is_active).toBe(false);
+      expect(row.is_published).toBe(false);
+      expect(row.retired_at).toBeNull();
+    }
+
+    // Re-run with fresh stateStore hits ON CONFLICT (content_hash) DO NOTHING
+    const dupReport = (await runBatchActionCli(
+      ['factory', 'discover', '--exam', 'tahsili', '--section', 'physics', '--limit', '2', '--write', '--batch', 'phys_discovery_v1'],
+      {
+        fetchFn: fetchMock,
+        env: fakeEnv,
+        rateLimitMs: 0,
+        supabaseAdapter: mockAdapter,
+        log: () => {},
+      }
+    )) as { staged: number; skippedDuplicates: number; dbWrites: number };
+
+    expect(dupReport.staged).toBe(0);
+    expect(dupReport.dbWrites).toBe(0);
+    expect(dupReport.skippedDuplicates).toBe(writeReport.staged);
+  });
+
+  it('maps all Tahsili physics factory slugs to exact live slugs (Newton->c05, friction->c06, gravity->c07, fluids->c25/c26) and quarantines unmapped slugs without crashing the batch', async () => {
+    expect(PHYSICS_FACTORY_TO_LIVE_SLUG_MAP.length).toBeGreaterThanOrEqual(41);
+    expect(resolveLiveSkillSlug('phys_10_01')).toBe('tahsili-physics_c36');
+    expect(resolveLiveSkillSlug('phys_10_02')).toBe('tahsili-phys_10_04');
+    expect(resolveLiveSkillSlug('phys_10_04')).toBe('tahsili-physics_c05'); // Newton -> c05
+    expect(resolveLiveSkillSlug('phys_10_05')).toBe('tahsili-physics_c06'); // friction/forces 2D -> c06
+    expect(resolveLiveSkillSlug('phys_10_06')).toBe('tahsili-physics_c37'); // projectile -> c37
+    expect(resolveLiveSkillSlug('phys_11_01')).toBe('tahsili-physics_c07'); // circular/gravity -> c07
+    expect(resolveLiveSkillSlug('phys_11_02')).toBe('tahsili-physics_c38'); // rotational -> c38
+    expect(resolveLiveSkillSlug('phys_11_03')).toBe('tahsili-physics_c08'); // momentum -> c08
+    expect(resolveLiveSkillSlug('phys_11_04')).toBe('tahsili-phys_11_03'); // work/energy/machines -> phys_11_03
+    expect(resolveLiveSkillSlug('phys_11_05')).toBe('tahsili-physics_c10'); // mechanical energy -> c10
+    expect(resolveLiveSkillSlug('phys_11_06')).toBe('tahsili-physics_c11'); // thermodynamics/heat -> c11
+    expect(resolveLiveSkillSlug('phys_11_07')).toBe('tahsili-physics_c25'); // static fluids -> c25
+    expect(resolveLiveSkillSlug('phys_bernoulli')).toBe('tahsili-physics_c26'); // Bernoulli fluids -> c26
+    expect(resolveLiveSkillSlug('phys_11_09')).toBe('tahsili-physics_c12'); // waves -> c12
+    expect(resolveLiveSkillSlug('phys_11_10')).toBe('tahsili-physics_c13'); // sound -> c13
+    expect(resolveLiveSkillSlug('phys_12_01')).toBe('tahsili-physics_c14'); // light/mirrors -> c14
+    expect(resolveLiveSkillSlug('phys_12_02')).toBe('tahsili-physics_c14'); // mirrors -> c14
+    expect(resolveLiveSkillSlug('phys_12_03')).toBe('tahsili-physics_c15'); // refraction/lenses -> c15
+    expect(resolveLiveSkillSlug('phys_12_04')).toBe('tahsili-physics_c15'); // lenses -> c15
+    expect(resolveLiveSkillSlug('phys_12_05')).toBe('tahsili-physics_c16'); // interference -> c16
+    expect(resolveLiveSkillSlug('phys_12_08')).toBe('tahsili-physics_c20'); // current/resistance -> c20
+    expect(resolveLiveSkillSlug('phys_12_09')).toBe('tahsili-physics_c21'); // circuits/Kirchhoff -> c21
+    expect(resolveLiveSkillSlug('phys_12_13')).toBe('tahsili-physics_c33'); // photoelectric -> c33
+    expect(resolveLiveSkillSlug('phys_quantum_atom')).toBe('tahsili-phys_12_08'); // quantum/atom -> phys_12_08
+
+    // Title-based live fallback matching works even if live slug differs
+    const titleMatched = matchLiveSkillRecord('phys_12_08', [
+      { id: 'uuid-live-ohm', slug: 'tahsili-physics_custom_ohm', title_ar: 'التيار الكهربائي وقانون أوم' },
+    ]);
+    expect(titleMatched).toEqual({ id: 'uuid-live-ohm', slug: 'tahsili-physics_custom_ohm' });
+
+    // Unmapped slug quarantines ONLY that question and NEVER crashes the batch
+    const stored: StagingQuestionRow[] = [];
+    const partialAdapter: SupabaseAdminAdapter = {
+      async resolveIdsBySlugs() {
+        return {
+          examIdBySlug: { tahsili: 'uuid-exam-tahsili' },
+          sectionIdBySlug: { 'tahsili-physics': 'uuid-sec-physics' },
+          skillIdBySlug: { 'tahsili-physics_c12': 'uuid-skill-c12' }, // phys_unknown missing!
+        };
+      },
+      async insertStagingRowsOnConflictIgnore(rows) {
+        stored.push(...rows);
+        return { insertedCount: rows.length, skippedDuplicateCount: 0 };
+      },
+      async publishBatchRows() {
+        return 0;
+      },
+      async rollbackBatchRows() {
+        return 0;
+      },
+      async getBatchVisibilityCounts(batchId) {
+        return { batchId, totalInBatch: stored.length, visibleCount: 0, hiddenCount: stored.length };
+      },
+    };
+
+    const goodCard = (await generateOriginalSiblingWithRetry(
+      {
+        rawId: 'good-wave',
+        provenance: { sourceId: 's', sourceType: 'telegram', sourceName: 't', sourceRef: 'r', retrievedAt: '2026-12-27T00:00:00Z' },
+        stem: 'موجة ترددها 5 هرتز وطول موجي 2 متر',
+        options: {},
+      },
+      { seedIndex: 0, env: {} }
+    )).card;
+    const unmappedCard = { ...goodCard, rawId: 'bad-unmapped', skillSlug: 'phys_99_unknown', contentHash: 'hash-unmapped' };
+
+    const items: ProcessedItem[] = [
+      {
+        card: goodCard,
+        validation: { valid: true, issues: [] },
+        solveGate: { status: 'verified', solvedOption: 'A', keyOption: 'A', solverName: 'test', reason: 'ok' },
+        status: 'staged_ready',
+      },
+      {
+        card: unmappedCard,
+        validation: { valid: true, issues: [] },
+        solveGate: { status: 'verified', solvedOption: 'A', keyOption: 'A', solverName: 'test', reason: 'ok' },
+        status: 'staged_ready',
+      },
+    ];
+
+    const res = await writeStagingToSupabase('phys_partial_batch', items, {
+      write: true,
+      env: { SUPABASE_URL: 'https://mock.supabase.invalid', SUPABASE_SERVICE_ROLE_KEY: 'mock' },
+      adapter: partialAdapter,
+    });
+
+    expect(res.insertedCount).toBe(1);
+    expect(res.quarantinedUnmapped).toHaveLength(1);
+    expect(res.quarantinedUnmapped[0].factorySlug).toBe('phys_99_unknown');
+    expect(stored[0].skill_id).toBe('uuid-skill-c12');
+  });
+
+  it('formats plain PostgREST error objects into structured JSON with message, code, details, hint, status, stackTop (never [object Object])', () => {
+    const rawPostgrestErr = {
+      message: 'column "diagram_svg" of relation "questions" does not exist',
+      code: '42703',
+      details: 'Key column mismatch on insert payload',
+      hint: 'Check public.questions schema columns',
+      status: 400,
+    };
+
+    const formatted = formatStructuredError(rawPostgrestErr, 'insert_staging_questions');
+    expect(formatted.message).toContain('diagram_svg');
+    expect(formatted.code).toBe('42703');
+    expect(formatted.details).toContain('mismatch');
+    expect(formatted.hint).toContain('public.questions');
+    expect(formatted.status).toBe(400);
+    expect(formatted.operation).toBe('insert_staging_questions');
+
+    const wrapped = new SupabaseWriteError('insert_staging_questions', rawPostgrestErr);
+    const jsonStr = JSON.stringify(wrapped.toJSON());
+    expect(jsonStr).not.toContain('[object Object]');
+    expect(wrapped.toJSON().stackTop).toContain('SupabaseWriteError');
+  });
+
+  it('pre-queries existing content_hash for partial unique index and skips 23505 race duplicates row-by-row', async () => {
+    const makeRow = (hash: string): StagingQuestionRow => ({
+      exam_id: 'e1',
+      section_id: 's1',
+      skill_id: 'k1',
+      subject: 'physics',
+      grade_level: 11,
+      concept_id: null,
+      cognitive_mode: 'apply',
+      question_type: 'mcq',
+      difficulty_level: 2,
+      target_time_sec: 68,
+      stem_ar: `stem-${hash}`,
+      option_a: 'A',
+      option_b: 'B',
+      option_c: 'C',
+      option_d: 'D',
+      correct_option: 'A',
+      explanation_ar: 'exp',
+      core_solution: 'exp',
+      trigger_hint: 'hint',
+      distractor_map: { B: 'b', C: 'c', D: 'd' },
+      media_rel_path: null,
+      diagram_svg: null,
+      batch_id: 'phys_discovery_v1',
+      is_active: false,
+      is_published: false,
+      retired_at: null,
+      content_hash: hash,
+    });
+
+    // h1 already exists in DB, h2 hits 23505 race condition during insert, h3 succeeds
+    const insertedHashes: string[] = [];
+    const res = await insertStagingRowsWithPartialIndexDedup(
+      [makeRow('h1'), makeRow('h2'), makeRow('h3'), makeRow('h3')],
+      {
+        async findExistingHashes() {
+          return new Set(['h1']);
+        },
+        async insertBatch() {
+          return {
+            insertedCount: 0,
+            error: { code: '23505', message: 'duplicate key value violates unique constraint "uq_questions_content_hash"' },
+          };
+        },
+        async insertSingle(row) {
+          if (row.content_hash === 'h2') {
+            return { inserted: false, error: { code: '23505', message: 'race duplicate' } };
+          }
+          insertedHashes.push(row.content_hash);
+          return { inserted: true, error: null };
+        },
+      }
+    );
+
+    expect(insertedHashes).toEqual(['h3']);
+    expect(res.insertedCount).toBe(1);
+    expect(res.skippedDuplicateCount).toBe(3); // 1 intra-batch (h3), 1 pre-queried (h1), 1 race 23505 (h2)
   });
 });

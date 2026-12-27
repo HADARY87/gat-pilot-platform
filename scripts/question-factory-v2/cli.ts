@@ -12,6 +12,7 @@ import {
   type DiscoveryStateStore,
 } from './discovery/autonomousDiscover';
 import {
+  formatStructuredError,
   publishBatchById,
   rollbackBatchById,
   type SupabaseAdminAdapter,
@@ -274,7 +275,9 @@ export async function runBatchActionCli(
     let exam: ExamKey = 'tahsili';
     let section = 'physics';
     let limit = 20;
-    let dryRun = false;
+    let dryRun = true;
+    let write = false;
+    let batchId = '';
     let verbose = false;
     for (let i = 1; i < args.length; i += 1) {
       const tok = args[i];
@@ -287,14 +290,21 @@ export async function runBatchActionCli(
       } else if (tok === '--limit' && args[i + 1]) {
         limit = Number.parseInt(args[i + 1], 10) || 20;
         i += 1;
+      } else if (tok === '--batch' && args[i + 1]) {
+        batchId = args[i + 1];
+        i += 1;
+      } else if (tok === '--write') {
+        write = true;
+        dryRun = false;
       } else if (tok === '--dry-run') {
         dryRun = true;
+        write = false;
       } else if (tok === '--verbose') {
         verbose = true;
       }
     }
     const report = await runAutonomousDiscovery(
-      { exam, section, limit, dryRun, verbose },
+      { exam, section, limit, dryRun, write, batchId: batchId || undefined, verbose },
       {
         fetchFn: deps.fetchFn,
         sleepFn: deps.sleepFn,
@@ -302,6 +312,7 @@ export async function runBatchActionCli(
         rateLimitMs: deps.rateLimitMs,
         registry: deps.registry,
         coverageTargets: deps.coverageTargets,
+        supabaseAdapter: deps.supabaseAdapter,
         stateStore: deps.discoveryStateStore,
         verboseLog: deps.verboseLog,
       }
@@ -315,7 +326,7 @@ export async function runBatchActionCli(
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runBatchActionCli(process.argv.slice(2)).catch((err: unknown) => {
-    console.error(err instanceof Error ? err.message : String(err));
+    console.error(JSON.stringify({ error: formatStructuredError(err) }, null, 2));
     process.exitCode = 1;
   });
 }

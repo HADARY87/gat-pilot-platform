@@ -1,5 +1,79 @@
 import type { DeviceQaGateResult } from './deviceQaGate';
+import { matchLiveSkillRecord, resolveLiveSkillSlug } from './liveSkillSlugMap';
 import type { ExamKey, ProcessedItem, StagingQuestionRow } from './types';
+
+export interface StructuredErrorPayload {
+  message: string;
+  code: string | null;
+  details: string | null;
+  hint: string | null;
+  status: number | null;
+  operation?: string | null;
+  stackTop: string | null;
+}
+
+export class SupabaseWriteError extends Error {
+  readonly code: string | null;
+  readonly details: string | null;
+  readonly hint: string | null;
+  readonly status: number | null;
+  readonly operation: string;
+
+  constructor(operation: string, rawErr: unknown) {
+    const formatted = formatStructuredError(rawErr, operation);
+    super(formatted.message);
+    this.name = 'SupabaseWriteError';
+    this.operation = operation;
+    this.code = formatted.code;
+    this.details = formatted.details;
+    this.hint = formatted.hint;
+    this.status = formatted.status;
+  }
+
+  toJSON(): StructuredErrorPayload {
+    return formatStructuredError(this, this.operation);
+  }
+}
+
+export function formatStructuredError(
+  err: unknown,
+  operation?: string
+): StructuredErrorPayload {
+  if (err && typeof err === 'object') {
+    const rec = err as Record<string, unknown>;
+    const message =
+      typeof rec.message === 'string' && rec.message.trim()
+        ? rec.message
+        : err instanceof Error
+          ? err.message
+          : JSON.stringify(rec);
+    const code = rec.code !== undefined && rec.code !== null ? String(rec.code) : null;
+    const details = rec.details !== undefined && rec.details !== null ? String(rec.details) : null;
+    const hint = rec.hint !== undefined && rec.hint !== null ? String(rec.hint) : null;
+    const status = typeof rec.status === 'number' ? rec.status : null;
+    const op =
+      operation ?? (typeof rec.operation === 'string' ? rec.operation : null);
+    const stackRaw = typeof rec.stack === 'string' ? rec.stack : err instanceof Error ? err.stack : null;
+    const stackTop = stackRaw
+      ? stackRaw
+          .split(/\r?\n/)
+          .slice(0, 4)
+          .join(' | ')
+      : null;
+
+    return { message, code, details, hint, status, operation: op, stackTop };
+  }
+
+  return {
+    message: String(err),
+    code: null,
+    details: null,
+    hint: null,
+    status: null,
+    operation: operation ?? null,
+    stackTop: null,
+  };
+}
 
 /**
  * Governance protected question IDs (AGENTS.md) — NEVER mutated by batch publish/rollback.
@@ -51,6 +125,7 @@ export interface SupabaseStagingWriteResult {
   insertedCount: number;
   skippedDuplicateCount: number;
   blockedCount: number;
+  quarantinedUnmapped: Array<{ rawId: string; factorySlug: string; mappedLiveSlug: string; reason: string }>;
   previewRows: StagingQuestionRow[];
 }
 
@@ -85,6 +160,76 @@ function defaultSectionSlugForSkill(skillSlug: string): string {
   return 'tahsili-physics';
 }
 
+export interface PartialIndexInsertOps {
+  findExistingHashes(hashes: ReadonlyArray<string>): Promise<ReadonlySet<string>>;
+  insertBatch(rows: ReadonlyArray<StagingQuestionRow>): Promise<{ insertedCount: number; error?: { code?: string; message?: string; details?: string; hint?: string } | null }>;
+  insertSingle(row: StagingQuestionRow): Promise<{ inserted: boolean; error?: { code?: string; message?: string; details?: string; hint?: string } | null }>;
+}
+
+/**
+ * Partial-index-safe staging insert (avoids PostgREST `42P10` on partial unique indexes):
+ * 1) Dedupes intra-batch by `content_hash`
+ * 2) Pre-queries existing `content_hash` rows and filters them out
+ * 3) Runs plain INSERT for remaining rows
+ * 4) On concurrent `23505` race duplicate, falls back to single-row INSERT skipping `23505` rows.
+ */
+export async function insertStagingRowsWithPartialIndexDedup(
+  rows: ReadonlyArray<StagingQuestionRow>,
+  ops: PartialIndexInsertOps
+): Promise<{ insertedCount: number; skippedDuplicateCount: number }> {
+  if (rows.length === 0) return { insertedCount: 0, skippedDuplicateCount: 0 };
+
+  let skippedDuplicateCount = 0;
+  const dedupedMap = new Map<string, StagingQuestionRow>();
+  for (const row of rows) {
+    if (dedupedMap.has(row.content_hash)) {
+      skippedDuplicateCount += 1;
+    } else {
+      dedupedMap.set(row.content_hash, row);
+    }
+  }
+
+  const candidateRows = Array.from(dedupedMap.values());
+  const existingHashes = await ops.findExistingHashes(candidateRows.map((r) => r.content_hash));
+
+  const toInsert: StagingQuestionRow[] = [];
+  for (const row of candidateRows) {
+    if (existingHashes.has(row.content_hash)) {
+      skippedDuplicateCount += 1;
+    } else {
+      toInsert.push(row);
+    }
+  }
+
+  if (toInsert.length === 0) {
+    return { insertedCount: 0, skippedDuplicateCount };
+  }
+
+  const batchRes = await ops.insertBatch(toInsert);
+  if (!batchRes.error) {
+    return { insertedCount: batchRes.insertedCount, skippedDuplicateCount };
+  }
+
+  if (batchRes.error.code !== '23505') {
+    throw new SupabaseWriteError('insert_staging_questions', batchRes.error);
+  }
+
+  // Handle concurrent race duplicate (23505) row-by-row so valid rows still stage cleanly
+  let insertedCount = 0;
+  for (const row of toInsert) {
+    const singleRes = await ops.insertSingle(row);
+    if (!singleRes.error) {
+      if (singleRes.inserted) insertedCount += 1;
+    } else if (singleRes.error.code === '23505') {
+      skippedDuplicateCount += 1;
+    } else {
+      throw new SupabaseWriteError('insert_staging_questions', singleRes.error);
+    }
+  }
+
+  return { insertedCount, skippedDuplicateCount };
+}
+
 export async function createLiveSupabaseAdminAdapter(
   env: Record<string, string | undefined> = process.env
 ): Promise<SupabaseAdminAdapter> {
@@ -94,14 +239,18 @@ export async function createLiveSupabaseAdminAdapter(
 
   return {
     async resolveIdsBySlugs({ examSlugs, sectionSlugs, skillSlugs }) {
-      const [examsRes, sectionsRes, skillsRes] = await Promise.all([
+      const expandedSkillSlugs = Array.from(
+        new Set(skillSlugs.flatMap((s) => [s, resolveLiveSkillSlug(s)]))
+      );
+
+      const [examsRes, sectionsRes, directSkillsRes] = await Promise.all([
         client.from('exams').select('id, slug').in('slug', [...examSlugs]),
         client.from('sections').select('id, slug').in('slug', [...sectionSlugs]),
-        client.from('skills').select('id, slug').in('slug', [...skillSlugs]),
+        client.from('skills').select('id, slug, title_ar, section_id').in('slug', expandedSkillSlugs),
       ]);
-      if (examsRes.error) throw examsRes.error;
-      if (sectionsRes.error) throw sectionsRes.error;
-      if (skillsRes.error) throw skillsRes.error;
+      if (examsRes.error) throw new SupabaseWriteError('resolve_exams', examsRes.error);
+      if (sectionsRes.error) throw new SupabaseWriteError('resolve_sections', sectionsRes.error);
+      if (directSkillsRes.error) throw new SupabaseWriteError('resolve_skills', directSkillsRes.error);
 
       const examIdBySlug: Record<string, string> = {};
       for (const row of examsRes.data ?? []) examIdBySlug[row.slug as string] = row.id as string;
@@ -109,21 +258,76 @@ export async function createLiveSupabaseAdminAdapter(
       const sectionIdBySlug: Record<string, string> = {};
       for (const row of sectionsRes.data ?? []) sectionIdBySlug[row.slug as string] = row.id as string;
 
+      const sectionIds = Object.values(sectionIdBySlug);
+      let allSectionSkills: Array<{ id: string; slug: string; title_ar?: string | null }> = (
+        directSkillsRes.data ?? []
+      ).map((r) => ({
+        id: r.id as string,
+        slug: r.slug as string,
+        title_ar: (r.title_ar as string | null) ?? null,
+      }));
+
+      if (sectionIds.length > 0) {
+        const secSkillsRes = await client
+          .from('skills')
+          .select('id, slug, title_ar')
+          .in('section_id', sectionIds);
+        if (!secSkillsRes.error && secSkillsRes.data) {
+          allSectionSkills = secSkillsRes.data.map((r) => ({
+            id: r.id as string,
+            slug: r.slug as string,
+            title_ar: (r.title_ar as string | null) ?? null,
+          }));
+        }
+      }
+
       const skillIdBySlug: Record<string, string> = {};
-      for (const row of skillsRes.data ?? []) skillIdBySlug[row.slug as string] = row.id as string;
+      for (const row of allSectionSkills) {
+        skillIdBySlug[row.slug] = row.id;
+      }
+      for (const factorySlug of skillSlugs) {
+        const matched = matchLiveSkillRecord(factorySlug, allSectionSkills);
+        if (matched) {
+          skillIdBySlug[factorySlug] = matched.id;
+          skillIdBySlug[matched.slug] = matched.id;
+        }
+      }
 
       return { examIdBySlug, sectionIdBySlug, skillIdBySlug };
     },
 
     async insertStagingRowsOnConflictIgnore(rows) {
-      if (rows.length === 0) return { insertedCount: 0, skippedDuplicateCount: 0 };
-      const { data, error } = await client
-        .from('questions')
-        .upsert([...rows], { onConflict: 'content_hash', ignoreDuplicates: true })
-        .select('id');
-      if (error) throw error;
-      const insertedCount = (data ?? []).length;
-      return { insertedCount, skippedDuplicateCount: rows.length - insertedCount };
+      return insertStagingRowsWithPartialIndexDedup(rows, {
+        async findExistingHashes(hashes) {
+          if (hashes.length === 0) return new Set<string>();
+          const { data, error } = await client
+            .from('questions')
+            .select('content_hash')
+            .in('content_hash', [...hashes]);
+          if (error) throw new SupabaseWriteError('precheck_existing_content_hash', error);
+          return new Set(
+            (data ?? [])
+              .map((r) => (r.content_hash as string | null) ?? '')
+              .filter(Boolean)
+          );
+        },
+        async insertBatch(batchRows) {
+          const { data, error } = await client
+            .from('questions')
+            .insert([...batchRows])
+            .select('id');
+          if (error) return { insertedCount: 0, error };
+          return { insertedCount: (data ?? []).length, error: null };
+        },
+        async insertSingle(row) {
+          const { data, error } = await client
+            .from('questions')
+            .insert(row)
+            .select('id');
+          if (error) return { inserted: false, error };
+          return { inserted: (data ?? []).length > 0, error: null };
+        },
+      });
     },
 
     async publishBatchRows(batchId, protectedIds) {
@@ -133,7 +337,7 @@ export async function createLiveSupabaseAdminAdapter(
         .eq('batch_id', batchId)
         .not('id', 'in', `(${protectedIds.join(',')})`)
         .select('id');
-      if (error) throw error;
+      if (error) throw new SupabaseWriteError('publish_batch_questions', error);
       return (data ?? []).length;
     },
 
@@ -144,7 +348,7 @@ export async function createLiveSupabaseAdminAdapter(
         .eq('batch_id', batchId)
         .not('id', 'in', `(${protectedIds.join(',')})`)
         .select('id');
-      if (error) throw error;
+      if (error) throw new SupabaseWriteError('rollback_batch_questions', error);
       return (data ?? []).length;
     },
 
@@ -153,7 +357,7 @@ export async function createLiveSupabaseAdminAdapter(
         .from('questions')
         .select('id, is_active, is_published, retired_at')
         .eq('batch_id', batchId);
-      if (error) throw error;
+      if (error) throw new SupabaseWriteError('verify_batch_visibility', error);
       const rows = data ?? [];
       const visibleCount = rows.filter(
         (r) => r.is_active === true && r.is_published === true && r.retired_at === null
@@ -200,16 +404,35 @@ export async function writeStagingToSupabase(
       };
 
   const previewRows: StagingQuestionRow[] = [];
+  const quarantinedUnmapped: Array<{
+    rawId: string;
+    factorySlug: string;
+    mappedLiveSlug: string;
+    reason: string;
+  }> = [];
+
   for (const item of readyItems) {
     const examSlug = examSlugFn(item.card.subject);
     const sectionSlug = sectionSlugFn(item.card.skillSlug);
+    const mappedLiveSlug = resolveLiveSkillSlug(item.card.skillSlug);
     const examId = resolved.examIdBySlug[examSlug];
     const sectionId = resolved.sectionIdBySlug[sectionSlug];
-    const skillId = resolved.skillIdBySlug[item.card.skillSlug];
+    const skillId = resolved.skillIdBySlug[item.card.skillSlug] ?? resolved.skillIdBySlug[mappedLiveSlug];
 
-    if (!examId) throw new Error(`Unresolved live exam slug: '${examSlug}'`);
-    if (!sectionId) throw new Error(`Unresolved live section slug: '${sectionSlug}'`);
-    if (!skillId) throw new Error(`Unresolved live skill slug: '${item.card.skillSlug}'`);
+    if (!examId || !sectionId || !skillId) {
+      const missing = !examId
+        ? `exam '${examSlug}'`
+        : !sectionId
+          ? `section '${sectionSlug}'`
+          : `skill '${item.card.skillSlug}' (mapped '${mappedLiveSlug}')`;
+      quarantinedUnmapped.push({
+        rawId: item.card.rawId,
+        factorySlug: item.card.skillSlug,
+        mappedLiveSlug,
+        reason: `UNMAPPED_LIVE_SLUG: unresolved ${missing}`,
+      });
+      continue;
+    }
 
     previewRows.push({
       exam_id: examId,
@@ -242,6 +465,8 @@ export async function writeStagingToSupabase(
     });
   }
 
+  const totalBlocked = blockedCount + quarantinedUnmapped.length;
+
   if (!write) {
     return {
       batchId,
@@ -249,7 +474,8 @@ export async function writeStagingToSupabase(
       dbWrites: 0,
       insertedCount: 0,
       skippedDuplicateCount: 0,
-      blockedCount,
+      blockedCount: totalBlocked,
+      quarantinedUnmapped,
       previewRows,
     };
   }
@@ -261,7 +487,8 @@ export async function writeStagingToSupabase(
     dbWrites: writeRes.insertedCount,
     insertedCount: writeRes.insertedCount,
     skippedDuplicateCount: writeRes.skippedDuplicateCount,
-    blockedCount,
+    blockedCount: totalBlocked,
+    quarantinedUnmapped,
     previewRows,
   };
 }
