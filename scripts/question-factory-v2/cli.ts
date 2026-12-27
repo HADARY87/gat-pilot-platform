@@ -8,11 +8,15 @@ import { extractDraftCards } from './extraction';
 import { GOLDEN_SET_COVERAGE_TARGETS } from './fixtures/goldenSet30';
 import { DEFAULT_FIXTURE_SOURCES, SourceRegistry } from './sourceRegistry';
 import {
+  runAutonomousDiscovery,
+  type DiscoveryStateStore,
+} from './discovery/autonomousDiscover';
+import {
   publishBatchById,
   rollbackBatchById,
   type SupabaseAdminAdapter,
 } from './supabaseStagingWriter';
-import type { CoverageTarget, QuestionCard, RawIntakeItem, SourceRegistryEntry } from './types';
+import type { CoverageTarget, ExamKey, QuestionCard, RawIntakeItem, SourceRegistryEntry } from './types';
 import { validateQuestionCard } from './validators';
 
 export interface FactoryCliArgs {
@@ -50,7 +54,10 @@ export interface FactoryCliDeps {
   env?: Record<string, string | undefined>;
   readTelegramExport?: (filePath: string) => TelegramChannelExport;
   supabaseAdapter?: SupabaseAdminAdapter;
+  discoveryStateStore?: DiscoveryStateStore;
+  rateLimitMs?: number;
   log?: (line: string) => void;
+  verboseLog?: (line: string) => void;
 }
 
 export function parseFactoryCliArgs(argv: ReadonlyArray<string>): FactoryCliArgs {
@@ -261,6 +268,46 @@ export async function runBatchActionCli(
     });
     log(JSON.stringify(res, null, 2));
     return res;
+  }
+
+  if (cmd === 'discover') {
+    let exam: ExamKey = 'tahsili';
+    let section = 'physics';
+    let limit = 20;
+    let dryRun = false;
+    let verbose = false;
+    for (let i = 1; i < args.length; i += 1) {
+      const tok = args[i];
+      if (tok === '--exam' && args[i + 1]) {
+        exam = args[i + 1] as ExamKey;
+        i += 1;
+      } else if (tok === '--section' && args[i + 1]) {
+        section = args[i + 1];
+        i += 1;
+      } else if (tok === '--limit' && args[i + 1]) {
+        limit = Number.parseInt(args[i + 1], 10) || 20;
+        i += 1;
+      } else if (tok === '--dry-run') {
+        dryRun = true;
+      } else if (tok === '--verbose') {
+        verbose = true;
+      }
+    }
+    const report = await runAutonomousDiscovery(
+      { exam, section, limit, dryRun, verbose },
+      {
+        fetchFn: deps.fetchFn,
+        sleepFn: deps.sleepFn,
+        env: deps.env,
+        rateLimitMs: deps.rateLimitMs,
+        registry: deps.registry,
+        coverageTargets: deps.coverageTargets,
+        stateStore: deps.discoveryStateStore,
+        verboseLog: deps.verboseLog,
+      }
+    );
+    log(JSON.stringify(report, null, 2));
+    return report;
   }
 
   return runFactoryCli(argv, deps);

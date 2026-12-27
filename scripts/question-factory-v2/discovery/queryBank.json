@@ -1,0 +1,56 @@
+{
+  "defaultYear": 2026,
+  "arabicModifiers": ["شرح", "تجميعات", "أسئلة", "تسريبات", "كويز"],
+  "englishModifiers": ["explained", "practice questions", "quiz", "mock test"],
+  "exams": {
+    "gat": {
+      "quant": [
+        { "skillSlug": "quant-powers", "nameAr": "الأسس والقوى قدرات كمي", "nameEn": "GAT quantitative exponents powers" },
+        { "skillSlug": "quant-percentages", "nameAr": "النسبة المئوية قدرات كمي", "nameEn": "GAT quantitative percentages" },
+        { "skillSlug": "quant-shaded-areas", "nameAr": "المساحة المظللة قدرات كمي", "nameEn": "GAT shaded area geometry" },
+        { "skillSlug": "quant-triangles-pythagoras", "nameAr": "المثلثات وفيثاغورس قدرات كمي", "nameEn": "GAT triangles pythagoras" },
+        { "skillSlug": "quant-charts-graphs", "nameAr": "الرسوم البيانية قدرات كمي", "nameEn": "GAT charts graphs" }
+      ],
+      "verbal": [
+        { "skillSlug": "gat-analogy", "nameAr": "التناظر اللفظي قدرات", "nameEn": "GAT verbal analogy" },
+        { "skillSlug": "gat-contextual-error", "nameAr": "الخطأ السياقي قدرات", "nameEn": "GAT contextual error" },
+        { "skillSlug": "gat-sentence-completion", "nameAr": "إكمال الجمل قدرات", "nameEn": "GAT sentence completion" }
+      ]
+    },
+    "step": {
+      "grammar": [
+        { "skillSlug": "step-grammar-core", "nameAr": "قواعد ستيب STEP", "nameEn": "STEP English grammar conditionals tenses" }
+      ],
+      "reading": [
+        { "skillSlug": "step-reading-core", "nameAr": "استيعاب المقروء ستيب STEP", "nameEn": "STEP reading comprehension passage" }
+      ],
+      "listening": [
+        { "skillSlug": "step-listening-core", "nameAr": "فهم المسموع ستيب STEP", "nameEn": "STEP listening comprehension" }
+      ],
+      "compositional": [
+        { "skillSlug": "step-compositional-core", "nameAr": "التحليل الكتابي ستيب STEP", "nameEn": "STEP compositional analysis punctuation cohesion" }
+      ]
+    },
+    "tahsili": {
+      "math": [
+        { "skillSlug": "math_11_01", "nameAr": "الدوال والرسوم البيانية تحصيلي رياضيات", "nameEn": "Tahsili math functions graphs" },
+        { "skillSlug": "math_12_01", "nameAr": "التفاضل والهندسة تحصيلي رياضيات", "nameEn": "Tahsili math geometry calculus" }
+      ],
+      "physics": [
+        { "skillSlug": "phys_11_09", "nameAr": "خصائص الموجات تحصيلي فيزياء", "nameEn": "Tahsili physics waves wavelength" },
+        { "skillSlug": "phys_11_10", "nameAr": "الصوت وتأثير دوبلر تحصيلي فيزياء", "nameEn": "Tahsili physics sound doppler" },
+        { "skillSlug": "phys_12_01", "nameAr": "أساسيات الضوء والاستقطاب تحصيلي فيزياء", "nameEn": "Tahsili physics light polarization" },
+        { "skillSlug": "phys_12_02", "nameAr": "المرايا والانعكاس تحصيلي فيزياء", "nameEn": "Tahsili physics mirrors reflection" },
+        { "skillSlug": "phys_12_04", "nameAr": "العدسات المحدبة والمقعرة تحصيلي فيزياء", "nameEn": "Tahsili physics convex concave lenses" },
+        { "skillSlug": "phys_12_05", "nameAr": "التداخل والحيود شقي يونج تحصيلي فيزياء", "nameEn": "Tahsili physics interference diffraction" },
+        { "skillSlug": "phys_12_08", "nameAr": "الدوائر الكهربائية وقانون أوم تحصيلي فيزياء", "nameEn": "Tahsili physics circuits ohm law" }
+      ],
+      "chemistry": [
+        { "skillSlug": "chem_10_03", "nameAr": "المعادلات الكيميائية والمول تحصيلي كيمياء", "nameEn": "Tahsili chemistry equations mole" }
+      ],
+      "biology": [
+        { "skillSlug": "bio_10_01", "nameAr": "الخلية والوراثة تحصيلي أحياء", "nameEn": "Tahsili biology cell genetics" }
+      ]
+    }
+  }
+}
