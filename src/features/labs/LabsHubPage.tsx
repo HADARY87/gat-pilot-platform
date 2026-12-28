@@ -16,6 +16,7 @@ import {
   type BackNavState,
 } from '../../lib/backNavigation';
 import { REGISTERED_SKILL_LABS } from '../quiz-engine/labs/registry';
+import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
 import { LabVisualPreview } from '../quiz-engine/labs/LabVisualPreview';
 import {
   getInitialLabValues,
@@ -50,6 +51,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
   const [showRule, setShowRule] = useState(false);
   const [predictionChoice, setPredictionChoice] = useState<number | null>(null);
   const [selectedCheckIndex, setSelectedCheckIndex] = useState<number | null>(null);
+  const [attemptSeed, setAttemptSeed] = useState(0);
 
   const controlsLocked = Boolean(lab.prediction && predictionChoice === null);
 
@@ -67,11 +69,25 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
 
   const output = useMemo(() => {
     try {
-      return lab.compute(values);
+      const raw = lab.compute(values);
+      if (!raw?.checkQuestion) return raw;
+      const shuffled = shuffleOptionsDeterministic(
+        raw.checkQuestion.options,
+        raw.checkQuestion.correctIndex,
+        `${lab.id}|attempt:${attemptSeed}|${raw.checkQuestion.promptAr}`
+      );
+      return {
+        ...raw,
+        checkQuestion: {
+          ...raw.checkQuestion,
+          options: shuffled.options,
+          correctIndex: shuffled.correctIndex,
+        },
+      };
     } catch {
       return null;
     }
-  }, [lab, values]);
+  }, [lab, values, attemptSeed]);
 
   const isChallengeSolved = useMemo(() => {
     if (!extras) return false;
@@ -125,7 +141,11 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setValues(getInitialLabValues(lab))}
+            onClick={() => {
+              setValues(getInitialLabValues(lab));
+              setSelectedCheckIndex(null);
+              setAttemptSeed((s) => s + 1);
+            }}
             className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition active:scale-[0.98] hover:bg-slate-100"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

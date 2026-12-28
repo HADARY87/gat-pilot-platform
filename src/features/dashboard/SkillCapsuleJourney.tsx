@@ -598,29 +598,54 @@ export function SkillCapsuleJourney({
 
   const hasMoreSectionSkills = sectionSkills.length > axisScopedSkills.length || showAllSectionSkills;
 
+  const capsuleStateKey = `capsule_state:${examSlug.toLowerCase()}:${skill.id}`;
+  const foundationScrollKey = `capsule_scroll:${examSlug.toLowerCase()}:${skill.id}:foundation`;
+
+  const getSavedCapsule = (key: string): SavedCapsuleState | null => {
+    const saved = readViewState<SavedCapsuleState>(key);
+    return saved && Array.isArray(saved.questions) && saved.questions.length > 0 ? saved : null;
+  };
+
   const workedExampleFocusRef = useRef<HTMLDivElement | null>(null);
   const [stage, setStage] = useState<'foundation' | 'questions' | 'done'>(initialStage);
-  const [questions, setQuestions] = useState<PublicQuestion[]>([]);
-  const [session, setSession] = useState<QuizSession | null>(null);
+  const [questions, setQuestions] = useState<PublicQuestion[]>(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.questions ?? []) : []
+  );
+  const [session, setSession] = useState<QuizSession | null>(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.session ?? null) : null
+  );
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
 
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOption, setSelectedOption] = useState<OptionKey | null>(null);
+  const [currentIdx, setCurrentIdx] = useState(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.currentIdx ?? 0) : 0
+  );
+  const [selectedOption, setSelectedOption] = useState<OptionKey | null>(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.selectedOption ?? null) : null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<SubmitAnswerResult | null>(null);
-  const [quickTrick, setQuickTrick] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<SubmitAnswerResult | null>(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.feedback ?? null) : null
+  );
+  const [quickTrick, setQuickTrick] = useState<string | null>(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.quickTrick ?? null) : null
+  );
   const [showReplayVideo, setShowReplayVideo] = useState(false);
 
-  const [correctCount, setCorrectCount] = useState(0);
-  const [missedCount, setMissedCount] = useState(0);
-  const [totalTimeSec, setTotalTimeSec] = useState(0);
+  const [correctCount, setCorrectCount] = useState(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.correctCount ?? 0) : 0
+  );
+  const [missedCount, setMissedCount] = useState(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.missedCount ?? 0) : 0
+  );
+  const [totalTimeSec, setTotalTimeSec] = useState(() =>
+    initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.totalTimeSec ?? 0) : 0
+  );
   const [questionStartMs, setQuestionStartMs] = useState<number>(() => Date.now());
   const [isFlexCardOpen, setIsFlexCardOpen] = useState(false);
-
-  const capsuleStateKey = `capsule_state:${examSlug.toLowerCase()}:${skill.id}`;
-  const foundationScrollKey = `capsule_scroll:${examSlug.toLowerCase()}:${skill.id}:foundation`;
+  const prevSkillIdRef = useRef<string>(skill.id);
+  const prevStageRef = useRef<'foundation' | 'questions'>(initialStage);
 
   function persistCapsuleState(customScrollY?: number) {
     if (questions.length === 0) return;
@@ -646,16 +671,21 @@ export function SkillCapsuleJourney({
 
   // Sync stage cleanly with URL-driven initialStage and restore preserved state when returning from Lab / Back
   useEffect(() => {
+    const skillChanged = prevSkillIdRef.current !== skill.id;
+    const stageChanged = prevStageRef.current !== initialStage;
+    prevSkillIdRef.current = skill.id;
+    prevStageRef.current = initialStage;
+
     setStage(initialStage);
     setIsAxisNavOpen(false);
     setShowAllSectionSkills(false);
-    setLoadError(null);
-    setIsLoadingQuestions(false);
     setShowReplayVideo(false);
 
     if (initialStage === 'questions') {
-      const saved = readViewState<SavedCapsuleState>(capsuleStateKey);
-      if (saved && Array.isArray(saved.questions) && saved.questions.length > 0) {
+      const saved = getSavedCapsule(capsuleStateKey);
+      if (saved) {
+        setLoadError(null);
+        setIsLoadingQuestions(false);
         setQuestions(saved.questions);
         setSession(saved.session ?? null);
         setCurrentIdx(Math.max(0, Math.min(saved.questions.length - 1, saved.currentIdx ?? 0)));
@@ -669,25 +699,44 @@ export function SkillCapsuleJourney({
         scheduleScrollRestore(saved.scrollY ?? null);
         return;
       }
+      if (skillChanged || stageChanged) {
+        setLoadError(null);
+        setIsLoadingQuestions(false);
+        setQuestions([]);
+        setSession(null);
+        setCurrentIdx(0);
+        setSelectedOption(null);
+        setFeedback(null);
+        setQuickTrick(null);
+        setCorrectCount(0);
+        setMissedCount(0);
+        setTotalTimeSec(0);
+        setQuestionStartMs(Date.now());
+      }
+      return;
     }
 
     if (initialStage === 'foundation') {
+      setIsLoadingQuestions(false);
       const savedScroll = readNavScroll(foundationScrollKey);
       if (savedScroll !== null && savedScroll > 0) {
         scheduleScrollRestore(savedScroll);
       }
+      // Only reset question state when switching to a DIFFERENT skill; preserve saved questions for quick return!
+      if (skillChanged) {
+        setLoadError(null);
+        setQuestions([]);
+        setSession(null);
+        setCurrentIdx(0);
+        setSelectedOption(null);
+        setFeedback(null);
+        setQuickTrick(null);
+        setCorrectCount(0);
+        setMissedCount(0);
+        setTotalTimeSec(0);
+        setQuestionStartMs(Date.now());
+      }
     }
-
-    setQuestions([]);
-    setSession(null);
-    setCurrentIdx(0);
-    setSelectedOption(null);
-    setFeedback(null);
-    setQuickTrick(null);
-    setCorrectCount(0);
-    setMissedCount(0);
-    setTotalTimeSec(0);
-    setQuestionStartMs(Date.now());
   }, [skill.id, initialStage, stageRequestKey, capsuleStateKey, foundationScrollKey]);
 
   // Continuously persist active capsule question state so browser Back from a Lab restores everything
@@ -713,7 +762,26 @@ export function SkillCapsuleJourney({
       setIsLoadingQuestions(false);
       return;
     }
-    if (questions.length > 0 || loadError) return;
+    if (questions.length > 0 || loadError) {
+      setIsLoadingQuestions(false);
+      return;
+    }
+    // Synchronously check persisted state before issuing any network fetch (prevents mount/back race hang)
+    const saved = getSavedCapsule(capsuleStateKey);
+    if (saved) {
+      setQuestions(saved.questions);
+      setSession(saved.session ?? null);
+      setCurrentIdx(Math.max(0, Math.min(saved.questions.length - 1, saved.currentIdx ?? 0)));
+      setSelectedOption(saved.selectedOption ?? null);
+      setFeedback(saved.feedback ?? null);
+      setQuickTrick(saved.quickTrick ?? null);
+      setCorrectCount(saved.correctCount ?? 0);
+      setMissedCount(saved.missedCount ?? 0);
+      setTotalTimeSec(saved.totalTimeSec ?? 0);
+      setIsLoadingQuestions(false);
+      scheduleScrollRestore(saved.scrollY ?? null);
+      return;
+    }
     let cancelled = false;
 
     async function loadSkillQuestions() {
