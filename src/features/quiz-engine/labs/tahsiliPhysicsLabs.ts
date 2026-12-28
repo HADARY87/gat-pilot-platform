@@ -1305,14 +1305,25 @@ const RAW_TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = [
 
 export const TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = RAW_TAHSILI_PHYSICS_LABS.map((lab) => {
   if (lab.prediction) return lab;
-  const baseChoices = ['تزداد وتظهر فوراً في المشهد', 'تبقى ثابتة لا تتأثر', 'تتلاشى إلى الصفر'];
+  const baseChoices: readonly [string, string, string] = [
+    'تزداد وتظهر فوراً في المشهد',
+    'تبقى ثابتة لا تتأثر',
+    'تتلاشى إلى الصفر',
+  ];
   const shuffled = shuffleOptionsDeterministic(baseChoices, 0, `${lab.id}:prediction`);
+  const choices: readonly [string, string, string] = [
+    shuffled.options[0],
+    shuffled.options[1],
+    shuffled.options[2],
+  ];
+  const correctIndex: 0 | 1 | 2 =
+    shuffled.correctIndex === 1 ? 1 : shuffled.correctIndex === 2 ? 2 : 0;
   return {
     ...lab,
     prediction: {
       promptAr: `قبل تحريك المشهد في «${lab.titleAr}»: إذا ضاعفنا المؤثر الأساسي، كيف تتغير النتيجة الفيزيائية؟`,
-      choices: shuffled.options,
-      correctIndex: shuffled.correctIndex as 0 | 1 | 2,
+      choices,
+      correctIndex,
       revealAr: lab.trapNoteAr,
       actionLabelAr: 'شغّل المحاكاة',
     },
