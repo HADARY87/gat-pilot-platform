@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { DistractorExplanations } from '../../types/domain';
 import { normalizeDistractorMap } from '../../lib/questionRenderGuard';
 import { BiDiSafeText } from '../../components/math/BiDiSafeText';
@@ -63,6 +63,12 @@ export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
     typeof isCorrect === 'boolean'
       ? isCorrect
       : Boolean(result?.is_correct ?? result?.isCorrect);
+
+  const [showFullDetails, setShowFullDetails] = useState(resolvedCorrect);
+
+  useEffect(() => {
+    setShowFullDetails(resolvedCorrect);
+  }, [resolvedCorrect, question?.id, selectedOption]);
 
   const resolvedTrack: 'tahsili' | 'gat' | 'step' =
     track ??
@@ -136,7 +142,7 @@ export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
 
   return (
     <section
-      dir="rtl"
+      dir={resolvedTrack === 'step' ? 'ltr' : 'rtl'}
       aria-label="Answer feedback"
       className="mt-3 w-full min-w-0 rounded-xl border border-emerald-700/50 bg-emerald-950/90 p-3.5 text-sm text-emerald-50 shadow-sm"
     >
@@ -184,7 +190,30 @@ export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
           </div>
         )}
 
-        {coreSolution && (
+        {!resolvedCorrect && orderedDistractors.length > 0 && selectedOption && rawMap[selectedOption]?.trim() && (
+          <div className="flex min-w-0 items-start gap-2 rounded-lg border border-rose-400/50 bg-rose-950/60 px-3 py-2 text-xs text-rose-100">
+            <span
+              dir="ltr"
+              style={{ unicodeBidi: 'isolate' }}
+              className="shrink-0 rounded bg-rose-800/80 px-1.5 py-0.5 font-mono text-[11px] font-bold text-rose-100"
+            >
+              {selectedOption} (اختيارك)
+            </span>
+            <span className="min-w-0 flex-1 leading-relaxed">{isolate(rawMap[selectedOption])}</span>
+          </div>
+        )}
+
+        {(coreSolution || orderedDistractors.length > 0) && !showFullDetails && (
+          <button
+            type="button"
+            onClick={() => setShowFullDetails(true)}
+            className="min-h-[40px] w-full rounded-lg border border-emerald-500/50 bg-emerald-800/40 px-3 py-2 text-xs font-bold text-emerald-100 transition hover:bg-emerald-800/70"
+          >
+            افتح الحل الكامل وبقية الخيارات
+          </button>
+        )}
+
+        {showFullDetails && coreSolution && (
           <div className="w-full min-w-0 rounded-lg border border-emerald-800/50 bg-emerald-900/50 px-3 py-2">
             <dt className="text-xs font-semibold text-emerald-300">
               2. الحل الجوهري
@@ -193,7 +222,7 @@ export const AnswerFeedbackPanel: React.FC<AnswerFeedbackPanelProps> = ({
           </div>
         )}
 
-        {orderedDistractors.length > 0 && (
+        {showFullDetails && orderedDistractors.length > 0 && (
           <div className="w-full min-w-0 rounded-lg border border-emerald-800/50 bg-emerald-900/50 px-3 py-2">
             <dt className="text-xs font-semibold text-emerald-300">
               3. خريطة المشتتات

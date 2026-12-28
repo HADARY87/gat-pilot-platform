@@ -8,7 +8,7 @@ import { stripBidiControlChars } from '../../lib/bidiSanitizer';
  * isolated in `<bdi dir="ltr">` inside RTL Arabic prose.
  */
 const BIDI_TOKEN_RE =
-  /((?:[-−–+]?\d+(?:[.,]\d+)?\s*(?:%|°|cm³|cm²|m\/s²?|m\/s|kg|mol|atm|ohm|Ω|J|V|A|C|N|W|Hz|M))|(?:\d+(?:[.,]\d+)?\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?(?:\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?)*)|(?:<=>|->|=>|<-|⇌|→|←|⇒|⇔))/g;
+  /((?:[-−–+]?\d+(?:[.,]\d+)?\s*(?:%|٪|°|cm³|cm²|m\/s²?|km\/h|kg|mol|atm|ohm|Ω|Pa|Hz|kJ|kW|mA|mL|μC|nC|J|V|A|C|N|W|M|K|L)(?![A-Za-z]))|(?:\d+(?:[.,]\d+)?\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?(?:\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?)*)|(?:<=>|->|=>|<-|⇌|→|←|⇒|⇔))/g;
 
 export interface BiDiSafeTextProps extends MathTextProps {
   /** Force explicit LTR isolation on the outer wrapper when displaying pure formulas or English text. */

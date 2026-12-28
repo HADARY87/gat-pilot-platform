@@ -15,6 +15,7 @@ import type { OptionKey, PublicQuestion, Skill, UUID } from '../../types/domain'
 import { Badge, Card, CardContent, CardHeader } from '../ui';
 import { MathText } from '../math/MathText';
 import { ResilientMediaImage } from './ResilientMediaImage';
+import { InlineDiagramSvg } from './InlineDiagramSvg';
 import {
   extractAudioTranscript,
   extractQuestionAudioUrl,
@@ -229,6 +230,13 @@ export function WrongAnswersReviewList({
                       arabicNotation={isGatExam && !isEnglish}
                     />
                   </div>
+
+                  {item.question.diagram_svg ? (
+                    <InlineDiagramSvg
+                      svg={item.question.diagram_svg}
+                      alt="شكل هندسي أو توضيحي للسؤال"
+                    />
+                  ) : null}
 
                   {item.question.media_rel_path ? (
                     <ResilientMediaImage

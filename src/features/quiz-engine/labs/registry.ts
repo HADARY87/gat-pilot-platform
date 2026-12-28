@@ -1,4 +1,5 @@
 import { TAHSILI_MATH_LABS } from './tahsiliMathLabs';
+import { TAHSILI_PHYSICS_LABS } from './tahsiliPhysicsLabs';
 import type { LabSkillDefinition } from './types';
 
 function normalizeLabToken(raw: string): string {
@@ -13,10 +14,15 @@ function normalizeLabToken(raw: string): string {
     .trim();
 }
 
+export const REGISTERED_SKILL_LABS: readonly LabSkillDefinition[] = [
+  ...TAHSILI_MATH_LABS,
+  ...TAHSILI_PHYSICS_LABS,
+];
+
 const LAB_ALIAS_INDEX = new Map<string, LabSkillDefinition>();
 const LAB_NORMALIZED_ALIASES: Array<{ key: string; rawKey: string; lab: LabSkillDefinition }> = [];
 
-for (const lab of TAHSILI_MATH_LABS) {
+for (const lab of REGISTERED_SKILL_LABS) {
   const rawId = lab.id.trim().toLowerCase();
   const normId = normalizeLabToken(lab.id);
   LAB_ALIAS_INDEX.set(rawId, lab);
@@ -34,43 +40,57 @@ for (const lab of TAHSILI_MATH_LABS) {
   }
 }
 
-const PHYSICS_HINT_RE = /(^|\b)(phys|physics|optics|mirror|lens|snell)\b|فيزي|مرايا|انكسار/;
+// Prioritize longest (most specific) aliases so specific concepts never get shadowed
+LAB_NORMALIZED_ALIASES.sort((a, b) => b.key.length - a.key.length);
+
+const UNSUPPORTED_SUBJECT_HINT_RE =
+  /(^|\b)(chem|chemistry|bio|biology)\b|كيمي|احياء|علوم البيئه|خليه|وراثه|انزيم/;
 
 /**
- * Deterministic, zero-AI skill/concept lab registry.
- * Looks up a matching pilot Tahsili Math lab by `conceptId` or `skillId` (exact id or alias).
- * Returns `null` cleanly for unmapped skills so `ConceptLabPanel` uses its safe fallback.
+ * Deterministic, zero-AI, 100% question-decoupled skill/concept lab registry.
+ * Keys strictly off immutable curriculum identity (`track`, `conceptId`, `skillSlug`,
+ * `skillTitle`, `skillId`, `subject`) — never reads `question_id`, `stem_ar`, or distractors.
+ * Supports Tahsili Math (22 labs) and Tahsili Physics (32 labs covering all live slugs).
  */
 export function resolveSkillLab(params: {
   track?: string | null;
   conceptId?: string | null;
   skillId?: string | null;
+  skillTitle?: string | null;
+  skillSlug?: string | null;
   subject?: string | null;
 }): LabSkillDefinition | null {
   const track = (params.track ?? '').trim().toLowerCase();
-  // Pilot strictly scoped to Tahsili (never hijacks GAT/STEP)
   if (track && track !== 'tahsili') {
     return null;
   }
 
-  const rawCandidates = [params.conceptId, params.skillId]
+  const contextStr = normalizeLabToken(
+    `${params.subject ?? ''} ${params.conceptId ?? ''} ${params.skillSlug ?? ''} ${params.skillTitle ?? ''} ${params.skillId ?? ''}`
+  );
+  if (UNSUPPORTED_SUBJECT_HINT_RE.test(contextStr)) {
+    return null;
+  }
+
+  const rawCandidates = [
+    params.skillSlug,
+    params.conceptId,
+    params.skillTitle,
+    params.skillId,
+  ]
     .map((v) => (v ?? '').trim().toLowerCase())
     .filter(Boolean);
 
+  // 1) Exact match against skillSlug / conceptId / skillTitle / skillId
   for (const raw of rawCandidates) {
     const exact = LAB_ALIAS_INDEX.get(raw) ?? LAB_ALIAS_INDEX.get(normalizeLabToken(raw));
     if (exact) return exact;
   }
 
-  // Prevent math coordinate reflection aliases (reflection / انعكاس) from matching physics optics
-  const isPhysicsContext = PHYSICS_HINT_RE.test(
-    normalizeLabToken(`${params.subject ?? ''} ${params.conceptId ?? ''} ${params.skillId ?? ''}`)
-  );
-
+  // 2) Substring alias match against immutable skill/concept metadata
   for (const raw of rawCandidates) {
     const norm = normalizeLabToken(raw);
     for (const entry of LAB_NORMALIZED_ALIASES) {
-      if (isPhysicsContext && entry.lab.subject === 'math') continue;
       if (norm.includes(entry.key) || raw.includes(entry.rawKey)) {
         return entry.lab;
       }
@@ -79,5 +99,3 @@ export function resolveSkillLab(params: {
 
   return null;
 }
-
-export const REGISTERED_SKILL_LABS: readonly LabSkillDefinition[] = TAHSILI_MATH_LABS;

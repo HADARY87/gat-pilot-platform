@@ -11,12 +11,21 @@
   direction: ltr;
   unicode-bidi: isolate;
   text-align: left;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.math-isolate {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 .katex-display {
   display: block;
   overflow-x: auto;
   text-align: center;
+  padding-block: 0.15rem;
 }
 
 /* Keep A/B/C/D (and أ/ب/ج/د) option badges anchored stably regardless of value direction */

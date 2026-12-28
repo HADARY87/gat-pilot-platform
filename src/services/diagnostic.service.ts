@@ -19,6 +19,7 @@ export interface PublicDiagnosticQuestion {
   question_type: 'mcq' | 'comparison';
   stem_ar: string;
   media_rel_path: string | null;
+  diagram_svg?: string | null;
   option_a: string;
   option_b: string;
   option_c: string;

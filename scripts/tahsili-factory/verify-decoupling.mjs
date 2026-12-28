@@ -45,20 +45,23 @@ for (const rel of CORE_BIDI_SCREENS) {
   }
 }
 
-// 3. Check ConceptLabPanel decoupling & fallback
-const labPath = path.resolve('src/features/quiz-engine/ConceptLabPanel.tsx');
-if (!fs.existsSync(labPath)) {
-  errors.push('Missing src/features/quiz-engine/ConceptLabPanel.tsx');
+// 3. Check standalone LabsHubPage & LabShortcutLink decoupling
+const labsHubPath = path.resolve('src/features/labs/LabsHubPage.tsx');
+const labShortcutPath = path.resolve('src/features/labs/LabShortcutLink.tsx');
+if (!fs.existsSync(labsHubPath)) {
+  errors.push('Missing src/features/labs/LabsHubPage.tsx');
 } else {
-  const labSrc = fs.readFileSync(labPath, 'utf8');
-  if (!labSrc.includes('skill_fallback')) {
-    errors.push('ConceptLabPanel.tsx is missing skill_fallback generator');
+  const hubSrc = fs.readFileSync(labsHubPath, 'utf8');
+  if (/questionId\s*:/.test(hubSrc) || /question_id/.test(hubSrc)) {
+    errors.push('LabsHubPage.tsx must not depend on question_id');
   }
-  if (/questionId\s*:/.test(labSrc) || /question_id/.test(labSrc)) {
-    errors.push('ConceptLabPanel.tsx must not depend on question_id');
-  }
-  if (!labSrc.includes('PanelErrorBoundary')) {
-    errors.push('ConceptLabPanel.tsx must stay wrapped in PanelErrorBoundary');
+}
+if (!fs.existsSync(labShortcutPath)) {
+  errors.push('Missing src/features/labs/LabShortcutLink.tsx');
+} else {
+  const linkSrc = fs.readFileSync(labShortcutPath, 'utf8');
+  if (/questionId\s*:/.test(linkSrc) || /question_id/.test(linkSrc)) {
+    errors.push('LabShortcutLink.tsx must not depend on question_id');
   }
 }
 

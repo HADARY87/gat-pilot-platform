@@ -257,6 +257,39 @@ export const practiceService = {
       }
     }
 
+    // Hydrate optional inline `diagram_svg` from `public.questions` (allowed by active RLS)
+    // in case `get_quiz_questions` RPC only returns the core columns.
+    const needsDiagramHydration =
+      ids.length > 0 && questions.some((q) => q.diagram_svg === undefined);
+
+    if (needsDiagramHydration) {
+      try {
+        const { data: svgRows, error: svgErr } = await supabase
+          .from('questions')
+          .select('id, diagram_svg')
+          .eq('is_active', true)
+          .is('retired_at', null)
+          .in('id', ids);
+
+        if (!svgErr && svgRows && svgRows.length > 0) {
+          const svgById = new Map<string, string | null>();
+          for (const row of svgRows as Array<{ id?: string; diagram_svg?: string | null }>) {
+            if (row.id && typeof row.diagram_svg === 'string' && row.diagram_svg.trim()) {
+              svgById.set(String(row.id), row.diagram_svg);
+            }
+          }
+          if (svgById.size > 0) {
+            questions = questions.map((q) => ({
+              ...q,
+              diagram_svg: q.diagram_svg ?? svgById.get(q.id) ?? null,
+            }));
+          }
+        }
+      } catch {
+        // Safe no-op if column or policy unavailable
+      }
+    }
+
     // For STEP Listening practice sessions, guarantee a shuffled mixed-difficulty set (never ascending)
     const isStepListeningBatch =
       examSlug.trim().toLowerCase() === 'step' &&
