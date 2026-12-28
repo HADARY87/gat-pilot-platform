@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { withTimeout } from '../../lib/asyncTimeout';
 import {
   buildFullPath,
   getDeepLinkParent,
@@ -345,7 +346,11 @@ export function QuizSessionPage({ mode, sprintLimit }: QuizSessionPageProps) {
         examSlug = matched.slug;
       }
 
-      const catalog = await examService.getExamCatalog(examSlug);
+      const catalog = await withTimeout(
+        examService.getExamCatalog(examSlug),
+        12_000,
+        'انتهت مهلة تحميل بيانات الاختبار؛ يرجى المحاولة مجدداً.'
+      );
       const skillMap: Record<UUID, Skill> = {};
       for (const sk of catalog.skills) {
         skillMap[sk.id] = sk;
@@ -419,11 +424,15 @@ export function QuizSessionPage({ mode, sprintLimit }: QuizSessionPageProps) {
       }
 
       // 3. Create `quiz_sessions` row
-      const createdSession = await practiceService.createQuizSession({
-        examId: catalog.exam.id,
-        mode,
-        totalQuestions: fetchedQuestions.length,
-      });
+      const createdSession = await withTimeout(
+        practiceService.createQuizSession({
+          examId: catalog.exam.id,
+          mode,
+          totalQuestions: fetchedQuestions.length,
+        }),
+        10_000,
+        'انتهت مهلة بدء جلسة التدريب؛ يرجى المحاولة مجدداً.'
+      );
 
       setQuestions(fetchedQuestions);
       setSession(createdSession);

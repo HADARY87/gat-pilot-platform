@@ -9,6 +9,42 @@ function fmt(v: number): string {
   return Number.isInteger(v) ? String(v) : Number(v.toFixed(2)).toString();
 }
 
+function hashStringFNV1a(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Deterministically shuffles options using an FNV-1a seeded Fisher-Yates shuffle
+ * and tracks the exact new index of the correct answer (eliminates position bias).
+ */
+export function shuffleOptionsDeterministic<T>(
+  options: readonly T[],
+  correctIndex: number,
+  seed: string
+): { options: T[]; correctIndex: number } {
+  const indexed = options.map((opt, idx) => ({ opt, isCorrect: idx === correctIndex }));
+  let state = hashStringFNV1a(seed) || 1;
+  const nextRand = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  for (let i = indexed.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = indexed[i];
+    indexed[i] = indexed[j];
+    indexed[j] = tmp;
+  }
+  return {
+    options: indexed.map((x) => x.opt),
+    correctIndex: indexed.findIndex((x) => x.isCorrect),
+  };
+}
+
 function makeNumericCheck(
   promptAr: string,
   correct: number,
@@ -30,10 +66,14 @@ function makeNumericCheck(
     if (!distinctWrongs.some((x) => Math.abs(x - cand) <= 1e-3)) distinctWrongs.push(cand);
     bump += 1;
   }
-  const slot = Math.abs(Math.round(correct)) % 4;
-  const arr = distinctWrongs.map((w) => `${fmt(w)}${suffix}`);
-  arr.splice(slot, 0, `${fmt(correct)}${suffix}`);
-  return { promptAr, options: arr, correctIndex: slot, feedbackAr };
+  const baseOptions = [`${fmt(correct)}${suffix}`, ...distinctWrongs.map((w) => `${fmt(w)}${suffix}`)];
+  const shuffled = shuffleOptionsDeterministic(baseOptions, 0, `${promptAr}|${fmt(correct)}`);
+  return {
+    promptAr,
+    options: shuffled.options,
+    correctIndex: shuffled.correctIndex,
+    feedbackAr,
+  };
 }
 
 /**
@@ -1263,13 +1303,18 @@ const RAW_TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = [
   },
 ];
 
-export const TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = RAW_TAHSILI_PHYSICS_LABS.map((lab) => ({
-  ...lab,
-  prediction: lab.prediction ?? {
-    promptAr: `قبل تحريك المشهد في «${lab.titleAr}»: إذا ضاعفنا المؤثر الأساسي، كيف تتغير النتيجة الفيزيائية؟`,
-    choices: ['تزداد وتظهر فوراً في المشهد', 'تبقى ثابتة لا تتأثر', 'تتلاشى إلى الصفر'],
-    correctIndex: 0,
-    revealAr: lab.trapNoteAr,
-    actionLabelAr: 'شغّل المحاكاة',
-  },
-}));
+export const TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = RAW_TAHSILI_PHYSICS_LABS.map((lab) => {
+  if (lab.prediction) return lab;
+  const baseChoices = ['تزداد وتظهر فوراً في المشهد', 'تبقى ثابتة لا تتأثر', 'تتلاشى إلى الصفر'];
+  const shuffled = shuffleOptionsDeterministic(baseChoices, 0, `${lab.id}:prediction`);
+  return {
+    ...lab,
+    prediction: {
+      promptAr: `قبل تحريك المشهد في «${lab.titleAr}»: إذا ضاعفنا المؤثر الأساسي، كيف تتغير النتيجة الفيزيائية؟`,
+      choices: shuffled.options,
+      correctIndex: shuffled.correctIndex as 0 | 1 | 2,
+      revealAr: lab.trapNoteAr,
+      actionLabelAr: 'شغّل المحاكاة',
+    },
+  };
+});

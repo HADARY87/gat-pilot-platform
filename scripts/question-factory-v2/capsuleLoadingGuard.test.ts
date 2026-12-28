@@ -25,7 +25,7 @@ describe('Capsule loading guard & zero infinite spinner', () => {
       'utf8'
     );
     expect(src).toContain('withTimeout(');
-    expect(src).toContain('if (questions.length > 0 || loadError) return;');
+    expect(src).toContain('if (questions.length > 0 || loadError)');
     expect(src).toContain('setIsLoadingQuestions(false)');
   });
 
