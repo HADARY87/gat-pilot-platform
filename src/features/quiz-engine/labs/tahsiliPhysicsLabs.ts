@@ -112,33 +112,48 @@ const RAW_TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = [
       };
     },
   },
-  // 2. 1D Motion & Position-Velocity Graphs
+  // 2. 1D Motion & Position-Velocity-Acceleration Graphs
   {
     id: 'phys_10_02',
     track: 'tahsili',
     subject: 'physics',
-    titleAr: 'الحركة ومنحنيات الموقع والسرعة',
-    summaryAr: 'عدّل الإزاحة والزمن لتلاحظ ميل منحنى الموقع والزمن يساوي السرعة المتوسطة.',
-    trapNoteAr: 'الميل هو Δx ÷ Δt وليس حاصل الضرب.',
-    aliases: ['phys_10_02', 'tahsili-phys_10_04', 'منحنيات الموقع والسرعة', 'الحركة في خط مستقيم'],
+    titleAr: 'الحركة ومنحنيات الموقع والسرعة والتسارع',
+    summaryAr: 'عدّل السرعة الابتدائية والتسارع والزمن لترى إعادة رسم المنحنى والميل الفوري.',
+    trapNoteAr: 'ميل منحنى (x-t) يساوي السرعة، وميل منحنى (v-t) يساوي التسارع.',
+    aliases: [
+      'phys_10_02',
+      'phys_10_04',
+      'tahsili-phys_10_04',
+      'منحنيات الموقع والسرعة',
+      'منحنيات الحركة',
+      'الرسوم البيانية للحركة',
+      'منحنى الموقع',
+      'منحنى السرعة',
+      'الموقع والزمن',
+      'السرعة والزمن',
+      'الحركة في خط مستقيم',
+    ],
     controls: [
-      { kind: 'slider', id: 'x', labelAr: 'الإزاحة Δx', min: 10, max: 120, step: 10, defaultValue: 40, unit: ' m' },
-      { kind: 'slider', id: 't', labelAr: 'الزمن Δt', min: 2, max: 10, step: 1, defaultValue: 4, unit: ' s' },
+      { kind: 'slider', id: 'vi', labelAr: 'السرعة الابتدائية vi', min: 0, max: 20, step: 2, defaultValue: 4, unit: ' m/s' },
+      { kind: 'slider', id: 'a', labelAr: 'التسارع a (الميل)', min: -4, max: 8, step: 1, defaultValue: 2, unit: ' m/s²' },
+      { kind: 'slider', id: 't', labelAr: 'الزمن t', min: 1, max: 10, step: 1, defaultValue: 4, unit: ' s' },
     ],
     compute(values) {
-      const x = num(values, 'x', 40);
+      const vi = num(values, 'vi', 4);
+      const a = num(values, 'a', 2);
       const t = num(values, 't', 4);
-      const v = Number((x / t).toFixed(2));
+      const vf = Number((vi + a * t).toFixed(2));
+      const x = Number((vi * t + 0.5 * a * t * t).toFixed(2));
       return {
-        formulaLtr: `v = Δx / Δt = ${x} / ${t}`,
-        resultLabelAr: 'السرعة المتوسطة',
-        resultValueLtr: `${fmt(v)} m/s`,
-        insightAr: 'كلما زاد ميل خط منحنى (x-t) زادت السرعة المتوسطة للجسم.',
-        visual: { kind: 'physics-motion', v, a: 0, t, x },
+        formulaLtr: `vf = ${vi} + (${a})×${t} = ${fmt(vf)} m/s | x = ${fmt(x)} m`,
+        resultLabelAr: 'السرعة النهائية والميل',
+        resultValueLtr: `${fmt(vf)} m/s (slope a=${a})`,
+        insightAr: 'ميل منحنى السرعة والزمن يساوي التسارع الثابت a، والمساحة تحته تساوي الإزاحة x.',
+        visual: { kind: 'physics-motion', v: vf, a, t, x },
         checkQuestion: makeNumericCheck(
-          `لإزاحة ${x} m خلال ${t} s، ما السرعة المتوسطة؟`,
-          v, 'm/s', [x * t, x + t, x - t],
-          `السرعة المتوسطة = ${x} ÷ ${t} = ${fmt(v)} m/s.`
+          `إذا كانت vi = ${vi} m/s و a = ${a} m/s² لمدة ${t} s، فما السرعة النهائية vf؟`,
+          vf, 'm/s', [vi + a + t, vi * t + a, vf + 4],
+          `السرعة النهائية = ${vi} + (${a} × ${t}) = ${fmt(vf)} m/s.`
         ),
       };
     },

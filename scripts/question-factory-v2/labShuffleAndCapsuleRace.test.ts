@@ -48,6 +48,30 @@ describe('Lab check & prediction shuffle distribution (41 physics labs)', () => 
     }
   });
 
+  it('shuffles projectile lab (phys_10_06) prediction across attempts with varied positions (never stuck at 0)', () => {
+    const projLab = TAHSILI_PHYSICS_LABS.find((l) => l.id === 'phys_10_06');
+    expect(projLab?.prediction).toBeDefined();
+
+    const seenPredPositions = new Set<number>();
+    const predDist: Record<number, number> = { 0: 0, 1: 0, 2: 0 };
+    for (let attempt = 1; attempt <= 24; attempt += 1) {
+      const shuffled = shuffleOptionsDeterministic(
+        projLab!.prediction!.choices,
+        projLab!.prediction!.correctIndex,
+        `${projLab!.id}|pred-attempt:${attempt}`
+      );
+      seenPredPositions.add(shuffled.correctIndex);
+      predDist[shuffled.correctIndex] = (predDist[shuffled.correctIndex] ?? 0) + 1;
+      expect(shuffled.options[shuffled.correctIndex]).toBe(
+        projLab!.prediction!.choices[projLab!.prediction!.correctIndex]
+      );
+    }
+    expect(seenPredPositions.size).toBe(3);
+    expect(predDist[0]).toBeGreaterThan(0);
+    expect(predDist[1]).toBeGreaterThan(0);
+    expect(predDist[2]).toBeGreaterThan(0);
+  });
+
   it('SkillCapsuleJourney prevents effect race hang via lazy restore and synchronous saved-state guard', () => {
     const src = fs.readFileSync(
       path.resolve(process.cwd(), 'src/features/dashboard/SkillCapsuleJourney.tsx'),

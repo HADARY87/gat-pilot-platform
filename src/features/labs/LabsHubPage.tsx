@@ -51,7 +51,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
   const [showRule, setShowRule] = useState(false);
   const [predictionChoice, setPredictionChoice] = useState<number | null>(null);
   const [selectedCheckIndex, setSelectedCheckIndex] = useState<number | null>(null);
-  const [attemptSeed, setAttemptSeed] = useState(0);
+  const [attemptSeed, setAttemptSeed] = useState<number>(() => Math.floor(Math.random() * 1_000_000) + 1);
 
   const controlsLocked = Boolean(lab.prediction && predictionChoice === null);
 
@@ -61,7 +61,29 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
     setShowRule(false);
     setPredictionChoice(null);
     setSelectedCheckIndex(null);
+    setAttemptSeed((s) => s + 1);
   }, [lab]);
+
+  const shuffledPrediction = useMemo(() => {
+    if (!lab.prediction) return null;
+    const shuffled = shuffleOptionsDeterministic(
+      lab.prediction.choices,
+      lab.prediction.correctIndex,
+      `${lab.id}|pred-attempt:${attemptSeed}`
+    );
+    const choices: readonly [string, string, string] = [
+      shuffled.options[0],
+      shuffled.options[1],
+      shuffled.options[2],
+    ];
+    const correctIndex: 0 | 1 | 2 =
+      shuffled.correctIndex === 1 ? 1 : shuffled.correctIndex === 2 ? 2 : 0;
+    return {
+      ...lab.prediction,
+      choices,
+      correctIndex,
+    };
+  }, [lab.id, lab.prediction, attemptSeed]);
 
   useEffect(() => {
     setSelectedCheckIndex(null);
@@ -143,6 +165,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
             type="button"
             onClick={() => {
               setValues(getInitialLabValues(lab));
+              setPredictionChoice(null);
               setSelectedCheckIndex(null);
               setAttemptSeed((s) => s + 1);
             }}
@@ -156,8 +179,8 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
           {/* Interactive Stage */}
           <div className="min-w-0 space-y-3 lg:col-span-7 sm:space-y-3.5">
-            {/* Step 1: Predict Before Manipulating (required for phenomenon labs) */}
-            {lab.prediction ? (
+            {/* Step 1: Predict Before Manipulating (shuffled per attempt) */}
+            {shuffledPrediction ? (
               <div
                 data-testid="lab-prediction-gate"
                 className={`space-y-2 rounded-2xl border p-3.5 ${
@@ -172,15 +195,15 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
                     : '✓ تم تسجيل توقّعك — اختبره الآن في المشهد:'}
                 </div>
                 <p className="text-xs font-semibold leading-relaxed text-slate-800 sm:text-sm">
-                  <LabInlineText text={lab.prediction.promptAr} />
+                  <LabInlineText text={shuffledPrediction.promptAr} />
                 </p>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-                  {lab.prediction.choices.map((choice, idx) => {
+                  {shuffledPrediction.choices.map((choice, idx) => {
                     const picked = predictionChoice === idx;
-                    const correct = idx === lab.prediction!.correctIndex;
+                    const correct = idx === shuffledPrediction.correctIndex;
                     return (
                       <button
-                        key={choice}
+                        key={`${attemptSeed}-${idx}-${choice}`}
                         type="button"
                         onClick={() => setPredictionChoice(idx)}
                         className={`min-h-[40px] rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
@@ -200,7 +223,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
                 </div>
                 {predictionChoice !== null ? (
                   <p className="rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
-                    <LabInlineText text={lab.prediction.revealAr} />
+                    <LabInlineText text={shuffledPrediction.revealAr} />
                   </p>
                 ) : null}
               </div>
