@@ -2,6 +2,13 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function getBuildVersion(): string {
+  const iso = new Date().toISOString();
+  const day = iso.slice(0, 10).replace(/-/g, '.');
+  const hhmm = iso.slice(11, 16).replace(':', '');
+  return `v${day}-${hhmm}`;
+}
+
 /**
  * Guardrail 3 Build-Time Enforcer:
  * Blocks any direct import of `@supabase/supabase-js` outside `src/lib/supabaseClient.ts`
@@ -46,6 +53,9 @@ function enforceDalIsolation(): Plugin {
 }
 
 export default defineConfig({
+  define: {
+    __APP_BUILD_VERSION__: JSON.stringify(getBuildVersion()),
+  },
   server: {
     proxy: {
       '/api': {
@@ -58,9 +68,11 @@ export default defineConfig({
     enforceDalIsolation(),
     react(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       manifest: false,
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/api\//, /supabase/i, /^\/robots\.txt$/i, /^\/sitemap\.xml$/i],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
