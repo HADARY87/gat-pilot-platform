@@ -26,7 +26,7 @@ import {
   Target,
 } from 'lucide-react';
 import { aiMediaService, practiceService } from '../../services';
-import { translateDbErrorToArabic } from '../../lib/dbErrors';
+import { PracticeRpcError, translateDbErrorToArabic } from '../../lib/dbErrors';
 import { sanitizeSvgHtml } from '../../lib/htmlSanitizer';
 import { buildMediaUrl } from '../../lib/media';
 import { deduplicateQuestionsByStem } from '../../lib/questionWeighting';
@@ -901,12 +901,12 @@ export function SkillCapsuleJourney({
           .catch(() => setQuickTrick(null));
       }
     } catch (err) {
-      setSubmitError(
-        translateDbErrorToArabic(
-          err instanceof Error ? err.message : '',
-          'تعذّر التحقق من إجابتك حالياً؛ اضغط إعادة المحاولة.'
-        )
+      const baseMsg = translateDbErrorToArabic(
+        err instanceof Error ? err.message : '',
+        'تعذّر التحقق من إجابتك حالياً؛ اضغط إعادة المحاولة.'
       );
+      const code = err instanceof PracticeRpcError && err.code ? err.code : null;
+      setSubmitError(code ? `${baseMsg} [${code}]` : baseMsg);
     } finally {
       setIsSubmitting(false);
     }

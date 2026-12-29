@@ -247,7 +247,21 @@ GRANT EXECUTE ON FUNCTION public.get_quiz_questions(TEXT, TEXT, INT, UUID[]) TO 
 -- ----------------------------------------------------------------------------
 -- 5. Post-attempt reveal RPCs
 -- ----------------------------------------------------------------------------
-DROP FUNCTION IF EXISTS public.submit_question_answer(UUID, UUID, TEXT, INTEGER, BOOLEAN);
+DO $$
+DECLARE
+  v_fn RECORD;
+BEGIN
+  FOR v_fn IN
+    SELECT p.oid::regprocedure AS fn_sig
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'submit_question_answer'
+  LOOP
+    EXECUTE format('DROP FUNCTION IF EXISTS %s', v_fn.fn_sig);
+  END LOOP;
+END
+$$;
 
 CREATE OR REPLACE FUNCTION public.submit_question_answer(
   p_session_id UUID,
@@ -272,7 +286,7 @@ DECLARE
   v_opt TEXT := UPPER(TRIM(COALESCE(p_selected_option, '')));
   v_time_sec INTEGER := LEAST(GREATEST(COALESCE(p_time_spent_sec, 0), 0), 300);
   v_is_correct BOOLEAN := FALSE;
-  v_quadrant TEXT := 'slow_incorrect';
+  v_quadrant TEXT := 'slow_wrong';
   v_target_sec INTEGER := 60;
   v_distractor_reason TEXT := '';
   v_now TIMESTAMPTZ := NOW();
@@ -368,14 +382,18 @@ BEGIN
   v_is_correct := (v_opt = UPPER(TRIM(COALESCE(v_question.correct_option, ''))));
   v_target_sec := COALESCE(v_question.target_time_sec, 60);
 
-  IF v_is_correct AND v_time_sec <= v_target_sec THEN
-    v_quadrant := 'fast_correct';
-  ELSIF v_is_correct AND v_time_sec > v_target_sec THEN
-    v_quadrant := 'slow_correct';
-  ELSIF (NOT v_is_correct) AND v_time_sec <= v_target_sec THEN
-    v_quadrant := 'fast_incorrect';
+  IF v_is_correct THEN
+    IF v_time_sec <= v_target_sec THEN
+      v_quadrant := 'fast_correct';
+    ELSE
+      v_quadrant := 'slow_correct';
+    END IF;
   ELSE
-    v_quadrant := 'slow_incorrect';
+    IF v_time_sec < (v_target_sec::numeric * 0.5) THEN
+      v_quadrant := 'rushed_wrong';
+    ELSE
+      v_quadrant := 'slow_wrong';
+    END IF;
   END IF;
 
   IF NOT v_is_correct THEN

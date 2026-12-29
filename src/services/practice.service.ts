@@ -622,17 +622,31 @@ export const practiceService = {
 
     const clampedTime = Math.min(Math.max(Math.round(timeSpentSec), 0), 300);
 
-    const { data, error } = await withTimeout(
-      supabase.rpc('submit_question_answer', {
-        p_session_id: sessionId,
-        p_question_id: questionId,
-        p_selected_option: selectedOption,
-        p_time_spent_sec: clampedTime,
-        p_flagged_for_review: flaggedForReview,
-      }),
-      10_000,
-      'انتهت مهلة التحقق من الإجابة؛ اضغط إعادة المحاولة.'
-    );
+    let data: unknown;
+    let error: { code?: string; message?: string } | null = null;
+    try {
+      const res = await withTimeout(
+        supabase.rpc('submit_question_answer', {
+          p_session_id: sessionId,
+          p_question_id: questionId,
+          p_selected_option: selectedOption,
+          p_time_spent_sec: clampedTime,
+          p_flagged_for_review: flaggedForReview,
+        }),
+        10_000,
+        'انتهت مهلة التحقق من الإجابة؛ اضغط إعادة المحاولة.'
+      );
+      data = res.data;
+      error = res.error;
+    } catch (timeoutErr) {
+      throw new PracticeRpcError(
+        timeoutErr instanceof Error
+          ? timeoutErr.message
+          : 'انتهت مهلة التحقق من الإجابة؛ اضغط إعادة المحاولة.',
+        'network',
+        'TIMEOUT'
+      );
+    }
 
     if (error || !data) {
       const classified = classifyDbError(
@@ -644,7 +658,7 @@ export const practiceService = {
         code: error?.code,
         message: error?.message,
       });
-      throw new PracticeRpcError(classified.message, classified.kind, error?.code);
+      throw new PracticeRpcError(classified.message, classified.kind, error?.code || 'RPC_ERROR');
     }
 
     const raw = data as Record<string, unknown>;

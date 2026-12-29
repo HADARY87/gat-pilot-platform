@@ -47,14 +47,26 @@ describe('Submit/Reveal, Browser Back & Duplicate-Option Quarantine', () => {
       'utf8'
     );
 
-    for (const sql of [closeSql, fixSql]) {
+    const overloadSql = fs.readFileSync(
+      path.resolve(ROOT, 'supabase/migrations/20261229_fix_submit_overload_and_quadrant.sql'),
+      'utf8'
+    );
+
+    for (const sql of [closeSql, fixSql, overloadSql]) {
       const codeOnly = sql.replace(/--.*$/gm, '');
       expect(codeOnly).not.toMatch(/ON\s+CONFLICT\s*\(\s*session_id\s*,\s*question_id\s*\)/i);
       expect(codeOnly).toMatch(/EXCEPTION\s+WHEN\s+unique_violation/i);
       expect(codeOnly).toMatch(/to_jsonb\(v_question\)/i);
       expect(codeOnly).toMatch(/to_jsonb\(v_session\)/i);
       expect(codeOnly).toMatch(/to_jsonb\(v_attempt\)/i);
+      expect(codeOnly).toMatch(/p\.proname\s*=\s*'submit_question_answer'/i);
+      expect(codeOnly).toMatch(/'rushed_wrong'/);
+      expect(codeOnly).toMatch(/'slow_wrong'/);
+      expect(codeOnly).not.toMatch(/'fast_incorrect'/);
+      expect(codeOnly).not.toMatch(/'slow_incorrect'/);
     }
+
+    expect(overloadSql).toMatch(/NOTIFY\s+pgrst,\s*'reload schema'/i);
 
     // Non-destructive quarantine (no DELETE, no missing needs_admin_review column) excluding protected IDs
     expect(fixSql).not.toMatch(/needs_admin_review/i);

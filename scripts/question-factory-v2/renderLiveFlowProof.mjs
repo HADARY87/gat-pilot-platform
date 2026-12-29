@@ -107,7 +107,7 @@ const html = `<!doctype html>
       errBox.classList.add('hidden');
       if (attempt === 1) {
         // Simulate 42P10/timeout surfaced cleanly (no silent spin!)
-        document.getElementById('submit-error-text').textContent = 'انتهت مهلة التحقق من الإجابة؛ اضغط إعادة المحاولة.';
+        document.getElementById('submit-error-text').textContent = 'تعذّر إرسال الإجابة والتحقق منها؛ يرجى المحاولة مرة أخرى. [PGRST203]';
         errBox.classList.remove('hidden');
         return;
       }
