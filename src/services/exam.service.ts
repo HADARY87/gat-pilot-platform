@@ -20,8 +20,6 @@ import type {
 
 const EXAM_COLUMNS = 'id, slug, title_ar, is_active, created_at';
 const SECTION_COLUMNS = 'id, exam_id, slug, title_ar, default_question_sec, sort_order, weight, created_at';
-const ADMIN_QUESTION_COLUMNS =
-  'id, exam_id, section_id, skill_id, question_type, stem_ar, media_rel_path, option_a, option_b, option_c, option_d, correct_option, explanation_ar, distractor_explanations, target_time_sec, difficulty_level, is_diagnostic_eligible, is_published, passage_text, audio_url, video_url, listening_script, quick_trick, audio_lang, is_explanation_complete, created_at';
 
 export const examService = {
   async getActiveExams(): Promise<Exam[]> {
@@ -243,18 +241,17 @@ export const examService = {
     let from = 0;
 
     while (true) {
-      const { data, error } = await supabase
-        .from('questions')
-        .select(ADMIN_QUESTION_COLUMNS)
-        .eq('exam_id', examId)
-        .order('created_at', { ascending: false })
-        .range(from, from + pageSize - 1);
+      const { data, error } = await supabase.rpc('admin_list_questions', {
+        p_exam_id: examId,
+        p_limit: pageSize,
+        p_offset: from,
+      });
 
       if (error) {
         throw new Error(error.message);
       }
 
-      const chunk = (data ?? []) as AdminQuestion[];
+      const chunk = (Array.isArray(data) ? data : []) as AdminQuestion[];
       allRows.push(...chunk);
       if (chunk.length < pageSize) {
         break;
@@ -291,11 +288,9 @@ export const examService = {
     if (input.audio_url?.trim()) payload.audio_url = input.audio_url.trim();
     if (input.video_url?.trim()) payload.video_url = input.video_url.trim();
 
-    const { data, error } = await supabase
-      .from('questions')
-      .insert(payload)
-      .select(ADMIN_QUESTION_COLUMNS)
-      .single();
+    const { data, error } = await supabase.rpc('admin_create_question', {
+      p_payload: payload,
+    });
 
     if (error || !data) {
       throw new Error(error?.message ?? 'تعذّر إنشاء السؤال.');
@@ -344,16 +339,15 @@ export const examService = {
 
     for (let i = 0; i < rows.length; i += chunkSize) {
       const chunk = rows.slice(i, i + chunkSize);
-      const { data, error } = await supabase
-        .from('questions')
-        .insert(chunk)
-        .select(ADMIN_QUESTION_COLUMNS);
+      const { data, error } = await supabase.rpc('admin_bulk_create_questions', {
+        p_rows: chunk,
+      });
 
       if (error) {
         throw new Error(error.message);
       }
 
-      if (data) {
+      if (Array.isArray(data)) {
         insertedAll.push(...(data as AdminQuestion[]));
       }
     }
@@ -372,12 +366,11 @@ export const examService = {
     const normalizedStems = new Set<string>();
 
     try {
-      const { data, error } = await supabase
-        .from('questions')
-        .select('section_id, stem_ar, content_hash')
-        .eq('exam_id', examId);
+      const { data, error } = await supabase.rpc('admin_get_question_fingerprints', {
+        p_exam_id: examId,
+      });
 
-      if (!error && data) {
+      if (!error && Array.isArray(data)) {
         for (const row of data as Array<{
           section_id?: string;
           stem_ar?: string;
@@ -394,22 +387,6 @@ export const examService = {
         return { contentHashes, normalizedStems };
       }
     } catch {
-      // Fall through to safe column subset if content_hash isn't migrated yet
-    }
-
-    try {
-      const { data } = await supabase
-        .from('questions')
-        .select('section_id, stem_ar')
-        .eq('exam_id', examId);
-
-      for (const row of (data ?? []) as Array<{ section_id?: string; stem_ar?: string }>) {
-        if (row.stem_ar) {
-          const norm = row.stem_ar.trim().toLowerCase().replace(/\s+/g, ' ');
-          normalizedStems.add(`${row.section_id ?? ''}::${norm}`);
-        }
-      }
-    } catch {
       // Safe empty fallback
     }
 
@@ -417,12 +394,10 @@ export const examService = {
   },
 
   async publishAdminQuestion(questionId: UUID): Promise<AdminQuestion> {
-    const { data, error } = await supabase
-      .from('questions')
-      .update({ is_published: true })
-      .eq('id', questionId)
-      .select(ADMIN_QUESTION_COLUMNS)
-      .single();
+    const { data, error } = await supabase.rpc('admin_update_question', {
+      p_question_id: questionId,
+      p_payload: { is_published: true },
+    });
 
     if (error || !data) {
       throw new Error(error?.message ?? 'تعذّر اعتماد ونشر السؤال.');
@@ -442,12 +417,10 @@ export const examService = {
       payload.media_rel_path = normalizeMediaRelPath(input.media_rel_path);
     }
 
-    const { data, error } = await supabase
-      .from('questions')
-      .update(payload)
-      .eq('id', questionId)
-      .select(ADMIN_QUESTION_COLUMNS)
-      .single();
+    const { data, error } = await supabase.rpc('admin_update_question', {
+      p_question_id: questionId,
+      p_payload: payload,
+    });
 
     if (error || !data) {
       throw new Error(error?.message ?? 'تعذّر تحديث السؤال.');

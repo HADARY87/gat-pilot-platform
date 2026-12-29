@@ -125,10 +125,9 @@ export async function getCompletenessStats(examId: UUID): Promise<ExamCompletene
     { data: skillRows, error: sError },
     { data: sectionRows, error: secError },
   ] = await Promise.all([
-    supabase
-      .from('questions')
-      .select('id, section_id, is_published, is_explanation_complete, audio_url')
-      .eq('exam_id', examId),
+    supabase.rpc('admin_get_completeness_stats', {
+      p_exam_id: examId,
+    }),
     supabase
       .from('skills')
       .select('id, is_video_ready')
@@ -290,22 +289,16 @@ export async function listQuestionsNeedingMedia(
   examId: UUID,
   limit = 25
 ): Promise<StudioIncompleteQuestionRow[]> {
-  const { data, error } = await supabase
-    .from('questions')
-    .select(
-      'id, skill_id, stem_ar, explanation_ar, quick_trick, audio_url, audio_lang, is_published, is_explanation_complete'
-    )
-    .eq('exam_id', examId)
-    .or('quick_trick.is.null,quick_trick.eq.,audio_url.is.null,audio_url.eq.')
-    .order('is_published', { ascending: true })
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  const { data, error } = await supabase.rpc('admin_list_questions_needing_media', {
+    p_exam_id: examId,
+    p_limit: limit,
+  });
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return (data ?? []) as StudioIncompleteQuestionRow[];
+  return (Array.isArray(data) ? data : []) as StudioIncompleteQuestionRow[];
 }
 
 const OPTION_KEYS: readonly OptionKey[] = ['A', 'B', 'C', 'D'];
@@ -503,10 +496,10 @@ export async function updateQuestionAiMedia(
     payload.audio_lang = updates.audio_lang?.trim() || 'ar-SA';
   }
 
-  const { error } = await supabase
-    .from('questions')
-    .update(payload)
-    .eq('id', questionId);
+  const { error } = await supabase.rpc('admin_update_question', {
+    p_question_id: questionId,
+    p_payload: payload,
+  });
 
   if (error) {
     throw new Error(error.message);
@@ -514,22 +507,19 @@ export async function updateQuestionAiMedia(
 }
 
 export async function autoPublishReadyQuestions(examId: UUID): Promise<number> {
-  const { data: candidates, error: fetchError } = await supabase
-    .from('questions')
-    .select(
-      'id, exam_id, section_id, skill_id, question_type, stem_ar, passage_text, option_a, option_b, option_c, option_d, correct_option, difficulty_level, explanation_ar, distractor_explanations, is_explanation_complete'
-    )
-    .eq('exam_id', examId)
-    .eq('is_published', false)
-    .eq('is_explanation_complete', true)
-    .not('skill_id', 'is', null)
-    .limit(200);
+  const { data: candidates, error: fetchError } = await supabase.rpc('admin_list_questions', {
+    p_exam_id: examId,
+    p_limit: 200,
+    p_offset: 0,
+  });
 
   if (fetchError) {
     throw new Error(fetchError.message);
   }
 
-  const rows = (candidates ?? []) as Array<QuestionQualityCandidate & { id: UUID }>;
+  const rows = ((Array.isArray(candidates) ? candidates : []) as Array<
+    QuestionQualityCandidate & { id: UUID; is_published?: boolean | null; is_explanation_complete?: boolean | null; skill_id?: UUID | null }
+  >).filter((r) => !r.is_published && r.is_explanation_complete && r.skill_id);
   if (rows.length === 0) {
     return 0;
   }
@@ -546,28 +536,20 @@ export async function autoPublishReadyQuestions(examId: UUID): Promise<number> {
     }
   }
 
-  if (invalidIds.length > 0) {
-    await supabase
-      .from('questions')
-      .update({ is_explanation_complete: false })
-      .in('id', invalidIds);
-  }
-
-  if (readyIds.length === 0) {
+  if (readyIds.length === 0 && invalidIds.length === 0) {
     return 0;
   }
 
-  const { data, error } = await supabase
-    .from('questions')
-    .update({ is_published: true })
-    .in('id', readyIds)
-    .select('id');
+  const { data, error } = await supabase.rpc('admin_auto_publish_questions', {
+    p_ready_ids: readyIds,
+    p_invalid_ids: invalidIds,
+  });
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return (data ?? []).length;
+  return typeof data === 'number' ? data : Number(data ?? 0);
 }
 
 export async function listSkillsForVideoBinder(examId: UUID): Promise<StudioSkillVideoRow[]> {
@@ -618,20 +600,17 @@ export async function listSkillQuestionSummaries(
   examId: UUID,
   skillId: UUID
 ): Promise<SkillQuestionPickRow[]> {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, stem_ar, is_published')
-    .eq('exam_id', examId)
-    .eq('skill_id', skillId)
-    .order('is_published', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(20);
+  const { data, error } = await supabase.rpc('admin_list_skill_question_summaries', {
+    p_exam_id: examId,
+    p_skill_id: skillId,
+    p_limit: 20,
+  });
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return (data ?? []) as SkillQuestionPickRow[];
+  return (Array.isArray(data) ? data : []) as SkillQuestionPickRow[];
 }
 
 export async function listDailyLessonsAdmin(examId: UUID): Promise<DailyLesson[]> {
@@ -850,24 +829,26 @@ export async function generateAndSaveReplacementForSlot(
       ? sanitizeMixedRtlEnglishText(String(rawQuickTrick))
       : null;
 
-    const { error: insertError } = await supabase.from('questions').insert({
-      exam_id: slotted.exam_id,
-      section_id: slotted.section_id,
-      skill_id: slotted.skill_id,
-      difficulty_level: slotted.difficulty_level,
-      question_type: slotted.question_type,
-      stem_ar: quality.sanitizedStem,
-      passage_text: cleanPassage,
-      option_a: quality.sanitizedOptions.A,
-      option_b: quality.sanitizedOptions.B,
-      option_c: quality.sanitizedOptions.C,
-      option_d: quality.sanitizedOptions.D,
-      correct_option: cleanCorrect,
-      explanation_ar: cleanExplanation,
-      quick_trick: cleanQuickTrick,
-      distractor_explanations: cleanDistractors,
-      is_published: true,
-      lifecycle_status: 'active',
+    const { error: insertError } = await supabase.rpc('admin_create_question', {
+      p_payload: {
+        exam_id: slotted.exam_id,
+        section_id: slotted.section_id,
+        skill_id: slotted.skill_id,
+        difficulty_level: slotted.difficulty_level,
+        question_type: slotted.question_type,
+        stem_ar: quality.sanitizedStem,
+        passage_text: cleanPassage,
+        option_a: quality.sanitizedOptions.A,
+        option_b: quality.sanitizedOptions.B,
+        option_c: quality.sanitizedOptions.C,
+        option_d: quality.sanitizedOptions.D,
+        correct_option: cleanCorrect,
+        explanation_ar: cleanExplanation,
+        quick_trick: cleanQuickTrick,
+        distractor_explanations: cleanDistractors,
+        is_published: true,
+        lifecycle_status: 'active',
+      },
     });
 
     if (insertError) {

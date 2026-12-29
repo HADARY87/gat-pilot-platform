@@ -125,11 +125,9 @@ export async function getQuestionByIdForAdminEdit(questionId: UUID): Promise<Rec
   if (!sessionData?.session) {
     throw new Error('انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول بحساب المشرف ثم إعادة المحاولة.');
   }
-  const { data, error } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('id', cleanId)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc('admin_get_question_by_id', {
+    p_question_id: cleanId,
+  });
   if (error) {
     throw new Error(error.message || 'تعذّر قراءة السؤال من قاعدة البيانات.');
   }

@@ -257,18 +257,19 @@ export const practiceService = {
       }
     }
 
-    // Hydrate optional inline `diagram_svg` from `public.questions` (allowed by active RLS)
-    // in case `get_quiz_questions` RPC only returns the core columns.
+    // Hydrate optional inline `diagram_svg` from the safe `public_questions_view`
+    // in case a deployed `get_quiz_questions` RPC only returns the core columns.
+    // Never queries `public.questions` directly.
     const needsDiagramHydration =
       ids.length > 0 && questions.some((q) => q.diagram_svg === undefined);
 
     if (needsDiagramHydration) {
       try {
         const { data: svgRows, error: svgErr } = await supabase
-          .from('questions')
+          .from('public_questions_view')
           .select('id, diagram_svg')
-          .eq('is_active', true)
-          .is('retired_at', null)
+          .eq('is_published', true)
+          .or('lifecycle_status.eq.active,lifecycle_status.is.null')
           .in('id', ids);
 
         if (!svgErr && svgRows && svgRows.length > 0) {

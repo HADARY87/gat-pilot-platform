@@ -12,13 +12,11 @@ export async function fetchActiveQuestions(examKey: ExamKey, limit = 40) {
   const examId = EXAM_IDS[examKey];
 
   const { data, error } = await supabase
-    .from('questions')
+    .from('public_questions_view')
     .select(
-      'id, exam_id, section_id, skill_id, subject, grade_level, concept_id, cognitive_mode, question_type, difficulty_level, target_time_sec, stem_ar, option_a, option_b, option_c, option_d, diagram_svg, batch_id, retired_at'
+      'id, exam_id, section_id, skill_id, subject, grade_level, concept_id, cognitive_mode, question_type, difficulty_level, target_time_sec, stem_ar, option_a, option_b, option_c, option_d, diagram_svg'
     )
     .eq('exam_id', examId)
-    .eq('is_active', true)
-    .is('retired_at', null)
     .limit(limit);
 
   if (error) throw error;
