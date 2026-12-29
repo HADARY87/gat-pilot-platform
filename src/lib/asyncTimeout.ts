@@ -3,14 +3,14 @@
  * spin forever on stalled network or RPC requests.
  */
 export async function withTimeout<T>(
-  promise: Promise<T>,
+  promise: PromiseLike<T>,
   timeoutMs = 12_000,
   timeoutMessage = 'انتهت مهلة تحميل البيانات؛ يرجى التحقق من الاتصال والمحاولة مجدداً.'
 ): Promise<T> {
   let timerId: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      promise,
+      Promise.resolve(promise),
       new Promise<T>((_, reject) => {
         timerId = setTimeout(() => {
           reject(new Error(timeoutMessage));

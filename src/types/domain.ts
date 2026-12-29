@@ -430,6 +430,8 @@ export interface SubmitAnswerResult {
   speed_quadrant: SpeedQuadrant;
   explanation_ar: string;
   selected_distractor_reason: string;
+  quick_trick?: string | null;
+  core_solution?: string | null;
 }
 
 export interface WeakSkillSummary {

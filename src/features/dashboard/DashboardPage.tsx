@@ -340,11 +340,33 @@ export function DashboardPage() {
     );
   }
 
-  function handleCapsuleStageChange(nextStage: 'foundation' | 'questions' | 'done') {
+  function handleCapsuleStageChange(
+    nextStage: 'foundation' | 'questions' | 'done',
+    options?: { pushHistory?: boolean }
+  ) {
     if (!selectedSkill) return;
     if (nextStage === 'foundation') {
       const params = new URLSearchParams(location.search);
       const currentStage = params.get('stage');
+      if (options?.pushHistory && (currentStage === 'questions' || currentStage === 'done')) {
+        saveNavScroll(`capsule_scroll:${examSlugKey}:${selectedSkill.id}:questions`);
+        setCapsuleInitialStage('foundation');
+        const nextParams = new URLSearchParams(location.search);
+        nextParams.set('skill', selectedSkill.id);
+        nextParams.set('stage', 'foundation');
+        nextParams.set('from', 'questions');
+        navigate(
+          { pathname: location.pathname, search: `?${nextParams.toString()}` },
+          {
+            state: {
+              fromInApp: true,
+              returnTo: `${location.pathname}?skill=${encodeURIComponent(selectedSkill.id)}&stage=questions`,
+              returnLabel: 'العودة إلى السؤال',
+            },
+          }
+        );
+        return;
+      }
       if (currentStage === 'questions' || currentStage === 'done') {
         goBackOneStep(
           navigate,
@@ -359,6 +381,7 @@ export function DashboardPage() {
     const params = new URLSearchParams(location.search);
     params.set('skill', selectedSkill.id);
     params.set('stage', nextStage);
+    params.delete('from');
     navigate(
       { pathname: location.pathname, search: `?${params.toString()}` },
       { state: location.state }

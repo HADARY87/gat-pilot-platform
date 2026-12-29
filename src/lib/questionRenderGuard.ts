@@ -130,3 +130,25 @@ export function sanitizeHttpsMediaUrl(rawUrl?: string | null): string | null {
     return null;
   }
 }
+
+export function normalizeOptionForDuplicateCheck(raw?: string | null): string {
+  if (!raw) return '';
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s$]+/g, '')
+    .replace(/سم/g, 'cm');
+}
+
+export function hasDuplicateOptions(q: {
+  option_a?: string | null;
+  option_b?: string | null;
+  option_c?: string | null;
+  option_d?: string | null;
+}): boolean {
+  const normalized = [q.option_a, q.option_b, q.option_c, q.option_d]
+    .map(normalizeOptionForDuplicateCheck)
+    .filter(Boolean);
+  if (normalized.length < 4) return true;
+  return new Set(normalized).size < 4;
+}

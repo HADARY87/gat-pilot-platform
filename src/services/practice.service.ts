@@ -3,6 +3,8 @@
 // GUARDRAIL 4: Zero-Leak Answer Protection via Server-Side SECURITY DEFINER RPCs
 // ============================================================================
 
+import { hasDuplicateOptions } from '../lib/questionRenderGuard';
+import { withTimeout } from '../lib/asyncTimeout';
 import { supabase } from '../lib/supabaseClient';
 import {
   classifyDbError,
@@ -308,8 +310,10 @@ export const practiceService = {
     }
 
     questions = deduplicateQuestionsByStem(
-      questions.filter((q) =>
-        isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean })
+      questions.filter(
+        (q) =>
+          isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean }) &&
+          !hasDuplicateOptions(q)
       )
     );
 
@@ -338,6 +342,7 @@ export const practiceService = {
       for (const q of rows) {
         if (
           isPublishedActiveQuestion(q as PublicQuestion & { is_published?: boolean }) &&
+          !hasDuplicateOptions(q) &&
           !uniqueById.has(q.id)
         ) {
           uniqueById.set(q.id, q);
@@ -531,17 +536,21 @@ export const practiceService = {
     totalQuestions = 0,
     durationLimitSec = null,
   }: CreateQuizSessionInput): Promise<QuizSession> {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      throw new PracticeRpcError(
-        'انتهت جلسة تسجيل الدخول أو أنك غير مسجل الدخول؛ يرجى تسجيل الدخول لبدء الجلسة التدريبية.',
-        'auth',
-        authError?.name
-      );
+    const { data: sessionRes } = await supabase.auth.getSession();
+    let user = sessionRes.session?.user ?? null;
+    if (!user) {
+      const {
+        data: { user: fetchedUser },
+        error: authError,
+      } = await supabase.auth.getUser();
+      if (authError || !fetchedUser) {
+        throw new PracticeRpcError(
+          'انتهت جلسة تسجيل الدخول أو أنك غير مسجل الدخول؛ يرجى تسجيل الدخول لبدء الجلسة التدريبية.',
+          'auth',
+          authError?.name
+        );
+      }
+      user = fetchedUser;
     }
 
     let { data, error } = await supabase
@@ -594,28 +603,36 @@ export const practiceService = {
     timeSpentSec,
     flaggedForReview = false,
   }: SubmitQuestionAnswerParams): Promise<SubmitAnswerResult> {
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      throw new PracticeRpcError(
-        'انتهت جلسة تسجيل الدخول أو أنك غير مسجل الدخول؛ يرجى تسجيل الدخول لاعتماد إجابتك.',
-        'auth',
-        authError?.name
-      );
+    const { data: sessionRes } = await supabase.auth.getSession();
+    let user = sessionRes.session?.user ?? null;
+    if (!user) {
+      const {
+        data: { user: fetchedUser },
+        error: authError,
+      } = await supabase.auth.getUser();
+      if (authError || !fetchedUser) {
+        throw new PracticeRpcError(
+          'انتهت جلسة تسجيل الدخول أو أنك غير مسجل الدخول؛ يرجى تسجيل الدخول لاعتماد إجابتك.',
+          'auth',
+          authError?.name
+        );
+      }
+      user = fetchedUser;
     }
 
     const clampedTime = Math.min(Math.max(Math.round(timeSpentSec), 0), 300);
 
-    const { data, error } = await supabase.rpc('submit_question_answer', {
-      p_session_id: sessionId,
-      p_question_id: questionId,
-      p_selected_option: selectedOption,
-      p_time_spent_sec: clampedTime,
-      p_flagged_for_review: flaggedForReview,
-    });
+    const { data, error } = await withTimeout(
+      supabase.rpc('submit_question_answer', {
+        p_session_id: sessionId,
+        p_question_id: questionId,
+        p_selected_option: selectedOption,
+        p_time_spent_sec: clampedTime,
+        p_flagged_for_review: flaggedForReview,
+      }),
+      10_000,
+      'انتهت مهلة التحقق من الإجابة؛ اضغط إعادة المحاولة.'
+    );
 
     if (error || !data) {
       const classified = classifyDbError(
@@ -642,6 +659,8 @@ export const practiceService = {
       speed_quadrant: raw.speed_quadrant as SubmitAnswerResult['speed_quadrant'],
       explanation_ar: stripBackticks(String(raw.explanation_ar ?? '')),
       selected_distractor_reason: stripBackticks(String(raw.selected_distractor_reason ?? '')),
+      quick_trick: typeof raw.quick_trick === 'string' && raw.quick_trick.trim() ? stripBackticks(raw.quick_trick) : null,
+      core_solution: typeof raw.core_solution === 'string' && raw.core_solution.trim() ? stripBackticks(raw.core_solution) : null,
     };
 
     // Cache server-verified solution locally for already-answered questions (used in Mistake Notebook reveal)

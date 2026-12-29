@@ -22,6 +22,33 @@
 BEGIN;
 
 -- ----------------------------------------------------------------------------
+-- 0. Idempotent schema & helper prerequisites
+-- ----------------------------------------------------------------------------
+ALTER TABLE public.questions
+  ADD COLUMN IF NOT EXISTS diagram_svg TEXT;
+
+DO $$
+BEGIN
+  IF to_regprocedure('public.has_admin_permission(text,uuid)') IS NULL THEN
+    EXECUTE $fn$
+      CREATE FUNCTION public.has_admin_permission(
+        p_permission TEXT,
+        p_user_id UUID DEFAULT auth.uid()
+      )
+      RETURNS BOOLEAN
+      LANGUAGE sql
+      STABLE
+      SECURITY DEFINER
+      SET search_path = public, pg_temp
+      AS $body$
+        SELECT public.is_admin(COALESCE(p_user_id, auth.uid()));
+      $body$;
+    $fn$;
+  END IF;
+END
+$$;
+
+-- ----------------------------------------------------------------------------
 -- 1. Revoke ALL direct table privileges on public.questions
 -- ----------------------------------------------------------------------------
 REVOKE ALL ON TABLE public.questions FROM PUBLIC, anon, authenticated;
@@ -121,7 +148,7 @@ RETURNS TABLE (
   section_id UUID,
   skill_id UUID,
   subject TEXT,
-  grade_level INT,
+  grade_level SMALLINT,
   concept_id TEXT,
   cognitive_mode TEXT,
   question_type TEXT,
@@ -220,6 +247,8 @@ GRANT EXECUTE ON FUNCTION public.get_quiz_questions(TEXT, TEXT, INT, UUID[]) TO 
 -- ----------------------------------------------------------------------------
 -- 5. Post-attempt reveal RPCs
 -- ----------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS public.submit_question_answer(UUID, UUID, TEXT, INTEGER, BOOLEAN);
+
 CREATE OR REPLACE FUNCTION public.submit_question_answer(
   p_session_id UUID,
   p_question_id UUID,
@@ -236,6 +265,7 @@ DECLARE
   v_uid UUID := auth.uid();
   v_session RECORD;
   v_question RECORD;
+  v_qjson JSONB;
   v_attempt RECORD;
   v_opt TEXT := UPPER(TRIM(COALESCE(p_selected_option, '')));
   v_time_sec INTEGER := LEAST(GREATEST(COALESCE(p_time_spent_sec, 0), 0), 300);
@@ -291,6 +321,8 @@ BEGIN
     RAISE EXCEPTION 'Question not available for this session';
   END IF;
 
+  v_qjson := to_jsonb(v_question);
+
   SELECT *
   INTO v_attempt
   FROM public.question_attempts qa
@@ -302,8 +334,8 @@ BEGIN
   IF FOUND THEN
     IF NOT COALESCE(v_attempt.is_correct, FALSE) THEN
       v_distractor_reason := COALESCE(
-        v_question.distractor_map ->> UPPER(TRIM(COALESCE(v_attempt.selected_option, v_opt))),
-        v_question.distractor_explanations ->> UPPER(TRIM(COALESCE(v_attempt.selected_option, v_opt))),
+        v_qjson -> 'distractor_map' ->> UPPER(TRIM(COALESCE(v_attempt.selected_option, v_opt))),
+        v_qjson -> 'distractor_explanations' ->> UPPER(TRIM(COALESCE(v_attempt.selected_option, v_opt))),
         ''
       );
     END IF;
@@ -316,8 +348,8 @@ BEGIN
       'speed_quadrant', COALESCE(v_attempt.speed_quadrant, 'fast_correct'),
       'explanation_ar', COALESCE(v_question.explanation_ar, ''),
       'selected_distractor_reason', v_distractor_reason,
-      'quick_trick', v_question.quick_trick,
-      'core_solution', v_question.core_solution
+      'quick_trick', NULLIF(v_qjson ->> 'quick_trick', ''),
+      'core_solution', NULLIF(v_qjson ->> 'core_solution', '')
     );
   END IF;
 
@@ -336,35 +368,71 @@ BEGIN
 
   IF NOT v_is_correct THEN
     v_distractor_reason := COALESCE(
-      v_question.distractor_map ->> v_opt,
-      v_question.distractor_explanations ->> v_opt,
+      v_qjson -> 'distractor_map' ->> v_opt,
+      v_qjson -> 'distractor_explanations' ->> v_opt,
       ''
     );
   END IF;
 
-  INSERT INTO public.question_attempts (
-    user_id,
-    session_id,
-    question_id,
-    skill_id,
-    selected_option,
-    is_correct,
-    time_spent_sec,
-    speed_quadrant,
-    created_at
-  )
-  VALUES (
-    v_uid,
-    p_session_id,
-    p_question_id,
-    v_question.skill_id,
-    v_opt,
-    v_is_correct,
-    v_time_sec,
-    v_quadrant,
-    v_now
-  )
-  ON CONFLICT (session_id, question_id) DO NOTHING;
+  BEGIN
+    INSERT INTO public.question_attempts (
+      user_id,
+      session_id,
+      question_id,
+      skill_id,
+      selected_option,
+      is_correct,
+      time_spent_sec,
+      speed_quadrant,
+      created_at
+    )
+    VALUES (
+      v_uid,
+      p_session_id,
+      p_question_id,
+      v_question.skill_id,
+      v_opt,
+      v_is_correct,
+      v_time_sec,
+      v_quadrant,
+      v_now
+    );
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+
+  IF NOT v_is_correct AND to_regclass('public.student_mistakes') IS NOT NULL THEN
+    BEGIN
+      INSERT INTO public.student_mistakes (
+        user_id,
+        question_id,
+        skill_id,
+        wrong_count,
+        last_selected_option,
+        is_mastered,
+        next_review_at,
+        updated_at
+      )
+      VALUES (
+        v_uid,
+        p_question_id,
+        v_question.skill_id,
+        1,
+        v_opt,
+        FALSE,
+        v_now + INTERVAL '1 day',
+        v_now
+      )
+      ON CONFLICT (user_id, question_id) DO UPDATE SET
+        wrong_count = COALESCE(public.student_mistakes.wrong_count, 0) + 1,
+        last_selected_option = v_opt,
+        is_mastered = FALSE,
+        next_review_at = v_now + INTERVAL '1 day',
+        updated_at = v_now;
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
+  END IF;
 
   RETURN jsonb_build_object(
     'is_correct', v_is_correct,
@@ -374,14 +442,16 @@ BEGIN
     'speed_quadrant', v_quadrant,
     'explanation_ar', COALESCE(v_question.explanation_ar, ''),
     'selected_distractor_reason', v_distractor_reason,
-    'quick_trick', v_question.quick_trick,
-    'core_solution', v_question.core_solution
+    'quick_trick', NULLIF(v_qjson ->> 'quick_trick', ''),
+    'core_solution', NULLIF(v_qjson ->> 'core_solution', '')
   );
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.submit_question_answer(UUID, UUID, TEXT, INTEGER, BOOLEAN) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_question_answer(UUID, UUID, TEXT, INTEGER, BOOLEAN) TO authenticated, service_role;
+
+DROP FUNCTION IF EXISTS public.get_question_solution(UUID);
 
 CREATE OR REPLACE FUNCTION public.get_question_solution(
   p_question_id UUID
@@ -473,6 +543,28 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 6. Public diagnostic limited set (anon-safe, no answer columns)
 -- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.diagnostic_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  section_slug TEXT NOT NULL,
+  question_ids UUID[] NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '45 minutes'),
+  submitted_at TIMESTAMPTZ NULL
+);
+
+ALTER TABLE public.diagnostic_sessions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "No direct client access to diagnostic_sessions" ON public.diagnostic_sessions;
+CREATE POLICY "No direct client access to diagnostic_sessions"
+  ON public.diagnostic_sessions
+  FOR ALL
+  TO anon, authenticated
+  USING (FALSE)
+  WITH CHECK (FALSE);
+
+REVOKE ALL ON TABLE public.diagnostic_sessions FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.diagnostic_sessions TO service_role;
+
 DO $$
 DECLARE
   v_fn RECORD;
@@ -488,6 +580,8 @@ BEGIN
   END LOOP;
 END
 $$;
+
+DROP FUNCTION IF EXISTS public.start_public_diagnostic(TEXT, INT);
 
 CREATE OR REPLACE FUNCTION public.start_public_diagnostic(
   p_exam_slug TEXT DEFAULT 'gat',
@@ -585,6 +679,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.start_public_diagnostic(TEXT, INT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.start_public_diagnostic(TEXT, INT) TO anon, authenticated, service_role;
+
+DROP FUNCTION IF EXISTS public.grade_public_diagnostic(JSONB);
+DROP FUNCTION IF EXISTS public.grade_public_diagnostic(UUID, JSONB);
 
 CREATE OR REPLACE FUNCTION public.grade_public_diagnostic(
   p_session_id UUID,
@@ -907,8 +1004,7 @@ BEGIN
     audio_url = CASE WHEN p_payload ? 'audio_url' THEN NULLIF(p_payload->>'audio_url', '') ELSE q.audio_url END,
     audio_lang = CASE WHEN p_payload ? 'audio_lang' THEN NULLIF(p_payload->>'audio_lang', '') ELSE q.audio_lang END,
     video_url = CASE WHEN p_payload ? 'video_url' THEN NULLIF(p_payload->>'video_url', '') ELSE q.video_url END,
-    listening_script = CASE WHEN p_payload ? 'listening_script' THEN NULLIF(p_payload->>'listening_script', '') ELSE q.listening_script END,
-    updated_at = NOW()
+    listening_script = CASE WHEN p_payload ? 'listening_script' THEN NULLIF(p_payload->>'listening_script', '') ELSE q.listening_script END
   WHERE q.id = p_question_id
   RETURNING * INTO v_row;
 

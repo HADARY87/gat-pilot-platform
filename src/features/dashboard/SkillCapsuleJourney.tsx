@@ -496,7 +496,10 @@ export interface SkillCapsuleJourneyProps {
   studentName?: string | null;
   watermarkText?: string | null;
   backLabel?: string;
-  onStageChange?: (stage: 'foundation' | 'questions' | 'done') => void;
+  onStageChange?: (
+    stage: 'foundation' | 'questions' | 'done',
+    options?: { pushHistory?: boolean }
+  ) => void;
   onExit: () => void;
 }
 
@@ -625,6 +628,7 @@ export function SkillCapsuleJourney({
     initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.selectedOption ?? null) : null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<SubmitAnswerResult | null>(() =>
     initialStage === 'questions' ? (getSavedCapsule(capsuleStateKey)?.feedback ?? null) : null
   );
@@ -851,16 +855,35 @@ export function SkillCapsuleJourney({
   }, [currentQuestion?.media_rel_path]);
 
   async function handleCheckAnswer() {
-    if (!session || !currentQuestion || !selectedOption || isSubmitting || feedback) return;
+    if (!currentQuestion || !selectedOption || isSubmitting || feedback) return;
     setIsSubmitting(true);
+    setSubmitError(null);
     const spentSec = Math.max(1, Math.min(300, Math.round((Date.now() - questionStartMs) / 1000)));
     try {
-      const res = await practiceService.submitQuestionAnswer({
-        sessionId: session.id,
-        questionId: currentQuestion.id,
-        selectedOption,
-        timeSpentSec: spentSec,
-      });
+      let activeSession = session;
+      if (!activeSession) {
+        activeSession = await withTimeout(
+          practiceService.createQuizSession({
+            examId,
+            mode: 'daily_plan',
+            totalQuestions: questions.length,
+          }),
+          10_000,
+          'تعذّر بدء جلسة التدريب؛ اضغط إعادة المحاولة.'
+        );
+        setSession(activeSession);
+      }
+
+      const res = await withTimeout(
+        practiceService.submitQuestionAnswer({
+          sessionId: activeSession.id,
+          questionId: currentQuestion.id,
+          selectedOption,
+          timeSpentSec: spentSec,
+        }),
+        10_000,
+        'انتهت مهلة التحقق من الإجابة؛ اضغط إعادة المحاولة.'
+      );
       setFeedback(res);
       setTotalTimeSec((prev) => prev + spentSec);
       if (res.is_correct) {
@@ -868,13 +891,22 @@ export function SkillCapsuleJourney({
       } else {
         setMissedCount((prev) => prev + 1);
       }
-      // Securely fetch quick_trick via SECURITY DEFINER RPC only after answering
-      try {
-        const sol = await aiMediaService.fetchQuestionSolution(currentQuestion.id);
-        setQuickTrick(sol?.quick_trick?.trim() || null);
-      } catch {
-        setQuickTrick(null);
+      if (res.quick_trick?.trim()) {
+        setQuickTrick(res.quick_trick.trim());
+      } else {
+        // Non-blocking fallback enrichment only after answer is revealed
+        void aiMediaService
+          .fetchQuestionSolution(currentQuestion.id)
+          .then((sol) => setQuickTrick(sol?.quick_trick?.trim() || null))
+          .catch(() => setQuickTrick(null));
       }
+    } catch (err) {
+      setSubmitError(
+        translateDbErrorToArabic(
+          err instanceof Error ? err.message : '',
+          'تعذّر التحقق من إجابتك حالياً؛ اضغط إعادة المحاولة.'
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -923,9 +955,10 @@ export function SkillCapsuleJourney({
   }
 
   /** Reverse Bridge: return from weak/missed skill back to its Foundation Card */
-  function handleReturnToFoundationCard() {
+  function handleReturnToFoundationCard(pushHistory = true) {
+    persistCapsuleState();
     if (onStageChange) {
-      onStageChange('foundation');
+      onStageChange('foundation', { pushHistory });
       return;
     }
     setStage('foundation');
@@ -971,7 +1004,7 @@ export function SkillCapsuleJourney({
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          onClick={stage === 'questions' ? handleReturnToFoundationCard : onExit}
+          onClick={stage === 'questions' ? () => handleReturnToFoundationCard(true) : onExit}
           className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1307,7 +1340,7 @@ export function SkillCapsuleJourney({
                 إعادة المحاولة
               </Button>
               {hasFoundationContent ? (
-                <Button variant="outline" onClick={handleReturnToFoundationCard}>
+                <Button variant="outline" onClick={() => handleReturnToFoundationCard(true)}>
                   العودة لبطاقة التأسيس
                 </Button>
               ) : null}
@@ -1326,7 +1359,7 @@ export function SkillCapsuleJourney({
                 {hasFoundationContent ? (
                   <button
                     type="button"
-                    onClick={handleReturnToFoundationCard}
+                    onClick={() => handleReturnToFoundationCard(true)}
                     className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
                     <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" />
@@ -1518,6 +1551,17 @@ export function SkillCapsuleJourney({
                     arabicNotation={isGatExam && !isEnglish}
                   />
 
+                  {!feedback.is_correct && feedback.selected_distractor_reason ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-relaxed text-amber-950">
+                      <span className="font-extrabold">سبب الخطأ في اختيارك: </span>
+                      <MathText
+                        as="span"
+                        text={feedback.selected_distractor_reason}
+                        arabicNotation={isGatExam && !isEnglish}
+                      />
+                    </div>
+                  ) : null}
+
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     {hasFoundationContent ? (
                       <Button
@@ -1525,10 +1569,7 @@ export function SkillCapsuleJourney({
                         variant="outline"
                         size="sm"
                         startIcon={<BookOpen className="h-3.5 w-3.5" />}
-                        onClick={() => {
-                          persistCapsuleState();
-                          handleReturnToFoundationCard();
-                        }}
+                        onClick={() => handleReturnToFoundationCard(true)}
                       >
                         مراجعة بطاقة التأسيس لهذه المهارة
                       </Button>
@@ -1557,6 +1598,23 @@ export function SkillCapsuleJourney({
                   onBeforeOpen={() => persistCapsuleState()}
                 />
                 </>
+              ) : null}
+
+              {submitError && !feedback ? (
+                <div
+                  role="alert"
+                  data-testid="capsule-submit-error"
+                  className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-900"
+                >
+                  <span>{submitError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCheckAnswer()}
+                    className="rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
+                  >
+                    إعادة المحاولة
+                  </button>
+                </div>
               ) : null}
 
               <div
@@ -1642,7 +1700,7 @@ export function SkillCapsuleJourney({
                 variant="outline"
                 size="sm"
                 startIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                onClick={handleReturnToFoundationCard}
+                onClick={() => handleReturnToFoundationCard(true)}
               >
                 العودة إلى بطاقة التأسيس
               </Button>

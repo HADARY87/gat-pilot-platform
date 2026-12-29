@@ -91,6 +91,16 @@ describe('Security closure: public.questions', () => {
     for (const pid of PROTECTED_IDS) {
       expect(sql).toContain(pid);
     }
+
+    // Live-schema idempotency guards
+    expect(sql).toMatch(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+public\.diagnostic_sessions/i);
+    expect(sql).toMatch(/REVOKE\s+ALL\s+ON\s+TABLE\s+public\.diagnostic_sessions\s+FROM\s+PUBLIC,\s*anon,\s*authenticated;/i);
+    expect(sql).toMatch(/DROP\s+FUNCTION\s+IF\s+EXISTS\s+public\.get_question_solution\(UUID\);/i);
+    expect(sql).toMatch(/DROP\s+FUNCTION\s+IF\s+EXISTS\s+public\.start_public_diagnostic\(TEXT,\s*INT\);/i);
+    expect(sql).toMatch(/DROP\s+FUNCTION\s+IF\s+EXISTS\s+public\.grade_public_diagnostic\(JSONB\);/i);
+    expect(sql).toMatch(/DROP\s+FUNCTION\s+IF\s+EXISTS\s+public\.grade_public_diagnostic\(UUID,\s*JSONB\);/i);
+    expect(quizFn).toMatch(/grade_level\s+SMALLINT/i);
+    expect(sql).not.toMatch(/updated_at\s*=\s*NOW\(\)/i);
   });
 
   it('simulates role-access matrix across anon, student, and admin', () => {
