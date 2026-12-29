@@ -52,9 +52,12 @@ describe('Submit/Reveal, Browser Back & Duplicate-Option Quarantine', () => {
       expect(codeOnly).not.toMatch(/ON\s+CONFLICT\s*\(\s*session_id\s*,\s*question_id\s*\)/i);
       expect(codeOnly).toMatch(/EXCEPTION\s+WHEN\s+unique_violation/i);
       expect(codeOnly).toMatch(/to_jsonb\(v_question\)/i);
+      expect(codeOnly).toMatch(/to_jsonb\(v_session\)/i);
+      expect(codeOnly).toMatch(/to_jsonb\(v_attempt\)/i);
     }
 
-    // Non-destructive quarantine (no DELETE) excluding protected IDs
+    // Non-destructive quarantine (no DELETE, no missing needs_admin_review column) excluding protected IDs
+    expect(fixSql).not.toMatch(/needs_admin_review/i);
     expect(fixSql).not.toMatch(/\bDELETE\s+FROM\s+public\.questions\b/i);
     expect(fixSql).toMatch(/lifecycle_status\s*=\s*'quarantined'/i);
     expect(fixSql).toContain('0184f84a-b58b-401e-909c-dfa92219b899');

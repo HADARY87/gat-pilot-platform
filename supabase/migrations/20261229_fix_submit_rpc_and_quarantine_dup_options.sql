@@ -44,9 +44,11 @@ AS $$
 DECLARE
   v_uid UUID := auth.uid();
   v_session RECORD;
+  v_sjson JSONB;
   v_question RECORD;
   v_qjson JSONB;
   v_attempt RECORD;
+  v_ajson JSONB;
   v_opt TEXT := UPPER(TRIM(COALESCE(p_selected_option, '')));
   v_time_sec INTEGER := LEAST(GREATEST(COALESCE(p_time_spent_sec, 0), 0), 300);
   v_is_correct BOOLEAN := FALSE;
@@ -54,6 +56,9 @@ DECLARE
   v_target_sec INTEGER := 60;
   v_distractor_reason TEXT := '';
   v_now TIMESTAMPTZ := NOW();
+  v_session_exam_id UUID;
+  v_duration_limit INTEGER;
+  v_started_at TIMESTAMPTZ;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Unauthorized: authentication required';
@@ -77,14 +82,20 @@ BEGIN
     RAISE EXCEPTION 'Forbidden: session owned by another user';
   END IF;
 
-  IF COALESCE(v_session.status, 'in_progress') <> 'in_progress' OR v_session.completed_at IS NOT NULL THEN
+  v_sjson := to_jsonb(v_session);
+  v_session_exam_id := NULLIF(v_sjson ->> 'exam_id', '')::UUID;
+  v_duration_limit := NULLIF(v_sjson ->> 'duration_limit_sec', '')::INTEGER;
+  v_started_at := NULLIF(v_sjson ->> 'started_at', '')::TIMESTAMPTZ;
+
+  IF COALESCE(v_sjson ->> 'status', 'in_progress') <> 'in_progress'
+     OR NULLIF(v_sjson ->> 'completed_at', '') IS NOT NULL THEN
     RAISE EXCEPTION 'Session is not in progress';
   END IF;
 
-  IF v_session.duration_limit_sec IS NOT NULL
-     AND v_session.duration_limit_sec > 0
-     AND v_session.started_at IS NOT NULL
-     AND (v_now - v_session.started_at) > (make_interval(secs => v_session.duration_limit_sec) + INTERVAL '15 seconds') THEN
+  IF v_duration_limit IS NOT NULL
+     AND v_duration_limit > 0
+     AND v_started_at IS NOT NULL
+     AND (v_now - v_started_at) > (make_interval(secs => v_duration_limit) + INTERVAL '15 seconds') THEN
     RAISE EXCEPTION 'Session time limit exceeded';
   END IF;
 
@@ -95,7 +106,7 @@ BEGIN
     AND q.is_published = TRUE
     AND COALESCE(q.is_active, TRUE) = TRUE
     AND q.retired_at IS NULL
-    AND (v_session.exam_id IS NULL OR q.exam_id IS NULL OR q.exam_id = v_session.exam_id);
+    AND (v_session_exam_id IS NULL OR q.exam_id IS NULL OR q.exam_id = v_session_exam_id);
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Question not available for this session';
@@ -112,20 +123,21 @@ BEGIN
   LIMIT 1;
 
   IF FOUND THEN
-    IF NOT COALESCE(v_attempt.is_correct, FALSE) THEN
+    v_ajson := to_jsonb(v_attempt);
+    IF NOT COALESCE((v_ajson ->> 'is_correct')::BOOLEAN, FALSE) THEN
       v_distractor_reason := COALESCE(
-        v_qjson -> 'distractor_map' ->> UPPER(TRIM(COALESCE(v_attempt.selected_option, v_opt))),
-        v_qjson -> 'distractor_explanations' ->> UPPER(TRIM(COALESCE(v_attempt.selected_option, v_opt))),
+        v_qjson -> 'distractor_map' ->> UPPER(TRIM(COALESCE(v_ajson ->> 'selected_option', v_opt))),
+        v_qjson -> 'distractor_explanations' ->> UPPER(TRIM(COALESCE(v_ajson ->> 'selected_option', v_opt))),
         ''
       );
     END IF;
 
     RETURN jsonb_build_object(
-      'is_correct', COALESCE(v_attempt.is_correct, FALSE),
+      'is_correct', COALESCE((v_ajson ->> 'is_correct')::BOOLEAN, FALSE),
       'correct_option', UPPER(TRIM(COALESCE(v_question.correct_option, ''))),
       'target_time_sec', COALESCE(v_question.target_time_sec, 60),
-      'time_spent_sec', COALESCE(v_attempt.time_spent_sec, v_time_sec),
-      'speed_quadrant', COALESCE(v_attempt.speed_quadrant, 'fast_correct'),
+      'time_spent_sec', COALESCE(NULLIF(v_ajson ->> 'time_spent_sec', '')::INTEGER, v_time_sec),
+      'speed_quadrant', COALESCE(NULLIF(v_ajson ->> 'speed_quadrant', ''), 'fast_correct'),
       'explanation_ar', COALESCE(v_question.explanation_ar, ''),
       'selected_distractor_reason', v_distractor_reason,
       'quick_trick', NULLIF(v_qjson ->> 'quick_trick', ''),
@@ -163,8 +175,7 @@ BEGIN
       selected_option,
       is_correct,
       time_spent_sec,
-      speed_quadrant,
-      created_at
+      speed_quadrant
     )
     VALUES (
       v_uid,
@@ -174,8 +185,7 @@ BEGIN
       v_opt,
       v_is_correct,
       v_time_sec,
-      v_quadrant,
-      v_now
+      v_quadrant
     );
   EXCEPTION WHEN unique_violation THEN
     NULL;
@@ -236,8 +246,7 @@ UPDATE public.questions q
 SET
   is_published = FALSE,
   is_active = FALSE,
-  lifecycle_status = 'quarantined',
-  needs_admin_review = TRUE
+  lifecycle_status = 'quarantined'
 WHERE q.id NOT IN (
     '0184f84a-b58b-401e-909c-dfa92219b899'::UUID,
     '01a17901-c4d9-40d0-a170-78935cddbff8'::UUID
