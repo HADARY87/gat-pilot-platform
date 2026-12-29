@@ -17,6 +17,7 @@ import {
 } from '../../lib/backNavigation';
 import { RICH_MODEL_LABS } from './richModelLabs.data';
 import { RichModelLabView } from './RichModelLabView';
+import { SURGICAL_SAMPLE_LABS } from './surgicalSamples.data';
 import { REGISTERED_SKILL_LABS } from '../quiz-engine/labs/registry';
 import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
 import { LabVisualPreview } from '../quiz-engine/labs/LabVisualPreview';
@@ -629,6 +630,27 @@ export const LabsHubPage: React.FC = () => {
               </div>
             </header>
 
+            <div className="space-y-2.5" data-testid="surgical-samples-section">
+              <h2 className="text-sm font-extrabold text-emerald-800 sm:text-base">
+                العينات المطوّرة ({SURGICAL_SAMPLE_LABS.length})
+              </h2>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {SURGICAL_SAMPLE_LABS.map((sample) => (
+                  <div
+                    key={sample.id}
+                    data-testid={`surgical-sample-${sample.id}`}
+                    className="flex flex-col gap-1 rounded-2xl border border-emerald-200 bg-white p-3.5 text-start shadow-xs"
+                  >
+                    <span className="text-[11px] font-bold text-emerald-700">{sample.section}</span>
+                    <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
+                      {sample.predictionPrompt}
+                    </span>
+                    <p className="text-[11px] font-medium text-slate-600">{sample.scene}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-2.5">
               <h2 className="text-sm font-extrabold text-emerald-800 sm:text-base">
                 المختبرات النموذجية التفاعلية ({RICH_MODEL_LABS.length})
@@ -654,7 +676,7 @@ export const LabsHubPage: React.FC = () => {
               </div>
             </div>
 
-            {(['physics', 'math', 'chemistry', 'biology', 'gat-quant', 'gat-verbal'] as const).map((subj) => {
+            {(['physics', 'math', 'chemistry', 'biology', 'gat-quant'] as const).map((subj) => {
               const items = REGISTERED_SKILL_LABS.filter((item) => item.subject === subj);
               const heading =
                 subj === 'physics'

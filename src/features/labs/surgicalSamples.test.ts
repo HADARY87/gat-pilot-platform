@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { SURGICAL_SAMPLE_LABS } from './surgicalSamples.data';
+import { REGISTERED_SKILL_LABS } from '../quiz-engine/labs/registry';
+import hubSrc from './LabsHubPage.tsx?raw';
+
+describe('Surgical 15 Samples & Staged Engine Gate', () => {
+  it('keeps total=169, verbal=0, step=0 in registry', () => {
+    expect(REGISTERED_SKILL_LABS.length).toBe(169);
+    expect(REGISTERED_SKILL_LABS.filter((l) => l.subject === 'gat-verbal').length).toBe(0);
+    expect(REGISTERED_SKILL_LABS.some((l) => l.id.toLowerCase().includes('step'))).toBe(false);
+  });
+
+  it('has exactly 15 surgical samples across PHYS/MATH/CHEM/BIO/QUANT', () => {
+    expect(SURGICAL_SAMPLE_LABS.length).toBe(15);
+    const sections = new Set(SURGICAL_SAMPLE_LABS.map((s) => s.section));
+    expect(sections).toEqual(new Set(['PHYS', 'MATH', 'CHEM', 'BIO', 'QUANT']));
+  });
+
+  it('enforces distinct trap != rule, non-empty summary & transfer, and non-generic check', () => {
+    for (const s of SURGICAL_SAMPLE_LABS) {
+      expect(s.trap.trim()).not.toBe(s.rule.trim());
+      expect(s.summary.trim().length).toBeGreaterThan(3);
+      expect(s.transferPrompt.trim().length).toBeGreaterThan(3);
+      expect(s.checkPrompt).not.toMatch(/وزادت بمقدار|خطوة متبقية|دقة التوقع/);
+      expect(new Set(s.predictionOptions).size).toBe(3);
+      expect(new Set(s.checkOptions).size).toBe(3);
+      expect(new Set(s.transferOptions).size).toBe(3);
+    }
+  });
+
+  it('enforces engine hides scene+slider pre-prediction and hub wires surgicalSamples with zero verbal', () => {
+    expect(hubSrc).toContain('!controlsLocked && output?.visual');
+    expect(hubSrc).toContain('SURGICAL_SAMPLE_LABS');
+    expect(hubSrc).toContain('data-testid="surgical-samples-section"');
+    expect(hubSrc).not.toContain("'gat-quant', 'gat-verbal'");
+  });
+});
