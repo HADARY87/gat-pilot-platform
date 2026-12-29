@@ -607,14 +607,16 @@ export const LabsHubPage: React.FC = () => {
               </div>
             </header>
 
-            {(['physics', 'math', 'chemistry'] as const).map((subj) => {
+            {(['physics', 'math', 'chemistry', 'biology'] as const).map((subj) => {
               const items = REGISTERED_SKILL_LABS.filter((item) => item.subject === subj);
               const heading =
                 subj === 'physics'
                   ? `مختبرات الفيزياء (${items.length})`
                   : subj === 'math'
                     ? `مختبرات الرياضيات (${items.length})`
-                    : `مختبرات الكيمياء (${items.length})`;
+                    : subj === 'chemistry'
+                      ? `مختبرات الكيمياء (${items.length})`
+                      : `مختبرات الأحياء (${items.length})`;
               return (
                 <div key={subj} className="space-y-2.5">
                   <h2 className="text-sm font-extrabold text-slate-800 sm:text-base">

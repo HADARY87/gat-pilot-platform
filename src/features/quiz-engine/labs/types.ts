@@ -129,7 +129,7 @@ export interface LabComputeOutput {
 export interface LabSkillDefinition {
   id: string;
   track: 'tahsili';
-  subject: 'math' | 'physics' | 'chemistry';
+  subject: 'math' | 'physics' | 'chemistry' | 'biology';
   titleAr: string;
   summaryAr: string;
   trapNoteAr: string;
