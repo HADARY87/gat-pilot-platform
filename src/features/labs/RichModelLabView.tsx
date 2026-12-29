@@ -228,21 +228,53 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
     }
   };
 
-  return (
-    <section dir="rtl" className="mx-auto flex min-h-[calc(100dvh-140px)] max-w-md flex-col justify-between gap-3 p-3 sm:max-w-2xl">
-      {/* Upper 55%: Living Scene (locked until prediction) */}
-      <div className="relative flex min-h-[240px] flex-[55] flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-extrabold text-slate-900">{lab.titleAr}</h2>
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700"
-          >
-            رجوع
-          </button>
-        </div>
+  const getSliderLabels = (): [string, string, string, string] => {
+    switch (lab.sceneKind) {
+      case 'projectile':
+        return [`زاوية الإطلاق (${paramA}°)`, '°', `سرعة الإطلاق (${paramB} m/s)`, 'm/s'];
+      case 'circuits':
+        return [`الجهد الكهربائي (${paramA} V)`, 'V', `المقاومة (${Math.max(2, Math.round(paramB / 10))} Ω)`, 'Ω'];
+      case 'ph':
+        return [`الرقم الهيدروجيني (${Math.min(14, Math.max(0, Math.round((paramA / 90) * 14)))} pH)`, 'pH', `درجة الحرارة (${Math.round(paramB / 2)} °C)`, '°C'];
+      case 'isotopes':
+        return [`عدد النيوترونات (${6 + Math.round((paramA / 90) * 4)} n)`, 'n', `رقم المدار (${Math.max(1, Math.round(paramB / 25))})`, ''];
+      case 'punnett':
+        return [`عدد الأبناء (${paramA * 4} فرد)`, 'فرد', `نسبة الهجين (${paramB}%)`, '%'];
+      case 'photosynthesis':
+        return [`شدة الضوء (${paramA}%)`, '%', `تركيز CO₂ (${paramB}%)`, '%'];
+      case 'derivative':
+        return [`موقع الدراج (${paramA} m)`, 'm', `دقة المماس (${paramB}%)`, '%'];
+      case 'circle-tangents':
+        return [`بعد النقطة (${paramA} cm)`, 'cm', `نصف القطر (${Math.round(paramB / 5)} cm)`, 'cm'];
+      case 'percentages':
+        return [`نسبة الزيادة/الخفض (${Math.max(5, Math.min(50, Math.round(paramA / 2)))}%)`, '%', `السعر الأساسي (${paramB * 4} ريال)`, 'ريال'];
+      case 'speed-time':
+        return [`سرعة السيارة الأولى (${paramA + 20} km/h)`, 'km/h', `سرعة السيارة الثانية (${paramB} km/h)`, 'km/h'];
+      default:
+        return [`قيمة التدرّج (${paramA})`, '', `عامل المقارنة (${paramB})`, ''];
+    }
+  };
+  const [label1, , label2] = getSliderLabels();
 
+  return (
+    <section dir="rtl" className="mx-auto flex w-full max-w-[390px] flex-col gap-[8px] px-1">
+      {/* Hook bar: exact 64px */}
+      <header className="flex h-[64px] items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-xs">
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-extrabold text-slate-900">{lab.titleAr}</h2>
+          <p className="truncate text-[11px] font-bold text-amber-800">{lab.hookAr}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onBack}
+          className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+        >
+          رجوع
+        </button>
+      </header>
+
+      {/* Scene: exact 420px */}
+      <div className="relative flex h-[420px] flex-col rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs">
         <div className={`relative flex-1 overflow-hidden rounded-xl ${!predUnlocked ? 'opacity-40 blur-[1px]' : ''}`}>
           {renderScene()}
           {!predUnlocked ? (
@@ -257,7 +289,7 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
         {predUnlocked && lab.usesSlider ? (
           <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-700">
             <label className="flex flex-col gap-1">
-              <span>المتغير 1 ({paramA})</span>
+              <span>{label1}</span>
               <input
                 type="range"
                 min={5}
@@ -270,7 +302,7 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span>المتغير 2 ({paramB})</span>
+              <span>{label2}</span>
               <input
                 type="range"
                 min={10}
@@ -286,18 +318,17 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
         ) : null}
       </div>
 
-      {/* Lower 30%: Hook/Prediction + Accumulating Summary Points */}
-      <div className="flex-[30] space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+      {/* Summary board: exact 220px, 17px font / 26px line-height */}
+      <div className="h-[220px] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
         {!predUnlocked ? (
           <div className="space-y-2">
-            <p className="text-xs font-extrabold text-amber-900">{lab.hookAr}</p>
             <div className="flex flex-col gap-1.5">
               {shuffledPred.options.map((opt, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handlePredict(idx)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-right text-xs font-bold text-slate-900 hover:border-emerald-400 hover:bg-emerald-50"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-right text-[14px] font-bold text-slate-900 hover:border-emerald-400 hover:bg-emerald-50"
                 >
                   {opt}
                 </button>
@@ -305,12 +336,12 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
             </div>
           </div>
         ) : (
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-extrabold text-emerald-800">
-              {selectedPred === shuffledPred.correctIndex ? 'توقّع صحيح — ' : 'تنبّيه الفخ — '}
+          <div className="space-y-1.5 text-[17px] leading-[26px]">
+            <p className="text-[13px] font-extrabold text-emerald-800">
+              {selectedPred === shuffledPred.correctIndex ? 'توقّع صحيح — ' : 'تنبيه الفخ — '}
               {lab.trapAr}
             </p>
-            <ul className="space-y-1 text-xs font-medium text-slate-700">
+            <ul className="space-y-1 font-medium text-slate-800">
               {lab.summaryPoints.slice(0, revealedPoints).map((pt, i) => (
                 <li key={i} className="rounded-lg bg-slate-50 px-2.5 py-1">
                   • {pt}
@@ -321,8 +352,8 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
         )}
       </div>
 
-      {/* Bottom 15%: Transfer Check / Action Bar */}
-      <div className="flex-[15] rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+      {/* Action bar: exact 72px */}
+      <div className="flex h-[72px] items-center rounded-2xl border border-slate-200 bg-white px-3 shadow-xs">
         {!showTransfer ? (
           <button
             type="button"
@@ -333,7 +364,7 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
             سؤال التحقق السريع (Transfer)
           </button>
         ) : (
-          <div className="space-y-1 text-xs">
+          <div className="text-xs leading-snug">
             <p className="font-bold text-slate-900">{lab.transferPromptAr}</p>
             <p className="font-extrabold text-emerald-700">الإجابة: {lab.transferAnswerAr}</p>
           </div>
