@@ -12,7 +12,6 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
   const [predUnlocked, setPredUnlocked] = useState(false);
   const [paramA, setParamA] = useState(45);
   const [paramB, setParamB] = useState(50);
-  const [tappedEvidence, setTappedEvidence] = useState<number | null>(null);
   const [revealedPoints, setRevealedPoints] = useState(1);
   const [showTransfer, setShowTransfer] = useState(false);
 
@@ -185,44 +184,6 @@ export function RichModelLabView({ lab, onBack }: RichModelLabViewProps) {
             <span className="rounded-lg bg-white px-3 py-2 shadow-xs">بذل جهداً كبيراً</span>
             <span className="rounded-lg bg-amber-200 px-3 py-2">لكنه (عكس الإشارة)</span>
             <span className="rounded-lg border-2 border-dashed border-emerald-500 px-3 py-2 text-emerald-800">لم ينجح</span>
-          </div>
-        );
-      case 'step-reading': {
-        const sentences = [
-          'The cafe raised coffee prices by 15% in May.',
-          'Some regular customers visited less frequently during June.',
-          'The owner kept the same opening hours every day.',
-        ];
-        return (
-          <div dir="ltr" className="flex h-full w-full flex-col justify-center gap-2 rounded-xl bg-sky-50 p-4 text-left text-xs font-semibold">
-            {sentences.map((s, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setTappedEvidence(i);
-                  handleInteract();
-                }}
-                className={`rounded-lg border px-3 py-2 text-left transition ${
-                  tappedEvidence === i
-                    ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
-                    : 'border-slate-200 bg-white text-slate-800'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        );
-      }
-      case 'step-conditionals':
-        return (
-          <div dir="ltr" className="flex h-full w-full items-center justify-around rounded-xl bg-violet-50 p-4 text-center text-xs font-extrabold text-violet-950">
-            <div className="rounded-xl bg-white px-3 py-2 shadow-xs">Past<br />If + had V3</div>
-            <span>→</span>
-            <div className="rounded-xl bg-violet-200 px-3 py-2 shadow-xs">Present<br />If + V1</div>
-            <span>→</span>
-            <div className="rounded-xl bg-white px-3 py-2 shadow-xs">Future<br />will + V1</div>
           </div>
         );
     }

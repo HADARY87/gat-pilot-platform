@@ -21,9 +21,7 @@ export interface RichModelLabSpec {
     | 'percentages'
     | 'speed-time'
     | 'analogy'
-    | 'sentence-completion'
-    | 'step-reading'
-    | 'step-conditionals';
+    | 'sentence-completion';
   usesSlider: boolean;
 }
 

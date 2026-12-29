@@ -51,14 +51,12 @@ for (const lab of REGISTERED_SKILL_LABS) {
 // Prioritize longest (most specific) aliases so specific concepts never get shadowed
 LAB_NORMALIZED_ALIASES.sort((a, b) => b.key.length - a.key.length);
 
-const UNSUPPORTED_SUBJECT_HINT_RE =
-  /(^|\b)(chem|chemistry|bio|biology)\b|كيمي|احياء|علوم البيئه|خليه|وراثه|انزيم/;
-
 /**
  * Deterministic, zero-AI, 100% question-decoupled skill/concept lab registry.
  * Keys strictly off immutable curriculum identity (`track`, `conceptId`, `skillSlug`,
  * `skillTitle`, `skillId`, `subject`) — never reads `question_id`, `stem_ar`, or distractors.
- * Supports Tahsili Math (22 labs) and Tahsili Physics (32 labs covering all live slugs).
+ * Supports Tahsili (Math, Physics, Chemistry, Biology) and GAT (Quantitative, Verbal).
+ * STEP labs are excluded by design.
  */
 export function resolveSkillLab(params: {
   track?: string | null;
@@ -69,14 +67,7 @@ export function resolveSkillLab(params: {
   subject?: string | null;
 }): LabSkillDefinition | null {
   const track = (params.track ?? '').trim().toLowerCase();
-  if (track && track !== 'tahsili') {
-    return null;
-  }
-
-  const contextStr = normalizeLabToken(
-    `${params.subject ?? ''} ${params.conceptId ?? ''} ${params.skillSlug ?? ''} ${params.skillTitle ?? ''} ${params.skillId ?? ''}`
-  );
-  if (UNSUPPORTED_SUBJECT_HINT_RE.test(contextStr)) {
+  if (track === 'step') {
     return null;
   }
 
