@@ -2,6 +2,7 @@ import { GAT_SKILL_LABS } from './gatLabs';
 import { STEP_SKILL_LABS } from './stepLabs';
 import { TAHSILI_BIOLOGY_LABS } from './tahsiliBiologyLabs';
 import { TAHSILI_CHEMISTRY_LABS } from './tahsiliChemistryLabs';
+import { TAHSILI_MATH_EXTRA_LABS } from './tahsiliMathExtraLabs';
 import { TAHSILI_MATH_LABS } from './tahsiliMathLabs';
 import { TAHSILI_PHYSICS_LABS } from './tahsiliPhysicsLabs';
 import type { LabSkillDefinition } from './types';
@@ -20,6 +21,7 @@ function normalizeLabToken(raw: string): string {
 
 export const REGISTERED_SKILL_LABS: readonly LabSkillDefinition[] = [
   ...TAHSILI_MATH_LABS,
+  ...TAHSILI_MATH_EXTRA_LABS,
   ...TAHSILI_PHYSICS_LABS,
   ...TAHSILI_CHEMISTRY_LABS,
   ...TAHSILI_BIOLOGY_LABS,
