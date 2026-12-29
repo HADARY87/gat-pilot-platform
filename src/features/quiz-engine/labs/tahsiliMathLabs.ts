@@ -1,4 +1,6 @@
-import type { LabControlValue, LabSkillDefinition } from './types';
+import type { LabControlValue, LabPredictionPrompt, LabSkillDefinition } from './types';
+import { MATH_LAB_PREDICTIONS } from './mathLabPredictions';
+import { shuffleOptionsDeterministic } from './tahsiliPhysicsLabs';
 
 function readNum(raw: LabControlValue | undefined, fallback: number): number {
   return typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
@@ -55,7 +57,7 @@ function nearestTrigAngle(deg: number): number {
   return best;
 }
 
-export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
+const RAW_TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
   {
     id: 'reflection-lab',
     track: 'tahsili',
@@ -1037,3 +1039,30 @@ export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = [
     },
   },
 ];
+
+export const TAHSILI_MATH_LABS: readonly LabSkillDefinition[] = RAW_TAHSILI_MATH_LABS.map((lab) => {
+  const specPred: LabPredictionPrompt | undefined = lab.prediction ?? MATH_LAB_PREDICTIONS[lab.id];
+  if (!specPred) {
+    throw new Error(`Missing skill-specific POET prediction for math lab '${lab.id}'`);
+  }
+  const shuffled = shuffleOptionsDeterministic<string>(
+    specPred.choices,
+    specPred.correctIndex,
+    `${lab.id}:prediction`
+  );
+  const choices: readonly [string, string, string] = [
+    shuffled.options[0],
+    shuffled.options[1],
+    shuffled.options[2],
+  ];
+  const correctIndex: 0 | 1 | 2 =
+    shuffled.correctIndex === 1 ? 1 : shuffled.correctIndex === 2 ? 2 : 0;
+  return {
+    ...lab,
+    prediction: {
+      ...specPred,
+      choices,
+      correctIndex,
+    },
+  };
+});
