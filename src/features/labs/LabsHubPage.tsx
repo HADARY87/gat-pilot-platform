@@ -15,6 +15,8 @@ import {
   goBackOneStep,
   type BackNavState,
 } from '../../lib/backNavigation';
+import { RICH_MODEL_LABS } from './richModelLabs.data';
+import { RichModelLabView } from './RichModelLabView';
 import { REGISTERED_SKILL_LABS } from '../quiz-engine/labs/registry';
 import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
 import { LabVisualPreview } from '../quiz-engine/labs/LabVisualPreview';
@@ -560,6 +562,11 @@ export const LabsHubPage: React.FC = () => {
   const navState = (location.state as BackNavState | null) ?? null;
   const backLabel = navState?.returnLabel?.trim() || 'العودة إلى الشاشة السابقة';
 
+  const activeRichLab = useMemo(
+    () => (labId ? RICH_MODEL_LABS.find((item) => item.id === labId) ?? null : null),
+    [labId]
+  );
+
   const activeLab = useMemo(
     () => (labId ? REGISTERED_SKILL_LABS.find((item) => item.id === labId) ?? null : null),
     [labId]
@@ -576,7 +583,9 @@ export const LabsHubPage: React.FC = () => {
   return (
     <div dir="rtl" className="text-slate-900">
       <main className="mx-auto max-w-5xl px-3 pb-24 pt-3 sm:px-5 sm:pb-8 sm:pt-6">
-        {activeLab ? (
+        {activeRichLab ? (
+          <RichModelLabView lab={activeRichLab} onBack={handleBackToPrevious} />
+        ) : activeLab ? (
           <LabStudioView
             lab={activeLab}
             completedIds={completedIds}
@@ -606,6 +615,31 @@ export const LabsHubPage: React.FC = () => {
                 </button>
               </div>
             </header>
+
+            <div className="space-y-2.5">
+              <h2 className="text-sm font-extrabold text-emerald-800 sm:text-base">
+                المختبرات النموذجية التفاعلية ({RICH_MODEL_LABS.length})
+              </h2>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {RICH_MODEL_LABS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() =>
+                      navigate(`/labs/${encodeURIComponent(item.id)}`, {
+                        state: { returnLabel: 'العودة إلى مركز المختبرات' },
+                      })
+                    }
+                    className="flex flex-col items-start gap-1 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 text-start shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50"
+                  >
+                    <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
+                      {item.order}. {item.titleAr}
+                    </span>
+                    <p className="line-clamp-1 text-[11px] font-medium text-slate-600">{item.hookAr}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {(['physics', 'math', 'chemistry', 'biology', 'gat-quant', 'gat-verbal'] as const).map((subj) => {
               const items = REGISTERED_SKILL_LABS.filter((item) => item.subject === subj);
