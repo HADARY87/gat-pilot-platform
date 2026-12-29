@@ -6,6 +6,11 @@ import defaultLesson from './data/quant-powers.json';
 import defaultTiming from './data/quant-powers-timing.json';
 
 import { QuantPctChange, QUANT_PCT_CHANGE_FPS, QUANT_PCT_CHANGE_FRAMES } from './compositions/QuantPctChange';
+import { FPS as B1_FPS } from './batch1/shared';
+import { MathDerivativeVideo, MATH_DERIVATIVE_DURATION_S } from './batch1/MathDerivativeVideo';
+import { PhysPhotoelectricVideo, PHYS_PHOTOELECTRIC_DURATION_S } from './batch1/PhysPhotoelectricVideo';
+import { BioDnaVideo, BIO_DNA_DURATION_S } from './batch1/BioDnaVideo';
+import { GatAnalogyVideo, GAT_ANALOGY_DURATION_S } from './batch1/GatAnalogyVideo';
 export interface SkillCompositionProps {
   lesson: SkillLessonData;
   timing: SceneTimingManifest;
@@ -103,6 +108,14 @@ export const RemotionRoot: React.FC = () => {
         }
       />
       <Composition id="QuantPctChange" component={QuantPctChange} durationInFrames={QUANT_PCT_CHANGE_FRAMES} fps={QUANT_PCT_CHANGE_FPS} width={1920} height={1080} />
+      <Composition id="07-math-derivative-vertical" component={MathDerivativeVideo} durationInFrames={Math.round(MATH_DERIVATIVE_DURATION_S * B1_FPS)} fps={B1_FPS} width={1080} height={1920} />
+      <Composition id="07-math-derivative-horizontal" component={MathDerivativeVideo} durationInFrames={Math.round(MATH_DERIVATIVE_DURATION_S * B1_FPS)} fps={B1_FPS} width={1920} height={1080} />
+      <Composition id="12-phys-photoelectric-vertical" component={PhysPhotoelectricVideo} durationInFrames={Math.round(PHYS_PHOTOELECTRIC_DURATION_S * B1_FPS)} fps={B1_FPS} width={1080} height={1920} />
+      <Composition id="12-phys-photoelectric-horizontal" component={PhysPhotoelectricVideo} durationInFrames={Math.round(PHYS_PHOTOELECTRIC_DURATION_S * B1_FPS)} fps={B1_FPS} width={1920} height={1080} />
+      <Composition id="18-bio-dna-vertical" component={BioDnaVideo} durationInFrames={Math.round(BIO_DNA_DURATION_S * B1_FPS)} fps={B1_FPS} width={1080} height={1920} />
+      <Composition id="18-bio-dna-horizontal" component={BioDnaVideo} durationInFrames={Math.round(BIO_DNA_DURATION_S * B1_FPS)} fps={B1_FPS} width={1920} height={1080} />
+      <Composition id="04-gat-analogy-vertical" component={GatAnalogyVideo} durationInFrames={Math.round(GAT_ANALOGY_DURATION_S * B1_FPS)} fps={B1_FPS} width={1080} height={1920} />
+      <Composition id="04-gat-analogy-horizontal" component={GatAnalogyVideo} durationInFrames={Math.round(GAT_ANALOGY_DURATION_S * B1_FPS)} fps={B1_FPS} width={1920} height={1080} />
     </>
   );
 };

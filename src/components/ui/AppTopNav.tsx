@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowLeftRight,
   Award,
   BookOpen,
   CalendarClock,
@@ -14,7 +15,6 @@ import {
   User,
 } from 'lucide-react';
 import { analyticsService } from '../../services';
-import { ExamSwitcher } from '../ExamSwitcher';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { formatStudentDisplayName } from '../../lib/privacy';
 import { useAuth } from '../../features/auth';
@@ -24,7 +24,7 @@ import { getRankFromStreak } from '../../utils/rankHelper';
 export const UNIFIED_NAV_ITEMS = [
   {
     to: '/dashboard',
-    label: 'مساري',
+    label: 'المسار الكامل',
     icon: BookOpen,
     match: (path: string) =>
       path === '/' ||
@@ -35,7 +35,7 @@ export const UNIFIED_NAV_ITEMS = [
   },
   {
     to: '/practice/cbt',
-    label: 'المحاكي',
+    label: 'قاعة الاختبار',
     icon: Clock,
     match: (path: string) =>
       path === '/cbt' ||
@@ -53,7 +53,18 @@ export const UNIFIED_NAV_ITEMS = [
 export function AppTopNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { activeExam, setActiveExam } = useActiveExam();
+  const { activeExam } = useActiveExam();
+  const activeTrackSlug = activeExam?.slug?.toLowerCase() ?? 'gat';
+  const activeTrackLabel = (() => {
+    if (activeTrackSlug === 'tahsili') return 'التحصيلي';
+    if (activeTrackSlug === 'step') return 'ستيب';
+    return 'القدرات';
+  })();
+  const activeTrackDot = (() => {
+    if (activeTrackSlug === 'tahsili') return 'bg-[#0D9488]';
+    if (activeTrackSlug === 'step') return 'bg-[#0284C7]';
+    return 'bg-[#059669]';
+  })();
   const { user, profile, signOut } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -91,6 +102,7 @@ export function AppTopNav() {
 
   const daysRemaining = calculateDaysRemaining(profile?.target_exam_date);
   const isPricingActive = pathname.startsWith('/pricing');
+  const isTracksHub = pathname.startsWith('/tracks');
 
   async function handleSignOut() {
     setIsSigningOut(true);
@@ -108,10 +120,11 @@ export function AppTopNav() {
       className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#FFFFFF]"
     >
       <div className="mx-auto flex max-w-7xl min-w-0 items-center justify-between gap-2 px-3 py-2 sm:px-5">
-        {/* Right cluster (RTL start): Brand logo + title + Track Switcher */}
+        {/* Right cluster (RTL start): Brand logo + title */}
         <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
           <Link
-            to="/dashboard"
+            to="/tracks"
+            title="كل المسارات"
             className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl px-1 text-start"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#059669] text-white shadow-xs sm:h-9 sm:w-9">
@@ -122,54 +135,78 @@ export function AppTopNav() {
             </span>
           </Link>
 
-          <ExamSwitcher
-            selectedExamId={activeExam?.id}
-            selectedExamSlug={activeExam?.slug}
-            onSelectExam={setActiveExam}
-          />
+          {!isTracksHub ? (
+            <Link
+              to="/tracks"
+              title="العودة لكل المسارات"
+              aria-label={`أنت داخل مسار ${activeTrackLabel} — اضغط للعودة لكل المسارات`}
+              className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-extrabold text-slate-800 transition-colors hover:border-[#059669]/40 hover:bg-[#ECFDF5]/60 hover:text-[#059669] md:hidden"
+            >
+              <span className={`h-2 w-2 shrink-0 rounded-full ${activeTrackDot}`} aria-hidden="true" />
+              <span>{activeTrackLabel}</span>
+              <ArrowLeftRight className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
 
-        {/* Center: Single-line navigation links */}
-        <nav
-          aria-label="التنقل الرئيسي"
-          className="hidden items-center gap-1 whitespace-nowrap md:flex"
-        >
-          {UNIFIED_NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
-            const isActive = match(pathname);
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                className={[
-                  'inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] lg:px-3.5 lg:text-sm',
-                  isActive
-                    ? 'border border-[#059669]/20 bg-[#ECFDF5] text-[#059669]'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                ].join(' ')}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
-              </NavLink>
-            );
-          })}
-
-          <NavLink
-            to="/pricing"
-            className={[
-              'inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] lg:px-3.5 lg:text-sm',
-              isPricingActive
-                ? 'border border-[#059669]/20 bg-[#ECFDF5] text-[#059669]'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-            ].join(' ')}
+        {/* Center: Active Track Workspace Capsule (Track Name + its 3 Tabs clearly grouped together) */}
+        {!isTracksHub ? (
+          <nav
+            aria-label={`أقسام مسار ${activeTrackLabel}`}
+            className="hidden items-center gap-1 whitespace-nowrap rounded-2xl border border-slate-200/90 bg-slate-50/80 p-1 md:flex"
           >
-            <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>الاشتراكات</span>
-          </NavLink>
-        </nav>
+            <Link
+              to="/tracks"
+              title="تبديل المسار"
+              className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-2.5 py-1 text-xs font-extrabold text-slate-900 shadow-2xs ring-1 ring-slate-200/80 transition-colors hover:text-[#059669]"
+            >
+              <span className={`h-2 w-2 shrink-0 rounded-full ${activeTrackDot}`} aria-hidden="true" />
+              <span>{activeTrackLabel}</span>
+              <ArrowLeftRight className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+            </Link>
 
-        {/* Left cluster (RTL end): Unified Rank Badge + Greeting & Profile/Logout + Static Countdown on far left */}
+            <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-slate-200" />
+
+            {UNIFIED_NAV_ITEMS.map(({ to, label, icon: Icon, match }) => {
+              const isActive = match(pathname);
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={[
+                    'inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] lg:text-[13px]',
+                    isActive
+                      ? 'bg-[#ECFDF5] text-[#059669] ring-1 ring-[#059669]/20'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-900',
+                  ].join(' ')}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
+        ) : null}
+
+        {/* Left cluster (RTL end): Subscriptions + Rank Badge (inside track only) + Greeting & Logout */}
         <div className="flex shrink-0 items-center gap-2">
-          {/* Single Unified Rank Badge */}
+          {!isTracksHub ? (
+            <NavLink
+              to="/pricing"
+              className={[
+                'hidden min-h-[36px] items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors lg:inline-flex',
+                isPricingActive
+                  ? 'border border-[#059669]/20 bg-[#ECFDF5] text-[#059669]'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+              ].join(' ')}
+            >
+              <CreditCard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>الاشتراكات</span>
+            </NavLink>
+          ) : null}
+
+          {/* Single Unified Rank Badge (hidden on /tracks hub for pure calm entry) */}
+          {!isTracksHub ? (
           <div className="hidden min-w-[168px] flex-col gap-1 rounded-xl border border-emerald-200/80 bg-[#ECFDF5]/70 px-2.5 py-1.5 sm:flex">
             <div className="flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-slate-900">
               <Award className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
@@ -201,6 +238,7 @@ export function AppTopNav() {
               </div>
             </div>
           </div>
+          ) : null}
 
           {/* Personalized Greeting Chip + Profile/Admin + Logout */}
           <div className="flex items-center gap-1.5">

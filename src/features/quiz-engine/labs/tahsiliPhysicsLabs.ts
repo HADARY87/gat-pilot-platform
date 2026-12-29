@@ -1,4 +1,5 @@
-import type { LabCheckQuestion, LabControlValues, LabSkillDefinition } from './types';
+import type { LabCheckQuestion, LabControlValues, LabPredictionPrompt, LabSkillDefinition } from './types';
+import { PHYSICS_LAB_PREDICTIONS } from './physicsLabPredictions';
 
 function num(values: LabControlValues, key: string, fallback: number): number {
   const v = values[key];
@@ -440,31 +441,44 @@ const RAW_TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = [
       };
     },
   },
-  // 12. Heat & Thermodynamics
+  // 12. Heat & Thermodynamics — True Particle Phenomenon Lab
   {
     id: 'phys_11_06',
     track: 'tahsili',
     subject: 'physics',
-    titleAr: 'الحرارة والديناميكا الحرارية',
-    summaryAr: 'غيّر درجة الحرارة بالسيلسيوس لتتحقق من المقابل على مقياس كلفن.',
-    trapNoteAr: 'الصفر المطلق هو 0 K = -273 °C، وللتحويل إلى كلفن نجمع 273 دائماً.',
-    aliases: ['phys_11_06', 'tahsili-physics_c11', 'tahsili-physics_c34', 'الديناميكا الحرارية', 'الحرارة'],
+    titleAr: 'الحرارة والاتزان الحراري والتمدد',
+    summaryAr: 'غيّر درجة حرارة الجسم الساخن والبارد لتشاهد سرعة وتباعد الجسيمات، وتدفق الحرارة نحو الاتزان والتمدد الحراري.',
+    trapNoteAr: 'تنتقل الحرارة دائماً من الساخن للبارد (وليس البرودة من البارد للساخن)، وتتوقف عند تساوي درجتي الحرارة.',
+    aliases: ['phys_11_06', 'tahsili-physics_c11', 'tahsili-physics_c34', 'الديناميكا الحرارية', 'الحرارة', 'الاتزان الحراري', 'التمدد الحراري'],
     controls: [
-      { kind: 'slider', id: 'c', labelAr: 'درجة الحرارة °C', min: 0, max: 100, step: 5, defaultValue: 25, unit: ' °C' },
+      { kind: 'slider', id: 'tHot', labelAr: 'حرارة الجسم الساخن', min: 30, max: 100, step: 5, defaultValue: 80, unit: ' °C' },
+      { kind: 'slider', id: 'tCold', labelAr: 'حرارة الجسم البارد', min: 0, max: 60, step: 5, defaultValue: 20, unit: ' °C' },
     ],
     compute(values) {
-      const c = num(values, 'c', 25);
-      const k = c + 273;
+      const tHot = num(values, 'tHot', 80);
+      const tCold = num(values, 'tCold', 20);
+      const eq = Number(((tHot + tCold) / 2).toFixed(1));
+      const expansionPct = Number(((tHot / 100) * 8.5).toFixed(1));
+      const newHot = Math.min(100, tHot + 10);
+      const transferEq = Number(((newHot + tCold) / 2).toFixed(1));
       return {
-        formulaLtr: `T(K) = ${c} + 273`,
-        resultLabelAr: 'درجة الحرارة بالكلفن',
-        resultValueLtr: `${k} K`,
-        insightAr: 'تنتقل الحرارة تلقائياً من الجسم الأسخن إلى الأبرد حتى الاتزان الحراري.',
-        visual: { kind: 'physics-bar-meter', labelLtr: 'Kelvin', value: k, max: 400, unit: 'K' },
+        formulaLtr: `T_eq = (${tHot} + ${tCold}) / 2 = ${fmt(eq)} °C  |  T(K) = ${fmt(eq)} + 273`,
+        resultLabelAr: 'درجة الاتزان الحراري',
+        resultValueLtr: `${fmt(eq)} °C`,
+        insightAr: `تتصادم جسيمات الجسم الأعلى حرارة (${tHot}°C) بسرعة أكبر وتنقل طاقة حرارية للجسم الأبرد (${tCold}°C) حتى تتساوى عند ${fmt(eq)}°C، مع تمدد طولي متناسب مع الحرارة.`,
+        visual: {
+          kind: 'physics-heat',
+          tempHotC: tHot,
+          tempColdC: tCold,
+          eqTempC: eq,
+          expansionPct,
+        },
         checkQuestion: makeNumericCheck(
-          `كم تساوي ${c} °C على مقياس كلفن؟`,
-          k, 'K', [c - 273, c + 100, 273 - c],
-          `T(K) = ${c} + 273 = ${k} K.`
+          `إذا رفعنا حرارة الجسم الساخن إلى ${newHot} °C وأبقينا البارد عند ${tCold} °C (كتلتان متماثلتان من نفس المادة)، فما درجة الاتزان الجديدة؟`,
+          transferEq,
+          '°C',
+          [newHot + tCold, Math.abs(newHot - tCold), newHot],
+          `عند تساوي الكتلة والحرارة النوعية تكون درجة الاتزان متوسط الدرجتين: (${newHot} + ${tCold}) ÷ 2 = ${fmt(transferEq)} °C.`
         ),
       };
     },
@@ -1319,13 +1333,15 @@ const RAW_TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = [
 ];
 
 export const TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = RAW_TAHSILI_PHYSICS_LABS.map((lab) => {
-  if (lab.prediction) return lab;
-  const baseChoices: readonly [string, string, string] = [
-    'تزداد وتظهر فوراً في المشهد',
-    'تبقى ثابتة لا تتأثر',
-    'تتلاشى إلى الصفر',
-  ];
-  const shuffled = shuffleOptionsDeterministic(baseChoices, 0, `${lab.id}:prediction`);
+  const specPred: LabPredictionPrompt | undefined = lab.prediction ?? PHYSICS_LAB_PREDICTIONS[lab.id];
+  if (!specPred) {
+    throw new Error(`Missing skill-specific prediction for physics lab '${lab.id}'`);
+  }
+  const shuffled = shuffleOptionsDeterministic<string>(
+    specPred.choices,
+    specPred.correctIndex,
+    `${lab.id}:prediction`
+  );
   const choices: readonly [string, string, string] = [
     shuffled.options[0],
     shuffled.options[1],
@@ -1336,11 +1352,9 @@ export const TAHSILI_PHYSICS_LABS: readonly LabSkillDefinition[] = RAW_TAHSILI_P
   return {
     ...lab,
     prediction: {
-      promptAr: `قبل تحريك المشهد في «${lab.titleAr}»: إذا ضاعفنا المؤثر الأساسي، كيف تتغير النتيجة الفيزيائية؟`,
+      ...specPred,
       choices,
       correctIndex,
-      revealAr: lab.trapNoteAr,
-      actionLabelAr: 'شغّل المحاكاة',
     },
   };
 });

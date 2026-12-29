@@ -55,8 +55,6 @@ export function GuaranteeTrackerCard() {
   const stats = useMemo(() => {
     const sessions = sessionsQuery.data ?? [];
     const allAttempts = attemptsQuery.data ?? [];
-
-    const rushedCount = allAttempts.filter((a) => a.time_spent_sec < MIN_GENUINE_TIME_SEC).length;
     const countedAttempts = allAttempts.filter((a) => a.time_spent_sec >= MIN_GENUINE_TIME_SEC);
 
     const hasDiagnostic = sessions.some(
@@ -74,7 +72,6 @@ export function GuaranteeTrackerCard() {
       if (s.started_at) activeDaySet.add(s.started_at.slice(0, 10));
     }
 
-    // Track spaced-repetition mistake review progress toward the >= 70% requirement
     const attemptsByQuestion = new Map<string, { hadWrong: boolean; attempts: number }>();
     for (const a of countedAttempts) {
       const prev = attemptsByQuestion.get(a.question_id) ?? { hadWrong: false, attempts: 0 };
@@ -92,7 +89,6 @@ export function GuaranteeTrackerCard() {
         }
       }
     }
-    const dueMistakesCount = overviewQuery.data?.due_mistakes_count ?? 0;
     const mistakeReviewPct =
       missedQuestionsTotal > 0
         ? Math.min(100, Math.round((reviewedMistakesCount / missedQuestionsTotal) * 100))
@@ -107,146 +103,127 @@ export function GuaranteeTrackerCard() {
     const metCbt = cbtCount >= TARGET_CBT_SESSIONS;
     const metMistakeReview =
       missedQuestionsTotal > 0 && mistakeReviewPct >= TARGET_MISTAKE_REVIEW_PCT;
-    const allMet = metDiagnostic && metDays && metQuestions && metCbt && metMistakeReview;
+
+    const completedCount = [
+      metDiagnostic,
+      metDays,
+      metQuestions,
+      metCbt,
+      metMistakeReview,
+    ].filter(Boolean).length;
 
     return {
-      hasDiagnostic,
       activeDays,
       totalSolved,
-      rushedCount,
       cbtCount,
-      missedQuestionsTotal,
-      reviewedMistakesCount,
-      dueMistakesCount,
       mistakeReviewPct,
       metDiagnostic,
       metDays,
       metQuestions,
       metCbt,
       metMistakeReview,
-      allMet,
+      completedCount,
+      allMet: completedCount === 5,
     };
-  }, [
-    sessionsQuery.data,
-    attemptsQuery.data,
-    overviewQuery.data?.due_mistakes_count,
-  ]);
+  }, [sessionsQuery.data, attemptsQuery.data]);
 
   const items = [
     {
-      label: 'إكمال الاختبار التشخيصي الأولي',
-      progress: stats.hasDiagnostic ? 'مكتمل (1/1)' : 'متبقٍ 1 اختبار تشخيصي',
+      label: 'الاختبار التشخيصي',
+      value: stats.metDiagnostic ? '1 / 1' : '0 / 1',
       done: stats.metDiagnostic,
     },
     {
-      label: `الالتزام بالتدريب لمدة ${TARGET_ACTIVE_DAYS} يوماً`,
-      progress: `${Math.min(stats.activeDays, TARGET_ACTIVE_DAYS)} / ${TARGET_ACTIVE_DAYS} يوماً${
-        stats.metDays ? ' (مكتمل)' : ` — متبقٍ ${TARGET_ACTIVE_DAYS - stats.activeDays}`
-      }`,
+      label: 'أيام الالتزام',
+      value: `${Math.min(stats.activeDays, TARGET_ACTIVE_DAYS)} / ${TARGET_ACTIVE_DAYS}`,
       done: stats.metDays,
     },
     {
-      label: `حل ${TARGET_QUESTIONS} سؤالاً فعلياً (≥ ${MIN_GENUINE_TIME_SEC} ثوانٍ/سؤال)`,
-      progress: `${Math.min(stats.totalSolved, TARGET_QUESTIONS)} / ${TARGET_QUESTIONS} سؤالاً${
-        stats.metQuestions ? ' (مكتمل)' : ` — متبقٍ ${TARGET_QUESTIONS - stats.totalSolved}`
-      }`,
+      label: 'أسئلة محلولة بجدية',
+      value: `${Math.min(stats.totalSolved, TARGET_QUESTIONS)} / ${TARGET_QUESTIONS}`,
       done: stats.metQuestions,
     },
     {
-      label: `إكمال ${TARGET_CBT_SESSIONS} محاكاة قياس (CBT)`,
-      progress: `${Math.min(stats.cbtCount, TARGET_CBT_SESSIONS)} / ${TARGET_CBT_SESSIONS}${
-        stats.metCbt ? ' (مكتمل)' : ` — متبقٍ ${TARGET_CBT_SESSIONS - stats.cbtCount}`
-      }`,
+      label: 'اختبارات قاعة الاختبار',
+      value: `${Math.min(stats.cbtCount, TARGET_CBT_SESSIONS)} / ${TARGET_CBT_SESSIONS}`,
       done: stats.metCbt,
     },
     {
-      label: `مراجعة ≥ ${TARGET_MISTAKE_REVIEW_PCT}% من الأخطاء المستحقة (SRS)`,
-      progress:
-        stats.missedQuestionsTotal > 0
-          ? `${stats.mistakeReviewPct}% / ${TARGET_MISTAKE_REVIEW_PCT}% (${stats.reviewedMistakesCount} من ${stats.missedQuestionsTotal})${
-              stats.metMistakeReview
-                ? ' (مكتمل)'
-                : ` — متبقٍ ${TARGET_MISTAKE_REVIEW_PCT - stats.mistakeReviewPct}%`
-            }`
-          : stats.dueMistakesCount > 0
-            ? `0% / ${TARGET_MISTAKE_REVIEW_PCT}% — لديك ${stats.dueMistakesCount} أخطاء مستحقة`
-            : `0% / ${TARGET_MISTAKE_REVIEW_PCT}% (تُحتسب تلقائياً عند وجود أخطاء)`,
+      label: 'مراجعة الأخطاء',
+      value: `${stats.mistakeReviewPct}% / ${TARGET_MISTAKE_REVIEW_PCT}%`,
       done: stats.metMistakeReview,
     },
   ];
 
+  const pct = Math.round((stats.completedCount / 5) * 100);
+
   return (
-    <Card padding="md" className="overflow-x-hidden border-amber-200 bg-gradient-to-b from-amber-50/45 to-white">
-      <CardHeader className="flex-wrap gap-2">
+    <Card padding="md" className="overflow-x-hidden border-slate-200 bg-white">
+      <CardHeader className="flex-wrap items-center justify-between gap-2 pb-2">
         <div className="flex items-center gap-2">
-          <Award className="h-5 w-5 text-amber-600" aria-hidden="true" />
+          <Award className="h-4 w-4 text-amber-600" aria-hidden="true" />
           <h2 className="text-sm font-extrabold text-[#090D16] sm:text-base">
-            {fmtGat('متابعة شروط ضمان التحسن (باقة موسم كامل + ضمان • 149 ر.س • كل سؤال محتسب ≥ 3 ثوانٍ)')}
+            شروط الضمان
           </h2>
         </div>
-        <Badge variant={isTrackerLoading ? 'neutral' : stats.allMet ? 'success' : 'warning'} size="sm">
-          {isTrackerLoading ? 'جارٍ التحميل...' : stats.allMet ? 'مستوفي للشروط' : 'قيد التقدّم'}
+        <Badge
+          variant={isTrackerLoading ? 'neutral' : stats.allMet ? 'success' : 'warning'}
+          size="sm"
+        >
+          {isTrackerLoading
+            ? '...'
+            : stats.allMet
+              ? 'مستوفي'
+              : fmtGat(`${stats.completedCount} من 5`)}
         </Badge>
       </CardHeader>
 
       <CardContent className="space-y-3 text-start">
-        {isTrackerLoading ? (
+        {/* Clean single progress bar */}
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            role="status"
-            aria-live="polite"
-            className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs font-bold text-amber-900"
-          >
-            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber-600 border-t-transparent" aria-hidden="true" />
-            <span>جارٍ تحديث بيانات شروط الضمان من سجل جلساتك ومحاولاتك...</span>
-          </div>
-        ) : null}
-        <div className="space-y-2">
+            className={`h-full rounded-full transition-all duration-300 ${
+              stats.allMet ? 'bg-emerald-600' : 'bg-amber-500'
+            }`}
+            style={{ width: `${isTrackerLoading ? 0 : pct}%` }}
+          />
+        </div>
+
+        {/* 5 short scannable rows */}
+        <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
           {items.map((item) => (
             <div
               key={item.label}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs sm:text-sm"
+              className="flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-sm"
             >
-              <div className="flex items-center gap-2 font-bold text-[#090D16]">
+              <span className="flex items-center gap-2 font-semibold text-slate-800">
                 {!isTrackerLoading && item.done ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-slate-300" aria-hidden="true" />
                 )}
-                <span>{fmtGat(item.label)}</span>
-              </div>
+                <span>{item.label}</span>
+              </span>
               <span
-                className={
-                  isTrackerLoading
-                    ? 'font-semibold text-slate-400'
-                    : item.done
-                      ? 'font-bold text-emerald-700'
-                      : 'text-slate-600'
-                }
+                dir="ltr"
+                className={`font-en text-xs font-bold tabular-nums ${
+                  !isTrackerLoading && item.done ? 'text-emerald-700' : 'text-slate-600'
+                }`}
               >
-                {isTrackerLoading ? 'جارٍ التحميل...' : fmtGat(item.progress)}
+                {isTrackerLoading ? '...' : item.value}
               </span>
             </div>
           ))}
         </div>
 
-        {/* Server-verified genuine-effort notice */}
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600">
-          <span>
-            {fmtGat(
-              `تُحتسب الأهلية تلقائياً من سجلات الخادم للمحاولات الجادة (≥ ${MIN_GENUINE_TIME_SEC} ثوانٍ للسؤال${
-                stats.rushedCount > 0 ? ` — تم استبعاد ${stats.rushedCount} محاولة متسرعة` : ''
-              }).`
-            )}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-slate-600">
+        {/* Single calm footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>{fmtGat('عند استيفاء الشروط وعدم تحسن الدرجة، يمكنك طلب الاسترداد خلال 14 يوماً.')}</span>
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>تُحتسب تلقائياً (≥ {MIN_GENUINE_TIME_SEC} ث/سؤال)</span>
           </span>
           <Link to="/guarantee" className="font-bold text-[var(--brand-primary)] underline">
-            تفاصيل وآلية المطالبة
+            تفاصيل الاسترداد
           </Link>
         </div>
       </CardContent>

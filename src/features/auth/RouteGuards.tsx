@@ -24,7 +24,7 @@ export function PublicOnlyRoute() {
   }
 
   if (session) {
-    return <Navigate to={isProfileComplete ? '/dashboard' : '/onboarding'} replace />;
+    return <Navigate to={isProfileComplete ? '/tracks' : '/onboarding'} replace />;
   }
 
   return <Outlet />;
@@ -45,7 +45,7 @@ export function OnboardingRoute() {
   }
 
   if (isProfileComplete) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/tracks" replace />;
   }
 
   return <Outlet />;

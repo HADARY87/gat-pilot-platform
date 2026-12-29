@@ -655,6 +655,94 @@ export const LabVisualPreview: React.FC<{ visual: LabVisualSpec }> = ({ visual }
     );
   }
 
+  if (visual.kind === 'physics-heat') {
+    const tHot = clamp(visual.tempHotC, 0, 100);
+    const tCold = clamp(visual.tempColdC, 0, 100);
+    const diff = tHot - tCold;
+    const isEq = Math.abs(diff) <= 2;
+    const flowDir = diff >= 0 ? 1 : -1;
+    const durHot = `${Math.max(0.45, 2.2 - (tHot / 100) * 1.65).toFixed(2)}s`;
+    const durCold = `${Math.max(0.45, 2.2 - (tCold / 100) * 1.65).toFixed(2)}s`;
+    const spreadHot = 4 + (tHot / 100) * 10;
+    const spreadCold = 4 + (tCold / 100) * 10;
+    const rodWidth = Math.round(70 + (tHot / 100) * 110);
+
+    const particles = (cxBase: number, color: string, dur: string, spread: number) =>
+      [
+        [-22, -20],
+        [0, -24],
+        [20, -14],
+        [-16, 4],
+        [8, 6],
+        [22, 18],
+        [-10, 22],
+      ].map(([dx, dy], i) => (
+        <circle key={`${cxBase}-${i}`} cx={cxBase + dx} cy={88 + dy} r={4.2} fill={color} opacity={0.92}>
+          <animateTransform
+            attributeName="transform"
+            type="translate"
+            values={`0 0; ${(i % 2 === 0 ? spread : -spread).toFixed(1)} ${(i % 3 === 0 ? -spread : spread).toFixed(1)}; 0 0`}
+            dur={dur}
+            repeatCount="indefinite"
+          />
+        </circle>
+      ));
+
+    return (
+      <Frame label="Thermal particles and heat flow simulation">
+        {/* Hot chamber (left) */}
+        <rect x={14} y={40} width={76} height={92} rx={10} fill="#fef2f2" stroke="#e11d48" strokeWidth={2.2} />
+        <text x={52} y={32} textAnchor="middle" fontSize={11} fontWeight={800} fill="#be123c">
+          {tHot} °C
+        </text>
+        {particles(52, '#e11d48', durHot, spreadHot)}
+
+        {/* Conducting bridge */}
+        <rect x={90} y={78} width={40} height={16} fill="#cbd5e1" stroke="#64748b" strokeWidth={1.2} />
+        {isEq ? (
+          <text x={110} y={70} textAnchor="middle" fontSize={9.5} fontWeight={800} fill="#047857">
+            Eq: {visual.eqTempC}°C
+          </text>
+        ) : (
+          <g>
+            <line
+              x1={flowDir > 0 ? 94 : 126}
+              y1={86}
+              x2={flowDir > 0 ? 126 : 94}
+              y2={86}
+              stroke="#d97706"
+              strokeWidth={3}
+            />
+            <polygon
+              points={flowDir > 0 ? '128,86 120,81 120,91' : '92,86 100,81 100,91'}
+              fill="#d97706"
+            />
+            <text x={110} y={70} textAnchor="middle" fontSize={9} fontWeight={800} fill="#b45309">
+              Heat →
+            </text>
+          </g>
+        )}
+
+        {/* Cold chamber (right) */}
+        <rect x={130} y={40} width={76} height={92} rx={10} fill="#eff6ff" stroke="#0284c7" strokeWidth={2.2} />
+        <text x={168} y={32} textAnchor="middle" fontSize={11} fontWeight={800} fill="#0369a1">
+          {tCold} °C
+        </text>
+        {particles(168, '#0284c7', durCold, spreadCold)}
+
+        {/* Thermal expansion metal rod */}
+        <text x={110} y={160} textAnchor="middle" fontSize={10} fontWeight={700} fill="#334155">
+          Thermal Expansion (+{visual.expansionPct.toFixed(1)}%)
+        </text>
+        <rect x={20} y={170} width={180} height={18} rx={4} fill="#f1f5f9" stroke="#cbd5e1" strokeWidth={1.2} />
+        <rect x={20} y={170} width={rodWidth} height={18} rx={4} fill="#f59e0b" stroke="#b45309" strokeWidth={1.5} />
+        <text x={110} y={206} textAnchor="middle" fontSize={10} fontWeight={800} fill="#065f46">
+          Teq = {visual.eqTempC} °C
+        </text>
+      </Frame>
+    );
+  }
+
   // probability-bar
   const total = Math.max(1, visual.total);
   const fav = clamp(visual.fav, 0, total);

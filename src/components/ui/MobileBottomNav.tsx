@@ -9,6 +9,10 @@ import { UNIFIED_NAV_ITEMS } from './AppTopNav';
 export function MobileBottomNav() {
   const { pathname } = useLocation();
 
+  if (pathname.startsWith('/tracks')) {
+    return null;
+  }
+
   return (
     <nav
       data-app-nav="true"
