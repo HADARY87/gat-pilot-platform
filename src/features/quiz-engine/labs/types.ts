@@ -91,6 +91,13 @@ export type LabVisualSpec =
       labelLtr?: string;
       subMode?: 'force' | 'incline' | 'orbit';
     }
+  | {
+      kind: 'physics-heat';
+      tempHotC: number;
+      tempColdC: number;
+      eqTempC: number;
+      expansionPct: number;
+    }
   | { kind: 'physics-bar-meter'; labelLtr: string; value: number; max: number; unit: string };
 
 export interface LabPredictionPrompt {
@@ -100,6 +107,8 @@ export interface LabPredictionPrompt {
   revealAr: string;
   actionLabelAr: string;
 }
+
+export type LabPrediction = LabPredictionPrompt;
 
 export interface LabCheckQuestion {
   promptAr: string;
@@ -120,7 +129,7 @@ export interface LabComputeOutput {
 export interface LabSkillDefinition {
   id: string;
   track: 'tahsili';
-  subject: 'math' | 'physics';
+  subject: 'math' | 'physics' | 'chemistry';
   titleAr: string;
   summaryAr: string;
   trapNoteAr: string;
