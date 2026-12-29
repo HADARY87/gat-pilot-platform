@@ -128,8 +128,8 @@ export interface LabComputeOutput {
 
 export interface LabSkillDefinition {
   id: string;
-  track: 'tahsili' | 'gat' | 'step';
-  subject: 'math' | 'physics' | 'chemistry' | 'biology' | 'gat-quant' | 'gat-verbal' | 'step';
+  track: 'tahsili' | 'gat';
+  subject: 'math' | 'physics' | 'chemistry' | 'biology' | 'gat-quant' | 'gat-verbal';
   titleAr: string;
   summaryAr: string;
   trapNoteAr: string;

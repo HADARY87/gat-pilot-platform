@@ -1,5 +1,4 @@
 import { GAT_SKILL_LABS } from './gatLabs';
-import { STEP_SKILL_LABS } from './stepLabs';
 import { TAHSILI_BIOLOGY_LABS } from './tahsiliBiologyLabs';
 import { TAHSILI_CHEMISTRY_LABS } from './tahsiliChemistryLabs';
 import { TAHSILI_MATH_EXTRA_LABS } from './tahsiliMathExtraLabs';
@@ -26,7 +25,6 @@ export const REGISTERED_SKILL_LABS: readonly LabSkillDefinition[] = [
   ...TAHSILI_CHEMISTRY_LABS,
   ...TAHSILI_BIOLOGY_LABS,
   ...GAT_SKILL_LABS,
-  ...STEP_SKILL_LABS,
 ];
 
 const LAB_ALIAS_INDEX = new Map<string, LabSkillDefinition>();
