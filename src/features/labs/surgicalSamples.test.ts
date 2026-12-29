@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { SURGICAL_SAMPLE_LABS } from './surgicalSamples.data';
 import { REGISTERED_SKILL_LABS } from '../quiz-engine/labs/registry';
 import hubSrc from './LabsHubPage.tsx?raw';
+import viewSrc from './SurgicalSampleLabView.tsx?raw';
+import dashboardSrc from '../dashboard/DashboardPage.tsx?raw';
+import capsuleSrc from '../dashboard/SkillCapsuleJourney.tsx?raw';
+import shortcutSrc from './LabShortcutLink.tsx?raw';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
   it('keeps total=169, verbal=0, step=0 in registry', () => {
@@ -28,10 +32,24 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     }
   });
 
-  it('enforces engine hides scene+slider pre-prediction and hub wires surgicalSamples with zero verbal', () => {
+  it('enforces engine hides scene+slider pre-prediction, hub makes all 15 clickable, and SurgicalSampleLabView stages properly', () => {
     expect(hubSrc).toContain('!controlsLocked && output?.visual');
     expect(hubSrc).toContain('SURGICAL_SAMPLE_LABS');
+    expect(hubSrc).toContain('SurgicalSampleLabView');
     expect(hubSrc).toContain('data-testid="surgical-samples-section"');
+    expect(hubSrc).toContain('navigate(`/labs/${encodeURIComponent(sample.id)}`');
     expect(hubSrc).not.toContain("'gat-quant', 'gat-verbal'");
+    expect(viewSrc).toContain("const showScene = stage !== 'predict'");
+    expect(viewSrc).toContain('const showTransfer = checkCorrect');
+    expect(viewSrc).toContain('data-testid="surgical-stage-summary"');
+    expect(viewSrc).toContain('data-testid="surgical-stage-complete"');
+  });
+
+  it('exposes Labs button in main nav to /labs and links labs inside skill capsule with back return', () => {
+    expect(dashboardSrc).toContain('data-testid="main-nav-labs-link"');
+    expect(dashboardSrc).toContain('to="/labs"');
+    expect(capsuleSrc).toContain('<LabShortcutLink');
+    expect(shortcutSrc).toContain('createReturnState(location, returnLabel)');
+    expect(shortcutSrc).toContain('to={`/labs/${lab.id}`}');
   });
 });

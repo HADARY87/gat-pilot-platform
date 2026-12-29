@@ -683,6 +683,13 @@ export function DashboardPage() {
                     <Badge variant="primary" size="sm" icon={<Sparkles className="h-3 w-3" />}>
                       مهمتك الحالية
                     </Badge>
+                    <Link
+                      to="/labs"
+                      data-testid="main-nav-labs-link"
+                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      المختبرات
+                    </Link>
                     {dueMistakesCount > 0 ? (
                       <button
                         type="button"
