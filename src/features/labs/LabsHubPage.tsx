@@ -50,6 +50,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [showRule, setShowRule] = useState(false);
   const [predictionChoice, setPredictionChoice] = useState<number | null>(null);
+  const [hasObserved, setHasObserved] = useState(false);
   const [selectedCheckIndex, setSelectedCheckIndex] = useState<number | null>(null);
   const [attemptSeed, setAttemptSeed] = useState<number>(() => Math.floor(Math.random() * 1_000_000) + 1);
 
@@ -60,6 +61,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
     setShowHint(false);
     setShowRule(false);
     setPredictionChoice(null);
+    setHasObserved(false);
     setSelectedCheckIndex(null);
     setAttemptSeed((s) => s + 1);
   }, [lab]);
@@ -236,13 +238,19 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
               </div>
             ) : null}
 
-            {/* Secondary Compact Formula + Live Reading Strip */}
+            {/* Secondary Compact Formula + Live Reading Strip (formula hidden until after observation) */}
             {output ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
-                <LabFormulaLtr
-                  text={output.formulaLtr}
-                  className="text-xs font-semibold text-slate-600"
-                />
+                {hasObserved ? (
+                  <LabFormulaLtr
+                    text={output.formulaLtr}
+                    className="text-xs font-semibold text-slate-600"
+                  />
+                ) : (
+                  <span className="text-[11px] font-bold text-amber-800">
+                    حرّك المشهد وراقب الظاهرة أولاً لإظهار القانون
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 font-extrabold text-emerald-900">
                   <span className="text-[11px] text-emerald-700">
                     <LabInlineText text={output.resultLabelAr} />:
@@ -284,7 +292,8 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
                         max={ctrl.max}
                         step={ctrl.step}
                         value={clampFiniteNumber(current, ctrl.defaultValue, ctrl.min, ctrl.max)}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setHasObserved(true);
                           setValues((prev) => ({
                             ...prev,
                             [ctrl.id]: clampFiniteNumber(
@@ -293,8 +302,8 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
                               ctrl.min,
                               ctrl.max
                             ),
-                          }))
-                        }
+                          }));
+                        }}
                         className="h-7 w-full cursor-pointer accent-[#059669] touch-pan-x"
                       />
                     </label>
@@ -319,9 +328,10 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
                               key={opt.value}
                               type="button"
                               aria-pressed={isActive}
-                              onClick={() =>
-                                setValues((prev) => ({ ...prev, [ctrl.id]: opt.value }))
-                              }
+                              onClick={() => {
+                                setHasObserved(true);
+                                setValues((prev) => ({ ...prev, [ctrl.id]: opt.value }));
+                              }}
                               className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-bold transition active:scale-[0.98] sm:min-w-[88px] sm:flex-1 ${
                                 isActive
                                   ? 'border-[#059669] bg-[#059669] text-white'
@@ -574,6 +584,67 @@ export const LabsHubPage: React.FC = () => {
             onComplete={handleMarkCompleted}
             onBack={handleBackToPrevious}
           />
+        ) : !labId ? (
+          <section className="space-y-5">
+            <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                    مختبرات الصفوة التفاعلية ({REGISTERED_SKILL_LABS.length} مختبراً)
+                  </h1>
+                  <p className="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
+                    توقّع الفخ أولاً، ثم حرّك المشهد وراقب الظاهرة قبل كشف القانون.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleBackToPrevious}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <span>{backLabel}</span>
+                </button>
+              </div>
+            </header>
+
+            {(['physics', 'math'] as const).map((subj) => {
+              const items = REGISTERED_SKILL_LABS.filter((item) => item.subject === subj);
+              return (
+                <div key={subj} className="space-y-2.5">
+                  <h2 className="text-sm font-extrabold text-slate-800 sm:text-base">
+                    {subj === 'physics' ? `مختبرات الفيزياء (${items.length})` : `مختبرات الرياضيات (${items.length})`}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {items.map((item) => {
+                      const done = completedIds.includes(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => navigate(`/labs/${encodeURIComponent(item.id)}`, { state: { returnLabel: 'العودة إلى مركز المختبرات' } })}
+                          className="flex flex-col items-start gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-start shadow-xs transition hover:border-emerald-300 hover:bg-emerald-50/40"
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
+                              {item.titleAr}
+                            </span>
+                            {done ? (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                مكتمل
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="line-clamp-2 text-[11px] font-medium leading-relaxed text-slate-600">
+                            {item.summaryAr}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         ) : (
           <section className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs sm:p-8">
             <h1 className="text-base font-extrabold text-slate-900 sm:text-lg">
