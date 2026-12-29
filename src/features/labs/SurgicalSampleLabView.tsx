@@ -106,23 +106,32 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
         );
       }
       case 'bio_punnett': {
-        const cells = ['AA', 'Aa', 'Aa', 'aa'];
-        const aaCount = Math.round(sliderVal * 0.25);
+        const aaCount = Math.floor(sliderVal / 4);
+        const aaDomCount = Math.floor(sliderVal / 4);
+        const hetTotal = sliderVal - aaCount - aaDomCount;
+        const het1 = Math.ceil(hetTotal / 2);
+        const het2 = hetTotal - het1;
+        const cells = [
+          { g: 'AA', c: aaDomCount },
+          { g: 'Aa', c: het1 },
+          { g: 'Aa', c: het2 },
+          { g: 'aa', c: aaCount },
+        ];
+        const aaPct = Math.round((aaCount / Math.max(1, sliderVal)) * 100);
         return (
           <svg viewBox="0 0 320 150" className="w-full rounded-xl border border-slate-200 bg-emerald-50/40">
-            {cells.map((g, i) => {
+            {cells.map((cell, i) => {
               const col = i % 2;
               const row = Math.floor(i / 2);
-              const count = g === 'Aa' ? Math.round(sliderVal * 0.5) : aaCount;
               return (
                 <g key={i}>
-                  <rect x={95 + col * 65} y={20 + row * 52} width="60" height="48" rx="6" fill={g === 'aa' ? '#fde68a' : '#ffffff'} stroke="#059669" strokeWidth="2" />
-                  <text x={125 + col * 65} y={44 + row * 52} textAnchor="middle" fontSize="14" fontWeight="800" fill="#0f172a">{g}</text>
-                  <text x={125 + col * 65} y={60 + row * 52} textAnchor="middle" fontSize="10" fontWeight="700" fill="#065f46">{count}</text>
+                  <rect x={95 + col * 65} y={20 + row * 52} width="60" height="48" rx="6" fill={cell.g === 'aa' ? '#fde68a' : '#ffffff'} stroke="#059669" strokeWidth="2" />
+                  <text x={125 + col * 65} y={44 + row * 52} textAnchor="middle" fontSize="14" fontWeight="800" fill="#0f172a">{cell.g}</text>
+                  <text x={125 + col * 65} y={60 + row * 52} textAnchor="middle" fontSize="10" fontWeight="700" fill="#065f46">{cell.c}</text>
                 </g>
               );
             })}
-            <text x="160" y="138" textAnchor="middle" fontSize="11" fontWeight="700" fill="#065f46">العدد الكلي: {sliderVal} — المتنحي aa = {aaCount} (25%)</text>
+            <text x="160" y="138" textAnchor="middle" fontSize="11" fontWeight="700" fill="#065f46">العدد الكلي: {sliderVal} — المتنحي aa = {aaCount} ({aaPct}%)</text>
           </svg>
         );
       }
@@ -170,11 +179,11 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
         {lab.scene}
       </h1>
       <Link
-        to="/dashboard"
+        to={`/skills?lab=${encodeURIComponent(lab.id)}`}
         data-testid="surgical-capsule-link"
-        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 underline hover:text-emerald-900"
+        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
       >
-        العودة إلى كبسولة المهارة
+        الانتقال إلى كبسولة المهارة
       </Link>
 
       {/* Stage 1: Prediction ONLY visible initially */}
@@ -193,7 +202,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
               className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold transition ${
                 predPick === opt
                   ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
-                  : 'border-amber-200 bg-white text-slate-800 hover:border-amber-400'
+                  : 'border-amber-300 bg-white text-slate-900 hover:border-amber-500'
               }`}
             >
               {opt}

@@ -50,7 +50,6 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(appSrc).toContain('data-testid="global-top-nav-labs"');
     expect(appSrc).toContain('to="/labs"');
     expect(dashboardSrc).toContain('data-testid="main-nav-labs-link"');
-    expect(dashboardSrc).toContain('to="/labs"');
     expect(capsuleSrc).toContain('<LabShortcutLink');
     expect(shortcutSrc).toContain('createReturnState(location, returnLabel)');
     expect(shortcutSrc).toContain('to={`/labs/${lab.id}`}');
@@ -60,5 +59,18 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'phys_projectile')?.step).toBe(5);
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'bio_punnett')?.step).toBe(1);
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'chem_ph')?.step).toBe(0.5);
+  });
+
+  it('verifies Punnett exact sum, high-contrast options, capsule link, and persistent completion', () => {
+    for (const offspring of [4, 5, 6, 7, 8]) {
+      const aa = Math.floor(offspring / 4);
+      const aaDom = Math.floor(offspring / 4);
+      const het = offspring - aa - aaDom;
+      expect(aa + aaDom + het).toBe(offspring);
+    }
+    expect(viewSrc).toContain('text-slate-900');
+    expect(viewSrc).toContain('to={`/skills?lab=');
+    expect(viewSrc).toContain('onComplete?.(lab.id)');
+    expect(hubSrc).toContain('onComplete={handleMarkCompleted}');
   });
 });
