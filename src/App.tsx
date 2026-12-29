@@ -54,9 +54,9 @@ const DashboardPage = lazy(() =>
     default: m.DashboardPage,
   }))
 );
-const PracticeHubPage = lazy(() =>
-  import('./features/dashboard/PracticeHubPage').then((m) => ({
-    default: m.PracticeHubPage,
+const TracksHubPage = lazy(() =>
+  import('./features/dashboard/TracksHubPage').then((m) => ({
+    default: m.TracksHubPage,
   }))
 );
 const AdminRoute = lazy(() =>
@@ -67,14 +67,14 @@ const AdminRoute = lazy(() =>
 
 // Lazy-load heavy & secondary route modules to keep the initial bundle lean
 const PublicSkillsPage = lazy(() => import('./features/skills/PublicSkillsPage'));
+const LabsHubPage = lazy(() =>
+  import('./features/labs/LabsHubPage').then((m) => ({
+    default: m.LabsHubPage,
+  }))
+);
 const QuizSessionPage = lazy(() =>
   import('./features/quiz-engine/QuizSessionPage').then((m) => ({
     default: m.QuizSessionPage,
-  }))
-);
-const MicroSprintPage = lazy(() =>
-  import('./features/sprint/MicroSprintPage').then((m) => ({
-    default: m.MicroSprintPage,
   }))
 );
 const PublicDiagnosticPage = lazy(() =>
@@ -137,7 +137,7 @@ function LoginEntryRoute() {
     return <RouteLoadingFallback />;
   }
   if (session) {
-    return <Navigate to={isProfileComplete ? '/dashboard' : '/onboarding'} replace />;
+    return <Navigate to={isProfileComplete ? '/tracks' : '/onboarding'} replace />;
   }
   return <LoginPage />;
 }
@@ -177,8 +177,9 @@ function AppRoutesWithActiveExam() {
 
           {/* Authenticated & onboarded student routes */}
           <Route element={<ProtectedRoute />}>
+            <Route path="/tracks" element={<TracksHubPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/practice" element={<PracticeHubPage />} />
+            <Route path="/practice" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/practice/diagnostic"
               element={<QuizSessionPage key="diagnostic" mode="diagnostic" />}
@@ -191,7 +192,12 @@ function AppRoutesWithActiveExam() {
             <Route path="/practice/mistakes" element={<Navigate to="/mistakes" replace />} />
             <Route path="/practice/cbt" element={<CbtSimulatorPage />} />
             <Route path="/cbt" element={<Navigate to="/practice/cbt" replace />} />
-            <Route path="/practice/sprint" element={<MicroSprintPage />} />
+            <Route
+              path="/practice/sprint"
+              element={<QuizSessionPage key="sprint" mode="daily_plan" sprintLimit={5} />}
+            />
+            <Route path="/labs" element={<LabsHubPage />} />
+          <Route path="/labs/:labId" element={<LabsHubPage />} />
           </Route>
 
           {/* Admin-only route (verified server-side via `is_admin` RPC) */}

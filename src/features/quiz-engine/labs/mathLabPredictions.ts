@@ -8,7 +8,7 @@ import type { LabPrediction } from './types';
 export const MATH_LAB_PREDICTIONS: Record<string, LabPrediction> = {
   'reflection-lab': {
     promptAr: 'عند انعكاس النقطة (3, 5) حول المحور x، أي إحداثي تتغيّر إشارته؟',
-    choices: ['الإحداثي x فقط', 'الإحداثي y فقط ليصبح (3, -5)', 'كلا الإحداثيين يتغيران'],
+    choices: ['الإحداثي x فقط', 'الإحداثي y فقط', 'كلا الإحداثيين'],
     correctIndex: 1,
     revealAr: 'الانعكاس حول المحور x يحافظ على x ويعكس إشارة y فقط: (x, y) → (x, -y).',
     actionLabelAr: 'اعكس النقطة',
@@ -36,14 +36,14 @@ export const MATH_LAB_PREDICTIONS: Record<string, LabPrediction> = {
   },
   'line-slope': {
     promptAr: 'إذا كان ميل مستقيم يساوي 2، فما ميل المستقيم العمودي عليه؟',
-    choices: ['2 أيضاً', '-2', '-1/2 (معكوس المقلوب)'],
+    choices: ['2', '-2', '-1/2'],
     correctIndex: 2,
     revealAr: 'شرط التعامد هو m₁ · m₂ = -1، أي نقلب الميل ونعكس إشارته.',
     actionLabelAr: 'دوّر المستقيم',
   },
   'circle-geometry': {
     promptAr: 'إذا تضاعف نصف قطر دائرة مرتين، فكم مرة تتضاعف مساحتها؟',
-    choices: ['4 مرات (2²)', 'مرتين فقط', '8 مرات'],
+    choices: ['4 مرات', 'مرتان فقط', '8 مرات'],
     correctIndex: 0,
     revealAr: 'المساحة πr² تتناسب طردياً مع مربع نصف القطر، وليس نصف القطر وحده.',
     actionLabelAr: 'كبّر الدائرة',
@@ -71,7 +71,7 @@ export const MATH_LAB_PREDICTIONS: Record<string, LabPrediction> = {
   },
   'quadratic-roots': {
     promptAr: 'إذا كان المميّز (b² − 4ac) لمعادلة تربيعية سالباً، فماذا يمثل ذلك بيانياً؟',
-    choices: ['القطع يمس محور x في نقطة واحدة', 'القطع لا يقطع محور x (جذران مركّبان)', 'القطع يقطع محور x في نقطتين'],
+    choices: ['يمس محور x في نقطة واحدة', 'لا يقطع محور x', 'يقطع محور x في نقطتين'],
     correctIndex: 1,
     revealAr: 'المميّز السالب يعني عدم وجود جذور حقيقية، فلا يتقاطع المنحنى مع محور x.',
     actionLabelAr: 'عدّل المميّز',
@@ -99,7 +99,7 @@ export const MATH_LAB_PREDICTIONS: Record<string, LabPrediction> = {
   },
   'vectors-dot': {
     promptAr: 'إذا كان الضرب الداخلي لمتجهين غير صفريين يساوي صفراً، فهما:',
-    choices: ['متوازيان في نفس الاتجاه', 'متعاكسان تماماً', 'متعامدان (الزاوية بينهما 90°)'],
+    choices: ['متوازيان في نفس الاتجاه', 'متعاكسان في الاتجاه', 'متعامدان'],
     correctIndex: 2,
     revealAr: 'بما أن u·v = |u||v|cos θ، فإن انعدام الضرب الداخلي يعني cos θ = 0 أي θ = 90°.',
     actionLabelAr: 'غيّر الزاوية',
@@ -148,7 +148,7 @@ export const MATH_LAB_PREDICTIONS: Record<string, LabPrediction> = {
   },
   'probability-basic': {
     promptAr: 'إذا كان احتمال وقوع حدث هو P(A) = 0.35، فما احتمال عدم وقوعه؟',
-    choices: ['0.65 لأن P(A′) = 1 − P(A)', '0.35 أيضاً', '1.35'],
+    choices: ['0.65', '0.35', '1.35'],
     correctIndex: 0,
     revealAr: 'مجموع احتمالي الحدث ومتممه يساوي دائماً 1.',
     actionLabelAr: 'احسب المتمم',

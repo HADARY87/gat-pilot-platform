@@ -54,6 +54,10 @@ const CENTRAL_LTR_ISLAND_RE = new RegExp(
     // Chemical formulas / Latin symbols with subscripts (e.g. H₂O, CO₂, d_o, v_f)
     String.raw`[A-Z][a-z]?(?:[₀₁₂₃₄₅₆₇₈₉]+|[0-9]+)(?:[A-Z][a-z]?(?:[₀₁₂₃₄₅₆₇₈₉]+|[0-9]+)*)*`,
     String.raw`[A-Za-z]+_[A-Za-z0-9]+`,
+    // Coordinate pairs (e.g. (0, b), (3, -5))
+    String.raw`\([+-−–]?\s*[0-9A-Za-z.]+\s*,\s*[+-−–]?\s*[0-9A-Za-z.]+\)`,
+    // Symbolic signed fractions (e.g. -1/m, 1/f)
+    String.raw`[-−–+]?[0-9A-Za-z]+\s*\/\s*[0-9A-Za-z]+`,
     // Plain arithmetic / fractions / signed numbers
     String.raw`[-−–+]?[0-9]+(?:[.,][0-9]+)?(?:\s*\/\s*[0-9]+(?:[.,][0-9]+)?)+`,
     String.raw`[0-9]+(?:[.,][0-9]+)?\s*[+\-−–×÷≤≥≠<>]\s*[0-9]+(?:[.,][0-9]+)?`,
