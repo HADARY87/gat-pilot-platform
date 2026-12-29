@@ -29,7 +29,7 @@ export interface RichModelLabSpec {
 
 export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
   {
-    id: 'model_01_projectile', order: 1, titleAr: 'المقذوفات والمدى الأفقي',
+    id: 'model_01_projectile', order: 1, titleAr: 'المقذوفات',
     hookAr: 'أي زاوية إطلاق تعطي أقصى مدى أفقي عند إهمال مقاومة الهواء؟',
     predictionOptions: ['45°', '60°', '90°'], correctIndex: 0,
     trapAr: 'المدى الأفقي يبلغ ذروته عند 45°، وتكون الزاويتان المتتامتان متساويتين في المدى.',
@@ -38,7 +38,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'projectile', usesSlider: true,
   },
   {
-    id: 'model_02_circuits', order: 2, titleAr: 'الدوائر الكهربائية وقانون أوم',
+    id: 'model_02_circuits', order: 2, titleAr: 'الدوائر الكهربائية',
     hookAr: 'عند مضاعفة المقاومة مع ثبوت الجهد، كيف يتغيّر توهج المصباح؟',
     predictionOptions: ['يضاعف توهجه', 'يقل إلى النصف', 'يبقى ثابتاً'], correctIndex: 1,
     trapAr: 'وفق قانون أوم I = V/R، التيار يتناسب عكسياً مع المقاومة.',
@@ -47,7 +47,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'circuits', usesSlider: true,
   },
   {
-    id: 'model_03_ph', order: 3, titleAr: 'مقياس pH وتركيز الهيدروجين',
+    id: 'model_03_ph', order: 3, titleAr: 'الرقم الهيدروجيني',
     hookAr: 'انخفاض pH بوحدة واحدة يزيد تركيز H⁺ بمقدار:',
     predictionOptions: ['ضعف واحد', 'عشرة أضعاف', 'مئة ضعف'], correctIndex: 1,
     trapAr: 'مقياس pH لوغاريتمي عشري، لذا كل وحدة تساوي 10 أضعاف.',
@@ -56,7 +56,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'ph', usesSlider: true,
   },
   {
-    id: 'model_04_isotopes', order: 4, titleAr: 'النظائر وهوية العنصر',
+    id: 'model_04_isotopes', order: 4, titleAr: 'النظائر',
     hookAr: 'هل يتغير اسم العنصر عند إضافة نيوترونات إلى نواته؟',
     predictionOptions: ['نعم يتحول لعنصر آخر', 'لا، يتغير العدد الكتلي فقط', 'ينعدم العدد الذري'], correctIndex: 1,
     trapAr: 'عدد البروتونات (Z) يحدد هوية العنصر وليس عدد النيوترونات.',
@@ -65,7 +65,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'isotopes', usesSlider: true,
   },
   {
-    id: 'model_05_punnett', order: 5, titleAr: 'مربع بانيت والاحتمال الوراثي',
+    id: 'model_05_punnett', order: 5, titleAr: 'مربع بانيت',
     hookAr: 'في تزاوج Aa × Aa، ما احتمال ظهور الصفة المتنحية aa؟',
     predictionOptions: ['25%', '50%', '75%'], correctIndex: 0,
     trapAr: 'النسبة الشكلية 3:1 بينما الجينية 1:2:1.',
@@ -74,7 +74,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'punnett', usesSlider: true,
   },
   {
-    id: 'model_06_photosynthesis', order: 6, titleAr: 'البناء الضوئي والعامل المحدد',
+    id: 'model_06_photosynthesis', order: 6, titleAr: 'البناء الضوئي',
     hookAr: 'عند رفع شدة الضوء إلى الحد الأقصى مع نقص CO₂، يستمر المعدل في الارتفاع أم يثبت؟',
     predictionOptions: ['يستمر بلا حدود', 'يثبت عند حد العامل المحدد', 'يهبط للصفر'], correctIndex: 1,
     trapAr: 'يثبت معدل البناء الضوئي عندما يصبح عامل آخر (مثل CO₂) محدداً.',
@@ -83,7 +83,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'photosynthesis', usesSlider: true,
   },
   {
-    id: 'model_07_derivative', order: 7, titleAr: 'المشتقة وميل المماس',
+    id: 'model_07_derivative', order: 7, titleAr: 'المشتقة والميل',
     hookAr: 'عند قمة المنحنى تماماً، ما إشارة ميل المماس؟',
     predictionOptions: ['موجب', 'صفر', 'سالب'], correctIndex: 1,
     trapAr: 'عند القمم والقيعان المحلية يكون المماس أفقياً وميله صفراً.',
@@ -92,7 +92,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'derivative', usesSlider: true,
   },
   {
-    id: 'model_08_circle_tangents', order: 8, titleAr: 'المماسات للدائرة والزاوية القائمة',
+    id: 'model_08_circle_tangents', order: 8, titleAr: 'مماسا الدائرة',
     hookAr: 'ما قياس الزاوية بين نصف القطر والمماس عند نقطة التماس؟',
     predictionOptions: ['45°', '90°', '180°'], correctIndex: 1,
     trapAr: 'نصف القطر عمودي دائماً على المماس عند نقطة التماس.',
@@ -101,7 +101,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'circle-tangents', usesSlider: true,
   },
   {
-    id: 'model_09_percentages', order: 9, titleAr: 'النسب المئوية المتتالية',
+    id: 'model_09_percentages', order: 9, titleAr: 'النسب المئوية',
     hookAr: 'سعره 200، زاد 20% ثم انخفض 20%، هل يعود إلى 200؟',
     predictionOptions: ['نعم يعود 200', 'لا، يصبح أقل (192)', 'يصعد إلى 208'], correctIndex: 1,
     trapAr: 'النسبتان المتساويتان صعوداً وهبوطاً لا تلغيان بعضهما.',
@@ -110,7 +110,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'percentages', usesSlider: true,
   },
   {
-    id: 'model_10_speed_time', order: 10, titleAr: 'السرعة والمسافة والزمن (سيارتان)',
+    id: 'model_10_speed_time', order: 10, titleAr: 'السرعة والزمن',
     hookAr: 'إذا تضاعفت سرعة سيارة لنفس المسافة، فماذا يحدث للزمن؟',
     predictionOptions: ['يتضاعف', 'ينخفض إلى النصف', 'يبقى ثابتاً'], correctIndex: 1,
     trapAr: 'السرعة المتوسطة للذهاب والإياب ليست المتوسط الحسابي البسيط.',
@@ -119,7 +119,7 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'speed-time', usesSlider: true,
   },
   {
-    id: 'model_11_analogy', order: 11, titleAr: 'جسر العلاقات (التناظر اللفظي)',
+    id: 'model_11_analogy', order: 11, titleAr: 'التناظر اللفظي',
     hookAr: 'اختر العلاقة الصحيحة للزوج (قلم : كتابة).',
     predictionOptions: ['أداة : وظيفتها', 'وظيفة : أداتها', 'جزء : كل'], correctIndex: 0,
     trapAr: 'احذر من عكس ترتيب العلاقة بين الزوج الأصلي والخيار.',
@@ -128,34 +128,12 @@ export const RICH_MODEL_LABS: readonly RichModelLabSpec[] = [
     sceneKind: 'analogy', usesSlider: false,
   },
   {
-    id: 'model_12_sentence_completion', order: 12, titleAr: 'قطار الجملة (إكمال الجمل)',
+    id: 'model_12_sentence_completion', order: 12, titleAr: 'إكمال الجمل',
     hookAr: 'ما وظيفة أداة الاستدراك «لكن» بين شطري الجملة؟',
     predictionOptions: ['التأكيد فقط', 'قلب اتجاه المعنى', 'تكرار نفس الفكرة'], correctIndex: 1,
     trapAr: 'لا تعتمد على سلامة القواعد وحدها دون اتساق المعنى الكلي.',
     summaryPoints: ['راقب إشارة الشطر الأول (+ أو −)', 'أداة الربط تحدد إشارة الفراغ', 'اختر الكلمة المتسقة دلالياً'],
     transferPromptAr: '«الجو حار جداً لكنه ___ داخل القاعة» — إشارة الفراغ:', transferAnswerAr: 'لطيف / بارد (مضاد للحار)',
     sceneKind: 'sentence-completion', usesSlider: false,
-  },
-  {
-    id: 'model_13_step_reading', order: 13, titleAr: 'STEP — Reading Evidence Highlight',
-    hookAr: 'Tap the sentence that directly supports the inference without extreme claims.',
-    predictionOptions: [
-      'A moderate claim grounded in highlighted text',
-      'An extreme option with "always / never"',
-      'An outside opinion not in the passage',
-    ], correctIndex: 0,
-    trapAr: 'Flag extreme words ("always", "never", "only") before selecting an inference.',
-    summaryPoints: ['Tap the evidence sentence in the passage', 'Reject extreme wording automatically', 'Match tone and scope to the text'],
-    transferPromptAr: 'Why is "Customers always reject price rises" usually wrong?', transferAnswerAr: 'Extreme word "always"',
-    sceneKind: 'step-reading', usesSlider: false,
-  },
-  {
-    id: 'model_14_step_conditionals', order: 14, titleAr: 'STEP — Conditionals Timeline',
-    hookAr: 'Pick the verb pair that completes: "If she studies, she ___."',
-    predictionOptions: ['will pass', 'passed', 'would have passed'], correctIndex: 0,
-    trapAr: 'Never put "will" inside the if-clause in standard first conditionals.',
-    summaryPoints: ['Type 1: If + V1 → will + V1', 'Type 2: If + V2 → would + V1', 'Type 3: If + had V3 → would have V3'],
-    transferPromptAr: 'Complete: "If I had left earlier, I ___ on time."', transferAnswerAr: 'would have arrived',
-    sceneKind: 'step-conditionals', usesSlider: false,
   },
 ];
