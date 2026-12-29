@@ -584,7 +584,7 @@ export const LabsHubPage: React.FC = () => {
             onComplete={handleMarkCompleted}
             onBack={handleBackToPrevious}
           />
-        ) : !labId ? (
+        ) : !labId || labId.trim().toLowerCase() === 'labs' ? (
           <section className="space-y-5">
             <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">

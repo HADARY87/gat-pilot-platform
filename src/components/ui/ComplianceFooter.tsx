@@ -74,7 +74,7 @@ export function ComplianceFooter({ className = '' }: ComplianceFooterProps) {
         </nav>
 
         <p className="text-[11px] text-slate-400">
-          © {year} منصة الصفوة التعليمية — جميع الحقوق محفوظة
+          © {year} منصة الصفوة التعليمية — جميع الحقوق محفوظة · <span dir="ltr" data-testid="build-version" className="font-mono text-[10px] text-slate-400">v2026.12.29-r4</span>
         </p>
       </div>
     </footer>
