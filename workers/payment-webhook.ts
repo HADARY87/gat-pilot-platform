@@ -73,27 +73,56 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function buildCorsHeaders(request: Request): Record<string, string> {
-  const origin = request.headers.get('origin') || '*';
-  return {
-    'Access-Control-Allow-Origin': origin,
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://alsafwa-platform.alsafwa-platform.workers.dev',
+  'https://alsafwa.edu.sa',
+  'https://www.alsafwa.edu.sa',
+]);
+
+function resolveAllowedOrigin(request: Request, env?: PaymentWebhookEnv): string | null {
+  const origin = (request.headers.get('origin') || '').trim();
+  if (!origin) return null;
+
+  if (DEFAULT_ALLOWED_ORIGINS.has(origin)) {
+    return origin;
+  }
+  const extraOrigin = (env?.ALLOWED_ORIGIN || env?.APP_ORIGIN || '').trim();
+  if (extraOrigin && origin === extraOrigin) {
+    return origin;
+  }
+  // Allow localhost strictly for local development
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+    return origin;
+  }
+  return null;
+}
+
+function buildCorsHeaders(request: Request, env?: PaymentWebhookEnv): Record<string, string> {
+  const allowedOrigin = resolveAllowedOrigin(request, env);
+  const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Moyasar-Signature',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
+    Vary: 'Origin',
   };
+  if (allowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedOrigin;
+  }
+  return headers;
 }
 
 function jsonResponse(
   request: Request,
   status: number,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  env?: PaymentWebhookEnv
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      ...buildCorsHeaders(request),
+      ...buildCorsHeaders(request, env),
     },
   });
 }
@@ -152,7 +181,7 @@ export async function handleMoyasarPaymentVerification(
   env: PaymentWebhookEnv
 ): Promise<Response> {
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: buildCorsHeaders(request) });
+    return new Response(null, { status: 204, headers: buildCorsHeaders(request, env) });
   }
 
   if (request.method !== 'POST') {

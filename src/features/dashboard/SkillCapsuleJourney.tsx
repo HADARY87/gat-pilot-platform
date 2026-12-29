@@ -1519,15 +1519,18 @@ export function SkillCapsuleJourney({
                   />
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
-                    {!feedback.is_correct && hasFoundationContent ? (
+                    {hasFoundationContent ? (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        startIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                        onClick={handleReturnToFoundationCard}
+                        startIcon={<BookOpen className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          persistCapsuleState();
+                          handleReturnToFoundationCard();
+                        }}
                       >
-                        راجع بطاقة التأسيس لهذه المهارة
+                        مراجعة بطاقة التأسيس لهذه المهارة
                       </Button>
                     ) : null}
 
@@ -1556,7 +1559,10 @@ export function SkillCapsuleJourney({
                 </>
               ) : null}
 
-              <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 mt-3 rounded-2xl border border-[#E2E8F0] bg-white/95 p-2 shadow-md backdrop-blur-xs md:static md:mt-2 md:border-0 md:bg-transparent md:p-0 md:shadow-none scroll-mb-36">
+              <div
+                data-testid="capsule-action-bar"
+                className="relative z-10 mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-xs sm:mt-5 md:border-0 md:bg-transparent md:p-0 md:shadow-none"
+              >
                 {!feedback ? (
                   <Button
                     variant="primary"
