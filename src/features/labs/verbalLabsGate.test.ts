@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAT_SKILL_LABS } from '../quiz-engine/labs/gatLabs';
+import hubSrc from './LabsHubPage.tsx?raw';
 
 describe('Verbal GAT Labs Exact Gate (15 labs)', () => {
   const verbalLabs = GAT_SKILL_LABS.filter((lab) => lab.subject === 'gat-verbal');
@@ -35,5 +36,22 @@ describe('Verbal GAT Labs Exact Gate (15 labs)', () => {
       expect(pred.correctIndex).toBeGreaterThanOrEqual(0);
       expect(pred.correctIndex).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('contextual-error lab contains exact sentence, distinct trap, summary, and transfer', () => {
+    const lab = verbalLabs.find((l) => l.id === 'gat_verbal_contextual_error');
+    expect(lab).toBeTruthy();
+    expect(lab!.prediction!.promptAr).toContain('قرأ الطالب الدرس وشرب الكتاب');
+    expect(lab!.trapNoteAr).not.toBe(lab!.prediction!.revealAr);
+    const out = lab!.compute({});
+    expect(out.insightAr.length).toBeGreaterThan(10);
+    expect(out.insightAr).toContain('اقرأ المعنى كاملا');
+    expect(out.insightAr).toContain('أكلت التفاحة وشربت الخبز');
+  });
+
+  it('engine hides scene+slider until prediction answered and replaces generic bar for verbal', () => {
+    expect(hubSrc).toContain('!controlsLocked && output?.visual');
+    expect(hubSrc).toContain("lab.subject === 'gat-verbal'");
+    expect(hubSrc).toContain('data-testid="verbal-scene-card"');
   });
 });

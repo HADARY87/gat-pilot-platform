@@ -233,15 +233,29 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
               </div>
             ) : null}
 
-            {/* Primary Animated Phenomenon Visual Stage */}
-            {output?.visual ? (
-              <div className="mx-auto w-full max-w-[360px] sm:max-w-md">
-                <LabVisualPreview visual={output.visual} />
-              </div>
+            {/* Primary Animated Phenomenon Visual Stage (hidden until prediction answered) */}
+            {!controlsLocked && output?.visual ? (
+              lab.subject === 'gat-verbal' ? (
+                <div
+                  data-testid="verbal-scene-card"
+                  className="mx-auto w-full rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 text-right"
+                >
+                  <div className="mb-1 text-[11px] font-extrabold text-emerald-800">
+                    المشهد اللفظي
+                  </div>
+                  <p className="text-sm font-black leading-relaxed text-slate-900">
+                    <LabInlineText text={output.resultValueLtr} />
+                  </p>
+                </div>
+              ) : (
+                <div className="mx-auto w-full max-w-[360px] sm:max-w-md">
+                  <LabVisualPreview visual={output.visual} />
+                </div>
+              )
             ) : null}
 
-            {/* Secondary Compact Formula + Live Reading Strip (formula hidden until after observation) */}
-            {output ? (
+            {/* Secondary Compact Formula + Live Reading Strip (hidden until prediction answered) */}
+            {!controlsLocked && output ? (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
                 {hasObserved ? (
                   <LabFormulaLtr
@@ -262,12 +276,10 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
               </div>
             ) : null}
 
-            {/* Touch-Friendly Controls (locked until prediction is chosen) */}
+            {/* Touch-Friendly Controls (hidden until prediction is chosen) */}
+            {!controlsLocked ? (
             <div
-              aria-disabled={controlsLocked}
-              className={`grid grid-cols-1 gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:grid-cols-2 sm:p-4 ${
-                controlsLocked ? 'pointer-events-none select-none opacity-45' : ''
-              }`}
+              className="grid grid-cols-1 gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:grid-cols-2 sm:p-4"
             >
               {lab.controls.map((ctrl) => {
                 if (ctrl.kind === 'slider') {
@@ -386,6 +398,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
                 );
               })}
             </div>
+            ) : null}
 
             {/* Compact Quick Presets */}
             {extras && extras.presets.length > 0 ? (
