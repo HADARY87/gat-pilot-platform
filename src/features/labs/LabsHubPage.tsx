@@ -604,7 +604,11 @@ export const LabsHubPage: React.FC = () => {
     <div dir="rtl" className="text-slate-900">
       <main className="mx-auto max-w-5xl px-3 pb-24 pt-3 sm:px-5 sm:pb-8 sm:pt-6">
         {activeSurgicalLab ? (
-          <SurgicalSampleLabView lab={activeSurgicalLab} onBack={handleBackToPrevious} />
+          <SurgicalSampleLabView
+            lab={activeSurgicalLab}
+            onComplete={handleMarkCompleted}
+            onBack={handleBackToPrevious}
+          />
         ) : activeRichLab ? (
           <RichModelLabView lab={activeRichLab} onBack={handleBackToPrevious} />
         ) : activeLab ? (
@@ -643,25 +647,41 @@ export const LabsHubPage: React.FC = () => {
                 العينات المطوّرة ({SURGICAL_SAMPLE_LABS.length})
               </h2>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {SURGICAL_SAMPLE_LABS.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    data-testid={`surgical-sample-${sample.id}`}
-                    onClick={() =>
-                      navigate(`/labs/${encodeURIComponent(sample.id)}`, {
-                        state: { returnLabel: 'العودة إلى مركز المختبرات' },
-                      })
-                    }
-                    className="flex flex-col items-start gap-1 rounded-2xl border border-emerald-200 bg-white p-3.5 text-start shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50"
-                  >
-                    <span className="text-[11px] font-bold text-emerald-700">{sample.section}</span>
-                    <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
-                      {sample.predictionPrompt}
-                    </span>
-                    <p className="text-[11px] font-medium text-slate-600">{sample.scene}</p>
-                  </button>
-                ))}
+                {SURGICAL_SAMPLE_LABS.map((sample) => {
+                  const isDone = completedIds.includes(sample.id);
+                  return (
+                    <button
+                      key={sample.id}
+                      type="button"
+                      data-testid={`surgical-sample-${sample.id}`}
+                      onClick={() =>
+                        navigate(`/labs/${encodeURIComponent(sample.id)}`, {
+                          state: { returnLabel: 'العودة إلى مركز المختبرات' },
+                        })
+                      }
+                      className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-start shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50 ${
+                        isDone ? 'border-emerald-400 bg-emerald-50/40' : 'border-emerald-200 bg-white'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-emerald-700">{sample.section}</span>
+                        {isDone ? (
+                          <span
+                            data-testid={`surgical-badge-done-${sample.id}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800"
+                          >
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            مكتمل
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
+                        {sample.predictionPrompt}
+                      </span>
+                      <p className="text-[11px] font-medium text-slate-600">{sample.scene}</p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

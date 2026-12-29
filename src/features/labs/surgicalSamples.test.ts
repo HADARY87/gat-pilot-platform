@@ -6,6 +6,7 @@ import viewSrc from './SurgicalSampleLabView.tsx?raw';
 import dashboardSrc from '../dashboard/DashboardPage.tsx?raw';
 import capsuleSrc from '../dashboard/SkillCapsuleJourney.tsx?raw';
 import shortcutSrc from './LabShortcutLink.tsx?raw';
+import appSrc from '../../App.tsx?raw';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
   it('keeps total=169, verbal=0, step=0 in registry', () => {
@@ -45,11 +46,19 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(viewSrc).toContain('data-testid="surgical-stage-complete"');
   });
 
-  it('exposes Labs button in main nav to /labs and links labs inside skill capsule with back return', () => {
+  it('exposes Labs button in global top nav every page and main nav to /labs, links capsule with back return, fine steps, title, and completed badges', () => {
+    expect(appSrc).toContain('data-testid="global-top-nav-labs"');
+    expect(appSrc).toContain('to="/labs"');
     expect(dashboardSrc).toContain('data-testid="main-nav-labs-link"');
     expect(dashboardSrc).toContain('to="/labs"');
     expect(capsuleSrc).toContain('<LabShortcutLink');
     expect(shortcutSrc).toContain('createReturnState(location, returnLabel)');
     expect(shortcutSrc).toContain('to={`/labs/${lab.id}`}');
+    expect(viewSrc).toContain('data-testid="surgical-lab-title"');
+    expect(viewSrc).toContain('data-testid="surgical-capsule-link"');
+    expect(hubSrc).toContain('surgical-badge-done-');
+    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'phys_projectile')?.step).toBe(5);
+    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'bio_punnett')?.step).toBe(1);
+    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'chem_ph')?.step).toBe(0.5);
   });
 });

@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { SurgicalSampleLab } from './surgicalSamples.data';
 import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
 
 interface SurgicalSampleLabViewProps {
   lab: SurgicalSampleLab;
+  onComplete?: (labId: string) => void;
   onBack: () => void;
 }
 
 type Stage = 'predict' | 'scene' | 'check' | 'rule' | 'summary' | 'transfer' | 'complete';
 
-export function SurgicalSampleLabView({ lab, onBack }: SurgicalSampleLabViewProps) {
+export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampleLabViewProps) {
   const [attemptSeed, setAttemptSeed] = useState(1);
   const [stage, setStage] = useState<Stage>('predict');
   const [predPick, setPredPick] = useState<string | null>(null);
@@ -105,19 +107,22 @@ export function SurgicalSampleLabView({ lab, onBack }: SurgicalSampleLabViewProp
       }
       case 'bio_punnett': {
         const cells = ['AA', 'Aa', 'Aa', 'aa'];
+        const aaCount = Math.round(sliderVal * 0.25);
         return (
           <svg viewBox="0 0 320 150" className="w-full rounded-xl border border-slate-200 bg-emerald-50/40">
             {cells.map((g, i) => {
               const col = i % 2;
               const row = Math.floor(i / 2);
+              const count = g === 'Aa' ? Math.round(sliderVal * 0.5) : aaCount;
               return (
                 <g key={i}>
                   <rect x={95 + col * 65} y={20 + row * 52} width="60" height="48" rx="6" fill={g === 'aa' ? '#fde68a' : '#ffffff'} stroke="#059669" strokeWidth="2" />
-                  <text x={125 + col * 65} y={49 + row * 52} textAnchor="middle" fontSize="15" fontWeight="800" fill="#0f172a">{g}</text>
+                  <text x={125 + col * 65} y={44 + row * 52} textAnchor="middle" fontSize="14" fontWeight="800" fill="#0f172a">{g}</text>
+                  <text x={125 + col * 65} y={60 + row * 52} textAnchor="middle" fontSize="10" fontWeight="700" fill="#065f46">{count}</text>
                 </g>
               );
             })}
-            <text x="160" y="138" textAnchor="middle" fontSize="11" fontWeight="700" fill="#065f46">العدد الكلي: {sliderVal} — المتنحي aa = 25%</text>
+            <text x="160" y="138" textAnchor="middle" fontSize="11" fontWeight="700" fill="#065f46">العدد الكلي: {sliderVal} — المتنحي aa = {aaCount} (25%)</text>
           </svg>
         );
       }
@@ -160,6 +165,17 @@ export function SurgicalSampleLabView({ lab, onBack }: SurgicalSampleLabViewProp
           <span>إعادة</span>
         </button>
       </div>
+
+      <h1 data-testid="surgical-lab-title" className="text-base font-black text-slate-900 sm:text-lg">
+        {lab.scene}
+      </h1>
+      <Link
+        to="/dashboard"
+        data-testid="surgical-capsule-link"
+        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 underline hover:text-emerald-900"
+      >
+        العودة إلى كبسولة المهارة
+      </Link>
 
       {/* Stage 1: Prediction ONLY visible initially */}
       <div data-testid="surgical-stage-prediction" className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
@@ -308,7 +324,10 @@ export function SurgicalSampleLabView({ lab, onBack }: SurgicalSampleLabViewProp
                 type="button"
                 onClick={() => {
                   setTransferPick(opt);
-                  if (opt === lab.transferCorrect) setStage('complete');
+                  if (opt === lab.transferCorrect) {
+                    setStage('complete');
+                    onComplete?.(lab.id);
+                  }
                 }}
                 className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold ${
                   transferPick === opt
