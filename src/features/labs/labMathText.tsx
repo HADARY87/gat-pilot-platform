@@ -1,7 +1,5 @@
 import React from 'react';
-
-const MATH_TOKEN_RE =
-  /(\[f∘g\]\(x\)|\[g∘f\]\(x\)|∫\[[^\]]+\]|log_[a-zA-Z0-9]+\([^)]*\)|[A-Za-zθΔμσπ][A-Za-z0-9]*(?:_[A-Za-z0-9]+|\^(?:\([^)]+\)|[A-Za-z0-9+-]+))(?:\([^)]*\))?|\([+-]?\s*\d+(?:\.\d+)?\s*,\s*[+-]?\s*\d+(?:\.\d+)?\)|\[\s*[-+a-zA-Z0-9μσ]+\s*,\s*[-+a-zA-Z0-9μσ]+\s*\]|±\d+σ|P\(A[′']?\)|tan\(θ\)|cos\(θ\)|sin\(θ\)|f'\([^)]*\)|f\([^)]*\)|g\([^)]*\)|[a-zθΔμσ]\s*[→↔⇒=<>≤≥·∧∨]\s*[-+A-Za-z0-9√πθμσ]+|(?<![\w\u0600-\u06FF])-\d+(?:\.\d+)?°?|(?<![\w\u0600-\u06FF])\d+(?:\.\d+)?%?|(?<![\w\u0600-\u06FF])\d+°)/g;
+import { tokenizeBidiText } from '../../lib/bidiTokenizer';
 
 const SCRIPT_PART_RE =
   /(∫\[([^→\]]+)→([^\]]+)\]|([A-Za-zθΔμσπΩαβγ0-9)²′']+)\^(?:\(([^)]+)\)|([A-Za-z0-9+-]+))|([A-Za-zθΔμσπ])_([A-Za-z0-9]+))/g;
@@ -77,41 +75,27 @@ export const LabInlineText: React.FC<{
   text: string;
   className?: string;
 }> = ({ text, className = '' }) => {
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  MATH_TOKEN_RE.lastIndex = 0;
-
-  let match: RegExpExecArray | null = MATH_TOKEN_RE.exec(text);
-  let idx = 0;
-  while (match !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-
-    const token = match[0];
-    parts.push(
-      <bdi
-        key={`tok-${idx}`}
-        dir="ltr"
-        style={{ unicodeBidi: 'isolate' }}
-        className="inline-block font-en tabular-nums"
-      >
-        {renderScriptTokens(token, `t-${idx}`)}
-      </bdi>
-    );
-
-    lastIndex = match.index + token.length;
-    idx += 1;
-    match = MATH_TOKEN_RE.exec(text);
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
+  const tokens = tokenizeBidiText(text, 'tahsili');
 
   return (
-    <span dir="rtl" style={{ unicodeBidi: 'isolate' }} className={className}>
-      {parts}
+    <span dir="rtl" data-bidi-context="tahsili" style={{ unicodeBidi: 'isolate' }} className={className}>
+      {tokens.map((tok, idx) => {
+        if (!tok.value) return null;
+        if (tok.type === 'ltr-island') {
+          return (
+            <bdi
+              key={`tok-${idx}`}
+              dir="ltr"
+              data-math-ltr="true"
+              style={{ unicodeBidi: 'isolate' }}
+              className="math-isolate inline-block font-en tabular-nums"
+            >
+              {renderScriptTokens(tok.value, `t-${idx}`)}
+            </bdi>
+          );
+        }
+        return <React.Fragment key={`txt-${idx}`}>{tok.value}</React.Fragment>;
+      })}
     </span>
   );
 };

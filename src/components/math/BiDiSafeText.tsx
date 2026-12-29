@@ -1,28 +1,26 @@
 import { Fragment } from 'react';
 import { MathText, type MathTextProps } from './MathText';
 import { stripBidiControlChars } from '../../lib/bidiSanitizer';
-
-/**
- * Matches standalone percentages (45%, 100%), numeric values with SI/math units
- * (cm³, m/s, 12 V, 45°), and inline arithmetic/equation chunks so they stay
- * isolated in `<bdi dir="ltr">` inside RTL Arabic prose.
- */
-const BIDI_TOKEN_RE =
-  /((?:[-−–+]?\d+(?:[.,]\d+)?\s*(?:%|٪|°|cm³|cm²|m\/s²?|km\/h|kg|mol|atm|ohm|Ω|Pa|Hz|kJ|kW|mA|mL|μC|nC|J|V|A|C|N|W|M|K|L)(?![A-Za-z]))|(?:\d+(?:[.,]\d+)?\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?(?:\s*[+\-−–×÷=]\s*\d+(?:[.,]\d+)?)*)|(?:<=>|->|=>|<-|⇌|→|←|⇒|⇔))/g;
+import { tokenizeBidiText, type BidiExamContext } from '../../lib/bidiTokenizer';
 
 export interface BiDiSafeTextProps extends MathTextProps {
   /** Force explicit LTR isolation on the outer wrapper when displaying pure formulas or English text. */
   forceLtr?: boolean;
+  /** Optional exam context controlling BiDi isolation (`gat`, `tahsili`, or `step`). Defaults to `tahsili`. */
+  context?: BidiExamContext;
 }
 
 /**
- * Unified BiDi/LTR isolation layer for questions, options (`option_a..d`), and explanations.
- * Guarantees percentages, equations, units, English digits, and math symbols render in
- * `<bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>` regardless of which question batch is loaded.
+ * Unified central BiDi/LTR isolation layer for questions, options (`option_a..d`),
+ * explanations, traps, foundation cards, labs, diagnostics, and mistake notebook.
+ * Automatically isolates percents (`15%`), numbers, units, equations (`f = R/2`),
+ * roots, exponents, subscripts, comparisons, and arrows inside `<bdi dir="ltr">`
+ * without relying on question-author markup.
  */
 export function BiDiSafeText({
   text,
   forceLtr = false,
+  context = 'tahsili',
   arabicNotation,
   className = '',
   as: Component = 'span',
@@ -31,13 +29,29 @@ export function BiDiSafeText({
   const cleanedText = stripBidiControlChars(text);
   if (!cleanedText) return null;
 
+  // STEP context renders full English LTR
+  if (context === 'step') {
+    return (
+      <Component
+        dir="ltr"
+        data-math-ltr="true"
+        data-bidi-context="step"
+        style={{ unicodeBidi: 'isolate' }}
+        className={`math-isolate text-left ${className}`.trim()}
+      >
+        <MathText text={cleanedText} arabicNotation={false} />
+      </Component>
+    );
+  }
+
   // Delegate formulas/KaTeX directly to MathText when LaTeX or GAT notation is active
-  const hasLatexOrComplexMath = /[$\\∫√⇌^_{}]|\blim\b/.test(cleanedText);
+  const hasLatexOrComplexMath = /[$\\∫√⇌{}]|(?:\blim\b)/.test(cleanedText);
   if (hasLatexOrComplexMath || arabicNotation) {
     return (
       <Component
         dir={forceLtr ? 'ltr' : undefined}
         data-math-ltr={forceLtr ? 'true' : undefined}
+        data-bidi-context={context}
         style={{ unicodeBidi: 'isolate' }}
         className={`${forceLtr ? 'math-isolate ' : ''}${className}`.trim()}
       >
@@ -46,16 +60,17 @@ export function BiDiSafeText({
     );
   }
 
-  const parts = cleanedText.split(BIDI_TOKEN_RE);
-  if (parts.length === 1) {
+  const tokens = tokenizeBidiText(cleanedText, context);
+  if (tokens.length === 1 && tokens[0].type === 'text') {
     return (
       <Component
         dir={forceLtr ? 'ltr' : undefined}
         data-math-ltr={forceLtr ? 'true' : undefined}
+        data-bidi-context={context}
         style={{ unicodeBidi: 'isolate' }}
         className={`${forceLtr ? 'math-isolate ' : ''}${className}`.trim()}
       >
-        <MathText text={cleanedText} arabicNotation={false} />
+        <MathText text={tokens[0].value} arabicNotation={false} />
       </Component>
     );
   }
@@ -64,12 +79,13 @@ export function BiDiSafeText({
     <Component
       dir={forceLtr ? 'ltr' : undefined}
       data-math-ltr={forceLtr ? 'true' : undefined}
+      data-bidi-context={context}
       style={{ unicodeBidi: 'isolate' }}
       className={`${forceLtr ? 'math-isolate ' : ''}${className}`.trim()}
     >
-      {parts.map((part, idx) => {
-        if (!part) return null;
-        if (idx % 2 === 1) {
+      {tokens.map((tok, idx) => {
+        if (!tok.value) return null;
+        if (tok.type === 'ltr-island') {
           return (
             <bdi
               key={`bidi-${idx}`}
@@ -78,13 +94,13 @@ export function BiDiSafeText({
               style={{ unicodeBidi: 'isolate' }}
               className="math-isolate inline-block tabular-nums"
             >
-              {part}
+              {tok.value}
             </bdi>
           );
         }
         return (
           <Fragment key={`txt-${idx}`}>
-            <MathText text={part} arabicNotation={false} />
+            <MathText text={tok.value} arabicNotation={false} />
           </Fragment>
         );
       })}
