@@ -205,9 +205,9 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
           <text x={px+runPx/2} y={py+15} textAnchor="middle" fontSize="10" fontWeight="800" fill="#991b1b" style={L}>0.25</text>
           <text x={px+runPx+6} y={py-risePx/2+4} fontSize="10" fontWeight="800" fill="#991b1b" style={L}>{fmt(s/2)}</text>
           <circle cx={px} cy={py} r="6" fill="#dc2626" />
-          <rect x="196" y="14" width="112" height="24" rx="6" fill="#ffffff" fillOpacity="0.92" />
-          <text x="252" y="30" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`y = x² , x = ${s}`}</text>
-          <text x="252" y="52" textAnchor="middle" fontSize="10" fontWeight="700" fill="#991b1b">الميل = الارتفاع ÷ التقدم</text>
+          <rect x="66" y="14" width="112" height="24" rx="6" fill="#ffffff" fillOpacity="0.92" />
+          <text x="122" y="30" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`y = x² , x = ${s}`}</text>
+          <text x="122" y="52" textAnchor="middle" fontSize="10" fontWeight="700" fill="#991b1b">الميل = الارتفاع ÷ التقدم</text>
         </svg>);
       }
       case 'math_reflection': {
@@ -353,7 +353,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       }
       case 'quant_speed': {
         const v=120/s; const x0=40; const pxPerKm=220/120; const carCx=x0+v*pxPerKm;
-        return (<svg viewBox="0 0 320 178" className={`${box} bg-sky-50`}>
+        return (<svg viewBox="0 0 320 194" className={`${box} bg-sky-50`}>
           <rect x="20" y="102" width="280" height="26" rx="6" fill="#334155" />
           {[0,1,2,3,4,5].map((i)=>(<rect key={i} x={34+i*46} y="113" width="24" height="4" fill="#facc15" />))}
           {[0,60,120].map((km)=>(<g key={km}><line x1={x0+km*pxPerKm} y1="94" x2={x0+km*pxPerKm} y2="136" stroke="#059669" strokeWidth="2" strokeDasharray="4 3" />
@@ -361,7 +361,8 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
           <g transform={`translate(${carCx-26} 66)`}><rect x="0" y="14" width="52" height="18" rx="7" fill="#dc2626" /><rect x="10" y="2" width="30" height="16" rx="6" fill="#f87171" /><circle cx="13" cy="34" r="7" fill="#0f172a" /><circle cx="40" cy="34" r="7" fill="#0f172a" /></g>
           <rect x="105" y="12" width="110" height="30" rx="8" fill="#0f172a" />
           <text x="160" y="32" textAnchor="middle" fontSize="12" fontWeight="900" fill="#ffffff">عداد المسافة: ١٢٠ كم</text>
-          <text x="160" y="169" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{`مركز السيارة بعد ساعة عند ${ar(v)} كم — السرعة ${ar(v)} كم/ساعة، والزمن الكلي ${ar(s)} ساعة`}</text>
+          <text x="160" y="168" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{`مركز السيارة بعد ساعة عند ${ar(v)} كم`}</text>
+          <text x="160" y="186" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{`السرعة ${ar(v)} كم/ساعة، والزمن الكلي ${ar(s)} ساعة`}</text>
         </svg>);
       }
       default:
