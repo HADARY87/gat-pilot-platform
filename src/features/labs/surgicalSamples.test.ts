@@ -72,5 +72,7 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(viewSrc).toContain('to={`/skills?lab=');
     expect(viewSrc).toContain('onComplete?.(lab.id)');
     expect(hubSrc).toContain('onComplete={handleMarkCompleted}');
+    expect(viewSrc).toContain('data-testid="ph-temp-slider"');
+    expect(viewSrc).toContain('neutralPh');
   });
 });

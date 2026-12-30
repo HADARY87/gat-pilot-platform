@@ -17,6 +17,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
   const [stage, setStage] = useState<Stage>('predict');
   const [predPick, setPredPick] = useState<string | null>(null);
   const [sliderVal, setSliderVal] = useState<number>(lab.start);
+  const [tempC, setTempC] = useState<number>(25);
   const [explored, setExplored] = useState(false);
   const [checkPick, setCheckPick] = useState<string | null>(null);
   const [checkCorrect, setCheckCorrect] = useState(false);
@@ -96,13 +97,36 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
       case 'chem_ph': {
         const colors = ['#dc2626', '#ea580c', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea'];
         const fill = colors[Math.min(colors.length - 1, Math.max(0, Math.round(sliderVal) - 1))];
+        const neutralPh = Number((7.0 - (tempC - 25) * 0.0115).toFixed(2));
         return (
-          <svg viewBox="0 0 320 140" className="w-full rounded-xl border border-slate-200 bg-white">
-            <rect x="110" y="25" width="100" height="85" rx="8" fill={fill} fillOpacity="0.85" stroke="#334155" strokeWidth="2" />
-            <rect x="20" y="118" width="280" height="10" rx="5" fill="#e2e8f0" />
-            <circle cx={20 + (sliderVal / 14) * 280} cy="123" r="7" fill="#0f172a" />
-            <text x="160" y="72" textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff">pH = {sliderVal}</text>
-          </svg>
+          <div className="space-y-2">
+            <svg viewBox="0 0 320 140" className="w-full rounded-xl border border-slate-200 bg-white">
+              <rect x="110" y="25" width="100" height="85" rx="8" fill={fill} fillOpacity="0.85" stroke="#334155" strokeWidth="2" />
+              <rect x="20" y="118" width="280" height="10" rx="5" fill="#e2e8f0" />
+              <line x1={20 + (neutralPh / 14) * 280} y1="112" x2={20 + (neutralPh / 14) * 280} y2="134" stroke="#059669" strokeWidth="2" />
+              <circle cx={20 + (sliderVal / 14) * 280} cy="123" r="7" fill="#0f172a" />
+              <text x="160" y="72" textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff">pH = {sliderVal}</text>
+            </svg>
+            <label className="block space-y-1 text-xs font-bold text-slate-800">
+              <span className="flex items-center justify-between">
+                <span>درجة الحرارة</span>
+                <bdi dir="ltr" className="font-mono text-emerald-800">{tempC}°C — التعادل {neutralPh}</bdi>
+              </span>
+              <input
+                type="range"
+                data-testid="ph-temp-slider"
+                min={0}
+                max={100}
+                step={5}
+                value={tempC}
+                onChange={(e) => {
+                  setTempC(Number(e.target.value));
+                  setExplored(true);
+                }}
+                className="h-6 w-full cursor-pointer accent-emerald-600"
+              />
+            </label>
+          </div>
         );
       }
       case 'bio_punnett': {
