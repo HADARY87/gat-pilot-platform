@@ -28,6 +28,11 @@ export const CLEAN_LAB_TITLES: Record<string, string> = {
   chem_mole: 'المول والحسابات الكيميائية', chem_gas: 'قوانين الغازات والغاز المثالي', chem_concentration: 'المحاليل والذائبية والتركيز',
   bio_osmosis: 'النقل الخلوي والأسموزية', bio_respiration: 'التنفس الخلوي', bio_population: 'ديناميكية الجماعات الحيوية',
   quant_fractions: 'الكسور الاعتيادية والعشرية', quant_divisibility: 'قابلية القسمة والأعداد الأولية', quant_mean: 'المتوسط والوسيط والمنوال والمدى',
+  phys_friction: 'القوى في بعدين والاحتكاك', phys_work: 'الشغل والطاقة والآلات', phys_energy: 'الطاقة الميكانيكية وحفظها',
+  math_logic: 'المنطق الرياضي والبرهان', math_exponents: 'العبارات الجبرية والأسس', math_equations: 'المعادلات والمتباينات',
+  chem_periodic: 'تركيب الذرة والجدول الدوري', chem_trends: 'الاتجاهات الدورية والكهروسالبية', chem_yield: 'الحسابات الكيميائية والمردود',
+  bio_cell: 'تركيب الخلية وعضياتها', bio_ecology: 'المبادئ الأساسية لعلم البيئة', bio_biomes: 'المجتمعات والمناطق الحيوية',
+  quant_rounding: 'التقدير والتقريب والقيمة المنزلية', quant_currency: 'التحويل بين العملات ووحدات القياس', quant_work_age: 'مسائل العمل المشترك والأعمار',
 };
 
 export interface CleanLab extends SurgicalSampleLab {

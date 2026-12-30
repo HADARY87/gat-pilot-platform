@@ -17,8 +17,8 @@ import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
-  it('clean registry holds samples plus batch 1 (30 labs), no verbal, no STEP', () => {
-    expect(CLEAN_LABS.length).toBe(30);
+  it('clean registry holds samples plus batches 1-2 (45 labs), no verbal, no STEP', () => {
+    expect(CLEAN_LABS.length).toBe(45);
     expect(CLEAN_LABS.map((l) => l.id)).toEqual(SURGICAL_SAMPLE_LABS.map((l) => l.id));
     expect(resolveSkillLab({ track: 'step', skillTitle: 'النسب المئوية' })).toBeNull();
     expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسب المئوية' })?.id).toBe('quant_percent');
@@ -44,8 +44,8 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(hubSrc).not.toContain('LabChallenges');
   });
 
-  it('has exactly 30 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
-    expect(SURGICAL_SAMPLE_LABS.length).toBe(30);
+  it('has exactly 45 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
+    expect(SURGICAL_SAMPLE_LABS.length).toBe(45);
     const sections = new Set(SURGICAL_SAMPLE_LABS.map((s) => s.section));
     expect(sections).toEqual(new Set(['PHYS', 'MATH', 'CHEM', 'BIO', 'QUANT']));
   });
@@ -270,7 +270,7 @@ describe('lab capsule track switch and lab back', () => {
 
 describe('batch 1 next 15 clean labs', () => {
   it('adds 3 per section with distinct options and start inside range', () => {
-    const batch = SURGICAL_SAMPLE_LABS.slice(15);
+    const batch = SURGICAL_SAMPLE_LABS.slice(15,30);
     expect(batch.length).toBe(15);
     for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(3);
     for (const s of batch) {
@@ -279,7 +279,7 @@ describe('batch 1 next 15 clean labs', () => {
       expect(new Set(s.transferOptions).size).toBe(3);
       expect(viewSrc).toContain(`case '${s.id}'`);
     }
-    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(30);
+    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(45);
   });
 });
 
@@ -336,5 +336,25 @@ describe('inline bidi LTR isolation', () => {
     const html = renderToString(React.createElement(MemoryRouter, null, React.createElement(SurgicalSampleLabView, { lab, onBack: () => {} })));
     expect(html).toContain('<bdi dir="ltr">(3, 4)</bdi>');
     expect(html).toContain('<bdi dir="ltr">(3, -4)</bdi>');
+  });
+});
+
+describe('batch 2 next 15 clean labs', () => {
+  it('adds 3 per section with distinct options, scenes and exact skill embedding', () => {
+    const batch = SURGICAL_SAMPLE_LABS.slice(30);
+    expect(batch.length).toBe(15);
+    for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(3);
+    for (const s of batch) {
+      expect(s.start).toBeGreaterThanOrEqual(s.min); expect(s.start).toBeLessThanOrEqual(s.max);
+      expect(new Set(s.predictionOptions).size).toBe(3);
+      expect(new Set(s.transferOptions).size).toBe(3);
+      expect(s.predictionOptions).toContain(s.predictionCorrect);
+      expect(s.transferOptions).toContain(s.transferCorrect);
+      expect(viewSrc).toContain(`case '${s.id}'`);
+    }
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'القوى في بعدين والاحتكاك'})?.id).toBe('phys_friction');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'تركيب الخلية وعضياتها'})?.id).toBe('bio_cell');
+    expect(resolveSkillLab({track:'gat',skillTitle:'مسائل العمل المشترك والأعمار'})?.id).toBe('quant_work_age');
+    expect(resolveSkillLab({track:'gat',skillTitle:'القوى في بعدين والاحتكاك'})).toBeNull();
   });
 });

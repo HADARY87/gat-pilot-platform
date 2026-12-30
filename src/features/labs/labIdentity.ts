@@ -14,6 +14,12 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   chem_mole:['مول','mole'], chem_gas:['قوانين الغازات','غاز مثالي','بويل','gas'], chem_concentration:['المحاليل والذائبية','تركيز','concentration'],
   bio_osmosis:['النقل الخلوي','أسموزية','osmosis'], bio_respiration:['التنفس الخلوي','respiration'], bio_population:['جماعات حيوية','ديناميكية الجماعات','population'],
   quant_fractions:['كسور','fractions'], quant_divisibility:['قابلية القسمة','أعداد أولية','divisibility'], quant_mean:['متوسط','وسيط','منوال','mean'],
+  phys_friction:['احتكاك','قوى في بعدين','friction'], phys_work:['شغل','آلات بسيطة','work'], phys_energy:['طاقة ميكانيكية','حفظ الطاقة','طاقة وضع','energy'],
+  math_logic:['منطق رياضي','برهان','logic'], math_exponents:['عبارات جبرية','أسس','exponents'], math_equations:['معادلات ومتباينات','equations'],
+  chem_periodic:['جدول دوري','تركيب الذرة','periodic'], chem_trends:['اتجاهات دورية','كهروسالبية','trends'], chem_yield:['مردود','yield'],
+  bio_cell:['تركيب الخلية','عضيات','cell'], bio_ecology:['علم البيئة','مستويات غذائية','ecology'], bio_biomes:['مناطق حيوية','مجتمعات حيوية','biomes'],
+  quant_rounding:['تقدير','تقريب','قيمة منزلية','rounding'], quant_currency:['عملات','تحويل وحدات','currency'], quant_work_age:['عمل مشترك','أعمار','work'], 
+
 };
 
 export const LAB_EXACT_SKILL_TITLES: Record<string, readonly string[]> = {
@@ -22,6 +28,11 @@ export const LAB_EXACT_SKILL_TITLES: Record<string, readonly string[]> = {
   chem_mole:['المول والحسابات الكيميائية'], chem_gas:['قوانين الغازات والغاز المثالي'], chem_concentration:['المحاليل والذائبية والتركيز'],
   bio_osmosis:['النقل الخلوي والتمثيل الضوئي','النقل الخلوي والأسموزية'], bio_respiration:['التنفس الخلوي والانقسام الخلوي','التنفس الخلوي'], bio_population:['ديناميكية الجماعات الحيوية'],
   quant_fractions:['الكسور الاعتيادية والعشرية'], quant_divisibility:['قابلية القسمة والأعداد الأولية'], quant_mean:['المتوسط والوسيط والمنوال والمدى'],
+  phys_friction:['القوى في بعدين والاحتكاك'], phys_work:['الشغل والطاقة والآلات'], phys_energy:['الطاقة الميكانيكية وحفظها'],
+  math_logic:['المنطق الرياضي والبرهان'], math_exponents:['العبارات الجبرية والأسس'], math_equations:['المعادلات والمتباينات'],
+  chem_periodic:['تركيب الذرة والجدول الدوري'], chem_trends:['الاتجاهات الدورية والكهروسالبية'], chem_yield:['الحسابات الكيميائية والمردود'],
+  bio_cell:['تركيب الخلية وعضياتها'], bio_ecology:['المبادئ الأساسية لعلم البيئة'], bio_biomes:['المجتمعات والمناطق الحيوية'],
+  quant_rounding:['التقدير والتقريب والقيمة المنزلية'], quant_currency:['التحويل بين العملات ووحدات القياس'], quant_work_age:['مسائل العمل المشترك والأعمار'],
 };
 const normTitle=(v:string)=>v.trim().replace(/\s+/g,' ').toLowerCase();
 export function exactTitleLabId(title:string|null|undefined): string|null {
@@ -34,6 +45,7 @@ export const LAB_SKILL_SLUG_ALIASES: Record<string, readonly string[]> = {
   quant_ratio:['gat_quant_ratio','gat_quant_ratios','quant_ratio'],
   quant_speed:['gat_quant_speed_time','gat_quant_speed','quant_speed'],
   quant_fractions:['gat_quant_fractions','quant_fractions'], quant_divisibility:['gat_quant_divisibility','quant_divisibility'], quant_mean:['gat_quant_mean','gat_quant_statistics','quant_mean'],
+  quant_rounding:['gat_quant_rounding','quant_rounding'], quant_currency:['gat_quant_currency','quant_currency'], quant_work_age:['gat_quant_work_age','quant_work_age'],
 };
 export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|null;axis_ar?:string|null}>(labId:string, skills:readonly T[]): T|null {
   const exactIdFor=(title:string|null|undefined)=>exactTitleLabId(title);
