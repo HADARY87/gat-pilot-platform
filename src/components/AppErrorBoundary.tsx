@@ -35,21 +35,22 @@ export class AppErrorBoundary extends Component<
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[AppErrorBoundary]', error.message, info.componentStack);
     try { sessionStorage.setItem('alsafwa_last_error', JSON.stringify({message:error.message,path:location.pathname,at:Date.now()})); } catch {}
-    const chunkError = /loading chunk|failed to fetch dynamically|importing a module script failed|chunkloaderror/i.test(error.message);
+    const chunkError = /loading chunk|failed to fetch|load failed|dynamically|importing a module|chunkloaderror|mime|text\/html.*module|404/i.test(error.message);
     try {
-      if (chunkError && !sessionStorage.getItem('alsafwa_chunk_recovered')) {
-        sessionStorage.setItem('alsafwa_chunk_recovered','1');
-        void (async()=>{ try{ const regs=await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs??[]).map(r=>r.update())); }catch{} location.reload(); })();
+      const last=Number(sessionStorage.getItem('alsafwa_chunk_recovered_at')||0);
+      if (chunkError && Date.now()-last>60000) {
+        sessionStorage.setItem('alsafwa_chunk_recovered_at',String(Date.now()));
+        void (async()=>{ try{ const regs=await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs??[]).map(r=>r.unregister())); }catch{} try{ const keys=await caches?.keys(); await Promise.all((keys??[]).map(k=>caches.delete(k))); }catch{} location.replace(location.pathname+'?recover='+Date.now()); })();
       }
     } catch {}
   }
 
   handleRetry = () => {
     void (async () => {
-      try { sessionStorage.removeItem('alsafwa_chunk_recovered'); } catch {}
+      try { sessionStorage.removeItem('alsafwa_chunk_recovered_at'); } catch {}
       try { const regs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs ?? []).map((r) => r.unregister())); } catch {}
       try { const keys = await caches?.keys(); await Promise.all((keys ?? []).map((k) => caches.delete(k))); } catch {}
-      window.location.reload();
+      window.location.replace(window.location.pathname+'?recover='+Date.now());
     })();
   };
 

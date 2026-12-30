@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -81,6 +81,8 @@ export function AppTopNav() {
     queryFn: () => analyticsService.getStudentAnalyticsOverview(activeExam!.id, user?.id),
     enabled: Boolean(hasResolvedExamId && user?.id),
     staleTime: 5 * 60_000,
+    refetchOnMount: 'always',
+    retry: 2,
   });
 
   const streakQuery = useQuery({
@@ -91,10 +93,15 @@ export function AppTopNav() {
   });
 
   const overview = analyticsQuery.data;
-  const progressPct =
-    overview && overview.total_attempts > 0
-      ? Math.min(100, Math.max(0, Math.round(overview.accuracy_pct)))
-      : 0;
+  const progressCacheKey = user?.id ? `alsafwa_progress_pct_${user.id}` : null;
+  const [cachedProgressPct, setCachedProgressPct] = useState<number|null>(()=>{
+    try{ const v=progressCacheKey?localStorage.getItem(progressCacheKey):null; const n=v==null?NaN:Number(v); return Number.isFinite(n)?n:null; }catch{ return null; }
+  });
+  useEffect(()=>{ try{ const v=progressCacheKey?localStorage.getItem(progressCacheKey):null; const n=v==null?NaN:Number(v); setCachedProgressPct(Number.isFinite(n)?n:null);}catch{} },[progressCacheKey]);
+  const liveProgressPct = overview && overview.total_attempts > 0 ? Math.min(100, Math.max(0, Math.round(overview.accuracy_pct))) : null;
+  useEffect(()=>{ if(liveProgressPct!=null && progressCacheKey){ setCachedProgressPct(liveProgressPct); try{localStorage.setItem(progressCacheKey,String(liveProgressPct));}catch{} } },[liveProgressPct,progressCacheKey]);
+  const progressPct = liveProgressPct ?? cachedProgressPct ?? 0;
+  const progressLabel = liveProgressPct==null && cachedProgressPct==null ? '—' : `${progressPct}%`;
 
   const profileRecord = profile as unknown as Record<string, unknown> | null;
   const profileStreak =
@@ -234,7 +241,7 @@ export function AppTopNav() {
                   style={{ unicodeBidi: 'isolate' }}
                   className="inline-block font-en font-extrabold tabular-nums"
                 >
-                  {progressPct}%
+                  {progressLabel}
                 </bdi>
               </span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-emerald-100">

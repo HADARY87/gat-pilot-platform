@@ -151,7 +151,7 @@ const LabStudioView: React.FC<LabStudioViewProps> = ({
         {isAlreadyCompleted || isChallengeSolved ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-extrabold text-emerald-900">
             <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
-            <span>مكتملة</span>
+            <span>مكتمل</span>
           </span>
         ) : null}
       </div>
@@ -617,6 +617,7 @@ export const LabsHubPage: React.FC = () => {
         {activeSurgicalLab ? (
           <SurgicalSampleLabView
             lab={activeSurgicalLab}
+            completed={completedIds.includes(activeSurgicalLab.id)}
             onComplete={handleMarkCompleted}
             onBack={handleBackToPrevious}
           />

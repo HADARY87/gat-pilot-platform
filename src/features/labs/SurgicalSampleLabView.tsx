@@ -2,18 +2,19 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { SurgicalSampleLab } from './surgicalSamples.data';
-import { neutralPhAt, phRuleAr } from './labIdentity';
+import { classifyPh, neutralPhAt, phRuleAr } from './labIdentity';
 import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
 
 interface SurgicalSampleLabViewProps {
   lab: SurgicalSampleLab;
   onComplete?: (labId: string) => void;
+  completed?: boolean;
   onBack: () => void;
 }
 
 type Stage = 'predict' | 'scene' | 'check' | 'rule' | 'summary' | 'transfer' | 'complete';
 
-export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampleLabViewProps) {
+export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = false }: SurgicalSampleLabViewProps) {
   const [attemptSeed, setAttemptSeed] = useState(1);
   const [stage, setStage] = useState<Stage>('predict');
   const [predPick, setPredPick] = useState<string | null>(null);
@@ -34,14 +35,20 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
     [lab, attemptSeed]
   );
 
+  const isPh = lab.id === 'chem_ph';
+  const phClass = isPh ? classifyPh(sliderVal, tempC) : null;
+  const checkOptionsDyn = isPh ? ['حمضي','متعادل','قاعدي'] : lab.checkOptions;
+  const checkCorrectDyn = isPh ? (phClass as string) : lab.checkCorrect;
+  const checkPromptDyn = isPh ? `عند pH = ${sliderVal} وحرارة ${tempC}°C ونقطة التعادل ${neutralPhAt(tempC)}، ما تصنيف المحلول؟` : lab.checkPrompt;
   const checkShuffled = useMemo(
     () =>
       shuffleOptionsDeterministic<string>(
-        lab.checkOptions,
-        Math.max(0, lab.checkOptions.indexOf(lab.checkCorrect)),
-        `${lab.id}:check:${attemptSeed}`
+        checkOptionsDyn,
+        Math.max(0, checkOptionsDyn.indexOf(checkCorrectDyn)),
+        `${lab.id}:check:${attemptSeed}:${checkCorrectDyn}`
       ),
-    [lab, attemptSeed]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lab, attemptSeed, checkCorrectDyn]
   );
 
   const transferShuffled = useMemo(
@@ -96,9 +103,9 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
         );
       }
       case 'chem_ph': {
-        const colors = ['#dc2626', '#ea580c', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea'];
-        const fill = colors[Math.min(colors.length - 1, Math.max(0, Math.round(sliderVal) - 1))];
         const neutralPh = neutralPhAt(tempC);
+        const cls = classifyPh(sliderVal, tempC);
+        const fill = cls === 'حمضي' ? '#f59e0b' : cls === 'قاعدي' ? '#2563eb' : '#10b981';
         return (
           <div className="space-y-2">
             <svg viewBox="0 0 320 140" className="w-full rounded-xl border border-slate-200 bg-white">
@@ -106,7 +113,8 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
               <rect x="20" y="118" width="280" height="10" rx="5" fill="#e2e8f0" />
               <line x1={20 + (neutralPh / 14) * 280} y1="112" x2={20 + (neutralPh / 14) * 280} y2="134" stroke="#059669" strokeWidth="2" />
               <circle cx={20 + (sliderVal / 14) * 280} cy="123" r="7" fill="#0f172a" />
-              <text x="160" y="72" textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff">pH = {sliderVal}</text>
+              <text x="160" y="66" textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff">pH = {sliderVal}</text>
+              <text x="160" y="88" textAnchor="middle" fontSize="13" fontWeight="900" fill="#ffffff" data-testid="ph-classification">{cls}</text>
             </svg>
             <label className="block space-y-1 text-xs font-bold text-slate-800">
               <span className="flex items-center justify-between">
@@ -189,7 +197,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
           <span>رجوع</span>
         </button>
-        <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800">{lab.section}</span>
+        <span className="flex items-center gap-1.5"><span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800">{lab.section}</span>{completed || stage === 'complete' ? <span data-testid="surgical-detail-badge-done" className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-900"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />مكتمل</span> : null}</span>
         <button
           type="button"
           onClick={resetAll}
@@ -277,7 +285,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
       {showCheck ? (
         <div data-testid="surgical-stage-check" className="space-y-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5">
           <div className="text-xs font-extrabold text-sky-900">3. التحقق</div>
-          <p className="text-sm font-black text-slate-900">{lab.checkPrompt}</p>
+          <p className="text-sm font-black text-slate-900">{checkPromptDyn}</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {checkShuffled.options.map((opt) => (
               <button
@@ -285,13 +293,13 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
                 type="button"
                 onClick={() => {
                   setCheckPick(opt);
-                  const ok = opt === lab.checkCorrect;
+                  const ok = opt === checkCorrectDyn;
                   setCheckCorrect(ok);
                   if (ok) setStage('rule');
                 }}
                 className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold ${
                   checkPick === opt
-                    ? opt === lab.checkCorrect
+                    ? opt === checkCorrectDyn
                       ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
                       : 'border-rose-400 bg-rose-50 text-rose-900'
                     : 'border-sky-200 bg-white text-slate-800 hover:border-sky-400'
