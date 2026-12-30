@@ -33,6 +33,11 @@ export const CLEAN_LAB_TITLES: Record<string, string> = {
   chem_periodic: 'تركيب الذرة والجدول الدوري', chem_trends: 'الاتجاهات الدورية والكهروسالبية', chem_yield: 'الحسابات الكيميائية والمردود',
   bio_cell: 'تركيب الخلية وعضياتها', bio_ecology: 'المبادئ الأساسية لعلم البيئة', bio_biomes: 'المجتمعات والمناطق الحيوية',
   quant_rounding: 'التقدير والتقريب والقيمة المنزلية', quant_currency: 'التحويل بين العملات ووحدات القياس', quant_work_age: 'مسائل العمل المشترك والأعمار',
+  phys_momentum:'الزخم وحفظ الزخم', phys_impulse:'الدفع والتصادمات', phys_circular:'الحركة الدائرية والجاذبية',
+  math_linear_programming:'البرمجة الخطية والمتباينات', math_polygons:'الهندسة المستوية والمضلعات', math_circle:'الدائرة ومماساتها',
+  chem_states:'حالات المادة والغازات', chem_colligative:'الخواص الجامعة للمحاليل', chem_rate:'سرعة التفاعلات الكيميائية',
+  bio_cycles:'دورات المواد والاتزان البيئي', bio_biodiversity:'التنوع الحيوي وحماية البيئة', bio_behavior:'السلوك الحيواني والتواصل',
+  quant_cycles:'المسائل المهارية والدوريات', quant_trial:'التجريب بالخيارات والتعويض بأرقام صغيرة', quant_pythagoras:'المثلثات المشهورة وفيثاغورس',
 };
 
 export interface CleanLab extends SurgicalSampleLab {
@@ -109,6 +114,9 @@ export function resolveSkillLab(params: {
     if (lab.id==='math_trig' && title.includes('معادلات')) score = 0;
     if (lab.id==='chem_gas' && /حالات المادة|تمدد/.test(title)) score = 0;
     if (lab.id==='chem_concentration' && title.includes('خواص جامعة')) score = 0;
+    if (lab.id==='chem_gas' && title.includes('حالات المادة')) score = 0;
+    if (lab.id==='math_equations' && title.includes('برمجة خطية')) score = 0;
+    if (lab.id==='bio_ecology' && /دورات المواد|تنوع حيوي|سلوك حيواني/.test(title)) score = 0;
     if (score > bestScore) {
       bestScore = score;
       best = lab;

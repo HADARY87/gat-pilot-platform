@@ -18,7 +18,12 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   math_logic:['منطق رياضي','برهان','logic'], math_exponents:['عبارات جبرية','أسس','exponents'], math_equations:['معادلات ومتباينات','equations'],
   chem_periodic:['جدول دوري','تركيب الذرة','periodic'], chem_trends:['اتجاهات دورية','كهروسالبية','trends'], chem_yield:['مردود','yield'],
   bio_cell:['تركيب الخلية','عضيات','cell'], bio_ecology:['علم البيئة','مستويات غذائية','ecology'], bio_biomes:['مناطق حيوية','مجتمعات حيوية','biomes'],
-  quant_rounding:['تقدير','تقريب','قيمة منزلية','rounding'], quant_currency:['عملات','تحويل وحدات','currency'], quant_work_age:['عمل مشترك','أعمار','work'], 
+  quant_rounding:['تقدير','تقريب','قيمة منزلية','rounding'], quant_currency:['عملات','تحويل وحدات','currency'], quant_work_age:['عمل مشترك','أعمار','work'],
+  phys_momentum:['زخم','momentum'], phys_impulse:['دفع وتصادم','تصادمات','impulse'], phys_circular:['حركة دائرية','جاذبية','circular'],
+  math_linear_programming:['برمجة خطية','linear'], math_polygons:['هندسة مستوية','مضلعات','polygons'], math_circle:['دائرة ومماسات','مماسات','circle'],
+  chem_states:['حالات المادة','states'], chem_colligative:['خواص جامعة','colligative'], chem_rate:['سرعة التفاعلات','rate'],
+  bio_cycles:['دورات المواد','اتزان بيئي','cycles'], bio_biodiversity:['تنوع حيوي','biodiversity'], bio_behavior:['سلوك حيواني','behavior'],
+  quant_cycles:['دوريات','مسائل مهارية','cycles'], quant_trial:['تجريب بالخيارات','تعويض بأرقام','trial'], quant_pythagoras:['فيثاغورس','مثلثات مشهورة','pythagoras'],
 
 };
 
@@ -33,6 +38,11 @@ export const LAB_EXACT_SKILL_TITLES: Record<string, readonly string[]> = {
   chem_periodic:['تركيب الذرة والجدول الدوري'], chem_trends:['الاتجاهات الدورية والكهروسالبية'], chem_yield:['الحسابات الكيميائية والمردود'],
   bio_cell:['تركيب الخلية وعضياتها'], bio_ecology:['المبادئ الأساسية لعلم البيئة'], bio_biomes:['المجتمعات والمناطق الحيوية'],
   quant_rounding:['التقدير والتقريب والقيمة المنزلية'], quant_currency:['التحويل بين العملات ووحدات القياس'], quant_work_age:['مسائل العمل المشترك والأعمار'],
+  phys_momentum:['الزخم وحفظ الزخم'], phys_impulse:['الدفع والتصادمات'], phys_circular:['الحركة الدائرية والجاذبية'],
+  math_linear_programming:['البرمجة الخطية والمتباينات'], math_polygons:['الهندسة المستوية والمضلعات'], math_circle:['الدائرة ومماساتها'],
+  chem_states:['حالات المادة والغازات'], chem_colligative:['الخواص الجامعة للمحاليل'], chem_rate:['سرعة التفاعلات الكيميائية'],
+  bio_cycles:['دورات المواد والاتزان البيئي'], bio_biodiversity:['التنوع الحيوي وحماية البيئة'], bio_behavior:['السلوك الحيواني والتواصل'],
+  quant_cycles:['المسائل المهارية والدوريات (الساعة والأيام والطوابير والمصافحات)','المسائل المهارية والدوريات'], quant_trial:['التجريب بالخيارات والتعويض بأرقام صغيرة'], quant_pythagoras:['المثلثات المشهورة وفيثاغورس'],
 };
 const normTitle=(v:string)=>v.trim().replace(/\s+/g,' ').toLowerCase();
 export function exactTitleLabId(title:string|null|undefined): string|null {
@@ -46,6 +56,7 @@ export const LAB_SKILL_SLUG_ALIASES: Record<string, readonly string[]> = {
   quant_speed:['gat_quant_speed_time','gat_quant_speed','quant_speed'],
   quant_fractions:['gat_quant_fractions','quant_fractions'], quant_divisibility:['gat_quant_divisibility','quant_divisibility'], quant_mean:['gat_quant_mean','gat_quant_statistics','quant_mean'],
   quant_rounding:['gat_quant_rounding','quant_rounding'], quant_currency:['gat_quant_currency','quant_currency'], quant_work_age:['gat_quant_work_age','quant_work_age'],
+  quant_cycles:['gat_quant_cycles','quant_cycles'], quant_trial:['gat_quant_trial','quant_trial'], quant_pythagoras:['gat_quant_pythagoras','quant_pythagoras'],
 };
 export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|null;axis_ar?:string|null}>(labId:string, skills:readonly T[]): T|null {
   const exactIdFor=(title:string|null|undefined)=>exactTitleLabId(title);
