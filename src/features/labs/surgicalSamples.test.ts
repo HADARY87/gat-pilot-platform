@@ -114,7 +114,7 @@ describe('remaining defects regression', () => {
     expect(classifyPh(7,25)).toBe('متعادل');
     expect(classifyPh(7,100)).toBe('قاعدي');
     expect(classifyPh(6.5,25)).toBe('حمضي');
-    expect(viewSrc).toContain('ph-classification');
+    expect(viewSrc).not.toContain('ph-classification'); // classification must not leak check answer
     expect(viewSrc).toContain('checkPromptDyn');
   });
   it('pH capsule never matches measurement skill via ph substring', () => {
@@ -143,5 +143,21 @@ describe('capsule content and cold load regression', () => {
     expect(appSrc).toContain("import { LabsHubPage }");
     expect(navSrc).toContain("end={to === '/labs'}");
     expect(viewSrc).toContain('dir="ltr" className="h-7 w-full');
+  });
+});
+
+describe('15 labs audit fix regression', () => {
+  it('every static check correct is among options and transfer differs from prediction', () => {
+    for (const s of SURGICAL_SAMPLE_LABS) {
+      expect(s.checkOptions).toContain(s.checkCorrect);
+      expect(s.transferPrompt).not.toBe(s.predictionPrompt);
+      expect(s.predictionOptions).toContain(s.predictionCorrect);
+      expect(s.transferOptions).toContain(s.transferCorrect);
+    }
+  });
+  it('dynamic check follows slider for every lab and limits hole handled', () => {
+    for (const s of SURGICAL_SAMPLE_LABS) expect(viewSrc).toContain(`case '${s.id}'`);
+    expect(viewSrc).toContain('نقطة الفجوة');
+    expect(viewSrc).toContain('captionDyn');
   });
 });
