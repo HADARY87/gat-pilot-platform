@@ -369,3 +369,14 @@ describe('batch 2 defect fixes', () => {
     expect(viewSrc).toContain('const k=s===5?4:s+1');
   });
 });
+
+describe('batch 2 right-edge clipping and chem_trends crash', () => {
+  it('chem_trends check atomic number stays within radii table for every slider value', () => {
+    expect(viewSrc).toContain('const z=s>=8?s-4:s+3');
+    for (let s=3;s<=10;s++) { const z=s>=8?s-4:s+3; expect(z).toBeGreaterThanOrEqual(3); expect(z).toBeLessThanOrEqual(10); expect(z).not.toBe(s); }
+  });
+  it('Arabic scene labels near right edge use RTL start anchor, not end', () => {
+    expect(viewSrc).not.toMatch(/x="(285|295|312)"[^>]*textAnchor="end"/);
+    expect(viewSrc).toContain('x="312" y="49" textAnchor="start"');
+  });
+});
