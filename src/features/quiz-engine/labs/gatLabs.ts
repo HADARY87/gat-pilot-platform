@@ -594,57 +594,6 @@ export const GAT_EXACT_VERBAL_SPECS: readonly ExactVerbalLabSpec[] = [
   },
 ];
 
-function buildVerbalGatLabs(specs: readonly ExactVerbalLabSpec[]): readonly LabSkillDefinition[] {
-  return specs.map((spec) => ({
-    id: spec.id,
-    track: 'gat',
-    subject: 'gat-verbal',
-    titleAr: spec.titleAr,
-    summaryAr: spec.sceneAr,
-    trapNoteAr: spec.trapAr,
-    prediction: {
-      promptAr: spec.predictionPromptAr,
-      choices: spec.predictionOptions,
-      correctIndex: spec.predictionCorrect,
-      revealAr: spec.ruleAr,
-      actionLabelAr: 'ابدأ',
-    },
-    aliases: spec.aliases,
-    controls: [
-      {
-        kind: 'slider',
-        id: 'v',
-        labelAr: spec.sliderLabelAr,
-        min: spec.min,
-        max: spec.max,
-        step: spec.step,
-        defaultValue: spec.start,
-      },
-    ],
-    compute(values) {
-      const v = num(values, 'v', spec.start);
-      const shuffledCheck = shuffleOptionsDeterministic<string>(
-        spec.checkOptions,
-        spec.checkCorrect,
-        `${spec.id}:check:${v}`
-      );
-      return {
-        formulaLtr: spec.ruleAr,
-        resultLabelAr: 'المشهد',
-        resultValueLtr: spec.sceneAr,
-        insightAr: `${spec.summaryPointsAr} — ${spec.transferPromptAr} (${spec.transferOptions[spec.transferCorrect]})`,
-        visual: { kind: 'physics-bar-meter', labelLtr: spec.titleAr, value: v, max: spec.max, unit: '' },
-        checkQuestion: {
-          promptAr: spec.checkPromptAr,
-          options: shuffledCheck.options,
-          correctIndex: shuffledCheck.correctIndex,
-          feedbackAr: spec.ruleAr,
-        },
-      };
-    },
-  }));
-}
-
 function buildExtraGatLabs(
   specs: readonly (readonly [string, string, readonly string[], string, readonly [string, string, string], 0 | 1 | 2, string, string, string, number, number, number, number])[],
   subject: 'gat-quant'
@@ -676,7 +625,6 @@ function buildExtraGatLabs(
 const ALL_RAW_GAT_LABS: readonly LabSkillDefinition[] = [
   ...RAW_GAT_LABS,
   ...buildExtraGatLabs(GAT_EXTRA_QUANT_SPECS, 'gat-quant'),
-  ...buildVerbalGatLabs(GAT_EXACT_VERBAL_SPECS),
 ];
 
 export const GAT_SKILL_LABS: readonly LabSkillDefinition[] = ALL_RAW_GAT_LABS.map((lab) => {
