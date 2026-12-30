@@ -5,22 +5,11 @@ import { ActiveExamProvider } from './context/ActiveExamContext';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { hasRecoveryUrlParams } from './services/auth.service';
 import { LandingPage } from './features/landing/LandingPage';
+// Eager: the session guard is on every cold-load path (e.g. direct /labs).
+// Lazy-loading it made cold loads depend on a separate chunk that a fresh
+// deploy/service-worker swap could delete mid-load -> false offline error.
+import { OnboardingRoute, ProtectedRoute, PublicOnlyRoute } from './features/auth/RouteGuards';
 
-const PublicOnlyRoute = lazy(() =>
-  import('./features/auth/RouteGuards').then((m) => ({
-    default: m.PublicOnlyRoute,
-  }))
-);
-const OnboardingRoute = lazy(() =>
-  import('./features/auth/RouteGuards').then((m) => ({
-    default: m.OnboardingRoute,
-  }))
-);
-const ProtectedRoute = lazy(() =>
-  import('./features/auth/RouteGuards').then((m) => ({
-    default: m.ProtectedRoute,
-  }))
-);
 
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({

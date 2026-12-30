@@ -443,12 +443,22 @@ export const authService = {
   },
 
   async getCurrentSession(): Promise<AuthSessionInfo | null> {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) {
-      throw new Error(translateDbErrorToArabic(error.message, 'تعذّر التحقق من صلاحيات الحساب حالياً.'));
+    // Cold load right after a deploy / token refresh can fail transiently.
+    // Retry briefly instead of declaring "no session" (false logout/offline).
+    let lastError: { message: string } | null = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { data, error } = await supabase.auth.getSession();
+      if (!error) {
+        return data.session ? mapSession(data.session) : null;
+      }
+      lastError = error;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+      }
     }
-
-    return data.session ? mapSession(data.session) : null;
+    throw new Error(
+      translateDbErrorToArabic(lastError?.message ?? '', 'تعذّر التحقق من صلاحيات الحساب حالياً.')
+    );
   },
 
   async getCurrentUser(): Promise<AuthUser | null> {

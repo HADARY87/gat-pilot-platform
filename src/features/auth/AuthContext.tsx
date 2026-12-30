@@ -115,6 +115,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void bootstrapAuth();
 
     const { unsubscribe } = authService.onAuthStateChange((nextSession, event) => {
+      // Bootstrap above owns the initial session. Handling INITIAL_SESSION here
+      // too raced it: this handler flipped isLoading back on, and whichever
+      // finished first cleared it -- possibly before the profile loaded, so
+      // guards saw a session with no profile (or none) on cold load.
+      if (event === 'INITIAL_SESSION') return;
+      // Defer out of the Supabase auth lock: loadUserRecords issues Supabase
+      // queries, and calling them synchronously inside onAuthStateChange can
+      // deadlock session checks on cold load.
+      window.setTimeout(() => {
       if (!isMounted) return;
 
       if (event === 'PASSWORD_RECOVERY') {
@@ -136,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clearUserRecords();
         setIsLoading(false);
       }
+      }, 0);
     });
 
     return () => {

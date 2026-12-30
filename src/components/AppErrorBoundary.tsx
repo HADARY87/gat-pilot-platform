@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { WifiOff, RefreshCw, Home } from 'lucide-react';
+import { WifiOff, RefreshCw, Home, Loader2 } from 'lucide-react';
 import { Button, Card } from './ui';
 
 export interface AppErrorBoundaryProps {
@@ -9,6 +9,47 @@ export interface AppErrorBoundaryProps {
 interface AppErrorBoundaryState {
   hasError: boolean;
   errorMessage: string | null;
+  recovering: boolean;
+}
+
+const CHUNK_ERROR_RE =
+  /loading chunk|failed to fetch|load failed|dynamically|importing a module|chunkloaderror|mime|text\/html.*module|404|css chunk/i;
+const RECOVERY_KEY = 'alsafwa_chunk_recovery';
+const MAX_RECOVERY_ATTEMPTS = 3;
+const RECOVERY_WINDOW_MS = 120_000;
+
+function readRecovery(): { attempts: number; firstAt: number } {
+  try {
+    const raw = sessionStorage.getItem(RECOVERY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { attempts?: number; firstAt?: number };
+      if (
+        typeof parsed.attempts === 'number' &&
+        typeof parsed.firstAt === 'number' &&
+        Date.now() - parsed.firstAt < RECOVERY_WINDOW_MS
+      ) {
+        return { attempts: parsed.attempts, firstAt: parsed.firstAt };
+      }
+    }
+  } catch {}
+  return { attempts: 0, firstAt: Date.now() };
+}
+
+async function clearServiceWorkerAndCaches(): Promise<void> {
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations();
+    await Promise.all((regs ?? []).map((r) => r.unregister()));
+  } catch {}
+  try {
+    const keys = (await caches?.keys()) ?? [];
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  } catch {}
+}
+
+function reloadFresh(): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set('recover', String(Date.now()));
+  window.location.replace(url.toString());
 }
 
 /**
@@ -23,45 +64,81 @@ export class AppErrorBoundary extends Component<
   state: AppErrorBoundaryState = {
     hasError: false,
     errorMessage: null,
+    recovering: false,
   };
+
+  private clearRecoveryTimer: number | undefined;
+
+  componentDidMount() {
+    // A load that survives 20s is healthy: forget past recovery attempts so
+    // a later deploy gets its full budget again.
+    this.clearRecoveryTimer = window.setTimeout(() => {
+      try { sessionStorage.removeItem(RECOVERY_KEY); } catch {}
+    }, 20_000);
+  }
+
+  componentWillUnmount() {
+    window.clearTimeout(this.clearRecoveryTimer);
+  }
 
   static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
     return {
       hasError: true,
       errorMessage: error.message || 'تعذّر تحميل هذه الصفحة مؤقتاً.',
+      recovering: CHUNK_ERROR_RE.test(error.message),
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[AppErrorBoundary]', error.message, info.componentStack);
     try { sessionStorage.setItem('alsafwa_last_error', JSON.stringify({message:error.message,path:location.pathname,at:Date.now()})); } catch {}
-    const chunkError = /loading chunk|failed to fetch|load failed|dynamically|importing a module|chunkloaderror|mime|text\/html.*module|404/i.test(error.message);
+    if (!CHUNK_ERROR_RE.test(error.message)) return;
+    // Stale shell/chunk after a deploy: auto-recover immediately, up to
+    // MAX_RECOVERY_ATTEMPTS inside the window. The old code allowed one
+    // recovery per 60s, so a still-stale first reload showed the false
+    // "offline" card for a full minute before the next reload worked.
+    const recovery = readRecovery();
+    if (recovery.attempts >= MAX_RECOVERY_ATTEMPTS) {
+      this.setState({ recovering: false });
+      return;
+    }
     try {
-      const last=Number(sessionStorage.getItem('alsafwa_chunk_recovered_at')||0);
-      if (chunkError && Date.now()-last>60000) {
-        sessionStorage.setItem('alsafwa_chunk_recovered_at',String(Date.now()));
-        void (async()=>{ try{ const regs=await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs??[]).map(r=>r.unregister())); }catch{} try{ const keys=await caches?.keys(); await Promise.all((keys??[]).map(k=>caches.delete(k))); }catch{} location.replace(location.pathname+'?recover='+Date.now()); })();
-      }
+      sessionStorage.setItem(
+        RECOVERY_KEY,
+        JSON.stringify({ attempts: recovery.attempts + 1, firstAt: recovery.firstAt })
+      );
     } catch {}
+    void (async () => {
+      await clearServiceWorkerAndCaches();
+      reloadFresh();
+    })();
   }
 
   handleRetry = () => {
     void (async () => {
-      try { sessionStorage.removeItem('alsafwa_chunk_recovered_at'); } catch {}
-      try { const regs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs ?? []).map((r) => r.unregister())); } catch {}
-      try { const keys = await caches?.keys(); await Promise.all((keys ?? []).map((k) => caches.delete(k))); } catch {}
-      window.location.replace(window.location.pathname+'?recover='+Date.now());
+      try { sessionStorage.removeItem(RECOVERY_KEY); } catch {}
+      await clearServiceWorkerAndCaches();
+      reloadFresh();
     })();
   };
 
   handleGoHome = () => {
-    this.setState({ hasError: false, errorMessage: null });
+    this.setState({ hasError: false, errorMessage: null, recovering: false });
     window.location.assign('/dashboard');
   };
 
   render() {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    if (this.state.recovering) {
+      return (
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#F8FAFC] px-4 text-center text-slate-700">
+          <Loader2 className="h-8 w-8 animate-spin text-teal-700" aria-hidden="true" />
+          <p className="text-sm font-semibold">جارٍ تحديث المنصة...</p>
+        </div>
+      );
     }
 
     return (

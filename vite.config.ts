@@ -74,9 +74,16 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api\//, /supabase/i, /^\/robots\.txt$/i, /^\/sitemap\.xml$/i],
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],
+        navigateFallbackDenylist: [/.*/],
+        globPatterns: ['**/*.{js,css,ico,png,svg,webmanifest,woff2}'],
         runtimeCaching: [
+          {
+            // Never serve a cached app shell: a stale index.html points at
+            // chunk hashes the latest deploy deleted, which is exactly the
+            // cold-load false-offline error. Navigations always go network.
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: ({ url }) =>
               url.hostname.includes('supabase.co') || url.pathname.startsWith('/rest/v1/'),
