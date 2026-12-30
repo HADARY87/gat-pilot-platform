@@ -65,7 +65,7 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(viewSrc).toContain('data-testid="surgical-capsule-link"');
     expect(hubSrc).toContain('surgical-badge-done-');
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'phys_projectile')?.step).toBe(5);
-    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'bio_punnett')?.step).toBe(1);
+    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'bio_punnett')?.step).toBe(4);
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'chem_ph')?.step).toBe(0.5);
   });
 
@@ -159,5 +159,25 @@ describe('15 labs audit fix regression', () => {
     for (const s of SURGICAL_SAMPLE_LABS) expect(viewSrc).toContain(`case '${s.id}'`);
     expect(viewSrc).toContain('نقطة الفجوة');
     expect(viewSrc).toContain('captionDyn');
+  });
+});
+
+describe('second audit regression', () => {
+  it('verification uses new values, sliders start inside range, no duplicate options', () => {
+    expect(viewSrc).toContain('سؤال جديد');
+    expect(viewSrc).not.toContain('I = 12/');
+    for (const s of SURGICAL_SAMPLE_LABS) {
+      expect(s.start).toBeGreaterThan(s.min); expect(s.start).toBeLessThan(s.max);
+      expect(new Set(s.predictionOptions).size).toBe(3);
+      expect(new Set(s.checkOptions).size).toBe(3);
+      expect(new Set(s.transferOptions).size).toBe(3);
+    }
+  });
+  it('bidi-safe formulas, aquatic photosynthesis, generic bond atoms', () => {
+    const all = SURGICAL_SAMPLE_LABS.map(s=>s.predictionPrompt+s.transferPrompt).join(' ');
+    expect(all).toContain('(3, -4)'); expect(all).toContain('x²'); expect(all).toContain('CH₄');
+    expect(viewSrc).toContain('نبات مائي في الماء');
+    expect(viewSrc).toContain('الذرتان عامتان لا تتبدلان');
+    expect(viewSrc).toContain('تساهمية قطبية');
   });
 });

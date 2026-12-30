@@ -37,49 +37,48 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
 
   const fmt = (n: number) => String(Number(n.toFixed(2)));
   const ar = (n: number) => fmt(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-  // Dynamic check: prompt, options and correct answer all follow the slider the student chose.
+  // Verification uses a NEW value not printed in the scene, so it cannot be copied.
   const dyn = ((): { prompt: string; options: string[]; correct: string } => {
-    const s = sliderVal;
+    const s = sliderVal; const u=(n:number,unit:string)=>`${fmt(n)} ${unit}`;
     switch (lab.id) {
-      case 'phys_projectile': { const r = Math.round(40.8 * Math.sin((2 * s * Math.PI) / 180)); return { prompt: `سرعة الإطلاق ثابتة 20 م/ث والزاوية ${s} درجة، فما المدى التقريبي بالمتر؟`, options: [fmt(r), fmt(r + 15), fmt(Math.max(5, r - 15))], correct: fmt(r) }; }
-      case 'phys_circuits': { const i = 12 / s; return { prompt: `بطارية 12 فولت ومقاومة ${s} أوم، فما التيار بالأمبير؟`, options: [fmt(i), fmt(i * 2), fmt(i / 2)], correct: fmt(i) }; }
-      case 'phys_measurement': return { prompt: `حوّل ${s} كيلومتر إلى متر`, options: [fmt(s * 1000), fmt(s * 100), fmt(s * 10)], correct: fmt(s * 1000) };
-      case 'math_derivative': return { prompt: `ما ميل مماس المنحنى y = x^2 عند x = ${s}؟`, options: [fmt(2 * s), fmt(s * s + 2), fmt(s)], correct: fmt(2 * s) };
-      case 'math_reflection': return { prompt: `ما صورة النقطة (${s}, 4) بالانعكاس حول محور x؟`, options: [`(${s}, -4)`, `(-${s}, 4)`, `(4, ${s})`], correct: `(${s}, -4)` };
-      case 'math_limits': { const cx = s === 1 ? 0.5 : s; return { prompt: s === 1 ? 'اخترت x = 1 وهي نقطة الفجوة، فاحسب قيمة x + 1 عند x = 0.5 القريبة منها' : `بعد التحليل والاختصار تصبح الدالة x + 1، فما قيمتها عند x = ${cx}؟`, options: [fmt(cx + 1), fmt(cx), fmt(cx + 2)], correct: fmt(cx + 1) }; }
-      case 'chem_isotopes': return { prompt: `نواة كربون فيها 6 بروتونات و${s} نيوترونات، فما عددها الكتلي A؟`, options: [fmt(6 + s), fmt(12 + s), fmt(s)], correct: fmt(6 + s) };
-      case 'chem_ph': return { prompt: `عند pH = ${s} وحرارة ${tempC}°C ونقطة التعادل ${neutralPhAt(tempC)}، ما تصنيف المحلول؟`, options: ['حمضي', 'متعادل', 'قاعدي'], correct: classifyPh(s, tempC) };
-      case 'chem_bonds': return { prompt: `فرق السالبية الكهربية ${s}، فما نوع الرابطة المتوقعة؟`, options: ['أيونية', 'تساهمية', 'فلزية'], correct: s >= 1.7 ? 'أيونية' : 'تساهمية' };
-      case 'bio_punnett': return { prompt: `من ${s} أبناء لأبوين هجينين، كم ابنًا متنحيًا نتوقع حسابيًا؟`, options: [fmt(s / 4), fmt(s / 2), fmt((3 * s) / 4)], correct: fmt(s / 4) };
-      case 'bio_photosynthesis': { const rate = Math.min(2 * s, 8); return { prompt: `عند شدة ضوء ${s}، كم فقاعة أكسجين في الدقيقة؟`, options: [fmt(rate), fmt(rate + 4), fmt(Math.max(1, rate - 2))], correct: fmt(rate) }; }
-      case 'bio_scientific': { const g = 2 + 1.5 * s; return { prompt: `عند شدة ضوء ${s} للنبات التجريبي، كم سنتيمترًا نما؟`, options: [fmt(g), '2', fmt(s)], correct: fmt(g) }; }
-      case 'quant_percent': { const price = 200 + 2 * s; return { prompt: `سعر أصلي ٢٠٠ ريال زاد بنسبة ${ar(s)}٪، فما السعر الجديد بالريال؟`, options: [ar(price), ar(200 + s), '٢٠٠'], correct: ar(price) }; }
-      case 'quant_ratio': return { prompt: `قسّم ${ar(s)} بنسبة ٢ إلى ٣، فما قيمة الجزء الأول؟`, options: [ar((2 * s) / 5), ar((3 * s) / 5), ar(s / 2)], correct: ar((2 * s) / 5) };
-      case 'quant_speed': { const v = 120 / s; return { prompt: `مسافة ١٢٠ كيلومترًا قُطعت في ${ar(s)} ساعة، فما السرعة بالكيلومتر في الساعة؟`, options: [ar(v), ar(v * 2), ar(v / 2)], correct: ar(v) }; }
-      default: return { prompt: lab.checkPrompt, options: [...lab.checkOptions], correct: lab.checkCorrect };
+      case 'phys_projectile': { const a=s===45?30:90-s; const r=Math.round(40.8*Math.sin(2*a*Math.PI/180)); return {prompt:`سؤال جديد: بسرعة الإطلاق نفسها 20 م/ث وزاوية ${a} درجة، فما المدى التقريبي؟`,options:[u(r,'م'),u(r+15,'م'),u(Math.max(5,r-15),'م')],correct:u(r,'م')}; }
+      case 'phys_circuits': { const r=s+2; const i=12/r; return {prompt:`سؤال جديد: بطارية 12 فولت ومقاومة كلية ${r} Ω، فما التيار؟`,options:[u(i,'أمبير'),u(i*2,'أمبير'),u(i/2,'أمبير')],correct:u(i,'أمبير')}; }
+      case 'phys_measurement': { const d=s+2; return {prompt:`سؤال جديد: حوّل ${d} كيلومترات إلى متر`,options:[u(d*1000,'متر'),u(d*100,'متر'),u(d*10,'متر')],correct:u(d*1000,'متر')}; }
+      case 'math_derivative': { const x=s+1; return {prompt:`سؤال جديد: ما ميل مماس y = x² عند x = ${x}؟`,options:[fmt(2*x),fmt(x*x),fmt(x)],correct:fmt(2*x)}; }
+      case 'math_reflection': { const y=5; return {prompt:`سؤال جديد: ما صورة النقطة (${s}, ${y}) بالانعكاس حول محور x؟`,options:[`(${s}, -${y})`,`(-${s}, ${y})`,`(${y}, ${s})`],correct:`(${s}, -${y})`}; }
+      case 'math_limits': { const x=s<1?1.5:0.5; return {prompt:`سؤال جديد: بعد التحليل تصبح الدالة x + 1 عدا عند الفجوة، فما قيمتها عند x = ${x}؟`,options:[fmt(x+1),fmt(x),fmt(x+2)],correct:fmt(x+1)}; }
+      case 'chem_isotopes': { const n=s===8?6:s+1; return {prompt:`سؤال جديد: نواة كربون فيها 6 بروتونات و${n} نيوترونات، فما عددها الكتلي A؟`,options:[fmt(6+n),fmt(12+n),fmt(n)],correct:fmt(6+n)}; }
+      case 'chem_ph': { const v=s<=7?s+7:s-7; return {prompt:`سؤال جديد: عند pH = ${fmt(v)} وحرارة ${tempC}°C ونقطة التعادل ${neutralPhAt(tempC)}، ما تصنيف المحلول؟`,options:['حمضي','متعادل','قاعدي'],correct:classifyPh(v,tempC)}; }
+      case 'chem_bonds': { const d=s>=1.7?1.0:2.5; return {prompt:`سؤال جديد: فرق السالبية الكهربية ${fmt(d)}، فما نوع الرابطة المتوقعة غالبًا؟`,options:['أيونية','تساهمية قطبية','تساهمية غير قطبية'],correct:d>=1.7?'أيونية':d>=0.4?'تساهمية قطبية':'تساهمية غير قطبية'}; }
+      case 'bio_punnett': { const n=s+4; return {prompt:`سؤال جديد: من ${n} ابنًا لأبوين هجينين، كم ابنًا متنحيًا نتوقع حسابيًا؟`,options:[fmt(n/4),fmt(n/2),fmt(3*n/4)],correct:fmt(n/4)}; }
+      case 'bio_photosynthesis': { const l=s>=5?2:s+2; const rate=Math.min(2*l,8); return {prompt:`سؤال جديد: عند شدة ضوء ${l}، كم فقاعة أكسجين في الدقيقة؟`,options:[u(rate,'فقاعة/دقيقة'),u(rate+4,'فقاعة/دقيقة'),u(Math.max(1,rate-2),'فقاعة/دقيقة')],correct:u(rate,'فقاعة/دقيقة')}; }
+      case 'bio_scientific': { const l=s>=5?2:s+1; const g=2+1.5*l; return {prompt:`سؤال جديد: عند شدة ضوء ${l} للمجموعة التجريبية، كم سنتيمترًا يكون النمو المتوقع؟`,options:[u(g,'سم'),u(g-1.5,'سم'),u(2,'سم')],correct:u(g,'سم')}; }
+      case 'quant_percent': { const pct=s>=45?15:s+10; const price=200+2*pct; return {prompt:`سؤال جديد: سعر أصلي ٢٠٠ ريال زاد بنسبة ${ar(pct)}٪، فما السعر الجديد؟`,options:[`${ar(price)} ريال`,`${ar(200+pct)} ريال`,'٢٠٠ ريال'],correct:`${ar(price)} ريال`}; }
+      case 'quant_ratio': { const total=s+5; return {prompt:`سؤال جديد: قسّم ${ar(total)} بنسبة ٢ إلى ٣، فما قيمة الجزء الثاني؟`,options:[ar(3*total/5),ar(2*total/5),ar(total/2)],correct:ar(3*total/5)}; }
+      case 'quant_speed': { const h=s===4?3:s+1; const v=120/h; return {prompt:`سؤال جديد: مسافة ١٢٠ كيلومترًا قُطعت في ${ar(h)} ساعة، فما السرعة المتوسطة؟`,options:[`${ar(v)} كم/ساعة`,`${ar(v*2)} كم/ساعة`,`${ar(v/2)} كم/ساعة`],correct:`${ar(v)} كم/ساعة`}; }
+      default: return {prompt:lab.checkPrompt,options:[...lab.checkOptions],correct:lab.checkCorrect};
     }
   })();
   const checkOptionsDyn = dyn.options;
   const checkCorrectDyn = dyn.correct;
   const checkPromptDyn = dyn.prompt;
   const captionDyn = ((): string => {
-    const s = sliderVal;
-    switch (lab.id) {
-      case 'phys_projectile': return `الزاوية ${s} درجة والمدى نحو ${Math.round(40.8 * Math.sin((2 * s * Math.PI) / 180))} مترًا والهدف عند 41 مترًا`;
-      case 'phys_circuits': return `المقاومة ${s} أوم والتيار ${fmt(12 / s)} أمبير، وكلما زادت المقاومة قل التيار وخفت سطوع المصباح`;
-      case 'phys_measurement': return `${s} كيلومتر تساوي ${s * 1000} متر لأن الكيلومتر الواحد 1000 متر`;
-      case 'math_derivative': return `عند x = ${s} ميل المماس ${2 * s}، وكلما كبرت x ازداد الميل حدة`;
-      case 'math_reflection': return `النقطة (${s}, 4) صورتها (${s}, -4) على البعد نفسه أسفل محور x`;
-      case 'math_limits': return s === 1 ? 'عند x = 1 توجد فجوة والدالة غير معرّفة، لكن القيم حولها تقترب من 2' : `عند x = ${s} قيمة الدالة ${fmt(s + 1)}، وكلما اقتربت x من 1 اقتربت القيمة من 2`;
-      case 'chem_isotopes': return `6 بروتونات و${s} نيوترونات: العدد الكتلي ${6 + s} والعنصر كربون دائمًا`;
-      case 'chem_ph': return `الحرارة ${tempC} درجة ونقطة التعادل عندها ${neutralPhAt(tempC)}، فالتعادل يتغير مع الحرارة`;
-      case 'chem_bonds': return s >= 1.7 ? 'فرق كبير: انتقل إلكترون واحد من الصوديوم إلى الكلور فتكونت أيونات' : 'فرق صغير: الذرتان تتشاركان زوج إلكترونات كما في الماء';
-      case 'bio_punnett': return `احتمال المتنحي ربع في كل ولادة، فالمتوقع من ${s} أبناء هو ${fmt(s / 4)}، وهو توقع لا عدد مضمون`;
-      case 'bio_photosynthesis': return `شدة الضوء ${s} والمعدل ${Math.min(2 * s, 8)} فقاعات في الدقيقة${s >= 4 ? '، وقد ثبت عند الحد الأعلى' : ''}`;
-      case 'bio_scientific': return `النبات الضابط عند ضوء 1 نما 3.5 سم، والتجريبي عند ضوء ${s} نما ${fmt(2 + 1.5 * s)} سم، والتربة والماء ثابتان`;
-      case 'quant_percent': return `زيادة ${ar(s)}٪ من ٢٠٠ ريال تساوي ${ar(2 * s)} ريالًا، فيصبح السعر ${ar(200 + 2 * s)} ريالًا`;
-      case 'quant_ratio': return `المجموع ${ar(s)} وقيمة الجزء الواحد ${ar(s / 5)}، فالأول ${ar((2 * s) / 5)} والثاني ${ar((3 * s) / 5)}`;
-      case 'quant_speed': return `مسافة ثابتة ١٢٠ كيلومترًا في ${ar(s)} ساعة تعني سرعة ${ar(120 / s)} كيلومترًا في الساعة`;
+    switch(lab.id){
+      case 'phys_projectile': return 'لاحظ شكل المسار بمقياس موحد، وقارن موضع الهبوط بالهدف دون قراءة قيمة جاهزة.';
+      case 'phys_circuits': return 'المقاومة المعروضة كلية وتشمل المصباح، وكلما زادت خفت السطوع عند ثبات الجهد.';
+      case 'phys_measurement': return 'طول الشريط يطابق تدريج المسطرة، وكل كيلومتر يقابل ألف متر.';
+      case 'math_derivative': return 'المحوران بمقياس واحد، والمماس الأحمر يزداد حدة كلما ابتعدت النقطة يمينًا.';
+      case 'math_reflection': return 'النقطة وصورتها على البعد نفسه من محور x، وإشارة الإحداثي الصادي تنعكس.';
+      case 'math_limits': return 'اقترب من الفجوة من اليسار واليمين؛ الاقتراب شيء والقيمة عند الفجوة شيء آخر.';
+      case 'chem_isotopes': return 'البروتونات والنيوترونات مختلطة في النواة، وعدد البروتونات وحده يحدد العنصر.';
+      case 'chem_ph': return `نقطة التعادل عند حرارة ${tempC}°C هي ${neutralPhAt(tempC)}، والعلامة الخضراء على المقياس تبينها.`;
+      case 'chem_bonds': return 'الذرتان عامتان لا تتبدلان؛ الذي يتغير هو سلوك الإلكترونات مع فرق السالبية.';
+      case 'bio_punnett': return 'كل خانة ربع، وخانتا Aa تجمعان إلى النصف، ونسبة الظاهر إلى المتنحي 3 إلى 1.';
+      case 'bio_photosynthesis': return 'النبات مائي داخل حوض، وعدد الفقاعات المرسومة يطابق المعدل، ويثبت بعد شدة 4.';
+      case 'bio_scientific': return 'ثلاثة نباتات في كل مجموعة للتكرار، والتربة والماء ثابتان والضوء وحده يتغير.';
+      case 'quant_percent': return 'قارن طول الشريط الجديد بالأصلي، واحسب الزيادة من الأصل.';
+      case 'quant_ratio': return 'الأجزاء الخمسة متساوية، والجزء الأول يمينًا وفق ترتيب القراءة العربية.';
+      case 'quant_speed': return 'موضع السيارة بعد ساعة واحدة يبين سرعتها، وعداد المسافة يبين المسافة الكلية.';
       default: return lab.sliderEffect;
     }
   })();
@@ -123,172 +122,198 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
     switch (lab.id) {
       case 'phys_projectile': {
         const range = 40.8 * Math.sin((2 * s * Math.PI) / 180);
-        const rx = 30 + range * 6;
-        const peak = 125 - 95 * Math.pow(Math.sin((s * Math.PI) / 180), 2);
-        return (<svg viewBox="0 0 320 150" className={`${box} bg-sky-50`}>
-          <line x1="20" y1="130" x2="305" y2="130" stroke="#334155" strokeWidth="2" />
-          <circle cx="276" cy="122" r="10" fill="none" stroke="#dc2626" strokeWidth="3" /><circle cx="276" cy="122" r="3" fill="#dc2626" />
-          <text x="276" y="108" textAnchor="middle" fontSize="10" fontWeight="700" fill="#991b1b">هدف 41 م</text>
-          <path d={`M 30 130 Q ${(30 + rx) / 2} ${peak} ${rx} 130`} fill="none" stroke="#059669" strokeWidth="3" strokeDasharray="6 4" />
-          <circle cx="30" cy="130" r="6" fill="#334155" /><circle cx={rx} cy="130" r="6" fill="#d97706" />
-          <text x="160" y="20" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`angle ${s} deg, v=20 m/s, range ${Math.round(range)} m`}</text>
+        const scale = 5.5; const rx = 30 + range * scale;
+        const apexM = Math.pow(20 * Math.sin((s * Math.PI) / 180), 2) / (2 * 9.8);
+        const apexPx = apexM * scale; const hit = Math.abs(range - 41) < 1.5;
+        return (<svg viewBox="0 0 320 170" className={`${box} bg-sky-50`}>
+          <line x1="20" y1="145" x2="305" y2="145" stroke="#334155" strokeWidth="2" />
+          <circle cx={30 + 41 * scale} cy="137" r="10" fill="none" stroke="#dc2626" strokeWidth="3" /><circle cx={30 + 41 * scale} cy="137" r="3" fill="#dc2626" />
+          <text x={30 + 41 * scale} y="120" textAnchor="middle" fontSize="10" fontWeight="700" fill="#991b1b">الهدف 41 م</text>
+          <path d={`M 30 145 Q ${(30 + rx) / 2} ${145 - 2 * apexPx} ${rx} 145`} fill="none" stroke="#059669" strokeWidth="3" strokeDasharray="6 4" />
+          <circle cx="30" cy="145" r="6" fill="#334155" /><circle cx={rx} cy="145" r="6" fill="#d97706" />
+          <text x="160" y="20" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a">{`الزاوية ${s}° والسرعة ثابتة 20 م/ث`}</text>
+          {hit ? <text x="160" y="40" textAnchor="middle" fontSize="13" fontWeight="900" fill="#047857">إصابة الهدف!</text> : null}
         </svg>);
       }
       case 'phys_circuits': {
         const cur = 12 / s; const glow = Math.min(1, 0.15 + cur * 0.13);
-        return (<svg viewBox="0 0 320 150" className={`${box} bg-amber-50/40`}>
-          <rect x="45" y="35" width="230" height="80" rx="10" fill="none" stroke="#334155" strokeWidth="3" />
-          <rect x="30" y="62" width="30" height="26" rx="4" fill="#0f172a" />
-          <text x="45" y="105" textAnchor="middle" fontSize="10" fontWeight="800" fill="#0f172a" style={L}>12 V</text>
-          <circle cx="160" cy="35" r={10 + glow * 15} fill={`rgba(250,204,21,${glow})`} stroke="#b45309" strokeWidth="2" />
-          <text x="160" y="39" textAnchor="middle" fontSize="10" fontWeight="800" fill="#78350f">مصباح</text>
-          <rect x="125" y="103" width="70" height="24" rx="4" fill="#cbd5e1" stroke="#334155" />
-          <text x="160" y="119" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a" style={L}>{`R=${s} ohm`}</text>
-          <text x="175" y="80" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065f46" style={L}>{`I = 12/${s} = ${fmt(cur)} A`}</text>
+        return (<svg viewBox="0 0 320 155" className={`${box} bg-amber-50/40`}>
+          <rect x="55" y="35" width="220" height="85" rx="10" fill="none" stroke="#334155" strokeWidth="3" />
+          <line x1="48" y1="62" x2="48" y2="94" stroke="#0f172a" strokeWidth="5" /><line x1="58" y1="70" x2="58" y2="86" stroke="#0f172a" strokeWidth="2" />
+          <text x="40" y="58" fontSize="12" fontWeight="900" fill="#dc2626" style={L}>+</text><text x="60" y="100" fontSize="12" fontWeight="900" fill="#2563eb" style={L}>−</text>
+          <text x="53" y="118" textAnchor="middle" fontSize="10" fontWeight="800" fill="#0f172a" style={L}>12 V</text>
+          <circle cx="165" cy="35" r={10 + glow * 14} fill={`rgba(250,204,21,${glow})`} stroke="#b45309" strokeWidth="2" />
+          <text x="165" y="16" textAnchor="middle" fontSize="10" fontWeight="800" fill="#78350f">مصباح</text>
+          <rect x="125" y="108" width="80" height="24" rx="4" fill="#cbd5e1" stroke="#334155" />
+          <text x="165" y="124" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a" style={L}>{`R total = ${s} Ω`}</text>
+          <text x="165" y="82" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">المقاومة كلية شاملة المصباح</text>
         </svg>);
       }
       case 'phys_measurement': {
-        const w = 40 + s * 48;
         return (<svg viewBox="0 0 320 140" className={`${box} bg-white`}>
-          {[0,1,2,3,4,5].map((k) => (<g key={k}><line x1={30 + k * 52} y1="55" x2={30 + k * 52} y2="75" stroke="#334155" strokeWidth="2" /><text x={30 + k * 52} y="48" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a" style={L}>{k}</text></g>))}
-          <rect x="30" y="82" width={w} height="18" rx="9" fill="#059669" />
-          <text x="160" y="122" textAnchor="middle" fontSize="13" fontWeight="800" fill="#065f46" style={L}>{`${s} km = ${s} x 1000 = ${s * 1000} m`}</text>
-          <text x="160" y="24" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">مسطرة كيلومترات، وكل كيلومتر ألف متر</text>
+          {[0,1,2,3,4,5].map((k) => (<g key={k}><line x1={30 + k * 52} y1="55" x2={30 + k * 52} y2="75" stroke="#334155" strokeWidth="2" /><text x={30 + k * 52} y="48" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a" style={L}>{k} km</text></g>))}
+          <rect x="30" y="82" width={s * 52} height="18" rx="4" fill="#059669" />
+          <text x="160" y="122" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065f46">كل كيلومتر يساوي ×1000 متر</text>
+          <text x="160" y="24" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">مسطرة كيلومترات والشريط يطابق التدريج</text>
         </svg>);
       }
       case 'math_derivative': {
-        const px = 60 + s * 60; const py = 125 - s * s * 11;
-        const slopePx = 22 * s;
-        return (<svg viewBox="0 0 320 150" className={`${box} bg-white`}>
-          <line x1="35" y1="130" x2="305" y2="130" stroke="#94a3b8" strokeWidth="2" /><line x1="60" y1="10" x2="60" y2="135" stroke="#94a3b8" strokeWidth="2" />
-          <path d="M 60 125 Q 150 125 240 26" fill="none" stroke="#2563eb" strokeWidth="3" />
-          <line x1={px - 55} y1={py + slopePx * 0.55} x2={px + 55} y2={py - slopePx * 0.55} stroke="#dc2626" strokeWidth="3" />
+        const sc = 24; const ox = 70; const oy = 238;
+        const px = ox + s * sc; const py = oy - s * s * sc;
+        const dx = 1.1; const x1 = Math.max(0, s - dx); const x2 = Math.min(3.6, s + dx);
+        const pts = Array.from({length: 25}, (_, i) => { const x = i * 0.15; return `${ox + x * sc},${oy - x * x * sc}`; }).join(' ');
+        return (<svg viewBox="0 0 320 260" className={`${box} bg-white`}>
+          {[0,1,2,3].map((k)=>(<g key={k}><line x1={ox+k*sc} y1={oy} x2={ox+k*sc} y2={oy+6} stroke="#64748b" /><text x={ox+k*sc} y={oy+20} textAnchor="middle" fontSize="10" fill="#334155" style={L}>{k}</text>
+          <line x1={ox-6} y1={oy-k*3*sc} x2={ox} y2={oy-k*3*sc} stroke="#64748b" /><text x={ox-12} y={oy-k*3*sc+4} textAnchor="end" fontSize="10" fill="#334155" style={L}>{k*3}</text></g>))}
+          <line x1={ox} y1={oy} x2="300" y2={oy} stroke="#94a3b8" strokeWidth="2" /><line x1={ox} y1="12" x2={ox} y2={oy} stroke="#94a3b8" strokeWidth="2" />
+          <text x="298" y={oy-8} fontSize="11" fontWeight="800" fill="#334155" style={L}>x</text><text x={ox+8} y="20" fontSize="11" fontWeight="800" fill="#334155" style={L}>y</text>
+          <polyline points={pts} fill="none" stroke="#2563eb" strokeWidth="3" />
+          <line x1={ox+x1*sc} y1={oy-(s*s+2*s*(x1-s))*sc} x2={ox+x2*sc} y2={oy-(s*s+2*s*(x2-s))*sc} stroke="#dc2626" strokeWidth="3" />
           <circle cx={px} cy={py} r="6" fill="#dc2626" />
-          <text x="180" y="22" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`y=x^2, x=${s}, slope=2x=${2 * s}`}</text>
+          <text x="205" y="28" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`y = x² , x = ${s}`}</text>
         </svg>);
       }
       case 'math_reflection': {
         const px = 160 + s * 28;
-        return (<svg viewBox="0 0 320 160" className={`${box} bg-white`}>
-          <line x1="20" y1="80" x2="305" y2="80" stroke="#0f172a" strokeWidth="2.5" /><line x1="160" y1="8" x2="160" y2="152" stroke="#94a3b8" strokeWidth="2" />
-          <line x1={px} y1="36" x2={px} y2="124" stroke="#059669" strokeWidth="2" strokeDasharray="5 4" />
-          <circle cx={px} cy="36" r="7" fill="#2563eb" /><circle cx={px} cy="124" r="7" fill="#d97706" />
-          <text x={px} y="24" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1d4ed8" style={L}>{`(${s}, 4)`}</text>
-          <text x={px} y="146" textAnchor="middle" fontSize="12" fontWeight="800" fill="#92400e" style={L}>{`(${s}, -4)`}</text>
-          <text x="290" y="72" fontSize="11" fontWeight="800" fill="#0f172a" style={L}>x</text>
+        return (<svg viewBox="0 0 320 170" className={`${box} bg-white`}>
+          {[-4,-3,-2,-1,0,1,2,3,4].map((k)=>(<g key={k}><line x1={160+k*28} y1="12" x2={160+k*28} y2="148" stroke="#e2e8f0" /><line x1="24" y1={80-k*14} x2="300" y2={80-k*14} stroke="#e2e8f0" />
+          <text x={160+k*28} y="162" textAnchor="middle" fontSize="9" fill="#64748b" style={L}>{k}</text><text x="18" y={84-k*14} textAnchor="end" fontSize="9" fill="#64748b" style={L}>{k}</text></g>))}
+          <line x1="20" y1="80" x2="305" y2="80" stroke="#0f172a" strokeWidth="2.5" /><line x1="160" y1="8" x2="160" y2="152" stroke="#64748b" strokeWidth="2" />
+          <line x1={px} y1="24" x2={px} y2="136" stroke="#059669" strokeWidth="2" strokeDasharray="5 4" />
+          <circle cx={px} cy="24" r="7" fill="#2563eb" /><circle cx={px} cy="136" r="7" fill="#d97706" />
+          <text x={px} y="16" textAnchor="middle" fontSize="11" fontWeight="800" fill="#1d4ed8" style={L}>{`(${s}, 4)`}</text>
+          <text x="296" y="72" fontSize="11" fontWeight="800" fill="#0f172a" style={L}>x</text>
+          <text x="168" y="20" fontSize="11" fontWeight="800" fill="#0f172a" style={L}>y</text>
         </svg>);
       }
       case 'math_limits': {
-        const px = 60 + s * 100; const py = 125 - (s + 1) * 32;
-        return (<svg viewBox="0 0 320 150" className={`${box} bg-white`}>
-          <line x1="35" y1="130" x2="305" y2="130" stroke="#94a3b8" strokeWidth="2" /><line x1="60" y1="10" x2="60" y2="135" stroke="#94a3b8" strokeWidth="2" />
-          <line x1="60" y1="93" x2="260" y2="29" stroke="#2563eb" strokeWidth="3" />
-          <circle cx="160" cy="61" r="7" fill="#ffffff" stroke="#dc2626" strokeWidth="3" />
+        const sc=95; const ox=55; const oy=132; const px=ox+s*sc; const py=oy-(s+1)*42;
+        return (<svg viewBox="0 0 320 155" className={`${box} bg-white`}>
+          {[0,1,2].map((k)=>(<g key={k}><line x1={ox+k*sc} y1={oy} x2={ox+k*sc} y2={oy+6} stroke="#64748b" /><text x={ox+k*sc} y={oy+20} textAnchor="middle" fontSize="10" fill="#334155" style={L}>{k}</text></g>))}
+          <line x1={ox} y1={oy} x2="300" y2={oy} stroke="#94a3b8" strokeWidth="2" /><line x1={ox} y1="10" x2={ox} y2={oy} stroke="#94a3b8" strokeWidth="2" />
+          <text x="292" y={oy-8} fontSize="11" fontWeight="800" fill="#334155" style={L}>x</text><text x={ox+8} y="20" fontSize="11" fontWeight="800" fill="#334155" style={L}>y</text>
+          <line x1={ox} y1={oy-42} x2={ox+2*sc} y2={oy-126} stroke="#2563eb" strokeWidth="3" />
+          <circle cx={ox+sc} cy={oy-84} r="7" fill="#ffffff" stroke="#dc2626" strokeWidth="3" />
           <circle cx={px} cy={py} r="6" fill="#059669" />
-          <text x="160" y="20" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`f(x)=x+1 (x!=1), x=${s}, f=${fmt(s + 1)}`}</text>
-          <text x="160" y="146" textAnchor="middle" fontSize="11" fontWeight="700" fill="#991b1b">الدائرة المفرغة فجوة عند 1، والاقتراب نحو 2</text>
+          <text x="185" y="22" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`f(x) = x + 1 , x ≠ 1`}</text>
+          <text x="160" y="150" textAnchor="middle" fontSize="10" fontWeight="700" fill="#991b1b">اقتراب من الجهتين نحو الفجوة</text>
         </svg>);
       }
       case 'chem_isotopes': {
-        const parts = [...Array(6)].map((_, i) => ({ t: 'p', a: (i / 6) * Math.PI * 2 })).concat([...Array(s)].map((_, i) => ({ t: 'n', a: ((i + 0.5) / Math.max(1, s)) * Math.PI * 2 })));
+        const pos=[[0,0],[22,-14],[-20,-16],[24,14],[-24,12],[4,-28],[-6,28],[30,-2],[-32,-4],[12,24],[-14,-26],[18,26],[-28,22],[34,20]];
+        const parts=[...Array(6)].map((_,i)=>({t:'p',x:pos[i*2][0],y:pos[i*2][1]})).concat([...Array(s)].map((_,i)=>({t:'n',x:pos[i*2+1][0],y:pos[i*2+1][1]})));
         return (<svg viewBox="0 0 320 150" className={`${box} bg-violet-50/50`}>
-          <circle cx="110" cy="72" r="46" fill="none" stroke="#7c3aed" strokeWidth="2" strokeDasharray="5 4" />
-          {parts.map((pt, i) => (<g key={i}><circle cx={110 + Math.cos(pt.a) * (pt.t === 'p' ? 20 : 36)} cy={72 + Math.sin(pt.a) * (pt.t === 'p' ? 20 : 36)} r="10" fill={pt.t === 'p' ? '#dc2626' : '#64748b'} /><text x={110 + Math.cos(pt.a) * (pt.t === 'p' ? 20 : 36)} y={76 + Math.sin(pt.a) * (pt.t === 'p' ? 20 : 36)} textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff" style={L}>{pt.t}</text></g>))}
-          <text x="235" y="55" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0f172a" style={L}>{`C-${6 + s}`}</text>
-          <text x="235" y="80" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065f46" style={L}>{`A = Z + N = 6 + ${s} = ${6 + s}`}</text>
-          <text x="235" y="105" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">أحمر بروتون، رمادي نيوترون</text>
+          <circle cx="110" cy="72" r="52" fill="none" stroke="#7c3aed" strokeWidth="2" strokeDasharray="5 4" />
+          {parts.map((pt,i)=>(<g key={i}><circle cx={110+pt.x} cy={72+pt.y} r="10" fill={pt.t==='p'?'#dc2626':'#64748b'} /><text x={110+pt.x} y={76+pt.y} textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff" style={L}>{pt.t}</text></g>))}
+          <text x="240" y="55" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0f172a" style={L}>{`Z = 6 , N = ${s}`}</text>
+          <text x="240" y="82" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065f46" style={L}>A = Z + N</text>
+          <text x="240" y="108" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">أحمر بروتون، رمادي نيوترون</text>
         </svg>);
       }
       case 'chem_ph': {
-        const neutralPh = neutralPhAt(tempC);
-        const hue = Math.round((s / 14) * 240);
+        const neutralPh = neutralPhAt(tempC); const hue = Math.round((s / 14) * 240);
         return (<div className="space-y-2">
-          <svg viewBox="0 0 320 145" className={`${box} bg-white`}>
-            <path d="M125 20 L135 95 Q160 108 185 95 L195 20" fill={`hsl(${hue} 80% 45%)`} fillOpacity="0.85" stroke="#334155" strokeWidth="2" />
-            <text x="160" y="66" textAnchor="middle" fontSize="15" fontWeight="900" fill="#ffffff" style={L}>{`pH = ${s}`}</text>
-            {[0,2,4,6,8,10,12,14].map((v) => (<g key={v}><rect x={20 + v * 20} y="116" width="40" height="10" fill={`hsl(${Math.round((v / 14) * 240)} 80% 45%)`} /><text x={20 + v * 20} y="140" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a" style={L}>{v}</text></g>))}
-            <line x1={20 + (neutralPh / 14) * 280} y1="110" x2={20 + (neutralPh / 14) * 280} y2="130" stroke="#059669" strokeWidth="3" />
-            <circle cx={20 + (s / 14) * 280} cy="121" r="7" fill="#0f172a" stroke="#fff" strokeWidth="2" />
+          <svg viewBox="0 0 320 155" className={`${box} bg-white`}>
+            <path d="M128 18 L136 92 Q160 104 184 92 L192 18" fill="none" stroke="#64748b" strokeWidth="3" />
+            <path d="M133 45 L138 90 Q160 100 182 90 L187 45 Z" fill={`hsl(${hue} 85% 45%)`} />
+            <text x="160" y="74" textAnchor="middle" fontSize="14" fontWeight="900" fill="#ffffff" style={L}>{`pH = ${s}`}</text>
+            {[0,2,4,6,8,10,12,14].map((v)=>(<g key={v}><rect x={20+v*20} y="116" width="40" height="10" fill={`hsl(${Math.round((v/14)*240)} 85% 45%)`} /><text x={20+v*20} y="140" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a" style={L}>{v}</text></g>))}
+            <text x="35" y="108" fontSize="10" fontWeight="800" fill="#b91c1c">حمضي</text>
+            <text x="262" y="108" fontSize="10" fontWeight="800" fill="#1d4ed8">قاعدي</text>
+            <line x1={20+(neutralPh/14)*280} y1="106" x2={20+(neutralPh/14)*280} y2="130" stroke="#059669" strokeWidth="3" />
+            <text x={20+(neutralPh/14)*280} y="100" textAnchor="middle" fontSize="9" fontWeight="800" fill="#047857">{`التعادل ${neutralPh}`}</text>
+            <circle cx={20+(s/14)*280} cy="121" r="7" fill="#0f172a" stroke="#fff" strokeWidth="2" />
           </svg>
           <label className="block space-y-1 text-xs font-bold text-slate-800">
             <span className="flex items-center justify-between"><span>درجة الحرارة، وتغيّر نقطة التعادل</span><bdi dir="ltr" className="font-mono text-emerald-800">{tempC}°C — التعادل {neutralPh}</bdi></span>
-            <input type="range" data-testid="ph-temp-slider" dir="ltr" min={0} max={100} step={5} value={tempC} onChange={(e) => { setTempC(Number(e.target.value)); setExplored(true); }} className="h-6 w-full cursor-pointer accent-emerald-600" />
+            <input type="range" data-testid="ph-temp-slider" dir="ltr" min={0} max={100} step={5} value={tempC} onChange={(e)=>{setTempC(Number(e.target.value));setExplored(true);}} className="h-6 w-full cursor-pointer accent-emerald-600" />
           </label>
         </div>);
       }
       case 'chem_bonds': {
-        const ionic = s >= 1.7;
+        const ionic=s>=1.7; const polar=!ionic&&s>=0.4;
         return (<svg viewBox="0 0 320 150" className={`${box} bg-cyan-50/50`}>
-          <circle cx="105" cy="72" r="34" fill="#f59e0b" stroke="#92400e" strokeWidth="2" />
-          <circle cx="215" cy="72" r="34" fill="#22c55e" stroke="#166534" strokeWidth="2" />
-          <text x="105" y="78" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" style={L}>{ionic ? 'Na+' : 'H'}</text>
-          <text x="215" y="78" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" style={L}>{ionic ? 'Cl-' : 'O'}</text>
-          {ionic ? (<g><line x1="142" y1="58" x2="178" y2="58" stroke="#dc2626" strokeWidth="3" /><path d="M178 58 l-10 -5 v10 z" fill="#dc2626" /><circle cx="160" cy="46" r="8" fill="#2563eb" /><text x="160" y="50" textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" style={L}>e-</text></g>)
-                 : (<g><circle cx="152" cy="64" r="8" fill="#2563eb" /><circle cx="168" cy="80" r="8" fill="#2563eb" /><ellipse cx="160" cy="72" rx="30" ry="20" fill="none" stroke="#2563eb" strokeWidth="2" strokeDasharray="4 3" /></g>)}
-          <text x="160" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a">{ionic ? 'انتقال إلكترون واحد: رابطة أيونية' : 'مشاركة زوج إلكترونات: رابطة تساهمية'}</text>
+          <circle cx="102" cy="70" r={ionic?24:30} fill="#f59e0b" stroke="#92400e" strokeWidth="2" />
+          <circle cx="218" cy="70" r={ionic?42:34} fill="#22c55e" stroke="#166534" strokeWidth="2" />
+          <text x="102" y="76" textAnchor="middle" fontSize="14" fontWeight="900" fill="#fff" style={L}>{ionic?'A⁺':'A'}</text>
+          <text x="218" y="76" textAnchor="middle" fontSize="14" fontWeight="900" fill="#fff" style={L}>{ionic?'B⁻':'B'}</text>
+          {ionic?(<g><line x1="130" y1="54" x2="172" y2="54" stroke="#dc2626" strokeWidth="3" /><path d="M172 54 l-10 -5 v10 z" fill="#dc2626" /><circle cx="151" cy="42" r="8" fill="#2563eb" /><text x="151" y="46" textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" style={L}>e⁻</text></g>)
+          :(<g><circle cx={polar?158:152} cy="62" r="8" fill="#2563eb" /><circle cx={polar?168:168} cy="80" r="8" fill="#2563eb" /><ellipse cx="160" cy="70" rx="32" ry="20" fill="none" stroke="#2563eb" strokeWidth="2" strokeDasharray="4 3" /></g>)}
+          <text x="160" y="132" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a">{ionic?'انتقال إلكترون: أيونية، مثال Na⁺Cl⁻':polar?'مشاركة غير متساوية: تساهمية قطبية، مثال H₂O':'مشاركة متساوية: تساهمية غير قطبية'}</text>
         </svg>);
       }
       case 'bio_punnett': {
-        const cells = ['AA', 'Aa', 'Aa', 'aa'];
-        return (<svg viewBox="0 0 320 155" className={`${box} bg-emerald-50/40`}>
-          {cells.map((g, i) => { const col = i % 2; const row = Math.floor(i / 2); return (<g key={i}>
-            <rect x={95 + col * 65} y={14 + row * 52} width="60" height="48" rx="6" fill={g === 'aa' ? '#fde68a' : '#ffffff'} stroke="#059669" strokeWidth="2" />
-            <text x={125 + col * 65} y={38 + row * 52} textAnchor="middle" fontSize="15" fontWeight="800" fill="#0f172a" style={L}>{g}</text>
-            <text x={125 + col * 65} y={55 + row * 52} textAnchor="middle" fontSize="11" fontWeight="700" fill="#065f46" style={L}>25%</text></g>); })}
-          <text x="160" y="140" textAnchor="middle" fontSize="11" fontWeight="800" fill="#065f46">{`المتوقع متنحيًا من ${s} أبناء: ${fmt(s / 4)}، احتمال لا وعد`}</text>
+        const cells=['AA','Aa','Aa','aa'];
+        return (<svg viewBox="0 0 320 170" className={`${box} bg-emerald-50/40`}>
+          <text x="127" y="16" textAnchor="middle" fontSize="13" fontWeight="900" fill="#065f46" style={L}>A</text>
+          <text x="192" y="16" textAnchor="middle" fontSize="13" fontWeight="900" fill="#065f46" style={L}>a</text>
+          <text x="82" y="52" textAnchor="middle" fontSize="13" fontWeight="900" fill="#065f46" style={L}>A</text>
+          <text x="82" y="104" textAnchor="middle" fontSize="13" fontWeight="900" fill="#065f46" style={L}>a</text>
+          {cells.map((g,i)=>{const col=i%2;const row=Math.floor(i/2);return(<g key={i}>
+            <rect x={95+col*65} y={22+row*52} width="60" height="48" rx="6" fill={g==='aa'?'#fde68a':'#ffffff'} stroke="#059669" strokeWidth="2" />
+            <text x={125+col*65} y={46+row*52} textAnchor="middle" fontSize="15" fontWeight="800" fill="#0f172a" style={L}>{g}</text>
+            <text x={125+col*65} y={63+row*52} textAnchor="middle" fontSize="11" fontWeight="700" fill="#065f46" style={L}>25%</text></g>);})}
+          <text x="160" y="148" textAnchor="middle" fontSize="11" fontWeight="800" fill="#065f46">Aa معًا 50%، والظاهر إلى المتنحي 3 إلى 1</text>
+          <text x="160" y="164" textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">الصف والعمود أمشاج الأبوين</text>
         </svg>);
       }
       case 'bio_photosynthesis': {
-        const rate = Math.min(2 * s, 8);
-        return (<svg viewBox="0 0 320 150" className={`${box} bg-green-50/60`}>
-          <circle cx="45" cy="32" r={12 + s * 3} fill="#facc15" stroke="#d97706" strokeWidth="2" />
-          <path d="M160 132 C160 95 160 75 160 55" stroke="#166534" strokeWidth="5" fill="none" />
-          <ellipse cx="132" cy="62" rx="30" ry="14" fill="#22c55e" transform="rotate(-25 132 62)" />
-          <ellipse cx="190" cy="52" rx="30" ry="14" fill="#16a34a" transform="rotate(25 190 52)" />
-          {[...Array(rate)].map((_, i) => (<circle key={i} cx={205 + (i % 4) * 18} cy={105 - Math.floor(i / 4) * 34 - (i % 2) * 8} r="7" fill="#bae6fd" stroke="#0284c7" strokeWidth="1.5" />))}
-          <text x="160" y="146" textAnchor="middle" fontSize="12" fontWeight="800" fill="#065f46">{`فقاعات الأكسجين: ${rate} في الدقيقة${s >= 4 ? ' (ثبت المعدل)' : ''}`}</text>
+        const rate=Math.min(2*s,8);
+        return (<svg viewBox="0 0 320 160" className={`${box} bg-sky-50`}>
+          <circle cx="42" cy="30" r={10+s*2} fill="#facc15" stroke="#d97706" strokeWidth="2" />
+          <rect x="95" y="35" width="170" height="105" rx="8" fill="#bae6fd" fillOpacity="0.65" stroke="#0284c7" strokeWidth="3" />
+          <path d="M165 138 C165 105 160 85 165 62" stroke="#166534" strokeWidth="5" fill="none" />
+          <ellipse cx="140" cy="78" rx="28" ry="12" fill="#22c55e" transform="rotate(-25 140 78)" />
+          <ellipse cx="192" cy="66" rx="28" ry="12" fill="#16a34a" transform="rotate(25 192 66)" />
+          {[...Array(rate)].map((_,i)=>(<circle key={i} cx={215+(i%2)*22} cy={122-Math.floor(i/2)*24} r="7" fill="#ffffff" fillOpacity="0.8" stroke="#0284c7" strokeWidth="1.5" />))}
+          <text x="180" y="154" textAnchor="middle" fontSize="11" fontWeight="800" fill="#065f46">نبات مائي في الماء، والفقاعات تعدّ المعدل</text>
         </svg>);
       }
       case 'bio_scientific': {
-        const gC = 3.5; const gE = 2 + 1.5 * s;
-        const plant = (x: number, g: number, label: string) => (<g>
-          <path d={`M${x} 128 C${x} ${128 - g * 8} ${x} ${118 - g * 8} ${x} ${108 - g * 8}`} stroke="#166534" strokeWidth="5" fill="none" />
-          <ellipse cx={x - 18} cy={112 - g * 8} rx="20" ry="10" fill="#22c55e" transform={`rotate(-25 ${x - 18} ${112 - g * 8})`} />
-          <ellipse cx={x + 18} cy={104 - g * 8} rx="20" ry="10" fill="#16a34a" transform={`rotate(25 ${x + 18} ${104 - g * 8})`} />
-          <rect x={x - 24} y="128" width="48" height="14" rx="3" fill="#92400e" />
-          <text x={x} y="152" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0f172a">{label}</text></g>);
-        return (<svg viewBox="0 0 320 160" className={`${box} bg-green-50/50`}>
-          {plant(85, gC, `ضابط: ضوء 1، نمو ${gC} سم`)}
-          {plant(235, gE, `تجريبي: ضوء ${s}، نمو ${fmt(gE)} سم`)}
+        const gC=3.5; const gE=2+1.5*s; const pxCm=9;
+        const group=(cx:number,g:number,label:string)=>(<g>
+          <circle cx={cx} cy="24" r={label.startsWith('ضابطة')?9:8+s*2} fill="#facc15" stroke="#d97706" strokeWidth="2" />
+          {[-34,0,34].map((off,i)=>(<g key={i}>
+            <path d={`M${cx+off} 128 L${cx+off} ${128-g*pxCm}`} stroke="#166534" strokeWidth="4" />
+            <ellipse cx={cx+off-13} cy={122-g*pxCm} rx="15" ry="8" fill="#22c55e" transform={`rotate(-25 ${cx+off-13} ${122-g*pxCm})`} />
+            <ellipse cx={cx+off+13} cy={116-g*pxCm} rx="15" ry="8" fill="#16a34a" transform={`rotate(25 ${cx+off+13} ${116-g*pxCm})`} />
+            <rect x={cx+off-17} y="128" width="34" height="12" rx="3" fill="#92400e" /></g>))}
+          <text x={cx} y="156" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0f172a">{label}</text></g>);
+        return (<svg viewBox="0 0 320 165" className={`${box} bg-green-50/50`}>
+          {group(82,gC,`ضابطة: ضوء 1، نمو ${gC} سم`)}
+          {group(238,gE,`تجريبية: ضوء ${s}، نمو ${fmt(gE)} سم`)}
         </svg>);
       }
       case 'quant_percent': {
-        const price = 200 + 2 * s; const w = (price / 320) * 260;
+        const price=200+2*s; const w=(price/320)*260;
         return (<svg viewBox="0 0 320 140" className={`${box} bg-white`}>
-          <rect x="30" y="38" width="163" height="24" rx="12" fill="#cbd5e1" />
-          <rect x="30" y="78" width={w} height="24" rx="12" fill="#059669" />
-          <text x="30" y="30" fontSize="12" fontWeight="800" fill="#334155">الأصلي ٢٠٠ ريال</text>
-          <text x="30" y="122" fontSize="13" fontWeight="900" fill="#065f46">{`الجديد بعد زيادة ${ar(s)}٪: ${ar(price)} ريالًا`}</text>
+          <rect x="30" y="38" width="163" height="24" rx="8" fill="#cbd5e1" />
+          <text x="111" y="54" textAnchor="middle" fontSize="12" fontWeight="900" fill="#0f172a">الأصلي ٢٠٠ ريال</text>
+          <rect x="30" y="78" width={w} height="24" rx="8" fill="#059669" />
+          <text x={30+w/2} y="94" textAnchor="middle" fontSize="12" fontWeight="900" fill="#ffffff">{`بعد زيادة ${ar(s)}٪`}</text>
+          <text x="160" y="126" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">طول الشريط متناسب مع السعر</text>
         </svg>);
       }
       case 'quant_ratio': {
-        const totalW = 260; const firstW = (totalW * 2) / 5;
+        const partW=52;
         return (<svg viewBox="0 0 320 140" className={`${box} bg-white`}>
-          <rect x="30" y="48" width={firstW} height="34" rx="8" fill="#2563eb" />
-          <rect x={30 + firstW + 4} y="48" width={totalW - firstW - 4} height="34" rx="8" fill="#f59e0b" />
-          <text x={30 + firstW / 2} y="70" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">{`الأول ${ar((2 * s) / 5)}`}</text>
-          <text x={30 + firstW + (totalW - firstW) / 2} y="70" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">{`الثاني ${ar((3 * s) / 5)}`}</text>
-          <text x="160" y="112" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a">{`المجموع ${ar(s)} وقيمة الجزء الواحد ${ar(s / 5)}`}</text>
+          {[0,1,2,3,4].map((i)=>(<rect key={i} x={290-(i+1)*partW} y="48" width={partW-3} height="34" rx="6" fill={i<2?'#2563eb':'#f59e0b'} />))}
+          <text x={290-partW} y="70" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">الأول: جزآن</text>
+          <text x={290-3.5*partW} y="70" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">الثاني: ٣ أجزاء</text>
+          <text x="160" y="112" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a">{`المجموع ${ar(s)} في خمسة أجزاء متساوية`}</text>
         </svg>);
       }
       case 'quant_speed': {
-        const v = 120 / s; const carX = 35 + Math.min(230, v * 1.7);
-        return (<svg viewBox="0 0 320 150" className={`${box} bg-sky-50`}>
-          <rect x="20" y="98" width="280" height="26" rx="6" fill="#334155" />
-          {[0,1,2,3,4,5,6].map((i) => (<rect key={i} x={30 + i * 42} y="109" width="24" height="4" fill="#facc15" />))}
-          <g transform={`translate(${carX} 68)`}><rect x="0" y="12" width="52" height="18" rx="7" fill="#dc2626" /><rect x="10" y="0" width="30" height="16" rx="6" fill="#f87171" /><circle cx="13" cy="32" r="7" fill="#0f172a" /><circle cx="40" cy="32" r="7" fill="#0f172a" /></g>
-          <text x="160" y="30" textAnchor="middle" fontSize="13" fontWeight="900" fill="#0f172a">{`السرعة ${ar(v)} كيلومترًا في الساعة`}</text>
-          <text x="160" y="50" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{`مسافة ثابتة ١٢٠ كيلومترًا في ${ar(s)} ساعة`}</text>
+        const v=120/s; const carX=28+Math.min(215,(v/120)*215);
+        return (<svg viewBox="0 0 320 160" className={`${box} bg-sky-50`}>
+          <rect x="20" y="102" width="280" height="26" rx="6" fill="#334155" />
+          {[0,1,2,3,4,5].map((i)=>(<rect key={i} x={30+i*46} y="113" width="24" height="4" fill="#facc15" />))}
+          <text x="28" y="96" fontSize="10" fontWeight="800" fill="#334155">البداية ٠ كم</text>
+          <text x="292" y="96" textAnchor="end" fontSize="10" fontWeight="800" fill="#334155">النهاية ١٢٠ كم</text>
+          <g transform={`translate(${carX} 66)`}><rect x="0" y="14" width="52" height="18" rx="7" fill="#dc2626" /><rect x="10" y="2" width="30" height="16" rx="6" fill="#f87171" /><circle cx="13" cy="34" r="7" fill="#0f172a" /><circle cx="40" cy="34" r="7" fill="#0f172a" /></g>
+          <rect x="105" y="12" width="110" height="30" rx="8" fill="#0f172a" />
+          <text x="160" y="32" textAnchor="middle" fontSize="12" fontWeight="900" fill="#ffffff">عداد المسافة: ١٢٠ كم</text>
+          <text x="160" y="152" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{`موضع السيارة بعد ساعة، والزمن الكلي ${ar(s)} ساعة`}</text>
         </svg>);
       }
       default:
@@ -339,7 +364,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {/* Stage 1: Prediction ONLY visible initially */}
       <div data-testid="surgical-stage-prediction" className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
         <div className="text-xs font-extrabold text-amber-900">1. التوقع</div>
-        <p className="text-sm font-black text-slate-900">{lab.predictionPrompt}</p>
+        <p className="text-sm font-black text-slate-900"><bdi>{lab.predictionPrompt}</bdi></p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {predShuffled.options.map((opt) => (
             <button
@@ -355,7 +380,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
                   : 'border-amber-300 bg-white text-slate-900 hover:border-amber-500'
               }`}
             >
-              {opt}
+              <bdi dir={/[0-9(]/.test(opt) ? 'ltr' : 'rtl'}>{opt}</bdi>
             </button>
           ))}
         </div>
@@ -369,7 +394,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
           <label className="block space-y-1.5">
             <span className="flex items-center justify-between text-xs font-bold text-slate-800">
               <span>{lab.sliderLabel}</span>
-              <bdi dir="ltr" className="rounded bg-white px-2 py-0.5 font-mono text-emerald-800">{sliderVal}</bdi>
+              <bdi dir="ltr" className="rounded bg-white px-2 py-0.5 font-mono text-emerald-800">{lab.section==='QUANT'?ar(sliderVal):sliderVal}</bdi>
             </span>
             <input
               type="range"
@@ -401,7 +426,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {showCheck ? (
         <div data-testid="surgical-stage-check" className="space-y-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5">
           <div className="text-xs font-extrabold text-sky-900">3. التحقق</div>
-          <p className="text-sm font-black text-slate-900">{checkPromptDyn}</p>
+          <p className="text-sm font-black text-slate-900"><bdi>{checkPromptDyn}</bdi></p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {checkShuffled.options.map((opt) => (
               <button
@@ -475,7 +500,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {showTransfer ? (
         <div data-testid="surgical-stage-transfer" className="space-y-2 rounded-2xl border border-violet-200 bg-violet-50/60 p-3.5">
           <div className="text-xs font-extrabold text-violet-900">6. سؤال الانتقال</div>
-          <p className="text-sm font-black text-slate-900">{lab.transferPrompt}</p>
+          <p className="text-sm font-black text-slate-900"><bdi>{lab.transferPrompt}</bdi></p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {transferShuffled.options.map((opt) => (
               <button
