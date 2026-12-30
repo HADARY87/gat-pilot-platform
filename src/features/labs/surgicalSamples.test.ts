@@ -358,3 +358,14 @@ describe('batch 2 next 15 clean labs', () => {
     expect(resolveSkillLab({track:'gat',skillTitle:'القوى في بعدين والاحتكاك'})).toBeNull();
   });
 });
+
+describe('batch 2 defect fixes', () => {
+  it('title, persistence sync, scale and logic guards', () => {
+    expect(viewSrc).toContain('lab.titleAr ?? lab.scene');
+    expect(viewSrc).toContain('setPersistedCompleted(true)');
+    expect(viewSrc).toContain('width={s*4.5}');
+    expect(viewSrc).not.toContain('Math.max(3,w/100)');
+    expect(viewSrc).toContain('+ 4 أثقال');
+    expect(viewSrc).toContain('const k=s===5?4:s+1');
+  });
+});

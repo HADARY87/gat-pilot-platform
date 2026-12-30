@@ -127,9 +127,9 @@ export function readCompletedLabs(): string[] {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     // Only clean-generation labs count; any older stored id is dropped.
-    return parsed.filter(
+    return [...new Set(parsed.filter(
       (x): x is string => typeof x === 'string' && CLEAN_LAB_IDS.has(x)
-    );
+    ))];
   } catch {
     return [];
   }
@@ -137,7 +137,8 @@ export function readCompletedLabs(): string[] {
 
 export function markLabCompleted(labId: string): string[] {
   const prev = readCompletedLabs();
-  if (!CLEAN_LAB_IDS.has(labId) || prev.includes(labId)) return prev;
+  if (!CLEAN_LAB_IDS.has(labId)) return prev;
+  if (prev.includes(labId)) { if (typeof window !== 'undefined') window.dispatchEvent(new Event('alsafwa-labs-completed')); return prev; }
   const next = [...prev, labId];
   if (typeof window !== 'undefined') {
     try {
