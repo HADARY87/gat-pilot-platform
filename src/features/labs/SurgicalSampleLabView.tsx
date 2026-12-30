@@ -188,16 +188,16 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
         </svg>);
       }
       case 'math_derivative': {
-        const xs = 62; const ys = 20; const ox = 55; const oy = 228;
+        const xs = 62; const ys = 19.5; const ox = 55; const oy = 228;
         const px = ox + s * xs; const py = oy - s * s * ys;
-        const dx = 0.55; const x1 = Math.max(0, s - dx); const x2 = Math.min(3.35, s + dx);
-        const pts = Array.from({length: 23}, (_, i) => { const x = i * 0.15; return `${ox + x * xs},${oy - x * x * ys}`; }).join(' ');
+        const dx = 0.55; const x1 = Math.max(s / 2, s - dx); const x2 = Math.min(s + dx, s + (10 - s * s) / (2 * s));
+        const pts = Array.from({length: 22}, (_, i) => { const x = i * 0.15; return `${ox + x * xs},${oy - x * x * ys}`; }).join(' ');
         const runPx = 0.25 * xs; const risePx = (s / 2) * ys;
         return (<svg viewBox="0 0 320 262" className={`${box} bg-white`}>
           {[0,1,2,3].map((k)=>(<g key={k}><line x1={ox+k*xs} y1={oy} x2={ox+k*xs} y2={oy+6} stroke="#64748b" /><text x={ox+k*xs} y={oy+20} textAnchor="middle" fontSize="10" fill="#334155" style={L}>{k}</text></g>))}
-          {[0,3,6,9].map((k)=>(<g key={k}><line x1={ox-6} y1={oy-k*ys} x2={ox} y2={oy-k*ys} stroke="#64748b" /><text x={ox-11} y={oy-k*ys+4} textAnchor="end" fontSize="10" fill="#334155" style={L}>{k}</text>
+          {[0,2,4,6,8,10].map((k)=>(<g key={k}><line x1={ox-6} y1={oy-k*ys} x2={ox} y2={oy-k*ys} stroke="#64748b" /><text x={ox-11} y={oy-k*ys+4} textAnchor="end" fontSize="10" fill="#334155" style={L}>{k}</text>
           <line x1={ox} y1={oy-k*ys} x2="285" y2={oy-k*ys} stroke="#eef2f7" /></g>))}
-          <line x1={ox} y1={oy} x2="292" y2={oy} stroke="#94a3b8" strokeWidth="2" /><line x1={ox} y1="14" x2={ox} y2={oy} stroke="#94a3b8" strokeWidth="2" />
+          <line x1={ox} y1={oy} x2="292" y2={oy} stroke="#94a3b8" strokeWidth="2" /><line x1={ox} y1="28" x2={ox} y2={oy} stroke="#94a3b8" strokeWidth="2" />
           <text x="290" y={oy-8} fontSize="11" fontWeight="800" fill="#334155" style={L}>x</text><text x={ox+8} y="24" fontSize="11" fontWeight="800" fill="#334155" style={L}>y</text>
           <polyline points={pts} fill="none" stroke="#2563eb" strokeWidth="3" />
           <line x1={ox+x1*xs} y1={oy-(s*s+2*s*(x1-s))*ys} x2={ox+x2*xs} y2={oy-(s*s+2*s*(x2-s))*ys} stroke="#dc2626" strokeWidth="3" />
