@@ -128,7 +128,7 @@ describe('remaining defects regression', () => {
   it('detail badge renders when completed', () => {
     const lab=SURGICAL_SAMPLE_LABS.find(s=>s.id==='chem_ph')!;
     const html=renderToString(React.createElement(MemoryRouter,null,React.createElement(SurgicalSampleLabView,{lab,completed:true,onBack:()=>{}})));
-    expect(html).toContain('surgical-detail-badge-done'); expect(html).toContain('مكتمل');
+    expect(html).toContain('أكملته سابقًا'); expect(html).not.toContain('surgical-detail-badge-done');
     expect(hubSrc).toContain('completed={completedIds.includes(activeSurgicalLab.id)}');
   });
 });
@@ -176,8 +176,35 @@ describe('second audit regression', () => {
   it('bidi-safe formulas, aquatic photosynthesis, generic bond atoms', () => {
     const all = SURGICAL_SAMPLE_LABS.map(s=>s.predictionPrompt+s.transferPrompt).join(' ');
     expect(all).toContain('(3, -4)'); expect(all).toContain('x²'); expect(all).toContain('CH₄');
-    expect(viewSrc).toContain('نبات مائي في الماء');
+    expect(viewSrc).toContain('نبات مائي داخل حوض');
     expect(viewSrc).toContain('الذرتان عامتان لا تتبدلان');
     expect(viewSrc).toContain('تساهمية قطبية');
+  });
+});
+
+describe('third audit regression', () => {
+  it('scene hidden until prediction, exploration of 3 values required, text feedback', () => {
+    expect(viewSrc).toContain("const showScene = stage !== 'predict'");
+    expect(viewSrc).toContain('visited.length >= 3');
+    expect(viewSrc).toContain('المشهد مخفي حتى تسجل توقعك');
+    expect(viewSrc).toContain('توقعك صحيح');
+    expect(viewSrc).toContain('إجابة غير صحيحة');
+    expect(viewSrc).toContain('disabled={predPick !== null}');
+    expect(viewSrc).toContain('disabled={checkCorrect}');
+  });
+  it('readouts with units, reachable projectile target, limits line gap, equal scales', () => {
+    expect(viewSrc).toContain('الهدف 35 م');
+    expect(viewSrc).not.toContain('الهدف 41');
+    expect(viewSrc).toContain('الخط منقطع عندها');
+    expect(viewSrc).toContain('فقاعة/دقيقة');
+    expect(viewSrc).toContain('كم/ساعة');
+    expect(viewSrc).toContain('[H+]');
+    const proj = SURGICAL_SAMPLE_LABS.find(s=>s.id==='phys_projectile')!;
+    expect(proj.trap).toContain('متتامتان');
+    expect(proj.predictionOptions[0]).toContain('°');
+  });
+  it('counts explained and previous completion distinct from fresh attempt', () => {
+    expect(hubSrc).toContain('لا تُضاف إلى العدد الكلي');
+    expect(viewSrc).toContain('أكملته سابقًا — هذه محاولة جديدة');
   });
 });

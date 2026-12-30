@@ -637,10 +637,10 @@ export const LabsHubPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-                    مختبرات الصفوة التفاعلية ({REGISTERED_SKILL_LABS.length} مختبراً)
+                    مختبرات الصفوة التفاعلية ({REGISTERED_SKILL_LABS.length} مختبر مهارة)
                   </h1>
                   <p className="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
-                    توقّع الفخ أولاً، ثم حرّك المشهد وراقب الظاهرة قبل كشف القانون.
+                    توقّع الفخ أولاً، ثم حرّك المشهد وراقب الظاهرة قبل كشف القانون. العينات المطوّرة والمختبرات النموذجية أدناه نسخ عرض مكررة من مختبرات المهارات نفسها، فلا تُضاف إلى العدد الكلي.
                   </p>
                 </div>
                 <button
