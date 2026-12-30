@@ -9,12 +9,26 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   quant_percent:['مئوية','مئوي','ربح','خسارة','زكاة','percent','percentages'],
   quant_ratio:['تناسب','طردي','عكسي','ratio'],
   quant_speed:['سرعة','مسافة','زمن','speed'],
-  phys_motion_graph:['تمثيل بياني','منحنى الموضع','motion'], phys_acceleration:['تسارع','بعد واحد','acceleration'], phys_newton:['نيوتن','newton'],
-  math_functions:['دوال','علاقات','functions'], math_trig:['مثلثية','جيب','trig'], math_sequences:['متتابعات','متسلسلات','sequences'],
-  chem_mole:['مول','mole'], chem_gas:['غازات','غاز مثالي','بويل','gas'], chem_concentration:['محاليل','ذائبية','تركيز','concentration'],
-  bio_osmosis:['نقل خلوي','أسموزية','osmosis'], bio_respiration:['تنفس خلوي','respiration'], bio_population:['جماعات حيوية','ديناميكية الجماعات','population'],
+  phys_motion_graph:['التمثيل البياني للحركة','منحنى الموضع','motion'], phys_acceleration:['تسارع','بعد واحد','acceleration'], phys_newton:['نيوتن','newton'],
+  math_functions:['الدوال والعلاقات','functions'], math_trig:['النسب المثلثية','مثلث قائم','trig'], math_sequences:['متتابعات','متسلسلات','sequences'],
+  chem_mole:['مول','mole'], chem_gas:['قوانين الغازات','غاز مثالي','بويل','gas'], chem_concentration:['المحاليل والذائبية','تركيز','concentration'],
+  bio_osmosis:['النقل الخلوي','أسموزية','osmosis'], bio_respiration:['التنفس الخلوي','respiration'], bio_population:['جماعات حيوية','ديناميكية الجماعات','population'],
   quant_fractions:['كسور','fractions'], quant_divisibility:['قابلية القسمة','أعداد أولية','divisibility'], quant_mean:['متوسط','وسيط','منوال','mean'],
 };
+
+export const LAB_EXACT_SKILL_TITLES: Record<string, readonly string[]> = {
+  phys_motion_graph:['التمثيل البياني للحركة'], phys_acceleration:['الحركة في بعد واحد والتسارع'], phys_newton:['قوانين نيوتن للحركة'],
+  math_functions:['الدوال والعلاقات'], math_trig:['النسب المثلثية في المثلث القائم'], math_sequences:['المتتابعات والمتسلسلات'],
+  chem_mole:['المول والحسابات الكيميائية'], chem_gas:['قوانين الغازات والغاز المثالي'], chem_concentration:['المحاليل والذائبية والتركيز'],
+  bio_osmosis:['النقل الخلوي والتمثيل الضوئي','النقل الخلوي والأسموزية'], bio_respiration:['التنفس الخلوي والانقسام الخلوي','التنفس الخلوي'], bio_population:['ديناميكية الجماعات الحيوية'],
+  quant_fractions:['الكسور الاعتيادية والعشرية'], quant_divisibility:['قابلية القسمة والأعداد الأولية'], quant_mean:['المتوسط والوسيط والمنوال والمدى'],
+};
+const normTitle=(v:string)=>v.trim().replace(/\s+/g,' ').toLowerCase();
+export function exactTitleLabId(title:string|null|undefined): string|null {
+  const n=normTitle(title??''); if(!n) return null;
+  for(const [id,titles] of Object.entries(LAB_EXACT_SKILL_TITLES)) if(titles.some((x)=>normTitle(x)===n)) return id;
+  return null;
+}
 export const LAB_SKILL_SLUG_ALIASES: Record<string, readonly string[]> = {
   quant_percent:['gat_quant_percentages','gat_quant_percent','quant_percent'],
   quant_ratio:['gat_quant_ratio','gat_quant_ratios','quant_ratio'],
@@ -22,13 +36,15 @@ export const LAB_SKILL_SLUG_ALIASES: Record<string, readonly string[]> = {
   quant_fractions:['gat_quant_fractions','quant_fractions'], quant_divisibility:['gat_quant_divisibility','quant_divisibility'], quant_mean:['gat_quant_mean','gat_quant_statistics','quant_mean'],
 };
 export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|null;axis_ar?:string|null}>(labId:string, skills:readonly T[]): T|null {
+  const exactIdFor=(title:string|null|undefined)=>exactTitleLabId(title);
+  const exactSkill=skills.find((s)=>exactIdFor(s.title_ar)===labId); if(exactSkill) return exactSkill;
   const aliases=LAB_SKILL_SLUG_ALIASES[labId]??[];
   const bySlug=skills.find((s)=>aliases.includes((s.slug??'').toLowerCase()));
   if(bySlug) return bySlug;
   const keys=LAB_SKILL_KEYWORDS[labId]??[]; if(!keys.length) return null;
   let best:T|null=null; let bestScore=0;
   for(const s of skills){
-    const title=(s.title_ar??'').toLowerCase(); const axis=(s.axis_ar??'').toLowerCase();
+    const title=(s.title_ar??'').toLowerCase(); if(exactIdFor(s.title_ar) && exactIdFor(s.title_ar)!==labId) continue; const axis=(s.axis_ar??'').toLowerCase();
     const slugTokens=(s.slug??'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     let score=0;
     for(const k0 of keys){ const k=k0.toLowerCase();

@@ -1,5 +1,5 @@
 import { SURGICAL_SAMPLE_LABS, type SurgicalSampleLab } from './surgicalSamples.data';
-import { LAB_SKILL_KEYWORDS, LAB_SKILL_SLUG_ALIASES } from './labIdentity';
+import { LAB_SKILL_KEYWORDS, LAB_SKILL_SLUG_ALIASES, exactTitleLabId } from './labIdentity';
 
 /**
  * Clean-generation labs registry — the single source of truth for labs.
@@ -63,6 +63,8 @@ export function resolveSkillLab(params: {
   const track = (params.track ?? '').trim().toLowerCase();
   if (track === 'step') return null;
 
+  const exactTitle = findCleanLab(exactTitleLabId(params.skillTitle));
+  if (exactTitle) { if (track === 'tahsili' && exactTitle.section === 'QUANT') return null; if (track === 'gat' && exactTitle.section !== 'QUANT') return null; return exactTitle; }
   const slugLower = (params.skillSlug ?? '').toLowerCase();
   const aliasLabId = Object.entries(LAB_SKILL_SLUG_ALIASES).find(([, slugs]) =>
     slugs.includes(slugLower)
@@ -97,6 +99,11 @@ export function resolveSkillLab(params: {
       }
     }
     if (lab.id.startsWith('chem_') && /قياس|وحدات|أبعاد/.test(title)) score = 0;
+    if (lab.id==='bio_photosynthesis' && title.includes('النقل الخلوي')) score = 0;
+    if (lab.id==='math_functions' && /كثيرات|أسية|لوغاريتمية|دائرية/.test(title)) score = 0;
+    if (lab.id==='math_trig' && title.includes('معادلات')) score = 0;
+    if (lab.id==='chem_gas' && /حالات المادة|تمدد/.test(title)) score = 0;
+    if (lab.id==='chem_concentration' && title.includes('خواص جامعة')) score = 0;
     if (score > bestScore) {
       bestScore = score;
       best = lab;

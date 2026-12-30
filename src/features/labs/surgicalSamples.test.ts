@@ -282,3 +282,25 @@ describe('batch 1 next 15 clean labs', () => {
     expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(30);
   });
 });
+
+describe('batch1 defect regression', () => {
+  it('completion persists from the lab view itself and verification is frozen', () => {
+    expect(viewSrc).toContain('markLabCompleted(lab.id); setPersistedCompleted(true)');
+    expect(viewSrc).toContain('readCompletedLabs().includes(lab.id)');
+    expect(viewSrc).toContain('setCheckSnapshot(dyn)');
+    expect(viewSrc).toContain('new Set(activeCheck.options)');
+  });
+  it('batch1 scenes use proportional scales without clipping', () => {
+    expect(viewSrc).toContain('(2*tt+0.5*s*tt*tt)*5');
+    expect(viewSrc).toContain('const len=s*8');
+    expect(viewSrc).toContain('Math.sqrt(100-s*s)*14');
+    expect(viewSrc).toContain('const w=s*16');
+  });
+  it('arabic options are rtl and exact skill titles win coverage', () => {
+    expect(viewSrc).toContain("[\\u0600-\\u06FF]");
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'النقل الخلوي والتمثيل الضوئي'})?.id).toBe('bio_osmosis');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'الدوال الأسية واللوغاريتمية'})).toBeNull();
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'قوانين الغازات والغاز المثالي'})?.id).toBe('chem_gas');
+    expect(resolveSkillLab({track:'gat',skillTitle:'المتوسط والوسيط والمنوال والمدى'})?.id).toBe('quant_mean');
+  });
+});
