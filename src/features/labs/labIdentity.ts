@@ -9,11 +9,17 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   quant_percent:['مئوية','مئوي','ربح','خسارة','زكاة','percent','percentages'],
   quant_ratio:['تناسب','طردي','عكسي','ratio'],
   quant_speed:['سرعة','مسافة','زمن','speed'],
+  phys_motion_graph:['تمثيل بياني','منحنى الموضع','motion'], phys_acceleration:['تسارع','بعد واحد','acceleration'], phys_newton:['نيوتن','newton'],
+  math_functions:['دوال','علاقات','functions'], math_trig:['مثلثية','جيب','trig'], math_sequences:['متتابعات','متسلسلات','sequences'],
+  chem_mole:['مول','mole'], chem_gas:['غازات','غاز مثالي','بويل','gas'], chem_concentration:['محاليل','ذائبية','تركيز','concentration'],
+  bio_osmosis:['نقل خلوي','أسموزية','osmosis'], bio_respiration:['تنفس خلوي','respiration'], bio_population:['جماعات حيوية','ديناميكية الجماعات','population'],
+  quant_fractions:['كسور','fractions'], quant_divisibility:['قابلية القسمة','أعداد أولية','divisibility'], quant_mean:['متوسط','وسيط','منوال','mean'],
 };
 export const LAB_SKILL_SLUG_ALIASES: Record<string, readonly string[]> = {
   quant_percent:['gat_quant_percentages','gat_quant_percent','quant_percent'],
   quant_ratio:['gat_quant_ratio','gat_quant_ratios','quant_ratio'],
   quant_speed:['gat_quant_speed_time','gat_quant_speed','quant_speed'],
+  quant_fractions:['gat_quant_fractions','quant_fractions'], quant_divisibility:['gat_quant_divisibility','quant_divisibility'], quant_mean:['gat_quant_mean','gat_quant_statistics','quant_mean'],
 };
 export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|null;axis_ar?:string|null}>(labId:string, skills:readonly T[]): T|null {
   const aliases=LAB_SKILL_SLUG_ALIASES[labId]??[];

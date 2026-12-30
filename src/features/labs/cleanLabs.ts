@@ -23,6 +23,11 @@ export const CLEAN_LAB_TITLES: Record<string, string> = {
   quant_percent: 'النسبة المئوية للزيادة',
   quant_ratio: 'تقسيم مقدار بنسبة',
   quant_speed: 'السرعة المتوسطة',
+  phys_motion_graph: 'التمثيل البياني للحركة', phys_acceleration: 'الحركة في بعد واحد والتسارع', phys_newton: 'قوانين نيوتن للحركة',
+  math_functions: 'الدوال والعلاقات', math_trig: 'النسب المثلثية في المثلث القائم', math_sequences: 'المتتابعات والمتسلسلات',
+  chem_mole: 'المول والحسابات الكيميائية', chem_gas: 'قوانين الغازات والغاز المثالي', chem_concentration: 'المحاليل والذائبية والتركيز',
+  bio_osmosis: 'النقل الخلوي والأسموزية', bio_respiration: 'التنفس الخلوي', bio_population: 'ديناميكية الجماعات الحيوية',
+  quant_fractions: 'الكسور الاعتيادية والعشرية', quant_divisibility: 'قابلية القسمة والأعداد الأولية', quant_mean: 'المتوسط والوسيط والمنوال والمدى',
 };
 
 export interface CleanLab extends SurgicalSampleLab {

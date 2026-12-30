@@ -60,6 +60,22 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       case 'quant_percent': { const pct=s>=45?15:s+10; const price=200+2*pct; return {prompt:`سؤال جديد: سعر أصلي ٢٠٠ ريال زاد بنسبة ${ar(pct)}٪، فما السعر الجديد؟`,options:[`${ar(price)} ريال`,`${ar(200+pct)} ريال`,'٢٠٠ ريال'],correct:`${ar(price)} ريال`}; }
       case 'quant_ratio': { const total=s+5; return {prompt:`سؤال جديد: قسّم ${ar(total)} بنسبة ٢ إلى ٣، فما قيمة الجزء الثاني؟`,options:[ar(3*total/5),ar(2*total/5),ar(total/2)],correct:ar(3*total/5)}; }
       case 'quant_speed': { const h=s===4?1:s+2; const v=120/h; return {prompt:`سؤال جديد: مسافة ١٢٠ كيلومترًا قُطعت في ${ar(h)} ساعة، فما السرعة المتوسطة؟`,options:[`${ar(v)} كم/ساعة`,`${ar(v*2)} كم/ساعة`,`${ar(v/2)} كم/ساعة`],correct:`${ar(v)} كم/ساعة`}; }
+
+      case 'phys_motion_graph': { const tt=s===5?2:s+2; return {prompt:`سؤال جديد: عربة سرعتها 4 م/ث، فما موضعها بعد ${tt} ثوانٍ من الانطلاق من الصفر؟`,options:[u(4*tt,'متر'),u(4+tt,'متر'),u(tt,'متر')],correct:u(4*tt,'متر')}; }
+      case 'phys_acceleration': { const a=s===5?2:s+2; return {prompt:`سؤال جديد: سرعة ابتدائية 2 م/ث وتسارع ${a} م/ث² لمدة 4 ثوانٍ، فما السرعة النهائية؟`,options:[u(2+4*a,'م/ث'),u(4*a,'م/ث'),u(2+a,'م/ث')],correct:u(2+4*a,'م/ث')}; }
+      case 'phys_newton': { const f=s>=10?4:s+4; return {prompt:`سؤال جديد: قوة محصلة ${f} نيوتن على كتلة 2 كجم، فما التسارع؟`,options:[u(f/2,'م/ث²'),u(f*2,'م/ث²'),u(f,'م/ث²')],correct:u(f/2,'م/ث²')}; }
+      case 'math_functions': { const x=s===5?2:s+2; return {prompt:`سؤال جديد: إذا كانت f(x) = 2x + 1، فما قيمة f(${x})؟`,options:[fmt(2*x+1),fmt(2*x),fmt(x+1)],correct:fmt(2*x+1)}; }
+      case 'math_trig': { const o=s>=8?4:s+2; return {prompt:`سؤال جديد: مثلث قائم وتره 10 والمقابل ${o}، فما جيب الزاوية؟`,options:[fmt(o/10),fmt(10/o),fmt(o/5)],correct:fmt(o/10)}; }
+      case 'math_sequences': { const d=s===5?2:s+2; return {prompt:`سؤال جديد: متتابعة حسابية حدها الأول 3 وأساسها ${d}، فما حدها الخامس؟`,options:[fmt(3+4*d),fmt(3+5*d),fmt(3+d)],correct:fmt(3+4*d)}; }
+      case 'chem_mole': { const n=s===5?2:s+2; return {prompt:`سؤال جديد: كم غرامًا في ${n} مول من CO₂ وكتلته المولية 44 غ/مول؟`,options:[u(44*n,'غرام'),u(44,'غرام'),u(44+n,'غرام')],correct:u(44*n,'غرام')}; }
+      case 'chem_gas': { const v=s>=12?6:s+4; return {prompt:`سؤال جديد: غاز عند حرارة ثابتة حاصل ضرب ضغطه في حجمه 24، فما ضغطه إذا صار حجمه ${v} لترات؟`,options:[fmt(24/v),fmt(v/4),fmt(24-v)],correct:fmt(24/v)}; }
+      case 'chem_concentration': { const n=s===5?2:s+2; return {prompt:`سؤال جديد: أذيب ${n} مول في لترين، فما التركيز المولاري؟`,options:[u(n/2,'مول/لتر'),u(n*2,'مول/لتر'),u(n,'مول/لتر')],correct:u(n/2,'مول/لتر')}; }
+      case 'bio_osmosis': { const c=s>=5?2:s+2; return {prompt:`سؤال جديد: خلية تركيزها 3 في محلول تركيزه ${c}، فما حالتها؟`,options:['تنتفخ','تنكمش','لا تغير صافٍ'],correct:c<3?'تنتفخ':c>3?'تنكمش':'لا تغير صافٍ'}; }
+      case 'bio_respiration': { const n=s===5?2:s+2; return {prompt:`سؤال جديد: كم ATP ينتج تقريبًا من ${n} جزيء جلوكوز بنحو 30 لكل جزيء؟`,options:[fmt(30*n),fmt(30+n),fmt(30)],correct:fmt(30*n)}; }
+      case 'bio_population': { const b=s>=50?20:s+20; return {prompt:`سؤال جديد: ولادات ${b} ووفيات 20 لكل مئة فرد، فما صافي النمو؟`,options:[fmt(b-20),fmt(b+20),fmt(b)],correct:fmt(b-20)}; }
+      case 'quant_fractions': { const n=s>=7?2:s+2; return {prompt:`سؤال جديد: ما قيمة ${ar(n)} أثمان العدد ٢٤؟`,options:[ar(3*n),ar(n),ar(24)],correct:ar(3*n)}; }
+      case 'quant_divisibility': { const n=s>=30?15:s+6; const sum=String(n).split('').reduce((a,c)=>a+Number(c),0); return {prompt:`سؤال جديد: ما مجموع خانات العدد ${ar(n)}؟`,options:[ar(sum),ar(sum+3),ar(n)],correct:ar(sum)}; }
+      case 'quant_mean': { const v=s>=18?6:s+6; const m=(28+v)/5; return {prompt:`سؤال جديد: ما متوسط القيم ٤ و٦ و٨ و١٠ و${ar(v)}؟`,options:[ar(m),ar(28+v),ar(v)],correct:ar(m)}; }
       default: return {prompt:lab.checkPrompt,options:[...lab.checkOptions],correct:lab.checkCorrect};
     }
   })();
@@ -83,6 +99,22 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       case 'quant_percent': return 'قارن طول الشريط الجديد بالأصلي، واحسب الزيادة من الأصل.';
       case 'quant_ratio': return 'الأجزاء الخمسة متساوية، والجزء الأول يمينًا وفق ترتيب القراءة العربية.';
       case 'quant_speed': return 'موضع السيارة بعد ساعة واحدة يبين سرعتها، وعداد المسافة يبين المسافة الكلية.';
+
+      case 'phys_motion_graph': return 'كل ثانية تتقدم العربة أربعة أمتار، فالنقاط على خط مستقيم ميله هو السرعة.';
+      case 'phys_acceleration': return 'المواضع في كل ثانية تتباعد أكثر، لأن السرعة نفسها تزيد بمقدار ثابت.';
+      case 'phys_newton': return 'السطح أملس فالقوة المعروضة هي المحصلة، وسهمها يطول بتناسب مع قيمتها.';
+      case 'math_functions': return 'كل مدخل يعطي مخرجًا واحدًا، والنقاط تقع على خط مستقيم.';
+      case 'math_trig': return 'الوتر ثابت، وكلما طال المقابل كبرت الزاوية واقترب جيبها من واحد.';
+      case 'math_sequences': return 'كل درجة أعلى من سابقتها بمقدار الأساس نفسه.';
+      case 'chem_mole': return 'كل عبوة مول واحد كتلتها 44 غرامًا، فالكتلة الكلية بعدد العبوات.';
+      case 'chem_gas': return 'جسيمات الغاز نفسها في حيز أضيق تصطدم أكثر، فيرتفع الضغط عند حرارة ثابتة.';
+      case 'chem_concentration': return 'حجم المحلول ثابت، وازدحام الجسيمات يبين التركيز.';
+      case 'bio_osmosis': return 'أسهم الماء تبين اتجاه حركته الصافية عبر الغشاء.';
+      case 'bio_respiration': return 'كل جزيء جلوكوز يعطي نحو ثلاثين جزيء طاقة تقريبًا.';
+      case 'bio_population': return 'قارن شريط الولادات بشريط الوفيات، والفرق هو صافي النمو.';
+      case 'quant_fractions': return 'الأجزاء الثمانية متساوية، وقيمة كل جزء ثلاثة.';
+      case 'quant_divisibility': return 'اجمع الخانات وانظر: هل المجموع من مضاعفات الثلاثة؟';
+      case 'quant_mean': return 'خط المتوسط يوازن الأعمدة: ما فوقه يقابل ما تحته.';
       default: return lab.sliderEffect;
     }
   })();
@@ -138,6 +170,22 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       case 'quant_percent': return `السعر الأصلي ٢٠٠ ريال، الزيادة ${ar(2*s)} ريال، والسعر الجديد ${ar(200+2*s)} ريال`;
       case 'quant_ratio': return `قيمة الجزء الواحد ${ar(s/5)}، نصيب الأول ${ar(2*s/5)} ونصيب الثاني ${ar(3*s/5)} من مجموع ${ar(s)}`;
       case 'quant_speed': return `السرعة المتوسطة ١٢٠ ÷ ${ar(s)} = ${ar(120/s)} كم/ساعة، وموضع السيارة بعد ساعة عند ${ar(120/s)} كم`;
+
+      case 'phys_motion_graph': return `بعد ${s} ثوانٍ الموضع ${4*s} متر، وميل الخط 4 م/ث`;
+      case 'phys_acceleration': return `بعد 4 ثوانٍ السرعة 2 + ${s} × 4 = ${2+4*s} م/ث`;
+      case 'phys_newton': return `التسارع ${s} ÷ 2 = ${fmt(s/2)} م/ث²`;
+      case 'math_functions': return `عند x = ${s}: المخرج f(x) = ${2*s+1}`;
+      case 'math_trig': return `جيب الزاوية = ${s} ÷ 10 = ${fmt(s/10)}`;
+      case 'math_sequences': return `الحد الخامس = 3 + 4 × ${s} = ${3+4*s}`;
+      case 'chem_mole': return `الكتلة = ${s} × 44 = ${44*s} غرام`;
+      case 'chem_gas': return `الضغط = 24 ÷ ${s} = ${fmt(24/s)} عند حجم ${s} لترات`;
+      case 'chem_concentration': return `التركيز = ${s} ÷ 2 = ${fmt(s/2)} مول/لتر`;
+      case 'bio_osmosis': return `تركيز خارجي ${s} مقابل خلية 3: ${s<3?'الماء يدخل فتنتفخ الخلية':s>3?'الماء يخرج فتنكمش الخلية':'لا حركة صافية للماء'}`;
+      case 'bio_respiration': return `الطاقة التقريبية = ${s} × 30 = ${30*s} ATP`;
+      case 'bio_population': return `صافي النمو = ${s} − 20 = ${s-20} لكل مئة فرد`;
+      case 'quant_fractions': return `قيمة الأجزاء المظللة = ${ar(s)} × ٣ = ${ar(3*s)} من ٢٤`;
+      case 'quant_divisibility': return `مجموع خانات ${ar(s)} يساوي ${ar(String(s).split('').reduce((a,c)=>a+Number(c),0))}، وهو من مضاعفات ٣`;
+      case 'quant_mean': return `المتوسط = (٤ + ٦ + ٨ + ١٠ + ${ar(s)}) ÷ ٥ = ${ar((28+s)/5)}`;
       default: return '';
     }
   })();
@@ -362,6 +410,22 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
           <text x="160" y="186" textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{`السرعة ${ar(v)} كم/ساعة، والزمن الكلي ${ar(s)} ساعة`}</text>
         </svg>);
       }
+
+      case 'phys_motion_graph': { const x=50+s*44; const y=140-16*s; return (<svg viewBox="0 0 320 175" className={`${box} bg-sky-50`}><line x1="50" y1="140" x2="290" y2="140" stroke="#334155" strokeWidth="2"/><line x1="50" y1="140" x2="50" y2="25" stroke="#334155" strokeWidth="2"/><line x1="50" y1="140" x2="270" y2="60" stroke="#2563eb" strokeWidth="3"/><circle cx={x} cy={y} r="7" fill="#dc2626"/><text x="285" y="158" textAnchor="middle" fontSize="11" fontWeight="800">الزمن (ث)</text><text x="28" y="30" fontSize="11" fontWeight="800">الموضع (م)</text><text x="170" y="45" textAnchor="middle" fontSize="12" fontWeight="900" fill="#1d4ed8">الميل = السرعة 4 م/ث</text><text x="160" y="168" textAnchor="middle" fontSize="11" fontWeight="700">{`عند ${s} ثوانٍ: الموضع ${4*s} متر`}</text></svg>); }
+      case 'phys_acceleration': { const pos=[0,1,2,3,4].map((tt)=>30+tt*2*9+0.5*s*tt*tt*4.5); return (<svg viewBox="0 0 320 160" className={`${box} bg-sky-50`}><rect x="15" y="105" width="290" height="14" fill="#cbd5e1"/>{pos.map((x,i)=>(<g key={i}><rect x={x} y="78" width="34" height="20" rx="6" fill="#2563eb"/><circle cx={x+9} cy="102" r="6" fill="#0f172a"/><circle cx={x+26} cy="102" r="6" fill="#0f172a"/><text x={x+17} y="68" textAnchor="middle" fontSize="10" fontWeight="800">{i} ث</text></g>))}<text x="160" y="140" textAnchor="middle" fontSize="11" fontWeight="800">{`مواضع العربة كل ثانية — السرعة النهائية ${2+4*s} م/ث`}</text></svg>); }
+      case 'phys_newton': { const len=30+s*16; return (<svg viewBox="0 0 320 160" className={`${box} bg-amber-50`}><line x1="20" y1="120" x2="300" y2="120" stroke="#334155" strokeWidth="3"/><rect x="130" y="70" width="60" height="50" rx="6" fill="#d97706"/><text x="160" y="100" textAnchor="middle" fontSize="12" fontWeight="900" fill="#fff">2 كجم</text><line x1="190" y1="95" x2={190+len} y2="95" stroke="#dc2626" strokeWidth="5"/><path d={`M ${190+len} 95 l -12 -7 v 14 z`} fill="#dc2626"/><text x="160" y="45" textAnchor="middle" fontSize="12" fontWeight="900" fill="#b91c1c">{`القوة ${s} نيوتن`}</text><text x="160" y="145" textAnchor="middle" fontSize="11" fontWeight="800">{`التسارع ${fmt(s/2)} م/ث² على سطح أملس`}</text></svg>); }
+      case 'math_functions': { const x=70+s*36; const y=145-(2*s+1)*10; return (<svg viewBox="0 0 320 175" className={`${box} bg-violet-50`}><line x1="60" y1="145" x2="290" y2="145" stroke="#334155" strokeWidth="2"/><line x1="60" y1="145" x2="60" y2="20" stroke="#334155" strokeWidth="2"/><line x1="70" y1="125" x2="260" y2="35" stroke="#7c3aed" strokeWidth="3"/><circle cx={x} cy={y} r="7" fill="#dc2626"/><text x="175" y="28" textAnchor="middle" fontSize="12" fontWeight="900" fill="#6d28d9" style={L}>f(x) = 2x + 1</text><text x="285" y="162" fontSize="11" fontWeight="800">x</text><text x="160" y="168" textAnchor="middle" fontSize="11" fontWeight="800">{`مدخل ${s} يعطي مخرجًا ${2*s+1}`}</text></svg>); }
+      case 'math_trig': { const h=s*11; return (<svg viewBox="0 0 320 175" className={`${box} bg-teal-50`}><path d={`M 70 140 L 250 140 L 250 ${140-h} Z`} fill="#99f6e4" stroke="#0f766e" strokeWidth="3"/><rect x="232" y="122" width="18" height="18" fill="none" stroke="#0f766e" strokeWidth="2"/><text x="160" y="122" textAnchor="middle" fontSize="11" fontWeight="900" fill="#115e59">الوتر 10</text><text x="272" y={140-h/2} fontSize="11" fontWeight="900" fill="#115e59">{`المقابل ${s}`}</text><text x="160" y="165" textAnchor="middle" fontSize="11" fontWeight="800">{`جيب الزاوية = ${s} ÷ 10 = ${fmt(s/10)}`}</text></svg>); }
+      case 'math_sequences': { const terms=[0,1,2,3,4].map((i)=>3+i*s); return (<svg viewBox="0 0 320 175" className={`${box} bg-violet-50`}>{terms.map((v,i)=>(<g key={i}><rect x={35+i*56} y={145-v*5} width="42" height={v*5} rx="5" fill={i===4?'#7c3aed':'#c4b5fd'}/><text x={56+i*56} y={138-v*5} textAnchor="middle" fontSize="11" fontWeight="900">{v}</text><text x={56+i*56} y="162" textAnchor="middle" fontSize="10" fontWeight="700">{`الحد ${i+1}`}</text></g>))}<text x="160" y="20" textAnchor="middle" fontSize="11" fontWeight="800">{`كل درجة تزيد ${s}`}</text></svg>); }
+      case 'chem_mole': { return (<svg viewBox="0 0 320 165" className={`${box} bg-emerald-50`}>{[0,1,2,3,4].slice(0,s).map((i)=>(<g key={i}><rect x={35+i*56} y="55" width="46" height="55" rx="8" fill="#059669"/><text x={58+i*56} y="88" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fff">CO₂</text><text x={58+i*56} y="128" textAnchor="middle" fontSize="10" fontWeight="800">44 غ</text></g>))}<line x1="30" y1="140" x2="290" y2="140" stroke="#334155" strokeWidth="3"/><text x="160" y="35" textAnchor="middle" fontSize="12" fontWeight="900">{`${s} مول — الكتلة الكلية ${44*s} غرام`}</text></svg>); }
+      case 'chem_gas': { const w=35+s*16; const dots=Array.from({length:18},(_,i)=>({x:75+(i%6)*(w/6),y:55+Math.floor(i/6)*28})); return (<svg viewBox="0 0 320 170" className={`${box} bg-cyan-50`}><rect x="65" y="40" width={w} height="95" fill="#cffafe" stroke="#0891b2" strokeWidth="3"/><rect x={65+w} y="32" width="16" height="111" fill="#475569"/>{dots.map((d,i)=>(<circle key={i} cx={d.x} cy={d.y} r="5" fill="#0284c7"/>))}<text x="160" y="25" textAnchor="middle" fontSize="12" fontWeight="900">{`الحجم ${s} لترات — الضغط ${fmt(24/s)}`}</text><text x="160" y="158" textAnchor="middle" fontSize="11" fontWeight="800">حرارة ثابتة: الضغط في الحجم يساوي 24 دائمًا</text></svg>); }
+      case 'chem_concentration': { const dots=Array.from({length:s*5},(_,i)=>({x:85+(i%5)*36,y:55+Math.floor(i/5)*24})); return (<svg viewBox="0 0 320 170" className={`${box} bg-emerald-50`}><path d="M70 35 L85 140 L235 140 L250 35" fill="#d1fae5" stroke="#059669" strokeWidth="3"/>{dots.map((d,i)=>(<circle key={i} cx={d.x} cy={d.y} r="6" fill="#047857"/>))}<text x="160" y="25" textAnchor="middle" fontSize="12" fontWeight="900">{`${s} مول في لترين`}</text><text x="160" y="162" textAnchor="middle" fontSize="11" fontWeight="800">{`التركيز ${fmt(s/2)} مول/لتر`}</text></svg>); }
+      case 'bio_osmosis': { const r=s<3?52:s>3?34:43; return (<svg viewBox="0 0 320 175" className={`${box} bg-lime-50`}><rect x="45" y="30" width="230" height="115" rx="14" fill="#dbeafe" stroke="#2563eb" strokeWidth="2"/><circle cx="160" cy="88" r={r} fill="#bbf7d0" stroke="#16a34a" strokeWidth="3"/><circle cx="160" cy="88" r="12" fill="#16a34a"/><text x="160" y="22" textAnchor="middle" fontSize="12" fontWeight="900">{`تركيز خارجي ${s} — تركيز الخلية 3`}</text><text x="160" y="165" textAnchor="middle" fontSize="11" fontWeight="800">{s<3?'الماء يدخل: تنتفخ الخلية':s>3?'الماء يخرج: تنكمش الخلية':'لا حركة صافية للماء'}</text></svg>); }
+      case 'bio_respiration': { return (<svg viewBox="0 0 320 170" className={`${box} bg-orange-50`}><ellipse cx="105" cy="85" rx="72" ry="45" fill="#fed7aa" stroke="#ea580c" strokeWidth="3"/><path d="M45 85 q20 -28 40 0 q20 28 40 0 q20 -28 40 0" fill="none" stroke="#ea580c" strokeWidth="3"/><text x="105" y="150" textAnchor="middle" fontSize="11" fontWeight="900">الميتوكوندريا</text>{Array.from({length:s},(_,i)=>(<g key={i}><circle cx={215+(i%3)*34} cy={55+Math.floor(i/3)*42} r="14" fill="#f59e0b"/><text x={215+(i%3)*34} y={59+Math.floor(i/3)*42} textAnchor="middle" fontSize="9" fontWeight="900" fill="#fff">30</text></g>))}<text x="245" y="25" textAnchor="middle" fontSize="11" fontWeight="900">ATP تقريبًا</text><text x="245" y="150" textAnchor="middle" fontSize="11" fontWeight="800">{`المجموع ${30*s}`}</text></svg>); }
+      case 'bio_population': { return (<svg viewBox="0 0 320 170" className={`${box} bg-green-50`}><rect x={290-s*4} y="40" width={s*4} height="28" rx="7" fill="#16a34a"/><rect x="210" y="85" width="80" height="28" rx="7" fill="#dc2626"/><text x="285" y="32" textAnchor="end" fontSize="11" fontWeight="900" fill="#166534">{`الولادات ${s}`}</text><text x="285" y="80" textAnchor="end" fontSize="11" fontWeight="900" fill="#991b1b">الوفيات 20</text><text x="160" y="145" textAnchor="middle" fontSize="12" fontWeight="900">{`صافي النمو ${s-20} لكل مئة فرد`}</text></svg>); }
+      case 'quant_fractions': { return (<svg viewBox="0 0 320 155" className={`${box} bg-white`}>{[0,1,2,3,4,5,6,7].map((i)=>(<g key={i}><rect x={290-(i+1)*33} y="45" width="30" height="42" rx="5" fill={i<s?'#2563eb':'#e2e8f0'}/><text x={305-(i+1)*33} y="71" textAnchor="middle" fontSize="11" fontWeight="900" fill={i<s?'#fff':'#334155'}>٣</text></g>))}<text x="160" y="30" textAnchor="middle" fontSize="12" fontWeight="900">الكل ٢٤ مقسم ثمانية أجزاء قيمة كل جزء ٣</text><text x="160" y="122" textAnchor="middle" fontSize="12" fontWeight="900">{`المظلل ${ar(s)} أجزاء قيمتها ${ar(3*s)}`}</text></svg>); }
+      case 'quant_divisibility': { const digs=String(s).split(''); const sum=digs.reduce((a,c)=>a+Number(c),0); return (<svg viewBox="0 0 320 160" className={`${box} bg-white`}>{digs.map((d,i)=>(<g key={i}><rect x={105+i*62} y="35" width="52" height="62" rx="10" fill="#fef3c7" stroke="#d97706" strokeWidth="2"/><text x={131+i*62} y="76" textAnchor="middle" fontSize="26" fontWeight="900">{ar(Number(d))}</text></g>))}<text x="160" y="128" textAnchor="middle" fontSize="12" fontWeight="900">{`مجموع الخانات ${ar(sum)} — من مضاعفات ٣ فيقبل العدد القسمة على ٣`}</text></svg>); }
+      case 'quant_mean': { const vals=[4,6,8,10,s]; const mean=(28+s)/5; return (<svg viewBox="0 0 320 175" className={`${box} bg-white`}>{vals.map((v,i)=>(<g key={i}><rect x={35+i*56} y={145-v*6} width="42" height={v*6} rx="5" fill={i===4?'#dc2626':'#93c5fd'}/><text x={56+i*56} y={138-v*6} textAnchor="middle" fontSize="11" fontWeight="900">{ar(v)}</text></g>))}<line x1="25" y1={145-mean*6} x2="300" y2={145-mean*6} stroke="#059669" strokeWidth="3" strokeDasharray="7 4"/><text x="160" y="22" textAnchor="middle" fontSize="12" fontWeight="900" fill="#047857">{`خط المتوسط ${ar(mean)}`}</text><text x="160" y="168" textAnchor="middle" fontSize="11" fontWeight="800">الأعمدة متناسبة مع قيمها</text></svg>); }
       default:
         return (<svg viewBox="0 0 320 130" className={`${box} bg-slate-50`}><text x="160" y="65" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0f172a">{lab.scene}</text></svg>);
     }

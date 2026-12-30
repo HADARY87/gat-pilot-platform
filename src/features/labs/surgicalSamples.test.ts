@@ -17,8 +17,8 @@ import { SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
-  it('clean registry holds only the 15 approved labs, no verbal, no STEP', () => {
-    expect(CLEAN_LABS.length).toBe(15);
+  it('clean registry holds samples plus batch 1 (30 labs), no verbal, no STEP', () => {
+    expect(CLEAN_LABS.length).toBe(30);
     expect(CLEAN_LABS.map((l) => l.id)).toEqual(SURGICAL_SAMPLE_LABS.map((l) => l.id));
     expect(resolveSkillLab({ track: 'step', skillTitle: 'النسب المئوية' })).toBeNull();
     expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسب المئوية' })?.id).toBe('quant_percent');
@@ -44,8 +44,8 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(hubSrc).not.toContain('LabChallenges');
   });
 
-  it('has exactly 15 surgical samples across PHYS/MATH/CHEM/BIO/QUANT', () => {
-    expect(SURGICAL_SAMPLE_LABS.length).toBe(15);
+  it('has exactly 30 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
+    expect(SURGICAL_SAMPLE_LABS.length).toBe(30);
     const sections = new Set(SURGICAL_SAMPLE_LABS.map((s) => s.section));
     expect(sections).toEqual(new Set(['PHYS', 'MATH', 'CHEM', 'BIO', 'QUANT']));
   });
@@ -265,5 +265,20 @@ describe('lab capsule track switch and lab back', () => {
   it('lab back returns to the labs list', () => {
     expect(hubSrc).toContain('onBack={handleBackToLabsList}');
     expect(hubSrc).toContain("navigate('/labs')");
+  });
+});
+
+describe('batch 1 next 15 clean labs', () => {
+  it('adds 3 per section with distinct options and start inside range', () => {
+    const batch = SURGICAL_SAMPLE_LABS.slice(15);
+    expect(batch.length).toBe(15);
+    for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(3);
+    for (const s of batch) {
+      expect(s.start).toBeGreaterThan(s.min); expect(s.start).toBeLessThan(s.max);
+      expect(new Set(s.predictionOptions).size).toBe(3);
+      expect(new Set(s.transferOptions).size).toBe(3);
+      expect(viewSrc).toContain(`case '${s.id}'`);
+    }
+    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(30);
   });
 });
