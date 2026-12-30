@@ -46,10 +46,10 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(viewSrc).toContain('data-testid="surgical-stage-complete"');
   });
 
-  it('exposes Labs button in global top nav every page and main nav to /labs, links capsule with back return, fine steps, title, and completed badges', () => {
-    expect(appSrc).toContain('data-testid="global-top-nav-labs"');
-    expect(appSrc).toContain('to="/labs"');
+  it('exposes Labs button inside main nav row without isolated App chip, links capsule with back return, fine steps, title, and completed badges', () => {
+    expect(appSrc).not.toContain('data-testid="global-top-nav-labs"');
     expect(dashboardSrc).toContain('data-testid="main-nav-labs-link"');
+    expect(dashboardSrc).toContain('to="/labs"');
     expect(capsuleSrc).toContain('<LabShortcutLink');
     expect(shortcutSrc).toContain('createReturnState(location, returnLabel)');
     expect(shortcutSrc).toContain('to={`/labs/${lab.id}`}');

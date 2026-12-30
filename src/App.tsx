@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ActiveExamProvider } from './context/ActiveExamContext';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
@@ -216,15 +216,6 @@ function AppRoutesWithActiveExam() {
 export default function App() {
   return (
     <AuthProvider>
-      <div className="sticky top-0 z-40 flex items-center justify-end border-b border-emerald-100 bg-white/95 px-3 py-1.5 backdrop-blur-xs">
-        <Link
-          to="/labs"
-          data-testid="global-top-nav-labs"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100"
-        >
-          المختبرات
-        </Link>
-      </div>
       <AppRoutesWithActiveExam />
       <Suspense fallback={null}>
         <PwaInstallPrompt />
