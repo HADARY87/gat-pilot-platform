@@ -1,5 +1,5 @@
 import { SURGICAL_SAMPLE_LABS, type SurgicalSampleLab } from './surgicalSamples.data';
-import { LAB_SKILL_KEYWORDS } from './labIdentity';
+import { LAB_SKILL_KEYWORDS, LAB_SKILL_SLUG_ALIASES } from './labIdentity';
 
 /**
  * Clean-generation labs registry — the single source of truth for labs.
@@ -58,8 +58,17 @@ export function resolveSkillLab(params: {
   const track = (params.track ?? '').trim().toLowerCase();
   if (track === 'step') return null;
 
-  const exact = findCleanLab(params.conceptId) ?? findCleanLab(params.skillSlug);
-  if (exact) return exact;
+  const slugLower = (params.skillSlug ?? '').toLowerCase();
+  const aliasLabId = Object.entries(LAB_SKILL_SLUG_ALIASES).find(([, slugs]) =>
+    slugs.includes(slugLower)
+  )?.[0];
+  const exact =
+    findCleanLab(params.conceptId) ?? findCleanLab(params.skillSlug) ?? findCleanLab(aliasLabId);
+  if (exact) {
+    if (track === 'tahsili' && exact.section === 'QUANT') return null;
+    if (track === 'gat' && exact.section !== 'QUANT') return null;
+    return exact;
+  }
 
   const title = (params.skillTitle ?? '').toLowerCase();
   const subject = (params.subject ?? '').toLowerCase();

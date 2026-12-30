@@ -3,9 +3,22 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   math_derivative:['مشتقة','مشتقات','تفاضل'], math_reflection:['انعكاس','تحويلات هندسية'], math_limits:['نهايات','نهاية'],
   chem_isotopes:['نظائر','ذرة','عدد كتلي'], chem_ph:['أحماض','قواعد','حموضة','قلوية','رقم هيدروجيني','هيدروجيني'], chem_bonds:['روابط','رابطة'],
   bio_punnett:['وراثة','مندل','بانيت'], bio_photosynthesis:['بناء ضوئي','تمثيل ضوئي'], bio_scientific:['منهج علمي','تجربة','متغيرات'],
-  quant_percent:['نسب مئوية','نسبة مئوية','percent'], quant_ratio:['نسب','تناسب','ratio'], quant_speed:['سرعة','مسافة','زمن'],
+  // Real GAT skill titles carry the definite article (النسبة المئوية…), so
+  // keywords must match inside it; generic 'نسب' is excluded because it
+  // made the percent skill resolve to the ratio lab.
+  quant_percent:['مئوية','مئوي','ربح','خسارة','زكاة','percent','percentages'],
+  quant_ratio:['تناسب','طردي','عكسي','ratio'],
+  quant_speed:['سرعة','مسافة','زمن','speed'],
+};
+export const LAB_SKILL_SLUG_ALIASES: Record<string, readonly string[]> = {
+  quant_percent:['gat_quant_percentages','gat_quant_percent','quant_percent'],
+  quant_ratio:['gat_quant_ratio','gat_quant_ratios','quant_ratio'],
+  quant_speed:['gat_quant_speed_time','gat_quant_speed','quant_speed'],
 };
 export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|null;axis_ar?:string|null}>(labId:string, skills:readonly T[]): T|null {
+  const aliases=LAB_SKILL_SLUG_ALIASES[labId]??[];
+  const bySlug=skills.find((s)=>aliases.includes((s.slug??'').toLowerCase()));
+  if(bySlug) return bySlug;
   const keys=LAB_SKILL_KEYWORDS[labId]??[]; if(!keys.length) return null;
   let best:T|null=null; let bestScore=0;
   for(const s of skills){

@@ -23,6 +23,22 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(resolveSkillLab({ track: 'step', skillTitle: 'النسب المئوية' })).toBeNull();
     expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسب المئوية' })?.id).toBe('quant_percent');
     expect(resolveSkillLab({ track: 'tahsili', skillTitle: 'النسب المئوية' })).toBeNull();
+    // Real GAT quant skill titles (with definite article) embed their lab,
+    // and the percent skill must not fall through to the ratio lab.
+    expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسبة المئوية والربح والخسارة والزكاة' })?.id).toBe('quant_percent');
+    expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسبة والتناسب الطردي والعكسي' })?.id).toBe('quant_ratio');
+    expect(resolveSkillLab({ track: 'gat', skillTitle: 'مسائل السرعة والمسافة والزمن' })?.id).toBe('quant_speed');
+    expect(resolveSkillLab({ track: 'gat', skillSlug: 'gat_quant_percentages' })?.id).toBe('quant_percent');
+    expect(resolveSkillLab({ track: 'gat', skillSlug: 'gat_quant_speed_time' })?.id).toBe('quant_speed');
+    expect(resolveSkillLab({ track: 'tahsili', skillSlug: 'gat_quant_percentages' })).toBeNull();
+    const quantSkills = [
+      { id: 's1', title_ar: 'النسبة المئوية والربح والخسارة والزكاة', slug: null, axis_ar: null },
+      { id: 's2', title_ar: 'النسبة والتناسب الطردي والعكسي', slug: null, axis_ar: null },
+      { id: 's3', title_ar: 'مسائل السرعة والمسافة والزمن', slug: null, axis_ar: null },
+    ];
+    expect(matchSkillForLab('quant_percent', quantSkills)?.id).toBe('s1');
+    expect(matchSkillForLab('quant_ratio', quantSkills)?.id).toBe('s2');
+    expect(matchSkillForLab('quant_speed', quantSkills)?.id).toBe('s3');
     expect(hubSrc).not.toContain('quiz-engine/labs');
     expect(hubSrc).not.toContain('richModelLabs');
     expect(hubSrc).not.toContain('LabChallenges');
