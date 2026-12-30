@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, FlaskConical } from 'lucide-react';
 import { createReturnState } from '../../lib/backNavigation';
-import { resolveSkillLab } from '../quiz-engine/labs/registry';
+import { resolveSkillLab } from './cleanLabs';
 
 export interface LabShortcutLinkProps {
   track?: string | null;

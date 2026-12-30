@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SURGICAL_SAMPLE_LABS } from './surgicalSamples.data';
-import { REGISTERED_SKILL_LABS } from '../quiz-engine/labs/registry';
+import { CLEAN_LABS, resolveSkillLab } from './cleanLabs';
 import hubSrc from './LabsHubPage.tsx?raw';
 import viewSrc from './SurgicalSampleLabView.tsx?raw';
 import dashboardSrc from '../dashboard/DashboardPage.tsx?raw';
@@ -9,7 +9,7 @@ import shortcutSrc from './LabShortcutLink.tsx?raw';
 import appSrc from '../../App.tsx?raw';
 import navSrc from '../../components/ui/AppTopNav.tsx?raw';
 import mobileNavSrc from '../../components/ui/MobileBottomNav.tsx?raw';
-import { classifyPh, expandLabIds, matchSkillForLab, neutralPhAt, phRuleAr } from './labIdentity';
+import { classifyPh, matchSkillForLab, neutralPhAt, phRuleAr } from './labIdentity';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -17,10 +17,15 @@ import { SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
-  it('keeps total=169, verbal=0, step=0 in registry', () => {
-    expect(REGISTERED_SKILL_LABS.length).toBe(169);
-    expect(REGISTERED_SKILL_LABS.filter((l) => l.subject === 'gat-verbal').length).toBe(0);
-    expect(REGISTERED_SKILL_LABS.some((l) => l.id.toLowerCase().includes('step'))).toBe(false);
+  it('clean registry holds only the 15 approved labs, no verbal, no STEP', () => {
+    expect(CLEAN_LABS.length).toBe(15);
+    expect(CLEAN_LABS.map((l) => l.id)).toEqual(SURGICAL_SAMPLE_LABS.map((l) => l.id));
+    expect(resolveSkillLab({ track: 'step', skillTitle: 'النسب المئوية' })).toBeNull();
+    expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسب المئوية' })?.id).toBe('quant_percent');
+    expect(resolveSkillLab({ track: 'tahsili', skillTitle: 'النسب المئوية' })).toBeNull();
+    expect(hubSrc).not.toContain('quiz-engine/labs');
+    expect(hubSrc).not.toContain('richModelLabs');
+    expect(hubSrc).not.toContain('LabChallenges');
   });
 
   it('has exactly 15 surgical samples across PHYS/MATH/CHEM/BIO/QUANT', () => {
@@ -42,8 +47,7 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
   });
 
   it('enforces engine hides scene+slider pre-prediction, hub makes all 15 clickable, and SurgicalSampleLabView stages properly', () => {
-    expect(hubSrc).toContain('!controlsLocked && output?.visual');
-    expect(hubSrc).toContain('SURGICAL_SAMPLE_LABS');
+    expect(hubSrc).toContain('CLEAN_LABS');
     expect(hubSrc).toContain('SurgicalSampleLabView');
     expect(hubSrc).toContain('data-testid="surgical-samples-section"');
     expect(hubSrc).toContain('navigate(`/labs/${encodeURIComponent(sample.id)}`');
@@ -90,9 +94,9 @@ describe('clean-close screen behaviour', () => {
     expect(navSrc).toContain("to: '/labs'"); expect(navSrc).toContain("label: 'المختبرات'");
     expect(mobileNavSrc).toContain('grid-cols-4');
   });
-  it('unified completion identity both ways', () => {
-    expect(expandLabIds(['chem_ph'])).toContain('chem_ph_scale');
-    expect(expandLabIds(['chem_ph_scale'])).toContain('chem_ph');
+  it('completion identity is the clean lab id only', () => {
+    expect(CLEAN_LABS.some((l) => l.id === 'chem_ph')).toBe(true);
+    expect(CLEAN_LABS.some((l) => l.id === 'chem_ph_scale')).toBe(false);
   });
   it('capsule matches specific skill and pH rule follows temperature', () => {
     const skills=[{title_ar:'الأحماض والقواعد',slug:'chem-acids'}];
@@ -129,7 +133,7 @@ describe('remaining defects regression', () => {
     const lab=SURGICAL_SAMPLE_LABS.find(s=>s.id==='chem_ph')!;
     const html=renderToString(React.createElement(MemoryRouter,null,React.createElement(SurgicalSampleLabView,{lab,completed:true,onBack:()=>{}})));
     expect(html).toContain('أكملته سابقًا'); expect(html).not.toContain('surgical-detail-badge-done');
-    expect(hubSrc).toContain('completed={completedIds.includes(activeSurgicalLab.id)}');
+    expect(hubSrc).toContain('completed={completedIds.includes(activeLab.id)}');
   });
 });
 
@@ -203,15 +207,15 @@ describe('third audit regression', () => {
     expect(proj.trap).toContain('متتامتان');
     expect(proj.predictionOptions[0]).toContain('°');
   });
-  it('counts explained and previous completion distinct from fresh attempt', () => {
-    expect(hubSrc).toContain('لا تُضاف إلى العدد الكلي');
+  it('hub count is the clean labs only and previous completion distinct from fresh attempt', () => {
+    expect(hubSrc).toContain('CLEAN_LABS.length');
     expect(viewSrc).toContain('أكملته سابقًا — هذه محاولة جديدة');
   });
 });
 
 describe('final audit regression', () => {
   it('lab state resets per lab so exploration gates are consistent', () => {
-    expect(hubSrc).toContain('key={activeSurgicalLab.id}');
+    expect(hubSrc).toContain('key={activeLab.id}');
     expect(viewSrc).toContain('`y:${val}`'); expect(viewSrc).toContain('`t:${val}`');
   });
   it('limits slider can never equal 1 and reflection x reaches negative', () => {

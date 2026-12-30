@@ -32,7 +32,7 @@ import { formatStudentDisplayName } from '../../lib/privacy';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth/AuthContext';
-import { resolveSkillLab } from '../quiz-engine/labs/registry';
+import { resolveSkillLab } from '../labs/cleanLabs';
 import { matchSkillForLab } from '../labs/labIdentity';
 import { calculateDaysRemaining } from './dailyPlanGenerator';
 
@@ -965,9 +965,9 @@ export function DashboardPage() {
                                   })
                                 : null;
 
-                              const matchedLab = isTahsiliExam
+                              const matchedLab = !isStepExam
                                 ? resolveSkillLab({
-                                    track: 'tahsili',
+                                    track: examSlugLower,
                                     skillId: skill.id,
                                     skillTitle: skill.title_ar,
                                     skillSlug: skill.slug,

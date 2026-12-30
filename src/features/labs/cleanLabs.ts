@@ -1,0 +1,162 @@
+import { SURGICAL_SAMPLE_LABS, type SurgicalSampleLab } from './surgicalSamples.data';
+import { LAB_SKILL_KEYWORDS } from './labIdentity';
+
+/**
+ * Clean-generation labs registry — the single source of truth for labs.
+ * Only labs built to the approved clean formula live here. New batches of
+ * 15 are appended to SURGICAL_SAMPLE_LABS (same data shape) after review;
+ * the hub list and every skill embedding read from this registry only.
+ */
+export const CLEAN_LAB_TITLES: Record<string, string> = {
+  phys_projectile: 'المقذوفات وزاوية الإطلاق',
+  phys_circuits: 'المقاومة في دائرة على التوالي',
+  phys_measurement: 'التحويل بين الوحدات',
+  math_derivative: 'المشتقة بوصفها ميلًا',
+  math_reflection: 'انعكاس النقطة حول المحاور',
+  math_limits: 'النهايات والثقب في المنحنى',
+  chem_isotopes: 'النظائر والعدد الكتلي',
+  chem_ph: 'مقياس الرقم الهيدروجيني',
+  chem_bonds: 'أنواع الروابط الكيميائية',
+  bio_punnett: 'مربع بانيت والوراثة',
+  bio_photosynthesis: 'البناء الضوئي وشدة الإضاءة',
+  bio_scientific: 'خطوات الطريقة العلمية',
+  quant_percent: 'النسبة المئوية للزيادة',
+  quant_ratio: 'تقسيم مقدار بنسبة',
+  quant_speed: 'السرعة المتوسطة',
+};
+
+export interface CleanLab extends SurgicalSampleLab {
+  titleAr: string;
+}
+
+export const CLEAN_LABS: readonly CleanLab[] = SURGICAL_SAMPLE_LABS.map((lab) => ({
+  ...lab,
+  titleAr: CLEAN_LAB_TITLES[lab.id] ?? lab.scene,
+}));
+
+const CLEAN_LAB_IDS = new Set(CLEAN_LABS.map((lab) => lab.id));
+
+export function findCleanLab(labId: string | null | undefined): CleanLab | null {
+  if (!labId) return null;
+  return CLEAN_LABS.find((lab) => lab.id === labId) ?? null;
+}
+
+/**
+ * Skill embedding resolver: returns a clean lab only when the skill truly
+ * matches it. STEP never gets a lab; quantitative labs belong to GAT and
+ * Tahsili labs to Tahsili, so a same-named skill in the other track can
+ * never open the wrong lab.
+ */
+export function resolveSkillLab(params: {
+  track?: string | null;
+  conceptId?: string | null;
+  skillId?: string | null;
+  skillTitle?: string | null;
+  skillSlug?: string | null;
+  subject?: string | null;
+}): CleanLab | null {
+  const track = (params.track ?? '').trim().toLowerCase();
+  if (track === 'step') return null;
+
+  const exact = findCleanLab(params.conceptId) ?? findCleanLab(params.skillSlug);
+  if (exact) return exact;
+
+  const title = (params.skillTitle ?? '').toLowerCase();
+  const subject = (params.subject ?? '').toLowerCase();
+  const slugTokens = (params.skillSlug ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!title && !subject && slugTokens.length === 0) return null;
+
+  let best: CleanLab | null = null;
+  let bestScore = 0;
+  for (const lab of CLEAN_LABS) {
+    if (track === 'tahsili' && lab.section === 'QUANT') continue;
+    if (track === 'gat' && lab.section !== 'QUANT') continue;
+    let score = 0;
+    for (const keyword of LAB_SKILL_KEYWORDS[lab.id] ?? []) {
+      const key = keyword.toLowerCase();
+      if (/^[a-z]+$/.test(key)) {
+        if (slugTokens.includes(key)) score += 2;
+      } else if (title.includes(key)) {
+        score += 3;
+      } else if (subject.includes(key)) {
+        score += 1;
+      }
+    }
+    if (lab.id.startsWith('chem_') && /قياس|وحدات|أبعاد/.test(title)) score = 0;
+    if (score > bestScore) {
+      bestScore = score;
+      best = lab;
+    }
+  }
+  return bestScore >= 3 ? best : null;
+}
+
+export const LABS_PROGRESS_STORAGE_KEY = 'alsafwa_labs_completed_v1';
+
+export function readCompletedLabs(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LABS_PROGRESS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    // Only clean-generation labs count; any older stored id is dropped.
+    return parsed.filter(
+      (x): x is string => typeof x === 'string' && CLEAN_LAB_IDS.has(x)
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function markLabCompleted(labId: string): string[] {
+  const prev = readCompletedLabs();
+  if (!CLEAN_LAB_IDS.has(labId) || prev.includes(labId)) return prev;
+  const next = [...prev, labId];
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(LABS_PROGRESS_STORAGE_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event('alsafwa-labs-completed'));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  return next;
+}
+
+function hashStringFNV1a(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Deterministically shuffles options using an FNV-1a seeded Fisher-Yates
+ * shuffle and tracks the exact new index of the correct answer
+ * (eliminates position bias).
+ */
+export function shuffleOptionsDeterministic<T>(
+  options: readonly T[],
+  correctIndex: number,
+  seed: string
+): { options: T[]; correctIndex: number } {
+  const indexed = options.map((opt, idx) => ({ opt, isCorrect: idx === correctIndex }));
+  let state = hashStringFNV1a(seed) || 1;
+  const nextRand = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  for (let i = indexed.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = indexed[i];
+    indexed[i] = indexed[j];
+    indexed[j] = tmp;
+  }
+  return {
+    options: indexed.map((x) => x.opt),
+    correctIndex: indexed.findIndex((x) => x.isCorrect),
+  };
+}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { SurgicalSampleLab } from './surgicalSamples.data';
 import { classifyPh, neutralPhAt, phRuleAr } from './labIdentity';
-import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
+import { shuffleOptionsDeterministic } from './cleanLabs';
 
 interface SurgicalSampleLabViewProps {
   lab: SurgicalSampleLab;
