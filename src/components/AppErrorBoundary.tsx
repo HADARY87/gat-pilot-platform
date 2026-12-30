@@ -9,31 +9,11 @@ export interface AppErrorBoundaryProps {
 interface AppErrorBoundaryState {
   hasError: boolean;
   errorMessage: string | null;
+  errorStack: string | null;
   recovering: boolean;
 }
 
-const CHUNK_ERROR_RE =
-  /loading chunk|failed to fetch|load failed|dynamically|importing a module|chunkloaderror|mime|text\/html.*module|404|css chunk/i;
 const RECOVERY_KEY = 'alsafwa_chunk_recovery';
-const MAX_RECOVERY_ATTEMPTS = 3;
-const RECOVERY_WINDOW_MS = 120_000;
-
-function readRecovery(): { attempts: number; firstAt: number } {
-  try {
-    const raw = sessionStorage.getItem(RECOVERY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { attempts?: number; firstAt?: number };
-      if (
-        typeof parsed.attempts === 'number' &&
-        typeof parsed.firstAt === 'number' &&
-        Date.now() - parsed.firstAt < RECOVERY_WINDOW_MS
-      ) {
-        return { attempts: parsed.attempts, firstAt: parsed.firstAt };
-      }
-    }
-  } catch {}
-  return { attempts: 0, firstAt: Date.now() };
-}
 
 async function clearServiceWorkerAndCaches(): Promise<void> {
   try {
@@ -64,6 +44,7 @@ export class AppErrorBoundary extends Component<
   state: AppErrorBoundaryState = {
     hasError: false,
     errorMessage: null,
+    errorStack: null,
     recovering: false,
   };
 
@@ -85,33 +66,15 @@ export class AppErrorBoundary extends Component<
     return {
       hasError: true,
       errorMessage: error.message || 'تعذّر تحميل هذه الصفحة مؤقتاً.',
-      recovering: CHUNK_ERROR_RE.test(error.message),
+      errorStack: error.stack || null,
+      recovering: false,
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[AppErrorBoundary]', error.message, info.componentStack);
     try { sessionStorage.setItem('alsafwa_last_error', JSON.stringify({message:error.message,path:location.pathname,at:Date.now()})); } catch {}
-    if (!CHUNK_ERROR_RE.test(error.message)) return;
-    // Stale shell/chunk after a deploy: auto-recover immediately, up to
-    // MAX_RECOVERY_ATTEMPTS inside the window. The old code allowed one
-    // recovery per 60s, so a still-stale first reload showed the false
-    // "offline" card for a full minute before the next reload worked.
-    const recovery = readRecovery();
-    if (recovery.attempts >= MAX_RECOVERY_ATTEMPTS) {
-      this.setState({ recovering: false });
-      return;
-    }
-    try {
-      sessionStorage.setItem(
-        RECOVERY_KEY,
-        JSON.stringify({ attempts: recovery.attempts + 1, firstAt: recovery.firstAt })
-      );
-    } catch {}
-    void (async () => {
-      await clearServiceWorkerAndCaches();
-      reloadFresh();
-    })();
+    // Diagnostic build: no auto-recovery masking. Show the real error.
   }
 
   handleRetry = () => {
@@ -123,7 +86,7 @@ export class AppErrorBoundary extends Component<
   };
 
   handleGoHome = () => {
-    this.setState({ hasError: false, errorMessage: null, recovering: false });
+    this.setState({ hasError: false, errorMessage: null, errorStack: null, recovering: false });
     window.location.assign('/dashboard');
   };
 
@@ -159,13 +122,18 @@ export class AppErrorBoundary extends Component<
               لا تقلق، تقدمك محفوظ بالكامل. تحقق من اتصالك بالإنترنت ثم اضغط على «إعادة المحاولة»
               للمتابعة فوراً.
             </p>
-            {import.meta.env.DEV && this.state.errorMessage ? (
+            {this.state.errorMessage ? (
               <p
                 dir="ltr"
                 className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-left font-mono text-xs text-rose-700"
               >
                 {this.state.errorMessage}
               </p>
+            ) : null}
+            {this.state.errorStack ? (
+              <pre dir="ltr" className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-100 px-3 py-2 text-left font-mono text-[10px] leading-relaxed text-slate-600">
+                {this.state.errorStack}
+              </pre>
             ) : null}
           </div>
 
