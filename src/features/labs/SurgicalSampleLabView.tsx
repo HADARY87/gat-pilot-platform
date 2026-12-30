@@ -123,7 +123,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
               </span>
               <input
                 type="range"
-                data-testid="ph-temp-slider"
+                data-testid="ph-temp-slider" dir="ltr"
                 min={0}
                 max={100}
                 step={5}
@@ -265,7 +265,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
                 setSliderVal(Number(e.target.value));
                 setExplored(true);
               }}
-              className="h-7 w-full cursor-pointer accent-emerald-600"
+              dir="ltr" className="h-7 w-full cursor-pointer accent-emerald-600"
             />
           </label>
           <p className="text-xs font-semibold text-slate-600">{lab.sliderEffect}</p>

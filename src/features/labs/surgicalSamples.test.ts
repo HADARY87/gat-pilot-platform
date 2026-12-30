@@ -14,6 +14,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { SurgicalSampleLabView } from './SurgicalSampleLabView';
+import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
   it('keeps total=169, verbal=0, step=0 in registry', () => {
@@ -129,5 +130,18 @@ describe('remaining defects regression', () => {
     const html=renderToString(React.createElement(MemoryRouter,null,React.createElement(SurgicalSampleLabView,{lab,completed:true,onBack:()=>{}})));
     expect(html).toContain('surgical-detail-badge-done'); expect(html).toContain('مكتمل');
     expect(hubSrc).toContain('completed={completedIds.includes(activeSurgicalLab.id)}');
+  });
+});
+
+describe('capsule content and cold load regression', () => {
+  it('pH capsule example is pH, never discount', () => {
+    const ex=resolveSkillWorkedExample({slug:'tahsili-chemistry_c11',title_ar:'الأحماض والقواعد والرقم الهيدروجيني'},'tahsili');
+    expect(ex.problemAr).toContain('[H+]'); expect(ex.problemAr).not.toContain('خصم');
+    expect(ex.equationOrPatternAr).toContain('pH = -log');
+  });
+  it('labs route eager and nav list exact, slider ltr', () => {
+    expect(appSrc).toContain("import { LabsHubPage }");
+    expect(navSrc).toContain("end={to === '/labs'}");
+    expect(viewSrc).toContain('dir="ltr" className="h-7 w-full');
   });
 });

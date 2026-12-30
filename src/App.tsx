@@ -67,11 +67,7 @@ const AdminRoute = lazy(() =>
 
 // Lazy-load heavy & secondary route modules to keep the initial bundle lean
 const PublicSkillsPage = lazy(() => import('./features/skills/PublicSkillsPage'));
-const LabsHubPage = lazy(() =>
-  import('./features/labs/LabsHubPage').then((m) => ({
-    default: m.LabsHubPage,
-  }))
-);
+import { LabsHubPage } from './features/labs/LabsHubPage';
 const QuizSessionPage = lazy(() =>
   import('./features/quiz-engine/QuizSessionPage').then((m) => ({
     default: m.QuizSessionPage,

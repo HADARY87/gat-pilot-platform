@@ -17,7 +17,7 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   bio_punnett:['وراثة','مندل','بانيت'], bio_photosynthesis:['بناء ضوئي','تمثيل ضوئي'], bio_scientific:['منهج علمي','تجربة','متغيرات'],
   quant_percent:['نسب مئوية','نسبة مئوية','percent'], quant_ratio:['نسب','تناسب','ratio'], quant_speed:['سرعة','مسافة','زمن'],
 };
-export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|null;axis_ar?:string|null}>(labId:string, skills:readonly T[]): T|null {
+export function matchSkillForLab<T extends {title_ar?:string;slug?:string;axis_ar?:string}>(labId:string, skills:readonly T[]): T|null {
   const keys=LAB_SKILL_KEYWORDS[labId]??[]; if(!keys.length) return null;
   let best:T|null=null; let bestScore=0;
   for(const s of skills){
@@ -29,7 +29,7 @@ export function matchSkillForLab<T extends {title_ar?:string|null;slug?:string|n
       else { if(title.includes(k)) score+=3; else if(axis.includes(k)) score+=1; }
     }
     // Never let a generic measurement skill win a chemistry lab via axis text.
-    if(labId.startsWith('chem_') && /(^|[\s،-])(ال)?قياس|وحدات|أبعاد/.test(title)) score=0;
+    if(labId.startsWith('chem_') && /قياس|وحدات|أبعاد/.test(title)) score=0;
     if(score>bestScore){bestScore=score;best=s;}
   }
   return bestScore>=3?best:null;

@@ -187,6 +187,8 @@ export function AppTopNav() {
                 <NavLink
                   key={to}
                   to={to}
+                  end={to === '/labs'}
+                  data-testid={to === '/labs' ? 'main-nav-labs-link' : undefined}
                   className={[
                     'inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669] lg:text-[13px]',
                     isActive
