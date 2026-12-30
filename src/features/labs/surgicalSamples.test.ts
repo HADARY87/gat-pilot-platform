@@ -323,6 +323,14 @@ describe('inline bidi LTR isolation', () => {
     const mean = renderToString(React.createElement(MixedText, { text: 'المتوسط = (٤ + ٦ + ٨ + ١٠ + ١٢) ÷ ٥ = ٨' }));
     expect(mean).toContain('<bdi dir="ltr">(٤ + ٦ + ٨ + ١٠ + ١٢) ÷ ٥ = ٨</bdi>');
   });
+  it('labs list cards render title prompt and scene through MixedText', () => {
+    expect(hubSrc).toContain("import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';");
+    expect(hubSrc).toContain('<MixedText text={sample.titleAr} />');
+    expect(hubSrc).toContain('<MixedText text={sample.predictionPrompt} />');
+    expect(hubSrc).toContain('<MixedText text={sample.scene} />');
+    expect(hubSrc).not.toContain('>{sample.titleAr}</span>');
+    expect(hubSrc).not.toContain('>{sample.scene}</p>');
+  });
   it('reflection lab renders its coordinate prompt LTR-isolated', () => {
     const lab = SURGICAL_SAMPLE_LABS.find((s) => s.id === 'math_reflection')!;
     const html = renderToString(React.createElement(MemoryRouter, null, React.createElement(SurgicalSampleLabView, { lab, onBack: () => {} })));

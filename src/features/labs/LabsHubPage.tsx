@@ -13,7 +13,7 @@ import {
   markLabCompleted,
   readCompletedLabs,
 } from './cleanLabs';
-import { SurgicalSampleLabView } from './SurgicalSampleLabView';
+import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
 
 const SECTION_HEADINGS: ReadonlyArray<{
   section: 'PHYS' | 'MATH' | 'CHEM' | 'BIO' | 'QUANT';
@@ -123,7 +123,7 @@ export const LabsHubPage: React.FC = () => {
                             }`}
                           >
                             <div className="flex w-full items-center justify-between gap-2">
-                              <span className="text-[11px] font-bold text-emerald-700">{sample.titleAr}</span>
+                              <span className="text-[11px] font-bold text-emerald-700"><MixedText text={sample.titleAr} /></span>
                               {isDone ? (
                                 <span
                                   data-testid={`surgical-badge-done-${sample.id}`}
@@ -135,9 +135,9 @@ export const LabsHubPage: React.FC = () => {
                               ) : null}
                             </div>
                             <span className="text-xs font-extrabold text-slate-900 sm:text-sm">
-                              {sample.predictionPrompt}
+                              <MixedText text={sample.predictionPrompt} />
                             </span>
-                            <p className="text-[11px] font-medium text-slate-600">{sample.scene}</p>
+                            <p className="text-[11px] font-medium text-slate-600"><MixedText text={sample.scene} /></p>
                           </button>
                         );
                       })}
