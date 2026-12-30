@@ -68,6 +68,21 @@ export default defineConfig({
     enforceDalIsolation(),
     react(),
     VitePWA({
+      // KILL SWITCH (2026-12-30): the old service worker serves a stale app
+      // shell on cold loads (direct /labs shows the false offline error and
+      // never reaches the new build). selfDestroying replaces /sw.js — same
+      // name/scope, do NOT rename — with a worker that skipWaiting()s, then
+      // on activate unregisters itself, deletes ALL Cache Storage entries,
+      // and reloads its clients from the network. No precache manifest is
+      // generated at all in this mode, so index.html cannot be precached.
+      // injectRegister:false stops fresh clients from registering the
+      // destroyer (which would reload-loop); existing registrations still
+      // update to it via the browser's service-worker update check.
+      // Keep this deployed until every old client has visited at least
+      // once; only then may the PWA be re-enabled (remove selfDestroying +
+      // injectRegister and the kill code in src/App.tsx together).
+      selfDestroying: true,
+      injectRegister: false,
       registerType: 'autoUpdate',
       manifest: false,
       workbox: {
@@ -75,7 +90,10 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/.*/],
+        // Belt-and-braces if the PWA is ever re-enabled: never precache the
+        // app shell (index.html) or the register script.
         globPatterns: ['**/*.{js,css,ico,png,svg,webmanifest,woff2}'],
+        globIgnores: ['**/index.html', '**/registerSW.js'],
         runtimeCaching: [
           {
             // Never serve a cached app shell: a stale index.html points at

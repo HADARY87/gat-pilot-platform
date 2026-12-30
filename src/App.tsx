@@ -10,6 +10,36 @@ import { LandingPage } from './features/landing/LandingPage';
 // deploy/service-worker swap could delete mid-load -> false offline error.
 import { OnboardingRoute, ProtectedRoute, PublicOnlyRoute } from './features/auth/RouteGuards';
 
+/**
+ * KILL SWITCH (2026-12-30): no service worker may survive. The old worker
+ * served a stale app shell on cold loads (direct /labs false offline
+ * error). vite.config.ts now ships a self-destroying /sw.js for clients
+ * trapped on the old build; this is the in-app half for clients that boot
+ * the new build while an old registration/caches still exist. Unregister
+ * every registration and delete every Cache Storage entry. No reload:
+ * this page already came from the network, and reloading could loop.
+ * Auth/session storage (localStorage) is untouched. Remove together with
+ * selfDestroying/injectRegister in vite.config.ts if the PWA returns.
+ */
+async function killServiceWorkerAndCaches(): Promise<void> {
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations();
+    await Promise.all((regs ?? []).map((r) => r.unregister()));
+  } catch {}
+  try {
+    const keys = (await caches?.keys()) ?? [];
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  } catch {}
+}
+
+if (typeof window !== 'undefined') {
+  void killServiceWorkerAndCaches();
+  // Catch any registration a leftover register script creates during load.
+  window.addEventListener('load', () => void killServiceWorkerAndCaches(), {
+    once: true,
+  });
+}
+
 
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({
@@ -18,11 +48,6 @@ const NotFoundPage = lazy(() =>
 );
 
 // Lazy-load non-landing routes & secondary UI to minimize initial FCP/LCP bundle
-const PwaInstallPrompt = lazy(() =>
-  import('./components/ui/PwaInstallPrompt').then((m) => ({
-    default: m.PwaInstallPrompt,
-  }))
-);
 const LoginPage = lazy(() =>
   import('./features/auth/LoginPage').then((m) => ({
     default: m.LoginPage,
@@ -202,9 +227,6 @@ export default function App() {
   return (
     <AuthProvider>
       <AppRoutesWithActiveExam />
-      <Suspense fallback={null}>
-        <PwaInstallPrompt />
-      </Suspense>
     </AuthProvider>
   );
 }
