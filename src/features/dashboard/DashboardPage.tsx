@@ -33,6 +33,7 @@ import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth/AuthContext';
 import { resolveSkillLab } from '../quiz-engine/labs/registry';
+import { matchSkillForLab } from '../labs/labIdentity';
 import { calculateDaysRemaining } from './dailyPlanGenerator';
 
 const AccessCodeRedemptionCard = lazy(() =>
@@ -481,6 +482,18 @@ export function DashboardPage() {
     const params = new URLSearchParams(location.search);
     const urlSkillId = params.get('skill');
     const urlStage = params.get('stage');
+    const urlLabId = params.get('lab');
+    if (!urlSkillId && urlLabId) {
+      const matchedLabSkill = matchSkillForLab(urlLabId, skills);
+      if (matchedLabSkill) {
+        setSelectedSkill((prev) => (prev?.id === matchedLabSkill.id ? prev : matchedLabSkill));
+        setCapsuleInitialStage('foundation');
+        const nextParams = new URLSearchParams(location.search);
+        nextParams.delete('lab'); nextParams.set('skill', matchedLabSkill.id); nextParams.set('stage', 'foundation');
+        navigate({ pathname: location.pathname, search: `?${nextParams.toString()}` }, { replace: true, state: location.state });
+        return;
+      }
+    }
 
     if (urlSkillId) {
       const matched = skills.find((sk) => sk.id === urlSkillId);

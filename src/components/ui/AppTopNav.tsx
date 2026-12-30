@@ -8,6 +8,7 @@ import {
   CalendarClock,
   Clock,
   CreditCard,
+  FlaskConical,
   Gauge,
   LogOut,
   ShieldCheck,
@@ -41,6 +42,12 @@ export const UNIFIED_NAV_ITEMS = [
       path === '/cbt' ||
       path.startsWith('/practice/cbt') ||
       path.startsWith('/practice/sprint'),
+  },
+  {
+    to: '/labs',
+    label: 'المختبرات',
+    icon: FlaskConical,
+    match: (path: string) => path.startsWith('/labs'),
   },
   {
     to: '/mistakes',

@@ -7,6 +7,13 @@ import dashboardSrc from '../dashboard/DashboardPage.tsx?raw';
 import capsuleSrc from '../dashboard/SkillCapsuleJourney.tsx?raw';
 import shortcutSrc from './LabShortcutLink.tsx?raw';
 import appSrc from '../../App.tsx?raw';
+import navSrc from '../../components/ui/AppTopNav.tsx?raw';
+import mobileNavSrc from '../../components/ui/MobileBottomNav.tsx?raw';
+import { expandLabIds, matchSkillForLab, neutralPhAt, phRuleAr } from './labIdentity';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { SurgicalSampleLabView } from './SurgicalSampleLabView';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
   it('keeps total=169, verbal=0, step=0 in registry', () => {
@@ -69,10 +76,34 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
       expect(aa + aaDom + het).toBe(offspring);
     }
     expect(viewSrc).toContain('text-slate-900');
-    expect(viewSrc).toContain('to={`/skills?lab=');
+    expect(viewSrc).toContain('to={`/dashboard?lab=');
     expect(viewSrc).toContain('onComplete?.(lab.id)');
     expect(hubSrc).toContain('onComplete={handleMarkCompleted}');
     expect(viewSrc).toContain('data-testid="ph-temp-slider"');
     expect(viewSrc).toContain('neutralPh');
+  });
+});
+
+describe('clean-close screen behaviour', () => {
+  it('nav contains labs desktop and mobile 4 cols', () => {
+    expect(navSrc).toContain("to: '/labs'"); expect(navSrc).toContain("label: 'المختبرات'");
+    expect(mobileNavSrc).toContain('grid-cols-4');
+  });
+  it('unified completion identity both ways', () => {
+    expect(expandLabIds(['chem_ph'])).toContain('chem_ph_scale');
+    expect(expandLabIds(['chem_ph_scale'])).toContain('chem_ph');
+  });
+  it('capsule matches specific skill and pH rule follows temperature', () => {
+    const skills=[{title_ar:'الأحماض والقواعد',slug:'chem-acids'}];
+    expect(matchSkillForLab('chem_ph',skills)?.slug).toBe('chem-acids');
+    expect(neutralPhAt(25)).toBe(7); expect(neutralPhAt(100)).toBeLessThan(7);
+    expect(phRuleAr(100)).toContain('25°C فقط');
+  });
+  it('renders sample screen with capsule link to dashboard lab route, transfer hidden', () => {
+    const lab=SURGICAL_SAMPLE_LABS.find(s=>s.id==='chem_ph')!;
+    const html=renderToString(React.createElement(MemoryRouter,null,React.createElement(SurgicalSampleLabView,{lab,onBack:()=>{}})));
+    expect(html).toContain('/dashboard?lab=chem_ph');
+    expect(html).toContain('كبسولة المهارة');
+    expect(html).not.toContain('surgical-stage-transfer');
   });
 });

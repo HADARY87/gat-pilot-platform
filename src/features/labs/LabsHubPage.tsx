@@ -31,6 +31,7 @@ import {
   TAHSILI_MATH_LAB_EXTRAS,
   markLabCompleted,
   readCompletedLabs,
+  LABS_PROGRESS_STORAGE_KEY,
 } from './LabChallenges';
 import { LabFormulaLtr, LabInlineText } from './labMathText';
 
@@ -574,6 +575,16 @@ export const LabsHubPage: React.FC = () => {
   const location = useLocation();
   const [completedIds, setCompletedIds] = useState<string[]>(() => readCompletedLabs());
 
+  useEffect(() => {
+    const reread = () => setCompletedIds(readCompletedLabs());
+    reread();
+    const onStorage = (e: StorageEvent) => { if (!e.key || e.key === LABS_PROGRESS_STORAGE_KEY) reread(); };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', reread);
+    window.addEventListener('alsafwa-labs-completed', reread);
+    document.addEventListener('visibilitychange', reread);
+    return () => { window.removeEventListener('storage', onStorage); window.removeEventListener('focus', reread); window.removeEventListener('alsafwa-labs-completed', reread); document.removeEventListener('visibilitychange', reread); };
+  }, [location.pathname]);
   const navState = (location.state as BackNavState | null) ?? null;
   const backLabel = navState?.returnLabel?.trim() || 'العودة إلى الشاشة السابقة';
 

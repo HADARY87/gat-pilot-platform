@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { SurgicalSampleLab } from './surgicalSamples.data';
+import { neutralPhAt, phRuleAr } from './labIdentity';
 import { shuffleOptionsDeterministic } from '../quiz-engine/labs/tahsiliPhysicsLabs';
 
 interface SurgicalSampleLabViewProps {
@@ -97,7 +98,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
       case 'chem_ph': {
         const colors = ['#dc2626', '#ea580c', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea'];
         const fill = colors[Math.min(colors.length - 1, Math.max(0, Math.round(sliderVal) - 1))];
-        const neutralPh = Number((7.0 - (tempC - 25) * 0.0115).toFixed(2));
+        const neutralPh = neutralPhAt(tempC);
         return (
           <div className="space-y-2">
             <svg viewBox="0 0 320 140" className="w-full rounded-xl border border-slate-200 bg-white">
@@ -203,7 +204,8 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
         {lab.scene}
       </h1>
       <Link
-        to={`/skills?lab=${encodeURIComponent(lab.id)}`}
+        to={`/dashboard?lab=${encodeURIComponent(lab.id)}&stage=foundation`}
+        state={{ fromInApp: true, returnTo: `/labs/${encodeURIComponent(lab.id)}`, returnLabel: 'العودة إلى المختبر' }}
         data-testid="surgical-capsule-link"
         className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
       >
@@ -310,7 +312,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
         <div data-testid="surgical-stage-rule" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs">
             <div className="font-extrabold text-emerald-900">4. القاعدة</div>
-            <p className="mt-1 font-bold text-slate-800">{lab.rule}</p>
+            <p className="mt-1 font-bold text-slate-800">{lab.id === 'chem_ph' ? phRuleAr(tempC) : lab.rule}</p>
           </div>
           <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs">
             <div className="font-extrabold text-rose-900">الفخ الشائع</div>
@@ -332,7 +334,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack }: SurgicalSampl
       {showSummary ? (
         <div data-testid="surgical-stage-summary" className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
           <div className="font-extrabold text-slate-900">5. الملخص</div>
-          <p className="font-bold text-slate-800">{lab.summary}</p>
+          <p className="font-bold text-slate-800">{lab.id === 'chem_ph' ? `${phRuleAr(tempC)} الماء المتعادل الساخن ليس حمضياً. ${lab.summary}` : lab.summary}</p>
           {stage === 'summary' ? (
             <button
               type="button"

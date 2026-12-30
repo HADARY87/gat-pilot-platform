@@ -33,14 +33,24 @@ export class AppErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    if (import.meta.env.DEV) {
-      console.error('[AppErrorBoundary]', error, info.componentStack);
-    }
+    console.error('[AppErrorBoundary]', error.message, info.componentStack);
+    try { sessionStorage.setItem('alsafwa_last_error', JSON.stringify({message:error.message,path:location.pathname,at:Date.now()})); } catch {}
+    const chunkError = /loading chunk|failed to fetch dynamically|importing a module script failed|chunkloaderror/i.test(error.message);
+    try {
+      if (chunkError && !sessionStorage.getItem('alsafwa_chunk_recovered')) {
+        sessionStorage.setItem('alsafwa_chunk_recovered','1');
+        void (async()=>{ try{ const regs=await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs??[]).map(r=>r.update())); }catch{} location.reload(); })();
+      }
+    } catch {}
   }
 
   handleRetry = () => {
-    this.setState({ hasError: false, errorMessage: null });
-    window.location.reload();
+    void (async () => {
+      try { sessionStorage.removeItem('alsafwa_chunk_recovered'); } catch {}
+      try { const regs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((regs ?? []).map((r) => r.unregister())); } catch {}
+      try { const keys = await caches?.keys(); await Promise.all((keys ?? []).map((k) => caches.delete(k))); } catch {}
+      window.location.reload();
+    })();
   };
 
   handleGoHome = () => {

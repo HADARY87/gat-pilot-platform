@@ -1,3 +1,4 @@
+import { expandLabIds } from './labIdentity';
 import type { LabControlValues } from '../quiz-engine/labs/types';
 
 export type MathLabCategoryId =
@@ -384,7 +385,7 @@ export function readCompletedLabs(): string[] {
     const raw = window.localStorage.getItem(LABS_PROGRESS_STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    return Array.isArray(parsed) ? expandLabIds(parsed.filter((x): x is string => typeof x === 'string')) : [];
   } catch {
     return [];
   }
@@ -392,11 +393,11 @@ export function readCompletedLabs(): string[] {
 
 export function markLabCompleted(labId: string): string[] {
   const prev = readCompletedLabs();
-  if (prev.includes(labId)) return prev;
-  const next = [...prev, labId];
+  const next = expandLabIds([...prev, labId]);
+  if (next.length === prev.length) return prev;
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.setItem(LABS_PROGRESS_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(LABS_PROGRESS_STORAGE_KEY, JSON.stringify(next)); window.dispatchEvent(new Event('alsafwa-labs-completed'));
     } catch {
       // Ignore storage quota errors
     }
