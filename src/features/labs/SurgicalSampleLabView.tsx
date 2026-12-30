@@ -14,6 +14,29 @@ interface SurgicalSampleLabViewProps {
 
 type Stage = 'predict' | 'scene' | 'check' | 'rule' | 'summary' | 'transfer' | 'complete';
 
+// Inline math inside Arabic text must be LTR-isolated, otherwise the bidi
+// algorithm reorders coordinates "(3, -4)", fractions "3/5" and formulas
+// "f(x) = 2x + 1" when they sit inside an RTL sentence. MixedText splits the
+// string and wraps every math run (coordinate, fraction/equation, Latin
+// formula, signed/decimal number, isotope superscript) in <bdi dir="ltr">,
+// leaving the Arabic around it in normal RTL flow.
+const MATH_RUN = /(\(\s*-?[\d٠-٩]+(?:\.\d+)?\s*,\s*-?[\d٠-٩]+(?:\.\d+)?\s*\)|\([^()\u0600-\u065F\u066A-\u06FF]*[A-Za-z0-9٠-٩][^()\u0600-\u065F\u066A-\u06FF]*\)(?:\s*(?:\/|÷|=|\+|−|-)\s*(?:\([^()\u0600-\u065F\u066A-\u06FF]*\)|-?[A-Za-z0-9٠-٩]+(?:\.\d+)?[²³₂]*))*|-?[\d٠-٩]+[A-Za-z][²³]?(?:\s*(?:=|\+|−|-|×|÷|\/)\s*-?[A-Za-z0-9]+[²³]*)*|[A-Za-z]+(?:\([^()\u0600-\u065F\u066A-\u06FF]*\))?[²³₂]*(?:\s*(?:=|\+|−|-|×|÷|\/)\s*-?[A-Za-z0-9]+(?:\([^()\u0600-\u065F\u066A-\u06FF]*\))?[²³₂]*)*|-?[\d٠-٩]+(?:\.\d+)?(?:\s*(?:\/|÷|×|=|\+|−|-)\s*-?[\d٠-٩]+(?:\.\d+)?[A-Za-z²³٪%]?)+(?:\s[A-Za-z]+)?|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+[A-Za-z]?|-?[\d٠-٩]+(?:\.\d+)?(?:°C|\s?Ω|[٪%])?(?:\s[A-Za-z]+)?)/g;
+
+export function MixedText({ text }: { text: string }) {
+  const parts = text.split(MATH_RUN);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <bdi key={i} dir="ltr">{part}</bdi>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
+
 export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = false }: SurgicalSampleLabViewProps) {
   const [attemptSeed, setAttemptSeed] = useState(1);
   const [stage, setStage] = useState<Stage>('predict');
@@ -314,7 +337,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
             <circle cx={27.5+s*20} cy="121" r="7" fill="#0f172a" stroke="#fff" strokeWidth="2" />
           </svg>
           <label className="block space-y-1 text-xs font-bold text-slate-800">
-            <span className="flex items-center justify-between"><span>درجة الحرارة، وتغيّر نقطة التعادل</span><bdi dir="ltr" className="font-mono text-emerald-800">{tempC}°C — التعادل {neutralPh}</bdi></span>
+            <span className="flex items-center justify-between"><span>درجة الحرارة، وتغيّر نقطة التعادل</span><span className="font-mono text-emerald-800"><MixedText text={`${tempC}°C — التعادل ${neutralPh}`} /></span></span>
             <input type="range" data-testid="ph-temp-slider" dir="ltr" min={0} max={100} step={5} value={tempC} onChange={(e)=>{const val=Number(e.target.value);setTempC(val);setVisited((prev)=>(prev.includes(`t:${val}`)?prev:[...prev,`t:${val}`]));}} className="h-6 w-full cursor-pointer accent-emerald-600" />
           </label>
         </div>);
@@ -463,7 +486,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       </div>
 
       <h1 data-testid="surgical-lab-title" className="text-base font-black text-slate-900 sm:text-lg">
-        {lab.scene}
+        <MixedText text={lab.scene} />
       </h1>
       <Link
         to={`/dashboard?lab=${encodeURIComponent(lab.id)}&track=${lab.section === 'QUANT' ? 'gat' : 'tahsili'}&stage=foundation`}
@@ -477,7 +500,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {/* Stage 1: Prediction ONLY visible initially */}
       <div data-testid="surgical-stage-prediction" className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
         <div className="text-xs font-extrabold text-amber-900">1. التوقع</div>
-        <p className="text-sm font-black text-slate-900"><bdi dir="rtl">{lab.predictionPrompt}</bdi></p>
+        <p className="text-sm font-black text-slate-900"><MixedText text={lab.predictionPrompt} /></p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {predShuffled.options.map((opt) => (
             <button
@@ -494,7 +517,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
                   : 'border-amber-300 bg-white text-slate-900 hover:border-amber-500'
               }`}
             >
-              <bdi dir={/[\u0600-\u06FF]/.test(opt) ? 'rtl' : 'ltr'}>{opt}</bdi>
+              <MixedText text={opt} />
             </button>
           ))}
         </div>
@@ -517,7 +540,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
           ) : null}
           <label className="block space-y-1.5">
             <span className="flex items-center justify-between text-xs font-bold text-slate-800">
-              <span>{lab.sliderLabel}</span>
+              <span><MixedText text={lab.sliderLabel} /></span>
               <bdi dir="ltr" className="rounded bg-white px-2 py-0.5 font-mono text-emerald-800">{lab.section==='QUANT'?ar(sliderVal):sliderVal}</bdi>
             </span>
             <input
@@ -540,8 +563,8 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
               <input type="range" min={-4} max={4} step={1} value={extraVal} dir="ltr" onChange={(e)=>{const val=Number(e.target.value);setExtraVal(val);setVisited((prev)=>(prev.includes(`y:${val}`)?prev:[...prev,`y:${val}`]));}} className="h-7 w-full cursor-pointer accent-emerald-600" />
             </label>
           ) : null}
-          <p role="status" className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-extrabold text-emerald-950"><bdi dir="rtl">{readout}</bdi></p>
-          <p className="text-xs font-semibold text-slate-600">{captionDyn}</p>
+          <p role="status" className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-extrabold text-emerald-950"><MixedText text={readout} /></p>
+          <p className="text-xs font-semibold text-slate-600"><MixedText text={captionDyn} /></p>
           {stage === 'scene' && !explored ? (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">استكشف أولًا: حرّك المنزلق إلى ٣ قيم مختلفة على الأقل قبل التحقق (جرّبت {visited.length} من ٣).</p>
           ) : null}
@@ -561,7 +584,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {showCheck ? (
         <div data-testid="surgical-stage-check" className="space-y-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5">
           <div className="text-xs font-extrabold text-sky-900">3. التحقق</div>
-          <p className="text-sm font-black text-slate-900"><bdi dir="rtl">{checkPromptDyn}</bdi></p>
+          <p className="text-sm font-black text-slate-900"><MixedText text={checkPromptDyn} /></p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {checkShuffled.options.map((opt) => (
               <button
@@ -582,13 +605,13 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
                     : 'border-sky-200 bg-white text-slate-800 hover:border-sky-400'
                 }`}
               >
-                <bdi dir={/[\u0600-\u06FF]/.test(opt) ? 'rtl' : 'ltr'}>{opt}</bdi>
+                <MixedText text={opt} />
               </button>
             ))}
           </div>
           {checkPick !== null ? (
             <p role="status" className={`rounded-lg px-3 py-2 text-xs font-bold ${checkCorrect ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-50 text-rose-900'}`}>
-              {checkCorrect ? `إجابة صحيحة. ${lab.rule}` : 'إجابة غير صحيحة. راجع قراءة المشهد والقيم المعروضة، ثم جرّب مرة أخرى — الخيارات ما زالت مفتوحة.'}
+              <MixedText text={checkCorrect ? `إجابة صحيحة. ${lab.rule}` : 'إجابة غير صحيحة. راجع قراءة المشهد والقيم المعروضة، ثم جرّب مرة أخرى — الخيارات ما زالت مفتوحة.'} />
             </p>
           ) : null}
         </div>
@@ -599,11 +622,11 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
         <div data-testid="surgical-stage-rule" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs">
             <div className="font-extrabold text-emerald-900">4. القاعدة</div>
-            <p className="mt-1 font-bold text-slate-800">{lab.id === 'chem_ph' ? phRuleAr(tempC) : lab.rule}</p>
+            <p className="mt-1 font-bold text-slate-800"><MixedText text={lab.id === 'chem_ph' ? phRuleAr(tempC) : lab.rule} /></p>
           </div>
           <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs">
             <div className="font-extrabold text-rose-900">الفخ الشائع</div>
-            <p className="mt-1 font-bold text-slate-800">{lab.trap}</p>
+            <p className="mt-1 font-bold text-slate-800"><MixedText text={lab.trap} /></p>
           </div>
           {stage === 'rule' ? (
             <button
@@ -621,7 +644,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {showSummary ? (
         <div data-testid="surgical-stage-summary" className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
           <div className="font-extrabold text-slate-900">5. الملخص</div>
-          <p className="font-bold text-slate-800">{lab.id === 'chem_ph' ? `${phRuleAr(tempC)} الماء المتعادل الساخن ليس حمضياً. ${lab.summary}` : lab.summary}</p>
+          <p className="font-bold text-slate-800"><MixedText text={lab.id === 'chem_ph' ? `${phRuleAr(tempC)} الماء المتعادل الساخن ليس حمضياً. ${lab.summary}` : lab.summary} /></p>
           {stage === 'summary' ? (
             <button
               type="button"
@@ -638,7 +661,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
       {showTransfer ? (
         <div data-testid="surgical-stage-transfer" className="space-y-2 rounded-2xl border border-violet-200 bg-violet-50/60 p-3.5">
           <div className="text-xs font-extrabold text-violet-900">6. سؤال الانتقال</div>
-          <p className="text-sm font-black text-slate-900"><bdi dir="rtl">{lab.transferPrompt}</bdi></p>
+          <p className="text-sm font-black text-slate-900"><MixedText text={lab.transferPrompt} /></p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {transferShuffled.options.map((opt) => (
               <button
@@ -659,13 +682,13 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
                     : 'border-violet-200 bg-white text-slate-800'
                 }`}
               >
-                <bdi dir={/[\u0600-\u06FF]/.test(opt) ? 'rtl' : 'ltr'}>{opt}</bdi>
+                <MixedText text={opt} />
               </button>
             ))}
           </div>
           {transferPick !== null ? (
             <p role="status" className={`rounded-lg px-3 py-2 text-xs font-bold ${transferPick === lab.transferCorrect ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-50 text-rose-900'}`}>
-              {transferPick === lab.transferCorrect ? `إجابة صحيحة. ${lab.id === 'math_limits' ? 'حلّل البسط: (x² − 9) / (x − 3) تساوي x + 3 عدا عند x = 3، وعند الاقتراب من 3 تقترب القيمة من 6، فالنهاية 6.' : lab.id === 'chem_ph' ? 'الفرق بين درجتي الليمون 2 والخل 3 درجة واحدة، وكل درجة عشرة أضعاف، فتركيز أيونات الهيدروجين في الليمون أكبر عشر مرات.' : lab.summary}` : 'إجابة غير صحيحة. طبّق القاعدة نفسها على الموقف الجديد وجرّب مرة أخرى.'}
+              <MixedText text={transferPick === lab.transferCorrect ? `إجابة صحيحة. ${lab.id === 'math_limits' ? 'حلّل البسط: (x² − 9) / (x − 3) تساوي x + 3 عدا عند x = 3، وعند الاقتراب من 3 تقترب القيمة من 6، فالنهاية 6.' : lab.id === 'chem_ph' ? 'الفرق بين درجتي الليمون 2 والخل 3 درجة واحدة، وكل درجة عشرة أضعاف، فتركيز أيونات الهيدروجين في الليمون أكبر عشر مرات.' : lab.summary}` : 'إجابة غير صحيحة. طبّق القاعدة نفسها على الموقف الجديد وجرّب مرة أخرى.'} />
             </p>
           ) : null}
         </div>

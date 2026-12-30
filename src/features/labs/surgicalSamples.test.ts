@@ -13,7 +13,7 @@ import { classifyPh, matchSkillForLab, neutralPhAt, phRuleAr } from './labIdenti
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { SurgicalSampleLabView } from './SurgicalSampleLabView';
+import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
@@ -297,10 +297,36 @@ describe('batch1 defect regression', () => {
     expect(viewSrc).toContain('const w=s*16');
   });
   it('arabic options are rtl and exact skill titles win coverage', () => {
-    expect(viewSrc).toContain("[\\u0600-\\u06FF]");
+    expect(viewSrc).toContain('<MixedText text={opt} />');
     expect(resolveSkillLab({track:'tahsili',skillTitle:'النقل الخلوي والتمثيل الضوئي'})?.id).toBe('bio_osmosis');
     expect(resolveSkillLab({track:'tahsili',skillTitle:'الدوال الأسية واللوغاريتمية'})).toBeNull();
     expect(resolveSkillLab({track:'tahsili',skillTitle:'قوانين الغازات والغاز المثالي'})?.id).toBe('chem_gas');
     expect(resolveSkillLab({track:'gat',skillTitle:'المتوسط والوسيط والمنوال والمدى'})?.id).toBe('quant_mean');
+  });
+});
+
+describe('inline bidi LTR isolation', () => {
+  it('isolates coordinates and fractions inside Arabic text', () => {
+    const coord = renderToString(React.createElement(MixedText, { text: 'ما صورة النقطة (3, 4) بالانعكاس حول محور x؟' }));
+    expect(coord).toContain('<bdi dir="ltr">(3, 4)</bdi>');
+    expect(coord).toContain('<bdi dir="ltr">x</bdi>');
+    const frac = renderToString(React.createElement(MixedText, { text: 'النسبة 3/5 من المجموع والكسر ٣/٥ أيضًا' }));
+    expect(frac).toContain('<bdi dir="ltr">3/5</bdi>');
+    expect(frac).toContain('<bdi dir="ltr">٣/٥</bdi>');
+  });
+  it('isolates formulas and parenthesised equations as one LTR run', () => {
+    const f = renderToString(React.createElement(MixedText, { text: 'إذا كانت f(x) = 2x + 1، فما قيمة f(4)؟' }));
+    expect(f).toContain('<bdi dir="ltr">f(x) = 2x + 1</bdi>');
+    expect(f).toContain('<bdi dir="ltr">f(4)</bdi>');
+    const lim = renderToString(React.createElement(MixedText, { text: 'حلّل: (x² − 9) / (x − 3) تساوي x + 3' }));
+    expect(lim).toContain('<bdi dir="ltr">(x² − 9) / (x − 3)</bdi>');
+    const mean = renderToString(React.createElement(MixedText, { text: 'المتوسط = (٤ + ٦ + ٨ + ١٠ + ١٢) ÷ ٥ = ٨' }));
+    expect(mean).toContain('<bdi dir="ltr">(٤ + ٦ + ٨ + ١٠ + ١٢) ÷ ٥ = ٨</bdi>');
+  });
+  it('reflection lab renders its coordinate prompt LTR-isolated', () => {
+    const lab = SURGICAL_SAMPLE_LABS.find((s) => s.id === 'math_reflection')!;
+    const html = renderToString(React.createElement(MemoryRouter, null, React.createElement(SurgicalSampleLabView, { lab, onBack: () => {} })));
+    expect(html).toContain('<bdi dir="ltr">(3, 4)</bdi>');
+    expect(html).toContain('<bdi dir="ltr">(3, -4)</bdi>');
   });
 });
