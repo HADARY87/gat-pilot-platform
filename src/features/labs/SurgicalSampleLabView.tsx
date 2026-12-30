@@ -399,7 +399,7 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
         {lab.scene}
       </h1>
       <Link
-        to={`/dashboard?lab=${encodeURIComponent(lab.id)}&stage=foundation`}
+        to={`/dashboard?lab=${encodeURIComponent(lab.id)}&track=${lab.section === 'QUANT' ? 'gat' : 'tahsili'}&stage=foundation`}
         state={{ fromInApp: true, returnTo: `/labs/${encodeURIComponent(lab.id)}`, returnLabel: 'العودة إلى المختبر' }}
         data-testid="surgical-capsule-link"
         className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 underline hover:text-emerald-950"

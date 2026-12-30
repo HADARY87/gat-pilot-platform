@@ -56,6 +56,12 @@ export const LabsHubPage: React.FC = () => {
     goBackOneStep(navigate, location, getDeepLinkParent(location.pathname));
   }
 
+  // Inside a lab, back always returns to the labs list — never to whatever
+  // screen (dashboard/capsule) happened to precede it in history.
+  function handleBackToLabsList() {
+    navigate('/labs');
+  }
+
   return (
     <div dir="rtl" className="text-slate-900">
       <main className="mx-auto max-w-5xl px-3 pb-24 pt-3 sm:px-5 sm:pb-8 sm:pt-6">
@@ -65,7 +71,7 @@ export const LabsHubPage: React.FC = () => {
             lab={activeLab}
             completed={completedIds.includes(activeLab.id)}
             onComplete={handleMarkCompleted}
-            onBack={handleBackToPrevious}
+            onBack={handleBackToLabsList}
           />
         ) : !labId || labId.trim().toLowerCase() === 'labs' ? (
           <section className="space-y-5">

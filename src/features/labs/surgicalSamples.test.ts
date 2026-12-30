@@ -123,7 +123,7 @@ describe('clean-close screen behaviour', () => {
   it('renders sample screen with capsule link to dashboard lab route, transfer hidden', () => {
     const lab=SURGICAL_SAMPLE_LABS.find(s=>s.id==='chem_ph')!;
     const html=renderToString(React.createElement(MemoryRouter,null,React.createElement(SurgicalSampleLabView,{lab,onBack:()=>{}})));
-    expect(html).toContain('/dashboard?lab=chem_ph');
+    expect(html).toContain('/dashboard?lab=chem_ph&amp;track=tahsili');
     expect(html).toContain('كبسولة المهارة');
     expect(html).not.toContain('surgical-stage-transfer');
   });
@@ -247,5 +247,23 @@ describe('final audit regression', () => {
     expect(viewSrc).toContain('bubblePos.slice(0,rate)');
     expect(viewSrc).toContain('pxPerRiyal');
     expect(viewSrc).toContain('مركز السيارة بعد ساعة');
+  });
+});
+
+describe('lab capsule track switch and lab back', () => {
+  it('capsule link carries gat for QUANT and tahsili otherwise', () => {
+    expect(viewSrc).toContain("lab.section === 'QUANT' ? 'gat' : 'tahsili'");
+    const quant = SURGICAL_SAMPLE_LABS.find((s) => s.id === 'quant_percent')!;
+    const html = renderToString(React.createElement(MemoryRouter, null, React.createElement(SurgicalSampleLabView, { lab: quant, onBack: () => {} })));
+    expect(html).toContain('/dashboard?lab=quant_percent&amp;track=gat');
+  });
+  it('dashboard auto-switches active exam to the lab track before matching', () => {
+    expect(dashboardSrc).toContain('findCleanLab(urlLabId)');
+    expect(dashboardSrc).toContain('setActiveExam(targetExam)');
+    expect(dashboardSrc).toContain("nextParams.delete('track')");
+  });
+  it('lab back returns to the labs list', () => {
+    expect(hubSrc).toContain('onBack={handleBackToLabsList}');
+    expect(hubSrc).toContain("navigate('/labs')");
   });
 });

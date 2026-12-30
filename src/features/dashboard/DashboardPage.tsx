@@ -32,7 +32,7 @@ import { formatStudentDisplayName } from '../../lib/privacy';
 import { buildUnifiedStepSections } from '../../lib/stepSections';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth/AuthContext';
-import { resolveSkillLab } from '../labs/cleanLabs';
+import { findCleanLab, resolveSkillLab } from '../labs/cleanLabs';
 import { matchSkillForLab } from '../labs/labIdentity';
 import { calculateDaysRemaining } from './dailyPlanGenerator';
 
@@ -300,7 +300,7 @@ export function DashboardPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, hasActiveSubscription } = useAuth();
-  const { activeExam, isLoading: examsLoading } = useActiveExam();
+  const { exams, activeExam, setActiveExam, isLoading: examsLoading } = useActiveExam();
 
   const examSlugKey = (activeExam?.slug ?? 'default').toLowerCase();
   const dashboardViewKey = `dashboard_view:${examSlugKey}`;
@@ -478,18 +478,31 @@ export function DashboardPage() {
 
   // Sync selectedSkill & stage directly from URL search params so Browser Back and In-App Back are identical
   useEffect(() => {
-    if (skills.length === 0) return;
     const params = new URLSearchParams(location.search);
     const urlSkillId = params.get('skill');
     const urlStage = params.get('stage');
     const urlLabId = params.get('lab');
+    // Lab capsule links carry their track (QUANT labs are GAT, the rest
+    // Tahsili). Switch the active exam first, otherwise the lab is matched
+    // against the wrong track's skills and the capsule never opens.
+    const labTrack = findCleanLab(urlLabId)?.section === 'QUANT' ? 'gat' : urlLabId ? 'tahsili' : null;
+    const urlTrack = params.get('track')?.toLowerCase();
+    const desiredTrack = urlTrack === 'gat' || urlTrack === 'tahsili' ? urlTrack : labTrack;
+    if (desiredTrack && examSlugLower && examSlugLower !== desiredTrack) {
+      const targetExam = exams.find((e) => e.slug.toLowerCase() === desiredTrack);
+      if (targetExam) {
+        setActiveExam(targetExam);
+        return;
+      }
+    }
+    if (skills.length === 0) return;
     if (!urlSkillId && urlLabId) {
       const matchedLabSkill = matchSkillForLab(urlLabId, skills);
       if (matchedLabSkill) {
         setSelectedSkill((prev) => (prev?.id === matchedLabSkill.id ? prev : matchedLabSkill));
         setCapsuleInitialStage('foundation');
         const nextParams = new URLSearchParams(location.search);
-        nextParams.delete('lab'); nextParams.set('skill', matchedLabSkill.id); nextParams.set('stage', 'foundation');
+        nextParams.delete('lab'); nextParams.delete('track'); nextParams.set('skill', matchedLabSkill.id); nextParams.set('stage', 'foundation');
         navigate({ pathname: location.pathname, search: `?${nextParams.toString()}` }, { replace: true, state: location.state });
         return;
       }
@@ -540,7 +553,7 @@ export function DashboardPage() {
       }
       scheduleScrollRestore(readNavScroll(dashboardScrollKey));
     }
-  }, [location.pathname, location.search, location.state, navigate, skills, dashboardScrollKey, dashboardViewKey]);
+  }, [location.pathname, location.search, location.state, navigate, skills, dashboardScrollKey, dashboardViewKey, exams, examSlugLower, setActiveExam]);
 
   useEffect(() => {
     prevSkillIdRef.current = selectedSkill?.id ?? null;
