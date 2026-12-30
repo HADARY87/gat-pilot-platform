@@ -205,9 +205,6 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
           <text x={px+runPx/2} y={py+15} textAnchor="middle" fontSize="10" fontWeight="800" fill="#991b1b" style={L}>0.25</text>
           <text x={px+runPx+6} y={py-risePx/2+4} fontSize="10" fontWeight="800" fill="#991b1b" style={L}>{fmt(s/2)}</text>
           <circle cx={px} cy={py} r="6" fill="#dc2626" />
-          <rect x="66" y="14" width="112" height="24" rx="6" fill="#ffffff" fillOpacity="0.92" />
-          <text x="122" y="30" textAnchor="middle" fontSize="12" fontWeight="800" fill="#0f172a" style={L}>{`y = x² , x = ${s}`}</text>
-          <text x="122" y="52" textAnchor="middle" fontSize="10" fontWeight="700" fill="#991b1b">الميل = الارتفاع ÷ التقدم</text>
         </svg>);
       }
       case 'math_reflection': {
@@ -448,6 +445,9 @@ export function SurgicalSampleLabView({ lab, onComplete, onBack, completed = fal
         <div data-testid="surgical-stage-scene" className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5">
           <div className="text-xs font-extrabold text-slate-800">2. المشهد التفاعلي</div>
           {renderSceneSvg()}
+          {lab.id === 'math_derivative' ? (
+            <p className="text-center text-xs font-extrabold text-slate-800"><bdi dir="ltr">y = x² , x = {sliderVal}</bdi>{' — الميل = الارتفاع ÷ التقدم'}</p>
+          ) : null}
           <label className="block space-y-1.5">
             <span className="flex items-center justify-between text-xs font-bold text-slate-800">
               <span>{lab.sliderLabel}</span>
