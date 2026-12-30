@@ -65,7 +65,7 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(viewSrc).toContain('data-testid="surgical-capsule-link"');
     expect(hubSrc).toContain('surgical-badge-done-');
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'phys_projectile')?.step).toBe(5);
-    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'bio_punnett')?.step).toBe(4);
+    expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'bio_punnett')?.step).toBe(1);
     expect(SURGICAL_SAMPLE_LABS.find((s) => s.id === 'chem_ph')?.step).toBe(0.5);
   });
 
@@ -206,5 +206,26 @@ describe('third audit regression', () => {
   it('counts explained and previous completion distinct from fresh attempt', () => {
     expect(hubSrc).toContain('لا تُضاف إلى العدد الكلي');
     expect(viewSrc).toContain('أكملته سابقًا — هذه محاولة جديدة');
+  });
+});
+
+describe('final audit regression', () => {
+  it('lab state resets per lab so exploration gates are consistent', () => {
+    expect(hubSrc).toContain('key={activeSurgicalLab.id}');
+    expect(viewSrc).toContain('`y:${val}`'); expect(viewSrc).toContain('`t:${val}`');
+  });
+  it('limits slider can never equal 1 and reflection x reaches negative', () => {
+    const lim = SURGICAL_SAMPLE_LABS.find(s=>s.id==='math_limits')!;
+    for (let x=lim.min; x<=lim.max+1e-9; x+=lim.step) expect(Math.abs(x-1)).toBeGreaterThan(0.05);
+    expect(SURGICAL_SAMPLE_LABS.find(s=>s.id==='math_reflection')!.min).toBeLessThan(0);
+    expect(SURGICAL_SAMPLE_LABS.find(s=>s.id==='bio_punnett')!.step).toBe(1);
+  });
+  it('no leaked hit angles, centred pH marker, superscript isotopes, exact bubbles', () => {
+    expect(viewSrc).not.toContain('قابل للبلوغ عند');
+    expect(viewSrc).toContain('27.5+s*20');
+    expect(viewSrc).toContain('sup(6+s)');
+    expect(viewSrc).toContain('bubblePos.slice(0,rate)');
+    expect(viewSrc).toContain('pxPerRiyal');
+    expect(viewSrc).toContain('مركز السيارة بعد ساعة');
   });
 });

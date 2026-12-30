@@ -616,6 +616,7 @@ export const LabsHubPage: React.FC = () => {
       <main className="mx-auto max-w-5xl px-3 pb-24 pt-3 sm:px-5 sm:pb-8 sm:pt-6">
         {activeSurgicalLab ? (
           <SurgicalSampleLabView
+            key={activeSurgicalLab.id}
             lab={activeSurgicalLab}
             completed={completedIds.includes(activeSurgicalLab.id)}
             onComplete={handleMarkCompleted}
