@@ -31,44 +31,51 @@ jobs:
           cache: "npm"
           cache-dependency-path: video-factory/package-lock.json
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
       - name: Install system media & Arabic font dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-noto-core fonts-noto-extra
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra
 
       - name: Install Node dependencies
         working-directory: video-factory
         run: npm ci
 
-      - name: Install Manim (if scripts require it)
-        run: |
-          python -m pip install --upgrade pip
-          pip install manim
-
-      - name: Render lesson sample
+      - name: Render & normalize lesson sample
         working-directory: video-factory
         env:
           LESSON_ID: ${{ inputs.lesson_id }}
           SCALE: ${{ inputs.scale }}
           CRF: ${{ inputs.crf }}
         run: |
-          ls -la
-          if [ -f "scripts/factory-render.sh" ]; then
-            chmod +x scripts/factory-render.sh
-            ./scripts/factory-render.sh "$LESSON_ID" "$SCALE" "$CRF"
+          mkdir -p out
+          RAW_MP4="out/${LESSON_ID}.raw.mp4"
+          FINAL_MP4="out/${LESSON_ID}.mp4"
+          AUDIO_SRC="public/audio/${LESSON_ID}.mp3"
+
+          npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
+            --props="./lessons/${LESSON_ID}.json" \
+            --scale="$SCALE" \
+            --crf="$CRF" \
+            --image-format=jpeg \
+            --jpeg-quality=90 \
+            --concurrency=2
+
+          if [ -f "$AUDIO_SRC" ]; then
+            ffmpeg -y -i "$RAW_MP4" -i "$AUDIO_SRC" \
+              -map 0:v:0 -map 1:a:0 \
+              -c:v copy \
+              -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
+              -c:a aac -b:a 128k \
+              "$FINAL_MP4"
           else
-            npx remotion render src/engine-index.tsx WhiteboardLesson "out/${LESSON_ID}.mp4" \
-              --props="./lessons/${LESSON_ID}.json" \
-              --scale="$SCALE" \
-              --crf="$CRF" \
-              --image-format=jpeg \
-              --jpeg-quality=90
+            ffmpeg -y -i "$RAW_MP4" \
+              -c:v copy \
+              -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
+              -c:a aac -b:a 128k \
+              "$FINAL_MP4"
           fi
+
+          ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$FINAL_MP4"
 
       - name: Upload rendered MP4 artifact
         uses: actions/upload-artifact@v4
