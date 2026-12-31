@@ -1,0 +1,156 @@
+{
+    "id":  "06-phys-photoelectric",
+    "track":  "physics",
+    "theme":  {
+                  "bg":  "#F8FAFC",
+                  "secondary":  "#1D4ED8",
+                  "primary":  "#6D28D9",
+                  "dark":  "#0F172A"
+              },
+    "durationInSeconds":  161.592,
+    "audioFile":  "audio/06-phys-photoelectric.mp3",
+    "stations":  [
+                     {
+                         "start":  0,
+                         "title":  "التأثير الكهروضوئي ومعادلة أينشتاين",
+                         "type":  "visual",
+                         "introVideo":  "intros/06-phys-photoelectric.mp4",
+                         "visualId":  "photoelectric",
+                         "visualMath":  "E_photon = Φ + KE_max",
+                         "visualCaption":  "التردد يقرر الانبعاث والطاقة، والشدة تقرر عدد الإلكترونات فقط"
+                     },
+                     {
+                         "start":  37.0,
+                         "title":  "طاقة الفوتون وتردد العتبة",
+                         "type":  "cards",
+                         "items":  [
+                                       {
+                                           "label":  "حساب KE_max (5 eV و2 eV)",
+                                           "math":  "KE_max = 5 - 2 = 3 eV",
+                                           "desc":  "فوتون 5 eV يطرح منه Φ = 2 eV",
+                                           "start":  37.5
+                                       },
+                                       {
+                                           "label":  "تحت تردد العتبة",
+                                           "math":  "E = 1.5 eV \u003c Φ = 2 eV =\u003e 0",
+                                           "desc":  "لا انبعاث حتى لو ضاعفت الشدة 10 مرات",
+                                           "start":  56
+                                       },
+                                       {
+                                           "label":  "رفع التردد (7 eV)",
+                                           "math":  "KE_max = 7 - 2 = 5 eV",
+                                           "desc":  "زيادة الطاقة الساقطة بـ 2 eV ترفع KE_max بـ 2 eV",
+                                           "start":  70
+                                       }
+                                   ]
+                     },
+                     {
+                         "start":  83.0,
+                         "title":  "معادلة أينشتاين الكهروضوئية",
+                         "type":  "steps",
+                         "items":  [
+                                       {
+                                           "label":  "قارن E مع Φ",
+                                           "badge":  "1",
+                                           "desc":  "مثال: 5 eV \u003e 2 eV إذن يحدث انبعاث",
+                                           "start":  84
+                                       },
+                                       {
+                                           "label":  "احسب KE_max",
+                                           "badge":  "2",
+                                           "desc":  "5 - 2 = 3 eV",
+                                           "start":  90
+                                       },
+                                       {
+                                           "label":  "احسب جهد الإيقاف",
+                                           "badge":  "3",
+                                           "desc":  "V_stop = 3 V عند الإلكترون فولت",
+                                           "start":  98
+                                       }
+                                   ]
+                     },
+                     {
+                         "start":  106.0,
+                         "title":  "أثر الشدة الضوئية",
+                         "type":  "traps",
+                         "items":  [
+                                       {
+                                           "label":  "رفع الشدة بدل التردد",
+                                           "wrongMath":  "2× شدة عند 1.5 eV =\u003e انبعاث",
+                                           "correctText":  "الشدة لا تعوّض نقص التردد عن f0",
+                                           "start":  106.5
+                                       },
+                                       {
+                                           "label":  "تأثير الشدة على KE_max",
+                                           "wrongMath":  "2× شدة =\u003e 2× KE_max",
+                                           "correctText":  "الشدة تزيد عدد الإلكترونات (التيار) فقط",
+                                           "start":  120
+                                       }
+                                   ]
+                     },
+                     {
+                         "start":  133.0,
+                         "title":  "قراءة المنحنيات البيانية",
+                         "type":  "quiz",
+                         "quiz":  {
+                                      "answerStart":  140,
+                                      "answerMath":  "KE_max = 3 eV",
+                                      "noteText":  "الباقي 3 eV يتحول إلى طاقة حركية عظمى",
+                                      "questionTitle":  "فوتون 5 eV ودالة شغل 2 eV: ما KE_max؟",
+                                      "questionStart":  133,
+                                      "questionMath":  "KE_max = 5 - 2 = ?",
+                                      "noteStart":  142
+                                  }
+                     },
+                     {
+                         "start":  148.0,
+                         "title":  "اختبار سريع: فخ الشدة والتردد",
+                         "type":  "takeaway",
+                         "takeaway":  {
+                                          "heroStart":  148.5,
+                                          "heroTitle":  "KE_max = 5 - 2 = 3 eV",
+                                          "heroSub":  "الشدة تزيد العدد فقط  |  التردد يرفع KE_max",
+                                          "pillars":  [
+                                                          {
+                                                              "start":  150,
+                                                              "text":  "E = 5 eV"
+                                                          },
+                                                          {
+                                                              "start":  152,
+                                                              "text":  "Φ = 2 eV"
+                                                          },
+                                                          {
+                                                              "start":  154,
+                                                              "text":  "KE = 3 eV"
+                                                          }
+                                                      ]
+                                      }
+                     }
+                 ],
+    "summary":  [
+                    {
+                        "text":  "E = 5 eV ، Φ = 2 eV =\u003e KE_max = 3 eV",
+                        "t":  0
+                    },
+                    {
+                        "text":  "إذا f \u003c f0: KE_max = 0 مهما زادت الشدة",
+                        "t":  37
+                    },
+                    {
+                        "text":  "رفع التردد من 5 eV إلى 7 eV =\u003e KE_max = 5 eV",
+                        "t":  83
+                    },
+                    {
+                        "text":  "مضاعفة الشدة =\u003e مضاعفة التيار فقط",
+                        "t":  106
+                    },
+                    {
+                        "text":  "V_stop = KE_max / e = 3 V",
+                        "t":  133
+                    },
+                    {
+                        "text":  "القاعدة: f يقرر KE_max والشدة تزيد I",
+                        "t":  148
+                    }
+                ]
+}

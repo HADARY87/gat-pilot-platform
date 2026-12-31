@@ -1,0 +1,78 @@
+name: Render Video Factory Sample
+
+on:
+  workflow_dispatch:
+    inputs:
+      lesson_id:
+        description: "Lesson ID"
+        required: true
+        default: "04-phys-newton"
+      scale:
+        description: "Remotion scale (0.5, 0.75, 1.0)"
+        required: true
+        default: "0.75"
+      crf:
+        description: "FFmpeg CRF (lower = higher quality)"
+        required: true
+        default: "24"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: video-factory/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system media & Arabic font dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config fonts-noto-core fonts-noto-extra
+
+      - name: Install Node dependencies
+        working-directory: video-factory
+        run: npm ci
+
+      - name: Install Manim (if scripts require it)
+        run: |
+          python -m pip install --upgrade pip
+          pip install manim
+
+      - name: Render lesson sample
+        working-directory: video-factory
+        env:
+          LESSON_ID: ${{ inputs.lesson_id }}
+          SCALE: ${{ inputs.scale }}
+          CRF: ${{ inputs.crf }}
+        run: |
+          ls -la
+          if [ -f "scripts/factory-render.sh" ]; then
+            chmod +x scripts/factory-render.sh
+            ./scripts/factory-render.sh "$LESSON_ID" "$SCALE" "$CRF"
+          else
+            npx remotion render src/engine-index.tsx WhiteboardLesson "out/${LESSON_ID}.mp4" \
+              --props="./lessons/${LESSON_ID}.json" \
+              --scale="$SCALE" \
+              --crf="$CRF" \
+              --image-format=jpeg \
+              --jpeg-quality=90
+          fi
+
+      - name: Upload rendered MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-${{ inputs.lesson_id }}
+          path: video-factory/out/${{ inputs.lesson_id }}.mp4
+          retention-days: 7

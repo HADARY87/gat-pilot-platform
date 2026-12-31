@@ -1,0 +1,102 @@
+{
+  "tahsili-math": {
+    "track": "tahsili",
+    "primary": "#2563EB",
+    "secondary": "#3B82F6",
+    "dark": "#1D4ED8",
+    "lightBg": "#EFF6FF",
+    "border": "#93C5FD",
+    "gradient": "linear-gradient(135deg, #2563EB 0%, #60A5FA 100%)",
+    "barGradient": "linear-gradient(270deg, #2563EB 0%, #93C5FD 100%)"
+  },
+  "tahsili-physics": {
+    "track": "tahsili",
+    "primary": "#0284C7",
+    "secondary": "#0EA5E9",
+    "dark": "#0369A1",
+    "lightBg": "#F0F9FF",
+    "border": "#7DD3FC",
+    "gradient": "linear-gradient(135deg, #0284C7 0%, #38BDF8 100%)",
+    "barGradient": "linear-gradient(270deg, #0284C7 0%, #7DD3FC 100%)"
+  },
+  "tahsili-chemistry": {
+    "track": "tahsili",
+    "primary": "#0891B2",
+    "secondary": "#06B6D4",
+    "dark": "#0E7490",
+    "lightBg": "#ECFEFF",
+    "border": "#67E8F9",
+    "gradient": "linear-gradient(135deg, #0891B2 0%, #22D3EE 100%)",
+    "barGradient": "linear-gradient(270deg, #0891B2 0%, #67E8F9 100%)"
+  },
+  "tahsili-biology": {
+    "track": "tahsili",
+    "primary": "#0D9488",
+    "secondary": "#14B8A6",
+    "dark": "#0F766E",
+    "lightBg": "#F0FDFA",
+    "border": "#5EEAD4",
+    "gradient": "linear-gradient(135deg, #0D9488 0%, #2DD4BF 100%)",
+    "barGradient": "linear-gradient(270deg, #0D9488 0%, #5EEAD4 100%)"
+  },
+  "gat-quant": {
+    "track": "gat",
+    "primary": "#059669",
+    "secondary": "#10B981",
+    "dark": "#047857",
+    "lightBg": "#ECFDF5",
+    "border": "#6EE7B7",
+    "gradient": "linear-gradient(135deg, #059669 0%, #34D399 100%)",
+    "barGradient": "linear-gradient(270deg, #059669 0%, #6EE7B7 100%)"
+  },
+  "gat-verbal": {
+    "track": "gat",
+    "primary": "#16A34A",
+    "secondary": "#22C55E",
+    "dark": "#15803D",
+    "lightBg": "#F0FDF4",
+    "border": "#86EFAC",
+    "gradient": "linear-gradient(135deg, #16A34A 0%, #4ADE80 100%)",
+    "barGradient": "linear-gradient(270deg, #16A34A 0%, #86EFAC 100%)"
+  },
+  "step-grammar": {
+    "track": "step",
+    "primary": "#7C3AED",
+    "secondary": "#8B5CF6",
+    "dark": "#6D28D9",
+    "lightBg": "#F5F3FF",
+    "border": "#C4B5FD",
+    "gradient": "linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%)",
+    "barGradient": "linear-gradient(270deg, #7C3AED 0%, #C4B5FD 100%)"
+  },
+  "step-reading": {
+    "track": "step",
+    "primary": "#4F46E5",
+    "secondary": "#6366F1",
+    "dark": "#4338CA",
+    "lightBg": "#EEF2FF",
+    "border": "#A5B4FC",
+    "gradient": "linear-gradient(135deg, #4F46E5 0%, #818CF8 100%)",
+    "barGradient": "linear-gradient(270deg, #4F46E5 0%, #A5B4FC 100%)"
+  },
+  "step-listening": {
+    "track": "step",
+    "primary": "#9333EA",
+    "secondary": "#A855F7",
+    "dark": "#7E22CE",
+    "lightBg": "#FAF5FF",
+    "border": "#D8B4FE",
+    "gradient": "linear-gradient(135deg, #9333EA 0%, #C084FC 100%)",
+    "barGradient": "linear-gradient(270deg, #9333EA 0%, #D8B4FE 100%)"
+  },
+  "step-writing": {
+    "track": "step",
+    "primary": "#C026D3",
+    "secondary": "#D946EF",
+    "dark": "#A21CAF",
+    "lightBg": "#FDF4FF",
+    "border": "#F0ABFC",
+    "gradient": "linear-gradient(135deg, #C026D3 0%, #E879F9 100%)",
+    "barGradient": "linear-gradient(270deg, #C026D3 0%, #F0ABFC 100%)"
+  }
+}

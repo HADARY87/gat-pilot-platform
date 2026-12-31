@@ -62,3 +62,6 @@ video-factory/public/audio/scene*_ar*.mp3
 
 # Wrangler local runtime state and diagnostics
 /.wrangler/
+video-factory/.venv-manim/
+video-factory/media/
+video-factory/out/

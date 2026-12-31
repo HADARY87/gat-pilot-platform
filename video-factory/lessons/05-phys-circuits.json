@@ -1,0 +1,156 @@
+{
+    "id":  "05-phys-circuits",
+    "track":  "physics",
+    "theme":  {
+                  "bg":  "#F8FAFC",
+                  "secondary":  "#1D4ED8",
+                  "primary":  "#B45309",
+                  "dark":  "#0F172A"
+              },
+    "durationInSeconds":  167.76,
+    "audioFile":  "audio/05-phys-circuits.mp3",
+    "stations":  [
+                     {
+                         "start":  0,
+                         "title":  "التوالي والتوازي وقانونا كيرشوف",
+                         "type":  "visual",
+                         "introVideo":  "intros/05-phys-circuits.mp4",
+                         "visualId":  "circuit",
+                         "visualMath":  "ΣI_in = ΣI_out  |  ΣΔV = 0",
+                         "visualCaption":  "في التوالي التيار ثابت والجهد يتوزع، وفي التوازي الجهد ثابت والتيار يتوزع"
+                     },
+                     {
+                         "start":  37.0,
+                         "title":  "التوالي: ثبات التيار وتوزع الجهد",
+                         "type":  "cards",
+                         "items":  [
+                                       {
+                                           "label":  "توالي (4 Ω + 2 Ω)",
+                                           "math":  "R_eq = 6 Ω  |  I = 2 A  |  8V + 4V = 12V",
+                                           "desc":  "التيار 2 A ثابت والجهد يتوزع: 8 V و4 V",
+                                           "start":  37.5
+                                       },
+                                       {
+                                           "label":  "توازي (6 Ω || 3 Ω)",
+                                           "math":  "R_eq = (6×3)/(6+3) = 2 Ω",
+                                           "desc":  "الجهد 12 V ثابت والتيار يتوزع: 2 A و4 A",
+                                           "start":  56
+                                       },
+                                       {
+                                           "label":  "توازي متساوٍ (10 Ω || 10 Ω)",
+                                           "math":  "R_eq = 10 / 2 = 5 Ω",
+                                           "desc":  "مقاومتان متساويتان: اقسم القيمة على 2",
+                                           "start":  70
+                                       }
+                                   ]
+                     },
+                     {
+                         "start":  83.0,
+                         "title":  "التوازي: ثبات الجهد وتوزع التيار",
+                         "type":  "steps",
+                         "items":  [
+                                       {
+                                           "label":  "وازن التيارات (KCL)",
+                                           "badge":  "1",
+                                           "desc":  "مثال: فرعان 3 A و2 A =\u003e التيار الكلي 5 A",
+                                           "start":  84
+                                       },
+                                       {
+                                           "label":  "احسب R_eq للتوازي",
+                                           "badge":  "2",
+                                           "desc":  "مثال: 6 Ω و3 Ω =\u003e 18 / 9 = 2 Ω",
+                                           "start":  90
+                                       },
+                                       {
+                                           "label":  "طبّق أوم (V = IR)",
+                                           "badge":  "3",
+                                           "desc":  "عند 12 V و2 Ω =\u003e التيار الكلي 6 A",
+                                           "start":  98
+                                       }
+                                   ]
+                     },
+                     {
+                         "start":  106.0,
+                         "title":  "قانون كيرشوف للتيارات (KCL)",
+                         "type":  "traps",
+                         "items":  [
+                                       {
+                                           "label":  "جمع مقاومات التوازي",
+                                           "wrongMath":  "6 Ω + 3 Ω = 9 Ω (خطأ في التوازي)",
+                                           "correctText":  "الصحيح: (6 × 3) / (6 + 3) = 2 Ω",
+                                           "start":  106.5
+                                       },
+                                       {
+                                           "label":  "توزيع الجهد في التوازي",
+                                           "wrongMath":  "12 V تتقسم إلى 6 V و6 V",
+                                           "correctText":  "في التوازي كل فرع يأخذ 12 V كاملة",
+                                           "start":  120
+                                       }
+                                   ]
+                     },
+                     {
+                         "start":  133.0,
+                         "title":  "قانون كيرشوف للجهود (KVL)",
+                         "type":  "quiz",
+                         "quiz":  {
+                                      "answerStart":  140,
+                                      "answerMath":  "R_eq = 2 Ω",
+                                      "noteText":  "أصغر من 3 Ω وأبسط من التوالي",
+                                      "questionTitle":  "مقاومتان 6 Ω و3 Ω على التوازي: ما R_eq؟",
+                                      "questionStart":  133,
+                                      "questionMath":  "R_eq = (6 × 3) / (6 + 3) = ?",
+                                      "noteStart":  142
+                                  }
+                     },
+                     {
+                         "start":  148.0,
+                         "title":  "اختبار سريع: دوائر مختلطة",
+                         "type":  "takeaway",
+                         "takeaway":  {
+                                          "heroStart":  148.5,
+                                          "heroTitle":  "6 Ω || 3 Ω = 2 Ω  |  4 Ω + 2 Ω = 6 Ω",
+                                          "heroSub":  "KCL: 5 A = 2 A + 3 A  |  KVL: 12 V = 8 V + 4 V",
+                                          "pillars":  [
+                                                          {
+                                                              "start":  150,
+                                                              "text":  "توالي: I ثابت"
+                                                          },
+                                                          {
+                                                              "start":  152,
+                                                              "text":  "توازي: V ثابت"
+                                                          },
+                                                          {
+                                                              "start":  154,
+                                                              "text":  "R_eq = 2 Ω"
+                                                          }
+                                                      ]
+                                      }
+                     }
+                 ],
+    "summary":  [
+                    {
+                        "text":  "توالي: 4 Ω + 2 Ω = 6 Ω ، I = 12/6 = 2 A",
+                        "t":  0
+                    },
+                    {
+                        "text":  "توازي: 6 Ω و3 Ω =\u003e R_eq = 2 Ω",
+                        "t":  37
+                    },
+                    {
+                        "text":  "KCL: 5 A داخل = 2 A + 3 A خارج",
+                        "t":  83
+                    },
+                    {
+                        "text":  "KVL: 12 V - 8 V - 4 V = 0",
+                        "t":  106
+                    },
+                    {
+                        "text":  "10 Ω || 10 Ω = 5 Ω ، I = 20/5 = 4 A",
+                        "t":  133
+                    },
+                    {
+                        "text":  "القاعدة: R_eq في التوازي أصغر فرع",
+                        "t":  148
+                    }
+                ]
+}
