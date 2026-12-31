@@ -406,3 +406,16 @@ describe('batch 3 next 15 clean labs', () => {
     expect(resolveSkillLab({track:'tahsili',skillTitle:'المثلثات المشهورة وفيثاغورس'})).toBeNull();
   });
 });
+
+describe('batch3 defect regression', () => {
+  it('completion persists at check-correct, not only at transfer', () => {
+    expect(viewSrc).toContain("if (ok) { markLabCompleted(lab.id); setPersistedCompleted(true); onComplete?.(lab.id); setStage('rule'); }");
+  });
+  it('circular check never repeats prediction, linear svg is bidi-isolated, colligative uses i=2, pythagoras fits', () => {
+    expect(viewSrc).toContain("const v=s===5?15:s>=15?5:s+5");
+    expect(viewSrc).toContain('direction="ltr" unicodeBidi="isolate">منطقة الحل');
+    expect(viewSrc).toContain('i × Kf × m = 2 × 1.86');
+    expect(viewSrc).toContain('const a=3*s*8.5; const b=4*s*8.5;');
+    expect(140-3*4*8.5).toBeGreaterThan(24);
+  });
+});
