@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import {
   getDeepLinkParent,
@@ -26,6 +26,8 @@ const SECTION_HEADINGS: ReadonlyArray<{
   { section: 'QUANT', heading: 'القدرات — الكمي' },
 ];
 
+
+const LABS_HUB_SCROLL_KEY = 'alsafwa_labs_hub_scroll_v1';
 
 const normalizeAr = (t: string) =>
   t.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim().toLowerCase();
@@ -60,6 +62,31 @@ export const LabsHubPage: React.FC = () => {
   const backLabel = navState?.returnLabel?.trim() || 'العودة إلى الشاشة السابقة';
 
   const activeLab = useMemo(() => findCleanLab(labId), [labId]);
+
+  // Restore the labs-list scroll position only when returning from a lab
+  // (card click saved it); a fresh visit to /labs starts at the top.
+  const prevLabIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const cameFromLab = Boolean(prevLabIdRef.current) && !labId;
+    prevLabIdRef.current = labId;
+    if (!cameFromLab) return;
+    try {
+      const saved = Number(window.sessionStorage.getItem(LABS_HUB_SCROLL_KEY));
+      if (Number.isFinite(saved) && saved > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, saved));
+      }
+    } catch {
+      // sessionStorage unavailable; list simply starts at the top.
+    }
+  }, [labId]);
+
+  function saveHubScroll() {
+    try {
+      window.sessionStorage.setItem(LABS_HUB_SCROLL_KEY, String(window.scrollY));
+    } catch {
+      // Ignore storage errors; navigation still proceeds.
+    }
+  }
 
   function handleMarkCompleted(id: string) {
     setCompletedIds(markLabCompleted(id));
@@ -127,15 +154,12 @@ export const LabsHubPage: React.FC = () => {
                       {items.map((sample) => {
                         const isDone = completedIds.includes(sample.id);
                         return (
-                          <button
+                          <Link
                             key={sample.id}
-                            type="button"
+                            to={`/labs/${encodeURIComponent(sample.id)}`}
+                            state={{ returnLabel: 'العودة إلى مركز المختبرات' }}
                             data-testid={`surgical-sample-${sample.id}`}
-                            onClick={() =>
-                              navigate(`/labs/${encodeURIComponent(sample.id)}`, {
-                                state: { returnLabel: 'العودة إلى مركز المختبرات' },
-                              })
-                            }
+                            onClick={saveHubScroll}
                             className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-start shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50 ${
                               isDone ? 'border-emerald-400 bg-emerald-50/40' : 'border-emerald-200 bg-white'
                             }`}
@@ -156,7 +180,7 @@ export const LabsHubPage: React.FC = () => {
                               <MixedText text={sample.predictionPrompt} />
                             </span>
                             <p className="text-[11px] font-medium text-slate-600"><MixedText text={sample.scene} /></p>
-                          </button>
+                          </Link>
                         );
                       })}
                     </div>
