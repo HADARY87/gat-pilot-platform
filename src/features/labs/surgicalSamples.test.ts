@@ -17,8 +17,8 @@ import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
-  it('clean registry holds samples plus batches 1-3 plus 55 batch (115 labs), no verbal, no STEP', () => {
-    expect(CLEAN_LABS.length).toBe(115);
+  it('clean registry holds samples plus batches 1-3 plus two 55 batches (170 labs), no verbal, no STEP', () => {
+    expect(CLEAN_LABS.length).toBe(170);
     expect(CLEAN_LABS.map((l) => l.id)).toEqual(SURGICAL_SAMPLE_LABS.map((l) => l.id));
     expect(resolveSkillLab({ track: 'step', skillTitle: 'النسب المئوية' })).toBeNull();
     expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسب المئوية' })?.id).toBe('quant_percent');
@@ -44,8 +44,8 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(hubSrc).not.toContain('LabChallenges');
   });
 
-  it('has exactly 115 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
-    expect(SURGICAL_SAMPLE_LABS.length).toBe(115);
+  it('has exactly 170 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
+    expect(SURGICAL_SAMPLE_LABS.length).toBe(170);
     const sections = new Set(SURGICAL_SAMPLE_LABS.map((s) => s.section));
     expect(sections).toEqual(new Set(['PHYS', 'MATH', 'CHEM', 'BIO', 'QUANT']));
   });
@@ -279,7 +279,7 @@ describe('batch 1 next 15 clean labs', () => {
       expect(new Set(s.transferOptions).size).toBe(3);
       expect(viewSrc).toContain(`case '${s.id}'`);
     }
-    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(115);
+    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(170);
   });
 });
 
@@ -422,7 +422,7 @@ describe('batch3 defect regression', () => {
 
 describe('55 batch clean labs', () => {
   it('adds 11 per section with distinct options, scenes and exact skill embedding', () => {
-    const batch = SURGICAL_SAMPLE_LABS.slice(60);
+    const batch = SURGICAL_SAMPLE_LABS.slice(60,115);
     expect(batch.length).toBe(55);
     for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(11);
     for (const s of batch) {
@@ -442,5 +442,31 @@ describe('55 batch clean labs', () => {
     expect(resolveSkillLab({track:'gat',skillTitle:'مبدأ العد والاحتمالات'})?.id).toBe('quant_counting');
     expect(resolveSkillLab({track:'gat',skillTitle:'الموائع الساكنة والضغط'})).toBeNull();
     expect(resolveSkillLab({track:'tahsili',skillTitle:'مبدأ العد والاحتمالات'})).toBeNull();
+  });
+});
+
+describe('second 55 batch clean labs', () => {
+  it('adds 11 per section after the first 115 with distinct options, scenes and exact skill embedding', () => {
+    const batch = SURGICAL_SAMPLE_LABS.slice(115);
+    expect(batch.length).toBe(55);
+    for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(11);
+    for (const s of batch) {
+      expect(s.start).toBeGreaterThanOrEqual(s.min); expect(s.start).toBeLessThanOrEqual(s.max);
+      expect(new Set(s.predictionOptions).size).toBe(3);
+      expect(new Set(s.checkOptions).size).toBe(3);
+      expect(new Set(s.transferOptions).size).toBe(3);
+      expect(s.predictionOptions).toContain(s.predictionCorrect);
+      expect(s.checkOptions).toContain(s.checkCorrect);
+      expect(s.transferOptions).toContain(s.transferCorrect);
+      expect(s.trap.trim()).not.toBe(s.rule.trim());
+      expect(viewSrc).toContain(`case '${s.id}'`);
+    }
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'المجال الكهربائي والجهد'})?.id).toBe('phys_electric_field');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'الإحداثيات القطبية'})?.id).toBe('math_polar');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'المركبات الهيدروكربونية'})?.id).toBe('chem_hydrocarbons');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'الديدان والرخويات'})?.id).toBe('bio_worms_mollusks');
+    expect(resolveSkillLab({track:'gat',skillTitle:'المعادلات الخطية والتعويض'})?.id).toBe('quant_linear_equations');
+    expect(resolveSkillLab({track:'gat',skillTitle:'المجال الكهربائي والجهد'})).toBeNull();
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'المعادلات الخطية والتعويض'})).toBeNull();
   });
 });
