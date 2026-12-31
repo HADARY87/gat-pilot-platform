@@ -17,6 +17,10 @@ on:
         description: "FFmpeg CRF (lower = higher quality)"
         required: true
         default: "24"
+      zip_drive_id:
+        description: "Optional Google Drive ID for safwa-100-updated-20261229.zip (defaults to SAFWA_ZIP_DRIVE_ID secret)"
+        required: false
+        default: ""
 
 jobs:
   render-batch:
@@ -33,10 +37,10 @@ jobs:
           cache: "npm"
           cache-dependency-path: video-factory/package-lock.json
 
-      - name: Install system media, Python gdown & Arabic fonts
+      - name: Install system media, unzip, Python gdown & Arabic fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra python3-pip
+          sudo apt-get install -y ffmpeg unzip fonts-noto-core fonts-noto-extra python3-pip
           python3 -m pip install --break-system-packages gdown
 
       - name: Install Node dependencies
@@ -59,6 +63,42 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, 'json=' + JSON.stringify(picked) + '\n');
           "
 
+      - name: Optional download & extract safwa audio archive
+        if: steps.select.outputs.count != '0'
+        env:
+          ZIP_DRIVE_ID: ${{ inputs.zip_drive_id || secrets.SAFWA_ZIP_DRIVE_ID || '' }}
+        run: |
+          set -uo pipefail
+          ZIP_DIR="/tmp/safwa_zip"
+          EXT_DIR="/tmp/safwa_extracted"
+          ZIP_PATH="${ZIP_DIR}/safwa-100-updated-20261229.zip"
+          mkdir -p "$ZIP_DIR" "$EXT_DIR"
+
+          if [ -z "$ZIP_DRIVE_ID" ]; then
+            echo "No zip_drive_id / SAFWA_ZIP_DRIVE_ID provided; skipping archive download."
+            exit 0
+          fi
+
+          echo "Attempting archive download from Google Drive ID: ${ZIP_DRIVE_ID}"
+          if ! python3 -m gdown --fuzzy "https://drive.google.com/uc?id=${ZIP_DRIVE_ID}" -O "$ZIP_PATH"; then
+            echo "::warning::Archive download failed (rate limit or Drive confirmation). Continuing with fallback audio paths."
+            exit 0
+          fi
+
+          FILE_SIZE=$(stat -c%s "$ZIP_PATH" 2>/dev/null || echo 0)
+          if [ "$FILE_SIZE" -le 1048576 ]; then
+            echo "::warning::Archive size (${FILE_SIZE} bytes) is <= 1MB. Skipping extraction and continuing with fallback audio."
+            exit 0
+          fi
+
+          if ! unzip -tq "$ZIP_PATH"; then
+            echo "::warning::Downloaded file is not a valid ZIP archive. Continuing with fallback audio."
+            exit 0
+          fi
+
+          unzip -oq "$ZIP_PATH" -d "$EXT_DIR"
+          echo "Archive extracted successfully to ${EXT_DIR}"
+
       - name: Download audio, render & normalize batch
         if: steps.select.outputs.count != '0'
         working-directory: video-factory
@@ -68,6 +108,7 @@ jobs:
           CRF: ${{ inputs.crf || '24' }}
         run: |
           set -euo pipefail
+          EXT_DIR="/tmp/safwa_extracted"
           mkdir -p out public/audio
 
           echo "$BATCH_JSON" | node -e "
@@ -81,18 +122,41 @@ jobs:
             AUDIO_SRC="public/audio/${LESSON_ID}.mp3"
             RAW_MP4="out/${LESSON_ID}.raw.mp4"
             FINAL_MP4="out/${LESSON_ID}.mp4"
+            AUDIO_RESOLVED=""
 
+            # Priority 1: Per-lesson audio_drive_id via gdown
             if [ -n "$DRIVE_ID" ]; then
-              echo "Downloading audio from Google Drive ID: ${DRIVE_ID}"
-              python3 -m gdown --fuzzy "https://drive.google.com/uc?id=${DRIVE_ID}" -O "$AUDIO_SRC"
-              if [ ! -s "$AUDIO_SRC" ]; then
-                echo "::error::Downloaded audio for ${LESSON_ID} is empty"
-                exit 1
+              echo "Priority 1: Downloading audio from Google Drive ID: ${DRIVE_ID}"
+              if python3 -m gdown --fuzzy "https://drive.google.com/uc?id=${DRIVE_ID}" -O "$AUDIO_SRC"; then
+                if [ -s "$AUDIO_SRC" ] && ! head -c 512 "$AUDIO_SRC" | grep -qiE "<!doctype html|<html"; then
+                  AUDIO_RESOLVED="drive"
+                else
+                  echo "::warning::Downloaded audio for ${LESSON_ID} is empty or HTML; trying ZIP/local fallback."
+                fi
+              else
+                echo "::warning::gdown failed for ${LESSON_ID}; trying ZIP/local fallback."
               fi
-              if head -c 512 "$AUDIO_SRC" | grep -qiE "<!doctype html|<html"; then
-                echo "::error::Downloaded audio for ${LESSON_ID} is an HTML page, not MP3"
-                exit 1
+            fi
+
+            # Priority 2: Extracted archive audio (.mp3 or .wav)
+            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
+              MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
+              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
+              if [ -n "$MATCH_MP3" ]; then
+                echo "Priority 2: Using extracted MP3: ${MATCH_MP3}"
+                cp -f "$MATCH_MP3" "$AUDIO_SRC"
+                AUDIO_RESOLVED="zip-mp3"
+              elif [ -n "$MATCH_WAV" ]; then
+                echo "Priority 2: Converting extracted WAV to MP3: ${MATCH_WAV}"
+                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
+                AUDIO_RESOLVED="zip-wav"
               fi
+            fi
+
+            # Priority 3: Existing local audio file in repo
+            if [ -z "$AUDIO_RESOLVED" ] && [ -s "$AUDIO_SRC" ]; then
+              echo "Priority 3: Using existing local audio: ${AUDIO_SRC}"
+              AUDIO_RESOLVED="local"
             fi
 
             npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
@@ -132,5 +196,9 @@ jobs:
             !video-factory/out/*.raw.mp4
           retention-days: 7
 
-      # Queue status update is intentionally deferred until persistent R2 upload is configured.
+      - name: Cleanup temporary archive files
+        if: always()
+        run: rm -rf /tmp/safwa_zip /tmp/safwa_extracted
+
+      # Queue status update is intentionally deferred until persistent Cloudflare R2 upload is configured.
       # Once R2 upload succeeds, mark rendered IDs as "done" in video-factory/lessons/queue.json and commit.
