@@ -24,7 +24,21 @@ export const LAB_SKILL_KEYWORDS: Record<string, readonly string[]> = {
   chem_states:['حالات المادة','states'], chem_colligative:['خواص جامعة','colligative'], chem_rate:['سرعة التفاعلات','rate'],
   bio_cycles:['دورات المواد','اتزان بيئي','cycles'], bio_biodiversity:['تنوع حيوي','biodiversity'], bio_behavior:['سلوك حيواني','behavior'],
   quant_cycles:['دوريات','مسائل مهارية','cycles'], quant_trial:['تجريب بالخيارات','تعويض بأرقام','trial'], quant_pythagoras:['فيثاغورس','مثلثات مشهورة','pythagoras'],
-
+  phys_fluids:['الموائع الساكنة والضغط','الموائع الساكنة','ضغط السائل','fluids'], phys_bernoulli:['الموائع المتحركة ومبدأ برنولي','برنولي','الموائع المتحركة','bernoulli'], phys_thermo:['الديناميكا الحرارية وانتقال الحرارة','الديناميكا الحرارية','انتقال الحرارة','thermodynamics'], phys_gas_expansion:['تمدد الغازات','تمدد الغاز','expansion'], phys_waves:['الموجات والخصائص الموجية','الخصائص الموجية','طول موجي','waves'], phys_sound:['الصوت وتأثير دوبلر','تأثير دوبلر','دوبلر','sound'], phys_mirrors:['الضوء والانعكاس والمرايا','المرايا','انعكاس الضوء','mirrors'], phys_lenses:['الانكسار والعدسات','العدسات','انكسار الضوء','lenses'], phys_optics:['البصريات الهندسية وحسابات التكبير','البصريات الهندسية','حسابات التكبير','optics'], phys_interference:['التداخل والحيود والاستقطاب','التداخل','الحيود','الاستقطاب','interference'], phys_coulomb:['الكهرباء الساكنة وقانون كولوم','قانون كولوم','كولوم','coulomb'],
+  math_solids:['مجسمات','حجوم','مساحة سطحية','solids'], math_transformations:['تماثل','إزاحة','دوران','تكبير','transformations'], math_probability:['احتمالات','توافيق','تباديل','probability'], math_polynomials:['كثيرات الحدود','polynomials'], math_exp_log:['دوال أسية','لوغاريتمية','logarithm'], math_matrices:['مصفوفات','محددات','matrices'], math_trig_identities:['متطابقات','identities'], math_sine_law:['قانون الجيب','قانون جيب التمام'], math_circular_functions:['دوال دائرية','circular'], math_trig_equations:['معادلات مثلثية'], math_conics:['قطوع مخروطية','قطع مكافئ','قطع ناقص','قطع زائد','conics'],
+  chem_vsepr:['نظرية VSEPR','VSEPR','أشكال الجزيئات','زوايا الروابط','vsepr'], chem_equilibrium:['الاتزان الكيميائي','لوشاتلييه','ثابت الاتزان','equilibrium'], chem_titration:['الأملاح المنظمة','محلول منظم','نقطة التكافؤ','titration'], chem_analysis:['التحليل الكيميائي','تحليل كمي','مادة قياسية','analysis'], chem_thermochem:['إنتروبي','طاقة حرة','الكيمياء الحرارية','thermochemistry'], chem_heat_reactions:['الحرارة والطاقة في التفاعلات','إنثالبي','طارد للحرارة','ماص للحرارة','enthalpy'], chem_redox:['الأكسدة والاختزال','عدد الأكسدة','عامل مؤكسد','redox'], chem_galvanic:['الخلايا الجلفانية','التحليل الكهربائي','خلية دانيال','galvanic'], chem_electrochem:['الكيمياء الكهربائية','جهد الخلية','جهد الاختزال','electrochemistry'], chem_organic_intro:['الكيمياء العضوية','ألكانات','هيدروكربونات','organic'], chem_functional_groups:['المجموعات الوظيفية','كحولات','أحماض كربوكسيلية','ألدهيدات','functional'],
+  bio_mendel:['الارتباط','الجينات المرتبطة','العبور الوراثي','مندلية'], bio_dna:['الحمض النووي','الهندسة الوراثية','dna'], bio_mutations:['الطفرات','الوراثة الجزيئية','طفرة'], bio_evolution:['التطور','الانتخاب الطبيعي'], bio_classification:['تصنيف الكائنات','الفيروسات','تصنيف'], bio_bacteria:['البكتيريا','البدائيات','بدائيات النوى'], bio_protists:['الطلائعيات','طلائعيات'], bio_fungi:['الفطريات','فطريات'], bio_plants:['النباتات اللاوعائية','النباتات الوعائية','لاوعائية'], bio_plant_hormones:['هرمونات النبات','تركيب النبات','هرموناته'], bio_invertebrates:['اللافقاريات','الإسفنجيات','اللاسعات'],
+  quant_angles:['زوايا','توازي','متوازيين','قاطع','angles','parallel'],
+  quant_areas:['مساحات','محيطات','مظللة','مركبة','areas','perimeters'],
+  quant_circle_angles:['أوتار','محيطية','مركزية','قوس','circleangles'],
+  quant_solids:['مجسمات','مكعب','أسطوانة','منشور','solids','cylinder'],
+  quant_similarity:['تشابه','رباعية','متوازي الأضلاع','معين','similarity'],
+  quant_coordinate:['إحداثية','الميل','إحداثيات','coordinate','slope'],
+  quant_scale:['مقياس الرسم','خريطة','scale'],
+  quant_graphs:['رسوم بيانية','جداول','منحنيات','أعمدة','graphs','charts'],
+  quant_comparison:['مقارنة كمية','القيمة الأولى','القيمة الثانية','comparison'],
+  quant_insufficient:['غير كافية','معطيات','insufficient'],
+  quant_counting:['مبدأ العد','احتمالات','احتمال','counting','probability'],
 };
 
 export const LAB_EXACT_SKILL_TITLES: Record<string, readonly string[]> = {
@@ -43,6 +57,21 @@ export const LAB_EXACT_SKILL_TITLES: Record<string, readonly string[]> = {
   chem_states:['حالات المادة والغازات'], chem_colligative:['الخواص الجامعة للمحاليل'], chem_rate:['سرعة التفاعلات الكيميائية'],
   bio_cycles:['دورات المواد والاتزان البيئي'], bio_biodiversity:['التنوع الحيوي وحماية البيئة'], bio_behavior:['السلوك الحيواني والتواصل'],
   quant_cycles:['المسائل المهارية والدوريات (الساعة والأيام والطوابير والمصافحات)','المسائل المهارية والدوريات'], quant_trial:['التجريب بالخيارات والتعويض بأرقام صغيرة'], quant_pythagoras:['المثلثات المشهورة وفيثاغورس'],
+  phys_fluids:['الموائع الساكنة والضغط'], phys_bernoulli:['الموائع المتحركة ومبدأ برنولي'], phys_thermo:['الديناميكا الحرارية وانتقال الحرارة'], phys_gas_expansion:['تمدد الغازات'], phys_waves:['الموجات والخصائص الموجية'], phys_sound:['الصوت وتأثير دوبلر'], phys_mirrors:['الضوء والانعكاس والمرايا'], phys_lenses:['الانكسار والعدسات'], phys_optics:['البصريات الهندسية وحسابات التكبير'], phys_interference:['التداخل والحيود والاستقطاب'], phys_coulomb:['الكهرباء الساكنة وقانون كولوم'],
+  math_solids:['المجسمات والحجوم والمساحات'], math_transformations:['التحويلات الهندسية والتماثل'], math_probability:['الاحتمالات والتوافيق'], math_polynomials:['كثيرات الحدود ودوالها'], math_exp_log:['الدوال الأسية واللوغاريتمية'], math_matrices:['المصفوفات والمحددات'], math_trig_identities:['حساب المثلثات والمتطابقات'], math_sine_law:['قانون الجيب وجيب التمام'], math_circular_functions:['الدوال الدائرية والتمثيل البياني'], math_trig_equations:['المعادلات المثلثية'], math_conics:['القطوع المخروطية'],
+  chem_vsepr:['الروابط الكيميائية ونظرية VSEPR'], chem_equilibrium:['الاتزان الكيميائي ومبدأ لوشاتلييه'], chem_titration:['المعايرة والأملاح المنظمة'], chem_analysis:['التحليل الكيميائي والمعايرة'], chem_thermochem:['الكيمياء الحرارية والإنتروبي'], chem_heat_reactions:['الحرارة والطاقة في التفاعلات'], chem_redox:['الأكسدة والاختزال والخلايا الكهروكيميائية'], chem_galvanic:['الخلايا الجلفانية والتحليل الكهربائي'], chem_electrochem:['الكيمياء الكهربائية وتطبيقاتها'], chem_organic_intro:['مقدمة في الكيمياء العضوية'], chem_functional_groups:['المجموعات الوظيفية والعضوية'],
+  bio_mendel:['الوراثة المندلية والارتباط'], bio_dna:['الحمض النووي والهندسة الوراثية'], bio_mutations:['علم الوراثة الجزيئية والطفرات'], bio_evolution:['التطور والانتخاب الطبيعي'], bio_classification:['تصنيف الكائنات الحية والفيروسات'], bio_bacteria:['البكتيريا والبدائيات'], bio_protists:['الطلائعيات'], bio_fungi:['الفطريات'], bio_plants:['النباتات اللاوعائية والوعائية'], bio_plant_hormones:['تركيب النبات وهرموناته'], bio_invertebrates:['اللافقاريات والإسفنجيات واللاسعات'],
+  quant_angles:['الزوايا والتوازي والمضلعات'],
+  quant_areas:['مساحات ومحيطات الأشكال المركبة والمظللة'],
+  quant_circle_angles:['الدائرة والأوتار والزوايا المحيطية والمركزية'],
+  quant_solids:['المجسمات (المكعب والأسطوانة والمنشور)'],
+  quant_similarity:['تشابه المثلثات وخصائص الأشكال الرباعية'],
+  quant_coordinate:['الهندسة الإحداثية والميل'],
+  quant_scale:['مقياس الرسم'],
+  quant_graphs:['قراءة الرسوم البيانية والجداول والمنحنيات'],
+  quant_comparison:['استراتيجية أسئلة المقارنة الكمية'],
+  quant_insufficient:['كشف المعطيات غير الكافية'],
+  quant_counting:['مبدأ العد والاحتمالات'],
 };
 const normTitle=(v:string)=>v.trim().replace(/\s+/g,' ').toLowerCase();
 export function exactTitleLabId(title:string|null|undefined): string|null {

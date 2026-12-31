@@ -38,6 +38,21 @@ export const CLEAN_LAB_TITLES: Record<string, string> = {
   chem_states:'حالات المادة والغازات', chem_colligative:'الخواص الجامعة للمحاليل', chem_rate:'سرعة التفاعلات الكيميائية',
   bio_cycles:'دورات المواد والاتزان البيئي', bio_biodiversity:'التنوع الحيوي وحماية البيئة', bio_behavior:'السلوك الحيواني والتواصل',
   quant_cycles:'المسائل المهارية والدوريات', quant_trial:'التجريب بالخيارات والتعويض بأرقام صغيرة', quant_pythagoras:'المثلثات المشهورة وفيثاغورس',
+  phys_fluids:'الموائع الساكنة والضغط', phys_bernoulli:'الموائع المتحركة ومبدأ برنولي', phys_thermo:'الديناميكا الحرارية وانتقال الحرارة', phys_gas_expansion:'تمدد الغازات', phys_waves:'الموجات والخصائص الموجية', phys_sound:'الصوت وتأثير دوبلر', phys_mirrors:'الضوء والانعكاس والمرايا', phys_lenses:'الانكسار والعدسات', phys_optics:'البصريات الهندسية وحسابات التكبير', phys_interference:'التداخل والحيود والاستقطاب', phys_coulomb:'الكهرباء الساكنة وقانون كولوم',
+  math_solids:'المجسمات والحجوم والمساحات', math_transformations:'التحويلات الهندسية والتماثل', math_probability:'الاحتمالات والتوافيق', math_polynomials:'كثيرات الحدود ودوالها', math_exp_log:'الدوال الأسية واللوغاريتمية', math_matrices:'المصفوفات والمحددات', math_trig_identities:'حساب المثلثات والمتطابقات', math_sine_law:'قانون الجيب وجيب التمام', math_circular_functions:'الدوال الدائرية والتمثيل البياني', math_trig_equations:'المعادلات المثلثية', math_conics:'القطوع المخروطية',
+  chem_vsepr:'الروابط الكيميائية ونظرية VSEPR', chem_equilibrium:'الاتزان الكيميائي ومبدأ لوشاتلييه', chem_titration:'المعايرة والأملاح المنظمة', chem_analysis:'التحليل الكيميائي والمعايرة', chem_thermochem:'الكيمياء الحرارية والإنتروبي', chem_heat_reactions:'الحرارة والطاقة في التفاعلات', chem_redox:'الأكسدة والاختزال والخلايا الكهروكيميائية', chem_galvanic:'الخلايا الجلفانية والتحليل الكهربائي', chem_electrochem:'الكيمياء الكهربائية وتطبيقاتها', chem_organic_intro:'مقدمة في الكيمياء العضوية', chem_functional_groups:'المجموعات الوظيفية والعضوية',
+  bio_mendel:'الوراثة المندلية والارتباط', bio_dna:'الحمض النووي والهندسة الوراثية', bio_mutations:'علم الوراثة الجزيئية والطفرات', bio_evolution:'التطور والانتخاب الطبيعي', bio_classification:'تصنيف الكائنات الحية والفيروسات', bio_bacteria:'البكتيريا والبدائيات', bio_protists:'الطلائعيات', bio_fungi:'الفطريات', bio_plants:'النباتات اللاوعائية والوعائية', bio_plant_hormones:'تركيب النبات وهرموناته', bio_invertebrates:'اللافقاريات والإسفنجيات واللاسعات',
+  quant_angles: 'الزوايا والتوازي والمضلعات',
+  quant_areas: 'مساحات ومحيطات الأشكال المركبة والمظللة',
+  quant_circle_angles: 'الدائرة والأوتار والزوايا المحيطية والمركزية',
+  quant_solids: 'المجسمات (المكعب والأسطوانة والمنشور)',
+  quant_similarity: 'تشابه المثلثات وخصائص الأشكال الرباعية',
+  quant_coordinate: 'الهندسة الإحداثية والميل',
+  quant_scale: 'مقياس الرسم',
+  quant_graphs: 'قراءة الرسوم البيانية والجداول والمنحنيات',
+  quant_comparison: 'استراتيجية أسئلة المقارنة الكمية',
+  quant_insufficient: 'كشف المعطيات غير الكافية',
+  quant_counting: 'مبدأ العد والاحتمالات',
 };
 
 export interface CleanLab extends SurgicalSampleLab {

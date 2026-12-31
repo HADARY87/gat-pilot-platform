@@ -17,8 +17,8 @@ import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { resolveSkillWorkedExample } from '../dashboard/skillWorkedExamples';
 
 describe('Surgical 15 Samples & Staged Engine Gate', () => {
-  it('clean registry holds samples plus batches 1-3 (60 labs), no verbal, no STEP', () => {
-    expect(CLEAN_LABS.length).toBe(60);
+  it('clean registry holds samples plus batches 1-3 plus 55 batch (115 labs), no verbal, no STEP', () => {
+    expect(CLEAN_LABS.length).toBe(115);
     expect(CLEAN_LABS.map((l) => l.id)).toEqual(SURGICAL_SAMPLE_LABS.map((l) => l.id));
     expect(resolveSkillLab({ track: 'step', skillTitle: 'النسب المئوية' })).toBeNull();
     expect(resolveSkillLab({ track: 'gat', skillTitle: 'النسب المئوية' })?.id).toBe('quant_percent');
@@ -44,8 +44,8 @@ describe('Surgical 15 Samples & Staged Engine Gate', () => {
     expect(hubSrc).not.toContain('LabChallenges');
   });
 
-  it('has exactly 60 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
-    expect(SURGICAL_SAMPLE_LABS.length).toBe(60);
+  it('has exactly 115 clean labs across PHYS/MATH/CHEM/BIO/QUANT', () => {
+    expect(SURGICAL_SAMPLE_LABS.length).toBe(115);
     const sections = new Set(SURGICAL_SAMPLE_LABS.map((s) => s.section));
     expect(sections).toEqual(new Set(['PHYS', 'MATH', 'CHEM', 'BIO', 'QUANT']));
   });
@@ -279,7 +279,7 @@ describe('batch 1 next 15 clean labs', () => {
       expect(new Set(s.transferOptions).size).toBe(3);
       expect(viewSrc).toContain(`case '${s.id}'`);
     }
-    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(60);
+    expect(new Set(SURGICAL_SAMPLE_LABS.map(s=>s.id)).size).toBe(115);
   });
 });
 
@@ -383,7 +383,7 @@ describe('batch 2 right-edge clipping and chem_trends crash', () => {
 
 describe('batch 3 next 15 clean labs', () => {
   it('adds 3 per section with distinct options, scenes and exact skill embedding', () => {
-    const batch = SURGICAL_SAMPLE_LABS.slice(45);
+    const batch = SURGICAL_SAMPLE_LABS.slice(45,60);
     expect(batch.length).toBe(15);
     for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(3);
     for (const s of batch) {
@@ -417,5 +417,30 @@ describe('batch3 defect regression', () => {
     expect(viewSrc).toContain('i × Kf × m = 2 × 1.86');
     expect(viewSrc).toContain('const a=3*s*8.5; const b=4*s*8.5;');
     expect(140-3*4*8.5).toBeGreaterThan(24);
+  });
+});
+
+describe('55 batch clean labs', () => {
+  it('adds 11 per section with distinct options, scenes and exact skill embedding', () => {
+    const batch = SURGICAL_SAMPLE_LABS.slice(60);
+    expect(batch.length).toBe(55);
+    for (const sec of ['PHYS','MATH','CHEM','BIO','QUANT']) expect(batch.filter(s=>s.section===sec).length).toBe(11);
+    for (const s of batch) {
+      expect(s.start).toBeGreaterThanOrEqual(s.min); expect(s.start).toBeLessThanOrEqual(s.max);
+      expect(new Set(s.predictionOptions).size).toBe(3);
+      expect(new Set(s.checkOptions).size).toBe(3);
+      expect(new Set(s.transferOptions).size).toBe(3);
+      expect(s.predictionOptions).toContain(s.predictionCorrect);
+      expect(s.checkOptions).toContain(s.checkCorrect);
+      expect(s.transferOptions).toContain(s.transferCorrect);
+      expect(viewSrc).toContain(`case '${s.id}'`);
+    }
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'الموائع الساكنة والضغط'})?.id).toBe('phys_fluids');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'المصفوفات والمحددات'})?.id).toBe('math_matrices');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'الاتزان الكيميائي ومبدأ لوشاتلييه'})?.id).toBe('chem_equilibrium');
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'التطور والانتخاب الطبيعي'})?.id).toBe('bio_evolution');
+    expect(resolveSkillLab({track:'gat',skillTitle:'مبدأ العد والاحتمالات'})?.id).toBe('quant_counting');
+    expect(resolveSkillLab({track:'gat',skillTitle:'الموائع الساكنة والضغط'})).toBeNull();
+    expect(resolveSkillLab({track:'tahsili',skillTitle:'مبدأ العد والاحتمالات'})).toBeNull();
   });
 });
