@@ -31,6 +31,9 @@ export const LabsHubPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [completedIds, setCompletedIds] = useState<string[]>(() => readCompletedLabs());
+  const [query, setQuery] = useState('');
+  const [sectionFilter, setSectionFilter] = useState<string>('ALL');
+  const [doneFilter, setDoneFilter] = useState<string>('ALL');
 
   useEffect(() => {
     const reread = () => setCompletedIds(readCompletedLabs());
@@ -96,9 +99,14 @@ export const LabsHubPage: React.FC = () => {
               </div>
             </header>
 
+            <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+              <input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="ابحث عن مختبر…" className="min-h-[40px] flex-1 rounded-xl border border-slate-300 px-3 text-sm" />
+              <select value={sectionFilter} onChange={(e)=>setSectionFilter(e.target.value)} className="min-h-[40px] rounded-xl border border-slate-300 px-2 text-sm"><option value="ALL">كل المواد</option>{SECTION_HEADINGS.map(s=>(<option key={s.section} value={s.section}>{s.heading}</option>))}</select>
+              <select value={doneFilter} onChange={(e)=>setDoneFilter(e.target.value)} className="min-h-[40px] rounded-xl border border-slate-300 px-2 text-sm"><option value="ALL">الكل</option><option value="DONE">المكتملة</option><option value="TODO">غير المكتملة</option></select>
+            </div>
             <div className="space-y-5" data-testid="surgical-samples-section">
               {SECTION_HEADINGS.map(({ section, heading }) => {
-                const items = CLEAN_LABS.filter((item) => item.section === section);
+                const items = CLEAN_LABS.filter((item) => item.section === section && (sectionFilter==='ALL'||sectionFilter===section) && (doneFilter==='ALL'||(doneFilter==='DONE')===completedIds.includes(item.id)) && (!query.trim() || (item.titleAr+item.predictionPrompt+item.scene).includes(query.trim())));
                 if (items.length === 0) return null;
                 return (
                   <div key={section} className="space-y-2.5">
