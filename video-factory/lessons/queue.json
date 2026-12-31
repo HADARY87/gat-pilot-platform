@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-31T23:55:00+03:00",
+  "defaults": {
+    "batch_size": 2,
+    "scale": "0.75",
+    "crf": "24",
+    "audio_loudnorm_lufs": -14.93,
+    "audio_sample_rate": 48000,
+    "audio_channels": "mono"
+  },
+  "lessons": [
+    {
+      "id": "01-math-derivative",
+      "lesson_file": "video-factory/lessons/01-math-derivative.json",
+      "audio_drive_id": "",
+      "local_audio_present": true,
+      "status": "pending"
+    },
+    {
+      "id": "02-math-integral",
+      "lesson_file": "video-factory/lessons/02-math-integral.json",
+      "audio_drive_id": "",
+      "local_audio_present": true,
+      "status": "pending"
+    },
+    {
+      "id": "03-math-trig",
+      "lesson_file": "video-factory/lessons/03-math-trig.json",
+      "audio_drive_id": "",
+      "local_audio_present": true,
+      "status": "pending"
+    },
+    {
+      "id": "04-phys-newton",
+      "lesson_file": "video-factory/lessons/04-phys-newton.json",
+      "audio_drive_id": "",
+      "local_audio_present": true,
+      "status": "pending"
+    },
+    {
+      "id": "05-phys-circuits",
+      "lesson_file": "video-factory/lessons/05-phys-circuits.json",
+      "audio_drive_id": "",
+      "local_audio_present": true,
+      "status": "pending"
+    },
+    {
+      "id": "06-phys-photoelectric",
+      "lesson_file": "video-factory/lessons/06-phys-photoelectric.json",
+      "audio_drive_id": "",
+      "local_audio_present": true,
+      "status": "pending"
+    }
+  ]
+}

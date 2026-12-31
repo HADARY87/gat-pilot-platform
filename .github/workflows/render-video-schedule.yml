@@ -1,0 +1,136 @@
+name: Scheduled Video Factory Render
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "Number of pending lessons to render per run"
+        required: true
+        default: "2"
+      scale:
+        description: "Remotion scale (0.5, 0.75, 1.0)"
+        required: true
+        default: "0.75"
+      crf:
+        description: "FFmpeg CRF (lower = higher quality)"
+        required: true
+        default: "24"
+
+jobs:
+  render-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: video-factory/package-lock.json
+
+      - name: Install system media, Python gdown & Arabic fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra python3-pip
+          python3 -m pip install --break-system-packages gdown
+
+      - name: Install Node dependencies
+        working-directory: video-factory
+        run: npm ci
+
+      - name: Select pending lessons batch
+        id: select
+        working-directory: video-factory
+        env:
+          BATCH_SIZE: ${{ inputs.batch_size || '2' }}
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const q = JSON.parse(fs.readFileSync('lessons/queue.json', 'utf8'));
+            const size = Math.max(1, parseInt(process.env.BATCH_SIZE || '2', 10));
+            const picked = q.lessons.filter(l => l.status === 'pending').slice(0, size);
+            console.log('Selected lessons:', picked.map(l => l.id).join(', ') || 'NONE');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'count=' + picked.length + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'json=' + JSON.stringify(picked) + '\n');
+          "
+
+      - name: Download audio, render & normalize batch
+        if: steps.select.outputs.count != '0'
+        working-directory: video-factory
+        env:
+          BATCH_JSON: ${{ steps.select.outputs.json }}
+          SCALE: ${{ inputs.scale || '0.75' }}
+          CRF: ${{ inputs.crf || '24' }}
+        run: |
+          set -euo pipefail
+          mkdir -p out public/audio
+
+          echo "$BATCH_JSON" | node -e "
+            const fs = require('node:fs');
+            const items = JSON.parse(fs.readFileSync(0, 'utf8'));
+            for (const item of items) {
+              console.log(item.id + '\t' + (item.audio_drive_id || ''));
+            }
+          " | while IFS=$'\t' read -r LESSON_ID DRIVE_ID; do
+            echo "=== Processing ${LESSON_ID} ==="
+            AUDIO_SRC="public/audio/${LESSON_ID}.mp3"
+            RAW_MP4="out/${LESSON_ID}.raw.mp4"
+            FINAL_MP4="out/${LESSON_ID}.mp4"
+
+            if [ -n "$DRIVE_ID" ]; then
+              echo "Downloading audio from Google Drive ID: ${DRIVE_ID}"
+              python3 -m gdown --fuzzy "https://drive.google.com/uc?id=${DRIVE_ID}" -O "$AUDIO_SRC"
+              if [ ! -s "$AUDIO_SRC" ]; then
+                echo "::error::Downloaded audio for ${LESSON_ID} is empty"
+                exit 1
+              fi
+              if head -c 512 "$AUDIO_SRC" | grep -qiE "<!doctype html|<html"; then
+                echo "::error::Downloaded audio for ${LESSON_ID} is an HTML page, not MP3"
+                exit 1
+              fi
+            fi
+
+            npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
+              --props="./lessons/${LESSON_ID}.json" \
+              --scale="$SCALE" \
+              --crf="$CRF" \
+              --image-format=jpeg \
+              --jpeg-quality=90 \
+              --concurrency=2
+
+            if [ -s "$AUDIO_SRC" ]; then
+              ffmpeg -y -i "$RAW_MP4" -i "$AUDIO_SRC" \
+                -map 0:v:0 -map 1:a:0 \
+                -c:v copy \
+                -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
+                -c:a aac -b:a 128k \
+                "$FINAL_MP4"
+            else
+              echo "::warning::No audio file found for ${LESSON_ID}, normalizing video audio track"
+              ffmpeg -y -i "$RAW_MP4" \
+                -c:v copy \
+                -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
+                -c:a aac -b:a 128k \
+                "$FINAL_MP4"
+            fi
+
+            ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$FINAL_MP4"
+          done
+
+      - name: Upload rendered batch artifacts
+        if: steps.select.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-batch-${{ github.run_id }}
+          path: |
+            video-factory/out/*.mp4
+            !video-factory/out/*.raw.mp4
+          retention-days: 7
+
+      # Queue status update is intentionally deferred until persistent R2 upload is configured.
+      # Once R2 upload succeeds, mark rendered IDs as "done" in video-factory/lessons/queue.json and commit.
