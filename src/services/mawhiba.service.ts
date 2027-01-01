@@ -23,5 +23,5 @@ export async function fetchMawhibaQuestions({
     query = query.eq('domain', domain);
   }
 
-  return await query.limit(limit);
+  return await query.order('id', { ascending: true }).limit(limit);
 }
