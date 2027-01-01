@@ -1,156 +1,2176 @@
 {
-    "id":  "05-phys-circuits",
-    "track":  "physics",
-    "theme":  {
-                  "bg":  "#F8FAFC",
-                  "secondary":  "#1D4ED8",
-                  "primary":  "#B45309",
-                  "dark":  "#0F172A"
-              },
-    "durationInSeconds":  167.76,
-    "audioFile":  "audio/05-phys-circuits.mp3",
-    "stations":  [
-                     {
-                         "start":  0,
-                         "title":  "التوالي والتوازي وقانونا كيرشوف",
-                         "type":  "visual",
-                         "introVideo":  "intros/05-phys-circuits.mp4",
-                         "visualId":  "circuit",
-                         "visualMath":  "ΣI_in = ΣI_out  |  ΣΔV = 0",
-                         "visualCaption":  "في التوالي التيار ثابت والجهد يتوزع، وفي التوازي الجهد ثابت والتيار يتوزع"
-                     },
-                     {
-                         "start":  37.0,
-                         "title":  "التوالي: ثبات التيار وتوزع الجهد",
-                         "type":  "cards",
-                         "items":  [
-                                       {
-                                           "label":  "توالي (4 Ω + 2 Ω)",
-                                           "math":  "R_eq = 6 Ω  |  I = 2 A  |  8V + 4V = 12V",
-                                           "desc":  "التيار 2 A ثابت والجهد يتوزع: 8 V و4 V",
-                                           "start":  37.5
-                                       },
-                                       {
-                                           "label":  "توازي (6 Ω || 3 Ω)",
-                                           "math":  "R_eq = (6×3)/(6+3) = 2 Ω",
-                                           "desc":  "الجهد 12 V ثابت والتيار يتوزع: 2 A و4 A",
-                                           "start":  56
-                                       },
-                                       {
-                                           "label":  "توازي متساوٍ (10 Ω || 10 Ω)",
-                                           "math":  "R_eq = 10 / 2 = 5 Ω",
-                                           "desc":  "مقاومتان متساويتان: اقسم القيمة على 2",
-                                           "start":  70
-                                       }
-                                   ]
-                     },
-                     {
-                         "start":  83.0,
-                         "title":  "التوازي: ثبات الجهد وتوزع التيار",
-                         "type":  "steps",
-                         "items":  [
-                                       {
-                                           "label":  "وازن التيارات (KCL)",
-                                           "badge":  "1",
-                                           "desc":  "مثال: فرعان 3 A و2 A =\u003e التيار الكلي 5 A",
-                                           "start":  84
-                                       },
-                                       {
-                                           "label":  "احسب R_eq للتوازي",
-                                           "badge":  "2",
-                                           "desc":  "مثال: 6 Ω و3 Ω =\u003e 18 / 9 = 2 Ω",
-                                           "start":  90
-                                       },
-                                       {
-                                           "label":  "طبّق أوم (V = IR)",
-                                           "badge":  "3",
-                                           "desc":  "عند 12 V و2 Ω =\u003e التيار الكلي 6 A",
-                                           "start":  98
-                                       }
-                                   ]
-                     },
-                     {
-                         "start":  106.0,
-                         "title":  "قانون كيرشوف للتيارات (KCL)",
-                         "type":  "traps",
-                         "items":  [
-                                       {
-                                           "label":  "جمع مقاومات التوازي",
-                                           "wrongMath":  "6 Ω + 3 Ω = 9 Ω (خطأ في التوازي)",
-                                           "correctText":  "الصحيح: (6 × 3) / (6 + 3) = 2 Ω",
-                                           "start":  106.5
-                                       },
-                                       {
-                                           "label":  "توزيع الجهد في التوازي",
-                                           "wrongMath":  "12 V تتقسم إلى 6 V و6 V",
-                                           "correctText":  "في التوازي كل فرع يأخذ 12 V كاملة",
-                                           "start":  120
-                                       }
-                                   ]
-                     },
-                     {
-                         "start":  133.0,
-                         "title":  "قانون كيرشوف للجهود (KVL)",
-                         "type":  "quiz",
-                         "quiz":  {
-                                      "answerStart":  140,
-                                      "answerMath":  "R_eq = 2 Ω",
-                                      "noteText":  "أصغر من 3 Ω وأبسط من التوالي",
-                                      "questionTitle":  "مقاومتان 6 Ω و3 Ω على التوازي: ما R_eq؟",
-                                      "questionStart":  133,
-                                      "questionMath":  "R_eq = (6 × 3) / (6 + 3) = ?",
-                                      "noteStart":  142
-                                  }
-                     },
-                     {
-                         "start":  148.0,
-                         "title":  "اختبار سريع: دوائر مختلطة",
-                         "type":  "takeaway",
-                         "takeaway":  {
-                                          "heroStart":  148.5,
-                                          "heroTitle":  "6 Ω || 3 Ω = 2 Ω  |  4 Ω + 2 Ω = 6 Ω",
-                                          "heroSub":  "KCL: 5 A = 2 A + 3 A  |  KVL: 12 V = 8 V + 4 V",
-                                          "pillars":  [
-                                                          {
-                                                              "start":  150,
-                                                              "text":  "توالي: I ثابت"
-                                                          },
-                                                          {
-                                                              "start":  152,
-                                                              "text":  "توازي: V ثابت"
-                                                          },
-                                                          {
-                                                              "start":  154,
-                                                              "text":  "R_eq = 2 Ω"
-                                                          }
-                                                      ]
-                                      }
-                     }
-                 ],
-    "summary":  [
-                    {
-                        "text":  "توالي: 4 Ω + 2 Ω = 6 Ω ، I = 12/6 = 2 A",
-                        "t":  0
-                    },
-                    {
-                        "text":  "توازي: 6 Ω و3 Ω =\u003e R_eq = 2 Ω",
-                        "t":  37
-                    },
-                    {
-                        "text":  "KCL: 5 A داخل = 2 A + 3 A خارج",
-                        "t":  83
-                    },
-                    {
-                        "text":  "KVL: 12 V - 8 V - 4 V = 0",
-                        "t":  106
-                    },
-                    {
-                        "text":  "10 Ω || 10 Ω = 5 Ω ، I = 20/5 = 4 A",
-                        "t":  133
-                    },
-                    {
-                        "text":  "القاعدة: R_eq في التوازي أصغر فرع",
-                        "t":  148
-                    }
-                ]
+  "id": "05-phys-circuits",
+  "track": "التحصيلي — الفيزياء",
+  "theme": "sky",
+  "themeKey": "tahsili-physics",
+  "durationInSeconds": 167.7,
+  "audioFile": "audio/05-phys-circuits.mp3",
+  "stations": [
+    {
+      "start": 0,
+      "title": "التيار مثل ماء النهر",
+      "type": "visual",
+      "visualId": "circuit",
+      "visualMath": "ΣI_in = ΣI_out  |  ΣΔV = 0",
+      "visualMathStart": 15.28,
+      "visualCaption": "التوالي طريق واحد، والتوازي طرق تتفرع",
+      "visualCaptionStart": 2.69
+    },
+    {
+      "start": 28.29,
+      "title": "مثال التوالي: طريق واحد",
+      "type": "worked_example",
+      "visualId": "circuit",
+      "workedSteps": [
+        {
+          "start": 28.29,
+          "label": "مقاومتان على بطارية",
+          "math": "4 Ω + 2 Ω ,  V = 12 V"
+        },
+        {
+          "start": 37.19,
+          "label": "المكافئة مجموعهما، أكبر من أكبر مقاومة",
+          "math": "R_eq = 6 Ω"
+        },
+        {
+          "start": 47.33,
+          "label": "التيار نفسه يمر في المقاومتين",
+          "math": "I = 12 / 6 = 2 A",
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 68.73,
+      "title": "مثال التوازي: طرق تتفرع",
+      "type": "worked_example",
+      "visualId": "circuit",
+      "workedSteps": [
+        {
+          "start": 68.73,
+          "label": "مقاومتان على التوازي",
+          "math": "6 Ω ∥ 3 Ω"
+        },
+        {
+          "start": 74.0,
+          "label": "المكافئة أصغر من أصغرهما دائماً",
+          "math": "R_eq = 2 Ω"
+        },
+        {
+          "start": 89.56,
+          "label": "الجهد نفسه والتيار يتوزع",
+          "math": "I = 1 A + 2 A = 3 A",
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 100.63,
+      "title": "خطوات الحل المرتبة",
+      "type": "steps",
+      "visualId": "circuit",
+      "items": [
+        {
+          "badge": "1",
+          "label": "طريق واحد أم طرق؟",
+          "desc": "حدّد نوع التوصيل أولاً",
+          "start": 102.6
+        },
+        {
+          "badge": "2",
+          "label": "احسب المكافئة",
+          "desc": "بما يناسب التوصيل",
+          "start": 106.88
+        },
+        {
+          "badge": "3",
+          "label": "قانون أوم",
+          "desc": "التيار الكلي أو الجهد الكلي",
+          "start": 110.59
+        },
+        {
+          "badge": "4",
+          "label": "قسّم ثم تحقق",
+          "desc": "توالي يقسم الجهد، توازي يقسم التيار، وتحقق بجمع الأجزاء",
+          "start": 115.37
+        }
+      ]
+    },
+    {
+      "start": 125.36,
+      "title": "الفخان الشائعان",
+      "type": "traps",
+      "visualId": "circuit",
+      "items": [
+        {
+          "label": "جمع التوازي مثل التوالي",
+          "wrongMath": "6 Ω + 3 Ω = 9 Ω",
+          "correctText": "في التوازي المكافئة أصغر من أصغر فرع",
+          "start": 125.36,
+          "labelStart": 126.58,
+          "mathStart": 127.96,
+          "descStart": 126.99
+        },
+        {
+          "label": "التيار يستهلك في المقاومة",
+          "wrongMath": "I يقل بعد المقاومة",
+          "correctText": "التيار لا يضيع؛ الذي يقل طاقة الشحنة وجهدها",
+          "start": 128.62,
+          "labelStart": 130.89,
+          "mathStart": 132.44,
+          "descStart": 135.26
+        }
+      ]
+    },
+    {
+      "start": 144.68,
+      "title": "اختبر نفسك",
+      "type": "quiz",
+      "visualId": "circuit",
+      "quiz": {
+        "questionStart": 144.68,
+        "questionTitle": "ما المكافئة؟",
+        "questionTitleFull": "مقاومتان عشرة وعشرة أوم على التوازي، ما المكافئة؟",
+        "questionTitleFullStart": 147.59,
+        "questionMath": "10 Ω ∥ 10 Ω = ?",
+        "questionMathStart": 147.59,
+        "answerStart": 152.09,
+        "answerMath": "R_eq = 5 Ω",
+        "noteStart": 152.83,
+        "noteText": "الفرعان المتماثلان يضاعفان سهولة المرور"
+      }
+    },
+    {
+      "start": 156.85,
+      "title": "الخلاصة الذهبية",
+      "type": "takeaway",
+      "visualId": "circuit",
+      "takeaway": {
+        "heroStart": 156.85,
+        "heroTitle": "التوالي يثبّت التيار، والتوازي يثبّت الجهد",
+        "pillars": [
+          {
+            "start": 157.5,
+            "text": "توالي: التيار ثابت"
+          },
+          {
+            "start": 160.57,
+            "text": "توازي: الجهد ثابت"
+          },
+          {
+            "start": 163.71,
+            "text": "كيرشوف يحفظهما"
+          }
+        ]
+      }
+    }
+  ],
+  "summary": [
+    {
+      "t": 14.79,
+      "text": "التوالي طريق واحد والتوازي طرق تتفرع"
+    },
+    {
+      "t": 28.29,
+      "text": "كيرشوف يحفظ التيار عند النقطة والجهد حول الحلقة"
+    },
+    {
+      "t": 68.73,
+      "text": "المقاومة الأكبر تأخذ النصيب الأكبر من الجهد"
+    },
+    {
+      "t": 100.63,
+      "text": "في التوازي المكافئة أصغر من أصغر فرع"
+    },
+    {
+      "t": 125.36,
+      "text": "قسّم بما يناسب التوصيل ثم تحقق بجمع الأجزاء"
+    },
+    {
+      "t": 144.68,
+      "text": "التيار لا يستهلك؛ الذي يقل طاقة الشحنة"
+    }
+  ],
+  "narration": [
+    {
+      "start": 0.0,
+      "end": 2.69,
+      "words": [
+        {
+          "w": "انتبه",
+          "start": 0.0,
+          "end": 0.49,
+          "key": false
+        },
+        {
+          "w": "هنا",
+          "start": 0.49,
+          "end": 0.81,
+          "key": false
+        },
+        {
+          "w": "زين",
+          "start": 0.81,
+          "end": 1.14,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 1.14,
+          "end": 1.71,
+          "key": true
+        },
+        {
+          "w": "مثل",
+          "start": 1.71,
+          "end": 2.03,
+          "key": false
+        },
+        {
+          "w": "ماء",
+          "start": 2.03,
+          "end": 2.36,
+          "key": false
+        },
+        {
+          "w": "نهر",
+          "start": 2.36,
+          "end": 2.69,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 2.69,
+      "end": 9.09,
+      "words": [
+        {
+          "w": "في",
+          "start": 2.69,
+          "end": 2.93,
+          "key": false
+        },
+        {
+          "w": "التوالي",
+          "start": 2.93,
+          "end": 4.22,
+          "key": true
+        },
+        {
+          "w": "الطريق",
+          "start": 4.22,
+          "end": 4.79,
+          "key": false
+        },
+        {
+          "w": "واحد",
+          "start": 4.79,
+          "end": 5.2,
+          "key": false
+        },
+        {
+          "w": "فالتيار",
+          "start": 5.2,
+          "end": 5.85,
+          "key": false
+        },
+        {
+          "w": "نفسه",
+          "start": 5.85,
+          "end": 6.25,
+          "key": false
+        },
+        {
+          "w": "يمر",
+          "start": 6.25,
+          "end": 6.58,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 6.58,
+          "end": 6.82,
+          "key": false
+        },
+        {
+          "w": "كل",
+          "start": 6.82,
+          "end": 7.07,
+          "key": false
+        },
+        {
+          "w": "مقاومة",
+          "start": 7.07,
+          "end": 7.64,
+          "key": false
+        },
+        {
+          "w": "والجهد",
+          "start": 7.64,
+          "end": 8.21,
+          "key": false
+        },
+        {
+          "w": "يتوزع",
+          "start": 8.21,
+          "end": 9.09,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 9.09,
+      "end": 14.79,
+      "words": [
+        {
+          "w": "وفي",
+          "start": 9.09,
+          "end": 9.42,
+          "key": false
+        },
+        {
+          "w": "التوازي",
+          "start": 9.42,
+          "end": 10.07,
+          "key": true
+        },
+        {
+          "w": "الطرق",
+          "start": 10.07,
+          "end": 11.29,
+          "key": false
+        },
+        {
+          "w": "تتفرع",
+          "start": 11.29,
+          "end": 11.78,
+          "key": false
+        },
+        {
+          "w": "فالجهد",
+          "start": 11.78,
+          "end": 12.35,
+          "key": false
+        },
+        {
+          "w": "نفسه",
+          "start": 12.35,
+          "end": 12.76,
+          "key": false
+        },
+        {
+          "w": "على",
+          "start": 12.76,
+          "end": 13.08,
+          "key": false
+        },
+        {
+          "w": "كل",
+          "start": 13.08,
+          "end": 13.33,
+          "key": false
+        },
+        {
+          "w": "فرع",
+          "start": 13.33,
+          "end": 13.65,
+          "key": false
+        },
+        {
+          "w": "والتيار",
+          "start": 13.65,
+          "end": 14.3,
+          "key": false
+        },
+        {
+          "w": "يتوزع",
+          "start": 14.3,
+          "end": 14.79,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 14.79,
+      "end": 23.35,
+      "words": [
+        {
+          "w": "قانون",
+          "start": 14.79,
+          "end": 15.28,
+          "key": false
+        },
+        {
+          "w": "كيرشوف",
+          "start": 15.28,
+          "end": 16.34,
+          "key": true
+        },
+        {
+          "w": "للتيار",
+          "start": 16.34,
+          "end": 16.91,
+          "key": false
+        },
+        {
+          "w": "يقول",
+          "start": 16.91,
+          "end": 17.32,
+          "key": false
+        },
+        {
+          "w": "مجموع",
+          "start": 17.32,
+          "end": 18.35,
+          "key": false
+        },
+        {
+          "w": "ما",
+          "start": 18.35,
+          "end": 18.59,
+          "key": false
+        },
+        {
+          "w": "يدخل",
+          "start": 18.59,
+          "end": 19.0,
+          "key": false
+        },
+        {
+          "w": "نقطة",
+          "start": 19.0,
+          "end": 19.41,
+          "key": false
+        },
+        {
+          "w": "التفرع",
+          "start": 19.41,
+          "end": 20.34,
+          "key": false
+        },
+        {
+          "w": "يساوي",
+          "start": 20.34,
+          "end": 20.83,
+          "key": false
+        },
+        {
+          "w": "مجموع",
+          "start": 20.83,
+          "end": 21.32,
+          "key": false
+        },
+        {
+          "w": "ما",
+          "start": 21.32,
+          "end": 21.56,
+          "key": false
+        },
+        {
+          "w": "يخرج",
+          "start": 21.56,
+          "end": 21.97,
+          "key": false
+        },
+        {
+          "w": "منها",
+          "start": 21.97,
+          "end": 22.37,
+          "key": false
+        },
+        {
+          "w": "لا",
+          "start": 22.37,
+          "end": 22.62,
+          "key": false
+        },
+        {
+          "w": "يضيع",
+          "start": 22.62,
+          "end": 23.03,
+          "key": false
+        },
+        {
+          "w": "شيء",
+          "start": 23.03,
+          "end": 23.35,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 23.35,
+      "end": 28.29,
+      "words": [
+        {
+          "w": "وللجهد",
+          "start": 23.35,
+          "end": 23.92,
+          "key": false
+        },
+        {
+          "w": "مجموع",
+          "start": 23.92,
+          "end": 24.41,
+          "key": false
+        },
+        {
+          "w": "التغيرات",
+          "start": 24.41,
+          "end": 25.14,
+          "key": false
+        },
+        {
+          "w": "حول",
+          "start": 25.14,
+          "end": 26.15,
+          "key": false
+        },
+        {
+          "w": "حلقة",
+          "start": 26.15,
+          "end": 26.56,
+          "key": false
+        },
+        {
+          "w": "مغلقة",
+          "start": 26.56,
+          "end": 27.48,
+          "key": false
+        },
+        {
+          "w": "يساوي",
+          "start": 27.48,
+          "end": 27.97,
+          "key": false
+        },
+        {
+          "w": "صفر",
+          "start": 27.97,
+          "end": 28.29,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 28.29,
+      "end": 37.19,
+      "words": [
+        {
+          "w": "خذ",
+          "start": 28.29,
+          "end": 28.53,
+          "key": false
+        },
+        {
+          "w": "مثال",
+          "start": 28.53,
+          "end": 28.94,
+          "key": false
+        },
+        {
+          "w": "التوالي",
+          "start": 28.94,
+          "end": 29.59,
+          "key": true
+        },
+        {
+          "w": "في",
+          "start": 29.59,
+          "end": 29.84,
+          "key": false
+        },
+        {
+          "w": "البداية",
+          "start": 29.84,
+          "end": 30.49,
+          "key": false
+        },
+        {
+          "w": "مقاومتان",
+          "start": 30.49,
+          "end": 32.04,
+          "key": false
+        },
+        {
+          "w": "أربعة",
+          "start": 32.04,
+          "end": 32.53,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 32.53,
+          "end": 32.85,
+          "key": true
+        },
+        {
+          "w": "واثنان",
+          "start": 32.85,
+          "end": 33.97,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 33.97,
+          "end": 34.3,
+          "key": true
+        },
+        {
+          "w": "على",
+          "start": 34.3,
+          "end": 34.62,
+          "key": false
+        },
+        {
+          "w": "بطارية",
+          "start": 34.62,
+          "end": 35.19,
+          "key": false
+        },
+        {
+          "w": "جهدها",
+          "start": 35.19,
+          "end": 35.68,
+          "key": false
+        },
+        {
+          "w": "اثنا",
+          "start": 35.68,
+          "end": 36.09,
+          "key": false
+        },
+        {
+          "w": "عشر",
+          "start": 36.09,
+          "end": 36.41,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 36.41,
+          "end": 37.19,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 37.19,
+      "end": 41.97,
+      "words": [
+        {
+          "w": "المكافئة",
+          "start": 37.19,
+          "end": 37.92,
+          "key": true
+        },
+        {
+          "w": "مجموعهما",
+          "start": 37.92,
+          "end": 38.65,
+          "key": false
+        },
+        {
+          "w": "ستة",
+          "start": 38.65,
+          "end": 38.98,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 38.98,
+          "end": 39.31,
+          "key": true
+        },
+        {
+          "w": "وهي",
+          "start": 39.31,
+          "end": 40.35,
+          "key": false
+        },
+        {
+          "w": "أكبر",
+          "start": 40.35,
+          "end": 40.75,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 40.75,
+          "end": 41.0,
+          "key": false
+        },
+        {
+          "w": "أكبر",
+          "start": 41.0,
+          "end": 41.4,
+          "key": false
+        },
+        {
+          "w": "مقاومة",
+          "start": 41.4,
+          "end": 41.97,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 41.97,
+      "end": 51.31,
+      "words": [
+        {
+          "w": "التيار",
+          "start": 41.97,
+          "end": 42.95,
+          "key": true
+        },
+        {
+          "w": "الكلي",
+          "start": 42.95,
+          "end": 43.43,
+          "key": false
+        },
+        {
+          "w": "يساوي",
+          "start": 43.43,
+          "end": 43.92,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 43.92,
+          "end": 44.41,
+          "key": true
+        },
+        {
+          "w": "على",
+          "start": 44.41,
+          "end": 44.74,
+          "key": false
+        },
+        {
+          "w": "المكافئة",
+          "start": 44.74,
+          "end": 45.95,
+          "key": true
+        },
+        {
+          "w": "اثنا",
+          "start": 45.95,
+          "end": 46.35,
+          "key": false
+        },
+        {
+          "w": "عشر",
+          "start": 46.35,
+          "end": 46.68,
+          "key": false
+        },
+        {
+          "w": "على",
+          "start": 46.68,
+          "end": 47.01,
+          "key": false
+        },
+        {
+          "w": "ستة",
+          "start": 47.01,
+          "end": 47.33,
+          "key": false
+        },
+        {
+          "w": "فيساوي",
+          "start": 47.33,
+          "end": 47.9,
+          "key": false
+        },
+        {
+          "w": "اثنين",
+          "start": 47.9,
+          "end": 48.39,
+          "key": false
+        },
+        {
+          "w": "أمبير",
+          "start": 48.39,
+          "end": 49.36,
+          "key": true
+        },
+        {
+          "w": "ويمر",
+          "start": 49.36,
+          "end": 49.77,
+          "key": false
+        },
+        {
+          "w": "نفسه",
+          "start": 49.77,
+          "end": 50.17,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 50.17,
+          "end": 50.42,
+          "key": false
+        },
+        {
+          "w": "المقاومتين",
+          "start": 50.42,
+          "end": 51.31,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 51.31,
+      "end": 63.69,
+      "words": [
+        {
+          "w": "جهد",
+          "start": 51.31,
+          "end": 51.64,
+          "key": false
+        },
+        {
+          "w": "الأولى",
+          "start": 51.64,
+          "end": 52.66,
+          "key": false
+        },
+        {
+          "w": "اثنان",
+          "start": 52.66,
+          "end": 53.15,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 53.15,
+          "end": 53.39,
+          "key": false
+        },
+        {
+          "w": "أربعة",
+          "start": 53.39,
+          "end": 53.88,
+          "key": false
+        },
+        {
+          "w": "يساوي",
+          "start": 53.88,
+          "end": 54.37,
+          "key": false
+        },
+        {
+          "w": "ثمانية",
+          "start": 54.37,
+          "end": 55.73,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 55.73,
+          "end": 56.14,
+          "key": true
+        },
+        {
+          "w": "وجهد",
+          "start": 56.14,
+          "end": 56.55,
+          "key": false
+        },
+        {
+          "w": "الثانية",
+          "start": 56.55,
+          "end": 57.2,
+          "key": false
+        },
+        {
+          "w": "اثنان",
+          "start": 57.2,
+          "end": 57.69,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 57.69,
+          "end": 57.93,
+          "key": false
+        },
+        {
+          "w": "اثنين",
+          "start": 57.93,
+          "end": 58.42,
+          "key": false
+        },
+        {
+          "w": "يساوي",
+          "start": 58.42,
+          "end": 59.38,
+          "key": false
+        },
+        {
+          "w": "أربعة",
+          "start": 59.38,
+          "end": 59.87,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 59.87,
+          "end": 60.28,
+          "key": true
+        },
+        {
+          "w": "ومجموعهما",
+          "start": 60.28,
+          "end": 61.09,
+          "key": false
+        },
+        {
+          "w": "اثنا",
+          "start": 61.09,
+          "end": 61.5,
+          "key": false
+        },
+        {
+          "w": "عشر",
+          "start": 61.5,
+          "end": 61.82,
+          "key": false
+        },
+        {
+          "w": "جهد",
+          "start": 61.82,
+          "end": 62.15,
+          "key": false
+        },
+        {
+          "w": "البطارية",
+          "start": 62.15,
+          "end": 63.28,
+          "key": false
+        },
+        {
+          "w": "نفسه",
+          "start": 63.28,
+          "end": 63.69,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 63.69,
+      "end": 68.73,
+      "words": [
+        {
+          "w": "ترى",
+          "start": 63.69,
+          "end": 64.01,
+          "key": false
+        },
+        {
+          "w": "المقاومة",
+          "start": 64.01,
+          "end": 64.75,
+          "key": true
+        },
+        {
+          "w": "الأكبر",
+          "start": 64.75,
+          "end": 65.7,
+          "key": false
+        },
+        {
+          "w": "تأخذ",
+          "start": 65.7,
+          "end": 66.11,
+          "key": false
+        },
+        {
+          "w": "النصيب",
+          "start": 66.11,
+          "end": 67.43,
+          "key": false
+        },
+        {
+          "w": "الأكبر",
+          "start": 67.43,
+          "end": 67.99,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 67.99,
+          "end": 68.24,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 68.24,
+          "end": 68.73,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 68.73,
+      "end": 80.34,
+      "words": [
+        {
+          "w": "والحين",
+          "start": 68.73,
+          "end": 69.3,
+          "key": false
+        },
+        {
+          "w": "مثال",
+          "start": 69.3,
+          "end": 69.7,
+          "key": false
+        },
+        {
+          "w": "التوازي",
+          "start": 69.7,
+          "end": 70.35,
+          "key": true
+        },
+        {
+          "w": "مقاومات",
+          "start": 70.35,
+          "end": 71.36,
+          "key": false
+        },
+        {
+          "w": "ستة",
+          "start": 71.36,
+          "end": 71.69,
+          "key": false
+        },
+        {
+          "w": "وثلاثة",
+          "start": 71.69,
+          "end": 72.26,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 72.26,
+          "end": 72.58,
+          "key": true
+        },
+        {
+          "w": "على",
+          "start": 72.58,
+          "end": 73.35,
+          "key": false
+        },
+        {
+          "w": "التوازي",
+          "start": 73.35,
+          "end": 74.0,
+          "key": true
+        },
+        {
+          "w": "المكافئة",
+          "start": 74.0,
+          "end": 74.73,
+          "key": true
+        },
+        {
+          "w": "اثنان",
+          "start": 74.73,
+          "end": 75.22,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 75.22,
+          "end": 75.54,
+          "key": true
+        },
+        {
+          "w": "أصغر",
+          "start": 75.54,
+          "end": 75.95,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 75.95,
+          "end": 76.72,
+          "key": false
+        },
+        {
+          "w": "أصغرهما",
+          "start": 76.72,
+          "end": 77.37,
+          "key": false
+        },
+        {
+          "w": "دائم",
+          "start": 77.37,
+          "end": 77.77,
+          "key": false
+        },
+        {
+          "w": "فقد",
+          "start": 77.77,
+          "end": 78.1,
+          "key": false
+        },
+        {
+          "w": "صار",
+          "start": 78.1,
+          "end": 78.42,
+          "key": false
+        },
+        {
+          "w": "للتيار",
+          "start": 78.42,
+          "end": 78.99,
+          "key": false
+        },
+        {
+          "w": "طريق",
+          "start": 78.99,
+          "end": 79.4,
+          "key": false
+        },
+        {
+          "w": "إضافي",
+          "start": 79.4,
+          "end": 80.34,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 80.34,
+      "end": 93.1,
+      "words": [
+        {
+          "w": "فإذا",
+          "start": 80.34,
+          "end": 80.75,
+          "key": false
+        },
+        {
+          "w": "كان",
+          "start": 80.75,
+          "end": 81.07,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 81.07,
+          "end": 81.56,
+          "key": true
+        },
+        {
+          "w": "عليهما",
+          "start": 81.56,
+          "end": 82.13,
+          "key": false
+        },
+        {
+          "w": "ستة",
+          "start": 82.13,
+          "end": 82.92,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 82.92,
+          "end": 83.33,
+          "key": true
+        },
+        {
+          "w": "فتيار",
+          "start": 83.33,
+          "end": 83.81,
+          "key": false
+        },
+        {
+          "w": "الستة",
+          "start": 83.81,
+          "end": 84.3,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 84.3,
+          "end": 84.63,
+          "key": true
+        },
+        {
+          "w": "واحد",
+          "start": 84.63,
+          "end": 85.56,
+          "key": false
+        },
+        {
+          "w": "أمبير",
+          "start": 85.56,
+          "end": 86.05,
+          "key": true
+        },
+        {
+          "w": "وتيار",
+          "start": 86.05,
+          "end": 86.54,
+          "key": false
+        },
+        {
+          "w": "الثلاثة",
+          "start": 86.54,
+          "end": 87.19,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 87.19,
+          "end": 87.93,
+          "key": true
+        },
+        {
+          "w": "اثنان",
+          "start": 87.93,
+          "end": 88.42,
+          "key": false
+        },
+        {
+          "w": "أمبير",
+          "start": 88.42,
+          "end": 88.91,
+          "key": true
+        },
+        {
+          "w": "والتيار",
+          "start": 88.91,
+          "end": 89.56,
+          "key": false
+        },
+        {
+          "w": "الكلي",
+          "start": 89.56,
+          "end": 90.58,
+          "key": false
+        },
+        {
+          "w": "الخارج",
+          "start": 90.58,
+          "end": 91.14,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 91.14,
+          "end": 91.39,
+          "key": false
+        },
+        {
+          "w": "البطارية",
+          "start": 91.39,
+          "end": 92.12,
+          "key": false
+        },
+        {
+          "w": "ثلاثة",
+          "start": 92.12,
+          "end": 92.61,
+          "key": false
+        },
+        {
+          "w": "أمبير",
+          "start": 92.61,
+          "end": 93.1,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 93.1,
+      "end": 100.63,
+      "words": [
+        {
+          "w": "هنا",
+          "start": 93.1,
+          "end": 93.42,
+          "key": false
+        },
+        {
+          "w": "تشوف",
+          "start": 93.42,
+          "end": 94.45,
+          "key": false
+        },
+        {
+          "w": "كيرشوف",
+          "start": 94.45,
+          "end": 95.02,
+          "key": true
+        },
+        {
+          "w": "بعينك",
+          "start": 95.02,
+          "end": 95.51,
+          "key": false
+        },
+        {
+          "w": "ثلاثة",
+          "start": 95.51,
+          "end": 96.54,
+          "key": false
+        },
+        {
+          "w": "تدخل",
+          "start": 96.54,
+          "end": 96.95,
+          "key": false
+        },
+        {
+          "w": "نقطة",
+          "start": 96.95,
+          "end": 97.35,
+          "key": false
+        },
+        {
+          "w": "التفرع",
+          "start": 97.35,
+          "end": 98.35,
+          "key": false
+        },
+        {
+          "w": "وواحد",
+          "start": 98.35,
+          "end": 98.83,
+          "key": false
+        },
+        {
+          "w": "واثنان",
+          "start": 98.83,
+          "end": 99.4,
+          "key": false
+        },
+        {
+          "w": "يخرجان",
+          "start": 99.4,
+          "end": 100.63,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 100.63,
+      "end": 106.88,
+      "words": [
+        {
+          "w": "خطوات",
+          "start": 100.63,
+          "end": 101.12,
+          "key": false
+        },
+        {
+          "w": "الحل",
+          "start": 101.12,
+          "end": 101.53,
+          "key": false
+        },
+        {
+          "w": "المرتبة",
+          "start": 101.53,
+          "end": 102.6,
+          "key": false
+        },
+        {
+          "w": "أولا",
+          "start": 102.6,
+          "end": 103.4,
+          "key": false
+        },
+        {
+          "w": "اسأل",
+          "start": 103.4,
+          "end": 103.8,
+          "key": false
+        },
+        {
+          "w": "هل",
+          "start": 103.8,
+          "end": 104.05,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 104.05,
+          "end": 104.62,
+          "key": true
+        },
+        {
+          "w": "له",
+          "start": 104.62,
+          "end": 104.86,
+          "key": false
+        },
+        {
+          "w": "طريق",
+          "start": 104.86,
+          "end": 105.27,
+          "key": false
+        },
+        {
+          "w": "واحد",
+          "start": 105.27,
+          "end": 105.67,
+          "key": false
+        },
+        {
+          "w": "أم",
+          "start": 105.67,
+          "end": 106.56,
+          "key": false
+        },
+        {
+          "w": "طرق",
+          "start": 106.56,
+          "end": 106.88,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 106.88,
+      "end": 110.59,
+      "words": [
+        {
+          "w": "ثانيا",
+          "start": 106.88,
+          "end": 107.37,
+          "key": false
+        },
+        {
+          "w": "احسب",
+          "start": 107.37,
+          "end": 107.78,
+          "key": false
+        },
+        {
+          "w": "المكافئة",
+          "start": 107.78,
+          "end": 108.51,
+          "key": true
+        },
+        {
+          "w": "بما",
+          "start": 108.51,
+          "end": 108.83,
+          "key": false
+        },
+        {
+          "w": "يناسب",
+          "start": 108.83,
+          "end": 109.32,
+          "key": false
+        },
+        {
+          "w": "التوصيل",
+          "start": 109.32,
+          "end": 110.59,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 110.59,
+      "end": 115.37,
+      "words": [
+        {
+          "w": "ثالثا",
+          "start": 110.59,
+          "end": 111.07,
+          "key": false
+        },
+        {
+          "w": "أوجد",
+          "start": 111.07,
+          "end": 111.48,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 111.48,
+          "end": 112.05,
+          "key": true
+        },
+        {
+          "w": "الكلي",
+          "start": 112.05,
+          "end": 112.54,
+          "key": false
+        },
+        {
+          "w": "أو",
+          "start": 112.54,
+          "end": 112.78,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 112.78,
+          "end": 113.27,
+          "key": true
+        },
+        {
+          "w": "الكلي",
+          "start": 113.27,
+          "end": 113.76,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 113.76,
+          "end": 114.0,
+          "key": false
+        },
+        {
+          "w": "قانون",
+          "start": 114.0,
+          "end": 115.05,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 115.05,
+          "end": 115.37,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 115.37,
+      "end": 122.92,
+      "words": [
+        {
+          "w": "رابعا",
+          "start": 115.37,
+          "end": 115.86,
+          "key": false
+        },
+        {
+          "w": "قسم",
+          "start": 115.86,
+          "end": 116.18,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 116.18,
+          "end": 116.43,
+          "key": false
+        },
+        {
+          "w": "التوالي",
+          "start": 116.43,
+          "end": 117.08,
+          "key": true
+        },
+        {
+          "w": "قسم",
+          "start": 117.08,
+          "end": 117.41,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 117.41,
+          "end": 117.89,
+          "key": true
+        },
+        {
+          "w": "والتيار",
+          "start": 117.89,
+          "end": 118.99,
+          "key": false
+        },
+        {
+          "w": "ثابت",
+          "start": 118.99,
+          "end": 119.39,
+          "key": false
+        },
+        {
+          "w": "وفي",
+          "start": 119.39,
+          "end": 119.72,
+          "key": false
+        },
+        {
+          "w": "التوازي",
+          "start": 119.72,
+          "end": 120.37,
+          "key": true
+        },
+        {
+          "w": "قسم",
+          "start": 120.37,
+          "end": 120.7,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 120.7,
+          "end": 121.27,
+          "key": true
+        },
+        {
+          "w": "والجهد",
+          "start": 121.27,
+          "end": 122.52,
+          "key": false
+        },
+        {
+          "w": "ثابت",
+          "start": 122.52,
+          "end": 122.92,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 122.92,
+      "end": 125.36,
+      "words": [
+        {
+          "w": "خامسا",
+          "start": 122.92,
+          "end": 123.41,
+          "key": false
+        },
+        {
+          "w": "تحقق",
+          "start": 123.41,
+          "end": 123.82,
+          "key": false
+        },
+        {
+          "w": "بجمع",
+          "start": 123.82,
+          "end": 124.23,
+          "key": false
+        },
+        {
+          "w": "الأجزاء",
+          "start": 124.23,
+          "end": 125.36,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 125.36,
+      "end": 128.62,
+      "words": [
+        {
+          "w": "الفخ",
+          "start": 125.36,
+          "end": 125.77,
+          "key": false
+        },
+        {
+          "w": "الأول",
+          "start": 125.77,
+          "end": 126.26,
+          "key": false
+        },
+        {
+          "w": "إنك",
+          "start": 126.26,
+          "end": 126.58,
+          "key": false
+        },
+        {
+          "w": "تجمع",
+          "start": 126.58,
+          "end": 126.99,
+          "key": false
+        },
+        {
+          "w": "التوازي",
+          "start": 126.99,
+          "end": 127.64,
+          "key": true
+        },
+        {
+          "w": "مثل",
+          "start": 127.64,
+          "end": 127.96,
+          "key": false
+        },
+        {
+          "w": "التوالي",
+          "start": 127.96,
+          "end": 128.62,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 128.62,
+      "end": 144.68,
+      "words": [
+        {
+          "w": "والفخ",
+          "start": 128.62,
+          "end": 129.1,
+          "key": false
+        },
+        {
+          "w": "الثاني",
+          "start": 129.1,
+          "end": 129.67,
+          "key": false
+        },
+        {
+          "w": "إنك",
+          "start": 129.67,
+          "end": 130.0,
+          "key": false
+        },
+        {
+          "w": "تظن",
+          "start": 130.0,
+          "end": 130.32,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 130.32,
+          "end": 130.89,
+          "key": true
+        },
+        {
+          "w": "يستهلك",
+          "start": 130.89,
+          "end": 131.46,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 131.46,
+          "end": 131.71,
+          "key": false
+        },
+        {
+          "w": "المقاومة",
+          "start": 131.71,
+          "end": 132.44,
+          "key": true
+        },
+        {
+          "w": "فيقل",
+          "start": 132.44,
+          "end": 132.85,
+          "key": false
+        },
+        {
+          "w": "بعدها",
+          "start": 132.85,
+          "end": 133.77,
+          "key": false
+        },
+        {
+          "w": "ترى",
+          "start": 133.77,
+          "end": 134.09,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 134.09,
+          "end": 134.66,
+          "key": true
+        },
+        {
+          "w": "مو",
+          "start": 134.66,
+          "end": 135.26,
+          "key": false
+        },
+        {
+          "w": "يضيع",
+          "start": 135.26,
+          "end": 135.67,
+          "key": false
+        },
+        {
+          "w": "الذي",
+          "start": 135.67,
+          "end": 136.07,
+          "key": false
+        },
+        {
+          "w": "يقل",
+          "start": 136.07,
+          "end": 136.4,
+          "key": false
+        },
+        {
+          "w": "هو",
+          "start": 136.4,
+          "end": 136.64,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 136.64,
+          "end": 137.05,
+          "key": false
+        },
+        {
+          "w": "الشحنة",
+          "start": 137.05,
+          "end": 137.62,
+          "key": false
+        },
+        {
+          "w": "وجهدها",
+          "start": 137.62,
+          "end": 138.64,
+          "key": false
+        },
+        {
+          "w": "أما",
+          "start": 138.64,
+          "end": 138.97,
+          "key": false
+        },
+        {
+          "w": "عدد",
+          "start": 138.97,
+          "end": 139.3,
+          "key": false
+        },
+        {
+          "w": "الشحنات",
+          "start": 139.3,
+          "end": 139.95,
+          "key": false
+        },
+        {
+          "w": "المارة",
+          "start": 139.95,
+          "end": 140.52,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 140.52,
+          "end": 140.76,
+          "key": false
+        },
+        {
+          "w": "الثانية",
+          "start": 140.76,
+          "end": 141.41,
+          "key": false
+        },
+        {
+          "w": "فيبقى",
+          "start": 141.41,
+          "end": 141.9,
+          "key": false
+        },
+        {
+          "w": "مثل",
+          "start": 141.9,
+          "end": 142.23,
+          "key": false
+        },
+        {
+          "w": "ما",
+          "start": 142.23,
+          "end": 142.47,
+          "key": false
+        },
+        {
+          "w": "هو",
+          "start": 142.47,
+          "end": 142.71,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 142.71,
+          "end": 142.96,
+          "key": false
+        },
+        {
+          "w": "الطريق",
+          "start": 142.96,
+          "end": 144.12,
+          "key": false
+        },
+        {
+          "w": "الواحد",
+          "start": 144.12,
+          "end": 144.68,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 144.68,
+      "end": 152.09,
+      "words": [
+        {
+          "w": "اختبر",
+          "start": 144.68,
+          "end": 145.55,
+          "key": false
+        },
+        {
+          "w": "نفسك",
+          "start": 145.55,
+          "end": 145.96,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 145.96,
+          "end": 146.2,
+          "key": false
+        },
+        {
+          "w": "النهاية",
+          "start": 146.2,
+          "end": 146.85,
+          "key": false
+        },
+        {
+          "w": "مقاومتان",
+          "start": 146.85,
+          "end": 147.59,
+          "key": false
+        },
+        {
+          "w": "عشرة",
+          "start": 147.59,
+          "end": 147.99,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 147.99,
+          "end": 148.32,
+          "key": true
+        },
+        {
+          "w": "وعشرة",
+          "start": 148.32,
+          "end": 148.81,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 148.81,
+          "end": 149.66,
+          "key": true
+        },
+        {
+          "w": "على",
+          "start": 149.66,
+          "end": 149.99,
+          "key": false
+        },
+        {
+          "w": "التوازي",
+          "start": 149.99,
+          "end": 150.64,
+          "key": true
+        },
+        {
+          "w": "وش",
+          "start": 150.64,
+          "end": 150.88,
+          "key": false
+        },
+        {
+          "w": "المكافئة",
+          "start": 150.88,
+          "end": 152.09,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 152.09,
+      "end": 156.85,
+      "words": [
+        {
+          "w": "خمسة",
+          "start": 152.09,
+          "end": 152.5,
+          "key": false
+        },
+        {
+          "w": "أوم",
+          "start": 152.5,
+          "end": 152.83,
+          "key": true
+        },
+        {
+          "w": "فالفرعان",
+          "start": 152.83,
+          "end": 153.56,
+          "key": false
+        },
+        {
+          "w": "المتماثلان",
+          "start": 153.56,
+          "end": 154.45,
+          "key": false
+        },
+        {
+          "w": "يضاعفان",
+          "start": 154.45,
+          "end": 155.79,
+          "key": false
+        },
+        {
+          "w": "سهولة",
+          "start": 155.79,
+          "end": 156.28,
+          "key": false
+        },
+        {
+          "w": "المرور",
+          "start": 156.28,
+          "end": 156.85,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 156.85,
+      "end": 167.7,
+      "words": [
+        {
+          "w": "الخلاصة",
+          "start": 156.85,
+          "end": 157.5,
+          "key": false
+        },
+        {
+          "w": "التوالي",
+          "start": 157.5,
+          "end": 158.15,
+          "key": true
+        },
+        {
+          "w": "يثبت",
+          "start": 158.15,
+          "end": 158.56,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 158.56,
+          "end": 159.13,
+          "key": true
+        },
+        {
+          "w": "ويقسم",
+          "start": 159.13,
+          "end": 160.08,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 160.08,
+          "end": 160.57,
+          "key": true
+        },
+        {
+          "w": "والتوازي",
+          "start": 160.57,
+          "end": 161.3,
+          "key": false
+        },
+        {
+          "w": "يثبت",
+          "start": 161.3,
+          "end": 161.71,
+          "key": false
+        },
+        {
+          "w": "الجهد",
+          "start": 161.71,
+          "end": 162.19,
+          "key": true
+        },
+        {
+          "w": "ويقسم",
+          "start": 162.19,
+          "end": 162.68,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 162.68,
+          "end": 163.71,
+          "key": true
+        },
+        {
+          "w": "وكيرشوف",
+          "start": 163.71,
+          "end": 164.36,
+          "key": false
+        },
+        {
+          "w": "يحفظ",
+          "start": 164.36,
+          "end": 164.77,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 164.77,
+          "end": 165.34,
+          "key": true
+        },
+        {
+          "w": "عند",
+          "start": 165.34,
+          "end": 165.66,
+          "key": false
+        },
+        {
+          "w": "النقطة",
+          "start": 165.66,
+          "end": 166.23,
+          "key": false
+        },
+        {
+          "w": "والجهد",
+          "start": 166.23,
+          "end": 166.8,
+          "key": false
+        },
+        {
+          "w": "حول",
+          "start": 166.8,
+          "end": 167.13,
+          "key": false
+        },
+        {
+          "w": "الحلقة",
+          "start": 167.13,
+          "end": 167.7,
+          "key": false
+        }
+      ]
+    }
+  ]
 }

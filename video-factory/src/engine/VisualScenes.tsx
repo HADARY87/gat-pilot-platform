@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 
 export type VisualId =
   | "riemann"
@@ -28,115 +28,210 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const dt = Math.max(0, frame / fps - stationStart);
-
-  // 1. التكامل: سيارة تتحرك وتجمع المسافة المقطوعة كمساحة تحت المنحنى
-  if (visualId === "riemann") {
-    const rectsCount = dt < 10 ? 5 : 12;
-    const progress = interpolate(dt, [0.5, 9], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const refineP = interpolate(dt, [10, 15], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const carP = interpolate(dt, [0.5, 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-
-    const x0 = 110;
-    const x1 = 770;
-    const baseY = 355;
-    const w = (x1 - x0) / rectsCount;
-    const curveY = (x: number) => baseY - (55 + 210 * Math.pow((x - x0) / (x1 - x0), 1.45));
-
-    const rects = Array.from({ length: rectsCount }).map((_, i) => {
-      const rx = x0 + i * w;
-      const ry = curveY(rx + w / 2);
-      const h = baseY - ry;
-      const localP = dt < 10
-        ? interpolate(progress, [(i / rectsCount) * 0.85, (i / rectsCount) * 0.85 + 0.15], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-        : interpolate(refineP, [0, 1], [0.45, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-      return { rx, ry: baseY - h * localP, h: h * localP, w: w - 4 };
-    });
-
-    const pts = Array.from({ length: 41 }).map((_, i) => {
-      const px = x0 + ((x1 - x0) * i) / 40;
-      return `${i === 0 ? "M" : "L"} ${px.toFixed(1)} ${curveY(px).toFixed(1)}`;
-    });
-
-    const carX = x0 + (x1 - x0 - 90) * carP;
-
+  const T = t ?? stationStart + dt;
+  const idx = stationIndex ?? 0;
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+  const grow = (from: number, dur = 1.2) => clamp01((T - from) / dur);
+  // بوابة التسميات: كل تسمية محصورة داخل حدود المشهد بهامش أمان 36
+  const chip = (rawX: number, rawY: number, label: string, fill: string, stroke: string, from: number, w = 220) => {
+    const SAFE = 36;
+    const x = Math.max(SAFE + w / 2, Math.min(1008 - SAFE - w / 2, rawX));
+    const y = Math.max(SAFE + 34, Math.min(620 - SAFE - 34, rawY));
+    const p = grow(from, 0.5);
+    if (p <= 0) return null;
     return (
-      <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
-        {/* سماء وطريق واقعي في الأسفل */}
-        <rect x="60" y="355" width="760" height="58" rx="12" fill="#334155" />
-        <line x1="90" y1="384" x2="790" y2="384" stroke="#F8FAFC" strokeWidth="5" strokeDasharray="24 18" />
-
-        {/* المحاور */}
-        <line x1="100" y1="40" x2="100" y2="360" stroke="#0F172A" strokeWidth="5" />
-        <polygon points="100,26 90,46 110,46" fill="#0F172A" />
-
-        {/* شرائط المساحة */}
-        {rects.map((r, idx) => (
-          <rect key={idx} x={r.rx} y={r.ry} width={r.w} height={r.h} rx={5} fill={accent} fillOpacity={dt < 10 ? 0.3 : 0.45} stroke={dark} strokeWidth="2.5" />
-        ))}
-        <path d={pts.join(" ")} fill="none" stroke={dark} strokeWidth="7" strokeLinecap="round" />
-
-        {/* سيارة متحركة على الطريق */}
-        <g transform={`translate(${carX}, 318)`}>
-          <rect x="0" y="16" width="88" height="28" rx="10" fill="#16A34A" stroke="#14532D" strokeWidth="3" />
-          <path d="M 16 16 L 28 2 L 62 2 L 74 16 Z" fill="#BBF7D0" stroke="#14532D" strokeWidth="3" />
-          <circle cx="20" cy="46" r="10" fill="#0F172A" />
-          <circle cx="68" cy="46" r="10" fill="#0F172A" />
-        </g>
-
-        <rect x="135" y="42" width="350" height="56" rx="14" fill="#F0FDF4" stroke={accent} strokeWidth="3" />
-        <text x="310" y="80" textAnchor="middle" fontSize="27" fontWeight="900" fill={dark}>
-          {dt < 10 ? "تجميع المسافة قطعة قطعة" : "شرائط أدق = مساحة أضبط"}
-        </text>
-      </svg>
+      <g opacity={p} transform={`translate(0 ${(1 - p) * 12})`}>
+        <rect x={x - w / 2} y={y - 34} width={w} height={62} rx={16} fill={fill} stroke={stroke} strokeWidth={4} />
+        <text x={x} y={y + 10} textAnchor="middle" fontSize={label.length > 14 ? 28 : 34} fontWeight={900} fill={stroke} direction="ltr" unicodeBidi="isolate">{label}</text>
+      </g>
     );
+  };
+  const arrow = (x1: number, y1: number, x2: number, y2: number, color: string, from: number, width = 13) => {
+    const p = grow(from, 1.2);
+    if (p <= 0) return null;
+    const ex = x1 + (x2 - x1) * p;
+    const ey = y1 + (y2 - y1) * p;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const hs = 30;
+    return (
+      <g>
+        <line x1={x1} y1={y1} x2={ex} y2={ey} stroke={color} strokeWidth={width} strokeLinecap="round" />
+        {p > 0.85 && <polygon points={`${ex},${ey} ${ex - hs * Math.cos(ang - 0.42)},${ey - hs * Math.sin(ang - 0.42)} ${ex - hs * Math.cos(ang + 0.42)},${ey - hs * Math.sin(ang + 0.42)}`} fill={color} />}
+      </g>
+    );
+  };
+  const defs = (
+    <defs>
+      <linearGradient id="sceneBg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#F8FAFC" />
+        <stop offset="100%" stopColor="#EFF6FF" />
+      </linearGradient>
+      <linearGradient id="metalG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#E2E8F0" />
+        <stop offset="55%" stopColor="#94A3B8" />
+        <stop offset="100%" stopColor="#64748B" />
+      </linearGradient>
+      <radialGradient id="lampG" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0%" stopColor="#FEF9C3" />
+        <stop offset="70%" stopColor="#FDE68A" />
+        <stop offset="100%" stopColor="#F59E0B" />
+      </radialGradient>
+    </defs>
+  );
+  // مشهد ثابت الحجم والموضع: لا تكبير ولا تصغير ولا حركة كاميرا
+  const wrap = (children: React.ReactNode) => (
+    <svg direction="ltr" viewBox="0 0 1008 620" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+      {defs}
+      <rect x={0} y={0} width={1008} height={620} fill="url(#sceneBg)" />
+      {children}
+    </svg>
+  );
+  const axes = (x0 = 130, y0 = 520, x1 = 920, y1 = 90) => (
+    <g>
+      <line x1={x0} y1={y0} x2={x1} y2={y0} stroke="#334155" strokeWidth={6} strokeLinecap="round" />
+      <line x1={x0} y1={y0} x2={x0} y2={y1} stroke="#334155" strokeWidth={6} strokeLinecap="round" />
+      <polygon points={`${x1 + 18},${y0} ${x1 - 8},${y0 - 13} ${x1 - 8},${y0 + 13}`} fill="#334155" />
+      <polygon points={`${x0},${y1 - 18} ${x0 - 13},${y1 + 8} ${x0 + 13},${y1 + 8}`} fill="#334155" />
+      <text x={x1 - 6} y={y0 + 44} fontSize={34} fontWeight={900} fill="#334155">x</text>
+      <text x={x0 - 46} y={y1 + 6} fontSize={34} fontWeight={900} fill="#334155">y</text>
+    </g>
+  );
+
+  // ===== التكامل: شرائح رقيقة تتراكم تحت المنحنى، من طبيعة الدرس =====
+  if (visualId === "riemann") {
+    const x0 = 150, x1 = 880, baseY = 520;
+    const curveY = (x: number) => baseY - (40 + 330 * Math.pow((x - x0) / (x1 - x0), 1.7));
+    const curvePath = Array.from({ length: 49 }).map((_, i) => {
+      const px = x0 + ((x1 - x0) * i) / 48;
+      return `${i === 0 ? "M" : "L"} ${px.toFixed(1)} ${curveY(px).toFixed(1)}`;
+    }).join(" ");
+    const strips = (count: number, from: number, to: number, color: string, opacity = 0.5) => {
+      const w = (to - from) / count;
+      return Array.from({ length: count }).map((_, i) => {
+        const rx = from + i * w;
+        const top = curveY(rx + w / 2);
+        const p = clamp01(grow(stationStart + 0.3 + i * (3.2 / count), 0.8));
+        const h = (baseY - top) * p;
+        return <rect key={i} x={rx + 2} y={baseY - h} width={w - 4} height={h} rx={5} fill={color} fillOpacity={opacity} stroke={dark} strokeWidth={2.5} />;
+      });
+    };
+    const bound = (x: number, label: string, from: number) => (
+      <g opacity={grow(from, 0.5)}>
+        <line x1={x} y1={baseY} x2={x} y2={curveY(x)} stroke="#B45309" strokeWidth={6} strokeDasharray="12 9" />
+        <circle cx={x} cy={baseY} r={13} fill="#B45309" stroke="#FFFFFF" strokeWidth={4} />
+        <text x={x} y={baseY + 52} textAnchor="middle" fontSize={38} fontWeight={900} fill="#92400E">{label}</text>
+      </g>
+    );
+    const check = (from: number) => grow(from, 0.6) > 0 ? (
+      <g opacity={grow(from, 0.6)}>
+        <circle cx={504} cy={210} r={62} fill="#16A34A" stroke="#FFFFFF" strokeWidth={8} />
+        <path d="M 470 212 L 496 240 L 544 180" fill="none" stroke="#FFFFFF" strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    ) : null;
+
+    if (idx === 0) {
+      const count = T < 9 ? 5 : T < 14 ? 10 : 20;
+      return wrap(<g>{axes()}{strips(count, x0 + 30, x1 - 40, accent)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />
+        {chip(360, 130, "المساحة تحت المنحنى", "#F0FDF4", dark, 0.6, 380)}
+        {chip(760, 130, "شرائط أرفع = أضبط", "#FFFBEB", "#B45309", 14, 340)}</g>);
+    }
+    if (idx === 1) return wrap(<g>{axes()}{strips(14, x0 + 30, x1 - 40, accent, 0.4)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />
+      {chip(330, 140, "x²  ←  x³ / 3", "#F0FDF4", dark, 29.9, 340)}
+      {chip(740, 140, "+ C", "#FEF2F2", "#B91C1C", 35.3, 200)}</g>);
+    if (idx === 2) return wrap(<g>{axes()}{strips(16, 220, 800, accent)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />
+      {bound(220, "0", 50)}{bound(800, "3", 53)}
+      {chip(510, 130, "9 − 0 = 9", "#F0FDF4", dark, 63, 300)}</g>);
+    if (idx === 3) return wrap(<g>{axes()}{strips(14, 220, 660, accent)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />
+      {bound(220, "0", 70)}{bound(660, "2", 72)}
+      {chip(560, 130, "8 / 3", "#FFFBEB", "#B45309", 79, 220)}</g>);
+    if (idx === 4) {
+      const px = 230 + ((T - stationStart) * 42) % 600;
+      return wrap(<g>{axes()}{strips(18, x0 + 30, x1 - 40, accent, 0.35)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />
+        <circle cx={px} cy={curveY(px)} r={22} fill="#F59E0B" stroke="#FFFFFF" strokeWidth={6} />
+        <line x1={px} y1={curveY(px)} x2={px} y2={baseY} stroke="#B45309" strokeWidth={5} strokeDasharray="10 8" />
+        {chip(504, 120, "خطوة خطوة بلا قفز", "#F0FDF4", dark, stationStart + 0.5, 380)}</g>);
+    }
+    if (idx === 5) {
+      const below = T < 126;
+      const flipY = (x: number) => below ? 330 + 170 * Math.pow((x - x0) / (x1 - x0), 1.5) : curveY(x);
+      const p = Array.from({ length: 49 }).map((_, i) => { const px = x0 + ((x1 - x0) * i) / 48; return `${i === 0 ? "M" : "L"} ${px} ${flipY(px)}`; }).join(" ");
+      return wrap(<g>{axes(130, below ? 300 : 520)}<path d={p} fill="none" stroke={below ? "#DC2626" : dark} strokeWidth={8} strokeLinecap="round" />
+        {below ? chip(504, 140, "تحت المحور: التكامل سالب", "#FEF2F2", "#B91C1C", 116, 460)
+               : chip(504, 140, "عكس الحدود يعكس الإشارة", "#FFF7ED", "#C2410C", 126.5, 480)}
+        {!below && arrow(800, 470, 250, 470, "#EA580C", 130, 14)}</g>);
+    }
+    if (idx === 6) return wrap(<g>{axes()}{strips(16, 330, 800, accent)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />
+      {bound(330, "1", 140)}{bound(800, "3", 142)}
+      {T < 148 ? chip(565, 140, "؟", "#FFFBEB", "#B45309", 140, 160) : chip(565, 140, "16", "#F0FDF4", dark, 148.5, 200)}</g>);
+    return wrap(<g>{axes()}{strips(22, x0 + 30, x1 - 40, accent)}<path d={curvePath} fill="none" stroke={dark} strokeWidth={8} strokeLinecap="round" />{check(stationStart + 1)}
+      {chip(504, 110, "زوّد ← اقسم ← الثابت", "#F0FDF4", dark, stationStart + 0.5, 440)}</g>);
   }
 
-  // 2. الدوال المثلثية: عجلة دوارة حقيقية متحركة بعربات وإسقاط sin و cos
+  // ===== المثلثات: دائرة وحدة ومثلث قائم بزاوية حية =====
   if (visualId === "unit-circle") {
-    const angleDeg = (dt * 32) % 360;
-    const rad = (angleDeg * Math.PI) / 180;
-    const cx = 440;
-    const cy = 220;
-    const r = 152;
-    const px = cx + r * Math.cos(rad);
-    const py = cy - r * Math.sin(rad);
-    const cabins = [0, 60, 120, 180, 240, 300];
-
-    return (
-      <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
-        {/* أرضية وقاعدة العجلة الدوارة */}
-        <line x1="110" y1="415" x2="770" y2="415" stroke="#475569" strokeWidth="6" strokeLinecap="round" />
-        <line x1={cx} y1={cy} x2={cx - 115} y2="415" stroke="#64748B" strokeWidth="10" strokeLinecap="round" />
-        <line x1={cx} y1={cy} x2={cx + 115} y2="415" stroke="#64748B" strokeWidth="10" strokeLinecap="round" />
-
-        {/* إطار العجلة الدوارة وأشعتها */}
-        <circle cx={cx} cy={cy} r={r} fill="#F0FDF4" fillOpacity="0.45" stroke={dark} strokeWidth="7" />
-        <circle cx={cx} cy={cy} r={r - 22} fill="none" stroke="#94A3B8" strokeWidth="2.5" strokeDasharray="8 6" />
-        {cabins.map((deg) => {
-          const a = ((angleDeg + deg) * Math.PI) / 180;
-          const x2 = cx + r * Math.cos(a);
-          const y2 = cy - r * Math.sin(a);
-          const isMain = deg === 0;
-          return (
-            <g key={deg}>
-              <line x1={cx} y1={cy} x2={x2} y2={y2} stroke={isMain ? dark : "#CBD5E1"} strokeWidth={isMain ? 5 : 2.5} />
-              <rect x={x2 - 16} y={y2 - 12} width="32" height="24" rx="7" fill={isMain ? accent : "#E2E8F0"} stroke={isMain ? dark : "#64748B"} strokeWidth="3" />
-            </g>
-          );
-        })}
-
-        {/* محاور وإسقاط cos و sin للعربة الرئيسية */}
-        <line x1={cx} y1={cy} x2={px} y2={cy} stroke="#1D4ED8" strokeWidth="7" />
-        <line x1={px} y1={cy} x2={px} y2={py} stroke="#DC2626" strokeWidth="7" />
-        <circle cx={cx} cy={cy} r="12" fill={dark} />
-
-        {/* تسميات الأرباع */}
-        <text x="645" y="115" fontSize="27" fontWeight="900" fill={dark}>الكل (+)</text>
-        <text x="150" y="115" fontSize="27" fontWeight="900" fill="#1D4ED8">جيب (+)</text>
-        <text x="150" y="345" fontSize="27" fontWeight="900" fill="#B45309">ظل (+)</text>
-        <text x="645" y="345" fontSize="27" fontWeight="900" fill="#6D28D9">تمام (+)</text>
-      </svg>
+    const cx = 504, cy = 315, r = 225;
+    const point = (deg: number) => { const a = (deg * Math.PI) / 180; return { x: cx + r * Math.cos(a), y: cy - r * Math.sin(a) }; };
+    const triangle = (deg: number, from: number) => {
+      const p = point(deg);
+      const op = grow(from, 0.7);
+      if (op <= 0) return null;
+      return (
+        <g opacity={op}>
+          <line x1={cx} y1={cy} x2={p.x} y2={cy} stroke="#1D4ED8" strokeWidth={10} strokeLinecap="round" />
+          <line x1={p.x} y1={cy} x2={p.x} y2={p.y} stroke="#DC2626" strokeWidth={10} strokeLinecap="round" />
+          <line x1={cx} y1={cy} x2={p.x} y2={p.y} stroke={dark} strokeWidth={8} strokeLinecap="round" />
+          <circle cx={p.x} cy={p.y} r={20} fill="#F59E0B" stroke="#FFFFFF" strokeWidth={6} />
+          <path d={`M ${cx + 78} ${cy} A 78 78 0 ${deg > 180 ? 1 : 0} 0 ${cx + 78 * Math.cos((deg * Math.PI) / 180)} ${cy - 78 * Math.sin((deg * Math.PI) / 180)}`} fill="none" stroke="#B45309" strokeWidth={6} />
+          <text x={cx + 105} y={cy - 18} fontSize={36} fontWeight={900} fill="#92400E">θ</text>
+        </g>
+      );
+    };
+    const circleBase = (quadrants = false) => (
+      <g>
+        {quadrants && <g opacity={0.5}>
+          <path d={`M ${cx} ${cy} L ${cx + r} ${cy} A ${r} ${r} 0 0 0 ${cx} ${cy - r} Z`} fill="#BBF7D0" />
+          <path d={`M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx - r} ${cy} Z`} fill="#BFDBFE" />
+          <path d={`M ${cx} ${cy} L ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx} ${cy + r} Z`} fill="#FDE68A" />
+          <path d={`M ${cx} ${cy} L ${cx} ${cy + r} A ${r} ${r} 0 0 0 ${cx + r} ${cy} Z`} fill="#DDD6FE" />
+        </g>}
+        <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" fillOpacity={quadrants ? 0.25 : 0.65} stroke={dark} strokeWidth={8} />
+        <line x1={cx - r - 55} y1={cy} x2={cx + r + 55} y2={cy} stroke="#64748B" strokeWidth={5} />
+        <line x1={cx} y1={cy - r - 45} x2={cx} y2={cy + r + 45} stroke="#64748B" strokeWidth={5} />
+        <circle cx={cx} cy={cy} r={12} fill={dark} />
+      </g>
     );
+    if (idx === 0) {
+      const deg = (dt * 26) % 360;
+      return wrap(<g>{circleBase()}{triangle(deg, 0)}
+        {chip(250, 110, "جيب التمام أفقي", "#EFF6FF", "#1D4ED8", 6, 300)}
+        {chip(760, 110, "الجيب رأسي", "#FEF2F2", "#B91C1C", 10, 300)}</g>);
+    }
+    if (idx === 1) return wrap(<g>{circleBase(true)}
+      {chip(700, 150, "الكل (+)", "#F0FDF4", dark, 16.5, 240)}
+      {chip(310, 150, "جيب (+)", "#EFF6FF", "#1D4ED8", 19.2, 240)}
+      {chip(310, 490, "ظل (+)", "#FFFBEB", "#B45309", 22, 240)}
+      {chip(700, 490, "تمام (+)", "#F5F3FF", "#6D28D9", 30.6, 240)}</g>);
+    if (idx === 2) return wrap(<g>{circleBase()}{triangle(150, 37.5)}
+      {chip(300, 110, "150° ← 30°", "#FFFBEB", "#B45309", 40, 320)}
+      {chip(730, 110, "sin = +1/2", "#F0FDF4", dark, 47, 300)}</g>);
+    if (idx === 3) return wrap(<g>{circleBase()}{T < 75 ? triangle(240, 60) : triangle(300, 75.5)}
+      {T < 75 ? chip(320, 110, "240° ← 60°", "#FFFBEB", "#B45309", 64, 320) : chip(320, 110, "300° ← 60°", "#FFFBEB", "#B45309", 76, 320)}
+      {T < 75 ? chip(730, 110, "cos = −1/2", "#FEF2F2", "#B91C1C", 71, 300) : chip(730, 110, "sin = −√3/2", "#FEF2F2", "#B91C1C", 82, 320)}</g>);
+    if (idx === 4) {
+      const deg = 30 + 90 * Math.floor(((T - stationStart) / 5) % 4);
+      return wrap(<g>{circleBase(true)}{triangle(deg, stationStart)}
+        {chip(504, 100, "الربع ← المرجعية ← القيمة ← الإشارة", "#F0FDF4", dark, stationStart + 0.5, 620)}</g>);
+    }
+    if (idx === 5) return wrap(<g>{circleBase()}{triangle(90, 114.8)}
+      <line x1={cx + r} y1={cy - r - 30} x2={cx + r} y2={cy + r + 30} stroke="#DC2626" strokeWidth={7} strokeDasharray="16 12" />
+      {chip(504, 100, "غير معرّف عند تسعين", "#FEF2F2", "#B91C1C", 120, 420)}</g>);
+    if (idx === 6) return wrap(<g>{circleBase()}{triangle(40, 128.2)}
+      {chip(504, 100, "sin²θ + cos²θ = 1", "#F0FDF4", dark, 129, 480)}</g>);
+    if (idx === 7) return wrap(<g>{circleBase(true)}{triangle(210, 138.8)}
+      {chip(320, 110, "210° ← 30°", "#FFFBEB", "#B45309", 142.5, 320)}
+      {T < 147 ? chip(730, 110, "؟", "#FFFBEB", "#B45309", 140, 160) : chip(730, 110, "tan = +1/√3", "#F0FDF4", dark, 147.5, 340)}</g>);
+    return wrap(<g>{circleBase(true)}{triangle((dt * 30) % 360, 0)}
+      {chip(504, 100, "الكل ← جيب ← ظل ← تمام", "#F0FDF4", dark, stationStart + 0.5, 520)}</g>);
   }
 
   // 3. نيوتن: مشهد حي ممتلئ لكل محطة، مربوط بثواني النطق المقاسة
@@ -430,34 +525,176 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     );
   }
 
-  // 4. الدوائر الكهربائية
+  // ===== الدوائر: ماء في أنابيب ومصباح يضيء، من طبيعة الدرس =====
   if (visualId === "circuit") {
-    const flow = (dt * 120) % 520;
-    return (
-      <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
-        <rect x="140" y="90" width="600" height="280" rx="28" fill="none" stroke={dark} strokeWidth="7" />
-        <rect x="115" y="185" width="50" height="90" rx="10" fill="#DBEAFE" stroke={accent} strokeWidth="4" />
-        <text x="140" y="240" textAnchor="middle" fontSize="28" fontWeight="900" fill={dark}>V</text>
-        <rect x="330" y="62" width="110" height="56" rx="12" fill="#FEF3C7" stroke="#D97706" strokeWidth="4" />
-        <text x="385" y="100" textAnchor="middle" fontSize="28" fontWeight="900" fill="#92400E">R₁</text>
-        <rect x="520" y="62" width="110" height="56" rx="12" fill="#FEF3C7" stroke="#D97706" strokeWidth="4" />
-        <text x="575" y="100" textAnchor="middle" fontSize="28" fontWeight="900" fill="#92400E">R₂</text>
-        <circle cx={180 + flow} cy="90" r="14" fill="#2563EB" stroke="#FFFFFF" strokeWidth="3" />
-      </svg>
+    const pipe = (d: string) => <path d={d} fill="none" stroke="#0369A1" strokeWidth={34} strokeLinecap="round" strokeLinejoin="round" opacity={0.28} />;
+    const wire = (d: string) => <path d={d} fill="none" stroke="#0369A1" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />;
+    const dots = (pts: [number, number][], speed = 0.14, count = 7, color = "#0284C7") => {
+      // نقاط ماء تجري على مسار مغلق بسرعة ثابتة
+      const segs: { a: [number, number]; b: [number, number]; len: number }[] = [];
+      let total = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        segs.push({ a, b, len }); total += len;
+      }
+      return Array.from({ length: count }).map((_, i) => {
+        let d = (((T * speed + i / count) % 1) + 1) % 1 * total;
+        let x = pts[0][0], y = pts[0][1];
+        for (const s of segs) {
+          if (d <= s.len) { const f = s.len ? d / s.len : 0; x = s.a[0] + (s.b[0] - s.a[0]) * f; y = s.a[1] + (s.b[1] - s.a[1]) * f; break; }
+          d -= s.len;
+        }
+        return <circle key={i} cx={x} cy={y} r={15} fill={color} stroke="#FFFFFF" strokeWidth={4} />;
+      });
+    };
+    const resistor = (x: number, y: number, label: string, from: number) => (
+      <g opacity={grow(from, 0.5)}>
+        <rect x={x - 85} y={y - 42} width={170} height={84} rx={16} fill="#FEF3C7" stroke="#D97706" strokeWidth={6} />
+        <path d={`M ${x - 62} ${y} l 20 -26 l 26 52 l 26 -52 l 26 52 l 20 -26`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" />
+        <text x={x} y={y + 82} textAnchor="middle" fontSize={36} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">{label}</text>
+      </g>
     );
+    const battery = (x: number, y: number, label: string, from: number) => (
+      <g opacity={grow(from, 0.5)}>
+        <rect x={x - 58} y={y - 78} width={116} height={156} rx={18} fill="#DBEAFE" stroke="#1D4ED8" strokeWidth={6} />
+        <rect x={x - 24} y={y - 100} width={48} height={24} rx={8} fill="#1D4ED8" />
+        <text x={x} y={y - 8} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1E3A8A">+</text>
+        <text x={x} y={y + 52} textAnchor="middle" fontSize={32} fontWeight={900} fill="#1E3A8A" direction="ltr" unicodeBidi="isolate">{label}</text>
+      </g>
+    );
+    const lamp = (x: number, y: number, glow: number, from: number) => (
+      <g opacity={grow(from, 0.5)}>
+        <circle cx={x} cy={y} r={86 + glow * 26} fill="#FDE68A" opacity={0.35 * glow} />
+        <circle cx={x} cy={y} r={58} fill="url(#lampG)" stroke="#D97706" strokeWidth={7} />
+        <path d={`M ${x - 24} ${y + 26} L ${x} ${y - 28} L ${x + 24} ${y + 26}`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" />
+        <rect x={x - 30} y={y + 52} width={60} height={30} rx={8} fill="#64748B" />
+      </g>
+    );
+    const seriesLoop: [number, number][] = [[190, 150], [820, 150], [820, 470], [190, 470]];
+    const pulse = 0.75 + 0.25 * Math.sin(T * 4);
+
+    if (idx === 0) return wrap(<g>
+      {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
+      {battery(190, 310, "V", 0.4)}{resistor(470, 150, "R₁", 2.8)}{resistor(710, 150, "R₂", 4.5)}
+      {lamp(820, 310, pulse, 6)}{dots(seriesLoop, 0.11, 8)}
+      {chip(504, 540, "طريق واحد: التيار نفسه", "#E0F2FE", dark, 3, 440)}</g>);
+    if (idx === 1) return wrap(<g>
+      {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
+      {battery(190, 310, "12 V", 31)}{resistor(450, 150, "4 Ω", 29)}{resistor(700, 150, "2 Ω", 30)}
+      {lamp(820, 310, pulse, 33)}{dots(seriesLoop, 0.1, 8)}
+      {chip(450, 305, "8 V", "#FFFBEB", "#B45309", 53, 190)}
+      {chip(700, 305, "4 V", "#FFFBEB", "#B45309", 57, 190)}
+      {chip(504, 545, "التيار نفسه في كل مكان", "#E0F2FE", dark, 45, 420)}</g>);
+    if (idx === 2) {
+      const top: [number, number][] = [[190, 310], [330, 310], [330, 160], [760, 160], [760, 310], [880, 310], [880, 500], [190, 500]];
+      const bot: [number, number][] = [[190, 310], [330, 310], [330, 420], [760, 420], [760, 310], [880, 310], [880, 500], [190, 500]];
+      return wrap(<g>
+        {pipe("M190 500 V310 H330 M330 160 H760 M330 420 H760 M760 310 H880 V500 H190")}
+        {pipe("M330 160 V420 M760 160 V420")}
+        {wire("M190 500 V310 H330 M330 160 H760 M330 420 H760 M760 310 H880 V500 H190")}
+        {battery(190, 405, "6 V", 80)}{resistor(545, 160, "6 Ω", 70)}{resistor(545, 420, "3 Ω", 71)}
+        {lamp(880, 405, pulse, 74)}{dots(top, 0.09, 5)}{dots(bot, 0.13, 8, "#16A34A")}
+        <circle cx={330} cy={310} r={17} fill="#B45309" stroke="#FFFFFF" strokeWidth={5} />
+        {chip(504, 80, "3 A = 1 A + 2 A", "#E0F2FE", dark, 94, 420)}</g>);
+    }
+    if (idx === 3) return wrap(<g>
+      {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
+      {battery(190, 310, "V", stationStart)}{resistor(545, 150, "R_eq", stationStart + 6)}
+      {lamp(820, 310, pulse, stationStart + 10)}{dots(seriesLoop, 0.12, 8)}
+      {chip(504, 545, "طريق أم طرق؟ ثم المكافئة", "#E0F2FE", dark, stationStart + 0.5, 500)}</g>);
+    if (idx === 4) return wrap(<g>
+      {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
+      {battery(190, 310, "V", stationStart)}{resistor(545, 150, "R", stationStart + 1)}
+      {lamp(820, 310, pulse, stationStart + 2)}{dots(seriesLoop, 0.11, 9)}
+      {chip(504, 300, "التيار لا يضيع", "#FEF2F2", "#B91C1C", 133, 380)}
+      {chip(504, 545, "تقل الطاقة والجهد فقط", "#E0F2FE", dark, 138, 460)}</g>);
+    if (idx === 5) {
+      const top: [number, number][] = [[190, 310], [330, 310], [330, 170], [760, 170], [760, 310], [880, 310], [880, 500], [190, 500]];
+      const bot: [number, number][] = [[190, 310], [330, 310], [330, 420], [760, 420], [760, 310], [880, 310], [880, 500], [190, 500]];
+      return wrap(<g>
+        {pipe("M190 500 V310 H330 M330 170 H760 M330 420 H760 M760 310 H880 V500 H190")}
+        {pipe("M330 170 V420 M760 170 V420")}
+        {battery(190, 405, "V", stationStart)}{resistor(545, 170, "10 Ω", 146)}{resistor(545, 420, "10 Ω", 147)}
+        {lamp(880, 405, pulse, 148)}{dots(top, 0.11, 6)}{dots(bot, 0.11, 6, "#16A34A")}
+        {T < 152.2 ? chip(504, 80, "؟", "#FFFBEB", "#B45309", 149, 160) : chip(504, 80, "R_eq = 5 Ω", "#F0FDF4", "#15803D", 152.3, 340)}</g>);
+    }
+    return wrap(<g>
+      {pipe("M170 180 H470 V440 H170 Z")}{wire("M170 180 H470 V440 H170 Z")}
+      {battery(170, 310, "V", stationStart)}{resistor(340, 180, "R", stationStart + 1)}{lamp(470, 310, pulse, stationStart + 2)}
+      {dots([[170, 180], [470, 180], [470, 440], [170, 440]], 0.13, 6)}
+      {pipe("M600 180 H900 M600 440 H900 M600 180 V440 M900 180 V440")}
+      {resistor(750, 180, "R", stationStart + 3)}{resistor(750, 440, "R", stationStart + 4)}
+      {dots([[600, 310], [750, 180], [900, 310], [750, 440]], 0.13, 6, "#16A34A")}
+      {chip(320, 540, "التوالي: التيار ثابت", "#E0F2FE", dark, stationStart + 0.5, 360)}
+      {chip(750, 540, "التوازي: الجهد ثابت", "#F0FDF4", "#15803D", stationStart + 3.5, 360)}</g>);
   }
 
-  // 5. التأثير الكهروضوئي
-  const hit = spring({ frame: Math.round(dt * fps), fps, config: { damping: 14 } });
-  const eMove = interpolate(dt, [3, 9], [0, 260], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  return (
-    <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
-      <rect x="120" y="320" width="640" height="75" rx="14" fill="#CBD5E1" stroke="#334155" strokeWidth="5" />
-      <text x="440" y="368" textAnchor="middle" fontSize="32" fontWeight="900" fill="#0F172A">سطح المعدن (Φ)</text>
-      <line x1="200" y1="70" x2={200 + 210 * Math.min(1, hit)} y2={70 + 245 * Math.min(1, hit)} stroke="#7C3AED" strokeWidth="9" strokeDasharray="16 10" />
-      <text x="235" y="140" fontSize="28" fontWeight="900" fill="#6D28D9">فوتون (hf)</text>
-      <circle cx={430 + eMove} cy={315 - eMove * 0.85} r="22" fill="#2563EB" stroke="#FFFFFF" strokeWidth="4" />
-      <text x={430 + eMove} y={324 - eMove * 0.85} textAnchor="middle" fontSize="26" fontWeight="900" fill="#FFFFFF">e⁻</text>
-    </svg>
+  // ===== الكهروضوئي: أحمر قوي لا يحرّر وبنفسجي ضعيف يحرّر =====
+  const plate = (y = 470) => (
+    <g>
+      <rect x={110} y={y} width={788} height={92} rx={18} fill="url(#metalG)" stroke="#334155" strokeWidth={6} />
+      {Array.from({ length: 9 }).map((_, i) => (
+        <g key={i}>
+          <circle cx={175 + i * 82} cy={y + 46} r={17} fill="#2563EB" stroke="#FFFFFF" strokeWidth={4} />
+          <text x={175 + i * 82} y={y + 54} textAnchor="middle" fontSize={22} fontWeight={900} fill="#FFFFFF">−</text>
+        </g>
+      ))}
+      <text x={504} y={y + 132} textAnchor="middle" fontSize={34} fontWeight={900} fill="#334155">سطح المعدن</text>
+    </g>
   );
+  const rays = (color: string, count: number, from: number, xStart = 190, weak = false) => {
+    const p = grow(from, 1.4);
+    if (p <= 0) return null;
+    return Array.from({ length: count }).map((_, i) => {
+      const spacing = Math.min(weak ? 130 : 78, (900 - xStart) / Math.max(1, count - 1));
+      const x = xStart + i * spacing;
+      const wob = Math.sin(T * 7 + i * 1.7) * (weak ? 7 : 13);
+      const y2 = 120 + (455 - 120) * p;
+      return (
+        <g key={i} opacity={weak ? 0.75 : 1}>
+          <path d={`M ${x} 110 q ${wob} 85 0 170 q ${-wob} 85 0 ${Math.max(0, y2 - 280)}`} fill="none" stroke={color} strokeWidth={weak ? 8 : 13} strokeLinecap="round" />
+          <circle cx={x} cy={y2} r={weak ? 13 : 19} fill={color} stroke="#FFFFFF" strokeWidth={4} />
+        </g>
+      );
+    });
+  };
+  const electrons = (from: number, count = 5, speed = 1, xStart = 240) => {
+    if (T < from) return null;
+    return Array.from({ length: count }).map((_, i) => {
+      const ph = ((T - from) * 0.32 * speed + i / count) % 1;
+      const espacing = Math.min(120, (820 - xStart) / Math.max(1, count - 1));
+      const x = xStart + i * espacing + ph * 60;
+      const y = 455 - ph * 300;
+      return (
+        <g key={i} opacity={1 - ph * 0.55}>
+          <circle cx={x} cy={y} r={24} fill="#2563EB" stroke="#FFFFFF" strokeWidth={5} />
+          <text x={x} y={y + 9} textAnchor="middle" fontSize={26} fontWeight={900} fill="#FFFFFF">e⁻</text>
+        </g>
+      );
+    });
+  };
+  if (idx === 0) return wrap(<g>{plate()}
+    {T < 6.6 ? <g>{rays("#DC2626", 9, 1.2)}{chip(504, 70, "أحمر قوي: لا إلكترونات", "#FEF2F2", "#B91C1C", 3.5, 500)}</g>
+             : <g>{rays("#7C3AED", 4, 6.8, 300, true)}{electrons(8.4, 4, 1, 330)}{chip(504, 70, "بنفسجي ضعيف: تنطلق فوراً", "#F5F3FF", "#6D28D9", 8.2, 540)}</g>}</g>);
+  if (idx === 1) return wrap(<g>{plate()}
+    {T < 58.6 ? <g>{rays("#DC2626", 6, 51, 300)}{chip(504, 80, "1.5 eV < Φ = 2 eV", "#FEF2F2", "#B91C1C", 52, 460)}</g>
+              : <g>{rays("#7C3AED", 4, 59, 320, true)}{electrons(61.5, 4, 0.8, 350)}{chip(504, 80, "KE_max = 3 − 2 = 1 eV", "#F5F3FF", "#6D28D9", 62, 520)}</g>}</g>);
+  if (idx === 2) return wrap(<g>{plate()}
+    {T < 80 ? <g>{rays("#7C3AED", 3, 68.5, 360, true)}{electrons(70.5, 3, 1.7, 380)}{chip(504, 80, "تردد أعلى: إلكترون أسرع", "#F5F3FF", "#6D28D9", 70, 520)}</g>
+            : <g>{rays("#7C3AED", 8, 80.5, 210, true)}{electrons(82.5, 8, 1, 210)}{chip(504, 80, "شدة مضاعفة: عدد مضاعف", "#E0F2FE", dark, 84, 540)}</g>}</g>);
+  if (idx === 3) return wrap(<g>{plate()}
+    {rays("#7C3AED", 4, stationStart + 1, 320, true)}{electrons(stationStart + 3, 4, 1, 350)}
+    {chip(504, 80, "قارن بالعتبة أولاً", "#E0F2FE", dark, stationStart + 0.5, 440)}</g>);
+  if (idx === 4) return wrap(<g>{plate()}
+    {T < 123 ? <g>{rays("#DC2626", 10, stationStart + 0.4, 170)}{chip(504, 80, "الشدة لا تعوّض التردد", "#FEF2F2", "#B91C1C", stationStart + 1, 500)}</g>
+             : <g>{rays("#7C3AED", 4, 124, 320, true)}{electrons(128, 5, 1.4, 330)}{chip(504, 80, "الانبعاث فوري بلا انتظار", "#F5F3FF", "#6D28D9", 130, 520)}</g>}</g>);
+  if (idx === 5) return wrap(<g>{plate()}
+    {rays("#F59E0B", 5, 141, 300, true)}
+    {T < 151.5 ? chip(504, 80, "Φ = 2.5 eV  ,  E = 2 eV  ؟", "#FFFBEB", "#B45309", 143, 560)
+               : chip(504, 80, "لا انبعاث: دون العتبة", "#FEF2F2", "#B91C1C", 151.6, 500)}</g>);
+  return wrap(<g>{plate()}
+    {rays("#7C3AED", 5, stationStart + 0.4, 280, true)}{electrons(stationStart + 2, 5, 1.1, 300)}
+    {chip(320, 80, "التردد: هل وكم", "#F5F3FF", "#6D28D9", stationStart + 0.5, 380)}
+    {chip(710, 80, "الشدة: كم عدداً", "#E0F2FE", dark, stationStart + 3.5, 380)}</g>);
 };

@@ -51,5 +51,48 @@ for (const f of readdirSync(join(root, "lessons")).filter((x) => x.endsWith(".js
     }
   }
 }
-console.log(fail ? fail + " FAILURES" : "ALL ENGINE RULES PASS");
+console.log(fail ? fail + " ENGINE FAILURES" : "ALL ENGINE RULES PASS");
+
+// ===== بوابات جودة المصنع: درس يفشل بوابة لا يعرض ولا يرندر حتى يصلح داخليا =====
+const FACTORY = {
+  "02-math-integral.json": { visualId: "riemann", theme: "green", themeKey: "tahsili-math" },
+  "03-math-trig.json": { visualId: "unit-circle", theme: "green", themeKey: "tahsili-math" },
+  "04-phys-newton.json": { visualId: "newton-cart", theme: "sky", themeKey: "tahsili-physics" },
+  "05-phys-circuits.json": { visualId: "circuit", theme: "sky", themeKey: "tahsili-physics" },
+  "06-phys-photoelectric.json": { visualId: "photoelectric", theme: "sky", themeKey: "tahsili-physics" },
+};
+// بوابة المشهد الثابت والانتقال الهادئ والتسميات داخل الحدود
+check("factory scene fixed size, no camera zoom", scenes.includes('preserveAspectRatio="xMidYMid meet"') && !/scale\(\$\{zoom\}\)/.test(scenes.split("newton-cart")[0]));
+check("factory chip safe margin 36", scenes.includes("const SAFE = 36"));
+check("factory no spring flash in scenes", !scenes.includes("spring("));
+for (const [f, spec] of Object.entries(FACTORY)) {
+  let d;
+  try { d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8")); } catch { check(f + " exists", false); continue; }
+  // بوابة الهوية والمشهد من طبيعة الدرس
+  check(f + " identity theme", d.theme === spec.theme && d.themeKey === spec.themeKey);
+  check(f + " scene per lesson, every station", d.stations.every((s) => s.visualId === spec.visualId && !s.introVideo));
+  check(f + " stations sorted from zero", d.stations[0].start === 0 && d.stations.every((s, i) => i === 0 || s.start > d.stations[i - 1].start));
+  // بوابة مزامنة الصوت: توقيتات كلمات مقاسة تغطي الدرس مرتبة بلا فجوات شاذة
+  const narr = d.narration || [];
+  const words = narr.flatMap((n) => n.words);
+  check(f + " narration measured coverage", narr.length >= 15 && words.length >= 200 && Math.abs(narr[narr.length - 1].end - d.durationInSeconds) < 1.5);
+  check(f + " narration words ordered no overlap", words.every((w, i) => w.end >= w.start && (i === 0 || w.start >= words[i - 1].start - 0.01)));
+  check(f + " narration key words present", words.filter((w) => w.key).length >= 10);
+  // بوابة لا عنصر قبل نطقه: كل بوابات العناصر داخل محطتها وبعد بدايتها
+  let gatesOk = true;
+  d.stations.forEach((s, i) => {
+    const end = d.stations[i + 1]?.start ?? d.durationInSeconds;
+    const times = [s.visualMathStart, s.visualCaptionStart,
+      ...(s.items || []).flatMap((it) => [it.start, it.labelStart, it.mathStart, it.descStart]),
+      ...(s.workedSteps || []).map((w) => w.start),
+      s.quiz?.questionStart, s.quiz?.questionMathStart, s.quiz?.answerStart, s.quiz?.noteStart,
+      s.takeaway?.heroStart, ...((s.takeaway?.pillars || []).map((p) => p.start))].filter((x) => x !== undefined);
+    if (!times.every((x) => x >= s.start - 0.01 && x < end + 0.01)) gatesOk = false;
+    if (s.quiz && !(s.quiz.answerStart > s.quiz.questionStart)) gatesOk = false;
+  });
+  check(f + " no element before its station narration", gatesOk);
+  // بوابة الملخص المفاهيمي المصغر: ست نقاط كحد أقصى بلا أرقام
+  check(f + " summary conceptual max6 no digits", (d.summary || []).length <= 6 && d.summary.every((p) => !/[0-9]/.test(p.text)));
+}
+console.log(fail ? "FACTORY GATES: " + fail + " FAILURES - DO NOT RENDER OR PRESENT" : "FACTORY GATES ALL PASS");
 process.exit(fail ? 1 : 0);

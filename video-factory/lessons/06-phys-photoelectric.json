@@ -1,156 +1,2030 @@
 {
-    "id":  "06-phys-photoelectric",
-    "track":  "physics",
-    "theme":  {
-                  "bg":  "#F8FAFC",
-                  "secondary":  "#1D4ED8",
-                  "primary":  "#6D28D9",
-                  "dark":  "#0F172A"
-              },
-    "durationInSeconds":  161.592,
-    "audioFile":  "audio/06-phys-photoelectric.mp3",
-    "stations":  [
-                     {
-                         "start":  0,
-                         "title":  "التأثير الكهروضوئي ومعادلة أينشتاين",
-                         "type":  "visual",
-                         "introVideo":  "intros/06-phys-photoelectric.mp4",
-                         "visualId":  "photoelectric",
-                         "visualMath":  "E_photon = Φ + KE_max",
-                         "visualCaption":  "التردد يقرر الانبعاث والطاقة، والشدة تقرر عدد الإلكترونات فقط"
-                     },
-                     {
-                         "start":  37.0,
-                         "title":  "طاقة الفوتون وتردد العتبة",
-                         "type":  "cards",
-                         "items":  [
-                                       {
-                                           "label":  "حساب KE_max (5 eV و2 eV)",
-                                           "math":  "KE_max = 5 - 2 = 3 eV",
-                                           "desc":  "فوتون 5 eV يطرح منه Φ = 2 eV",
-                                           "start":  37.5
-                                       },
-                                       {
-                                           "label":  "تحت تردد العتبة",
-                                           "math":  "E = 1.5 eV \u003c Φ = 2 eV =\u003e 0",
-                                           "desc":  "لا انبعاث حتى لو ضاعفت الشدة 10 مرات",
-                                           "start":  56
-                                       },
-                                       {
-                                           "label":  "رفع التردد (7 eV)",
-                                           "math":  "KE_max = 7 - 2 = 5 eV",
-                                           "desc":  "زيادة الطاقة الساقطة بـ 2 eV ترفع KE_max بـ 2 eV",
-                                           "start":  70
-                                       }
-                                   ]
-                     },
-                     {
-                         "start":  83.0,
-                         "title":  "معادلة أينشتاين الكهروضوئية",
-                         "type":  "steps",
-                         "items":  [
-                                       {
-                                           "label":  "قارن E مع Φ",
-                                           "badge":  "1",
-                                           "desc":  "مثال: 5 eV \u003e 2 eV إذن يحدث انبعاث",
-                                           "start":  84
-                                       },
-                                       {
-                                           "label":  "احسب KE_max",
-                                           "badge":  "2",
-                                           "desc":  "5 - 2 = 3 eV",
-                                           "start":  90
-                                       },
-                                       {
-                                           "label":  "احسب جهد الإيقاف",
-                                           "badge":  "3",
-                                           "desc":  "V_stop = 3 V عند الإلكترون فولت",
-                                           "start":  98
-                                       }
-                                   ]
-                     },
-                     {
-                         "start":  106.0,
-                         "title":  "أثر الشدة الضوئية",
-                         "type":  "traps",
-                         "items":  [
-                                       {
-                                           "label":  "رفع الشدة بدل التردد",
-                                           "wrongMath":  "2× شدة عند 1.5 eV =\u003e انبعاث",
-                                           "correctText":  "الشدة لا تعوّض نقص التردد عن f0",
-                                           "start":  106.5
-                                       },
-                                       {
-                                           "label":  "تأثير الشدة على KE_max",
-                                           "wrongMath":  "2× شدة =\u003e 2× KE_max",
-                                           "correctText":  "الشدة تزيد عدد الإلكترونات (التيار) فقط",
-                                           "start":  120
-                                       }
-                                   ]
-                     },
-                     {
-                         "start":  133.0,
-                         "title":  "قراءة المنحنيات البيانية",
-                         "type":  "quiz",
-                         "quiz":  {
-                                      "answerStart":  140,
-                                      "answerMath":  "KE_max = 3 eV",
-                                      "noteText":  "الباقي 3 eV يتحول إلى طاقة حركية عظمى",
-                                      "questionTitle":  "فوتون 5 eV ودالة شغل 2 eV: ما KE_max؟",
-                                      "questionStart":  133,
-                                      "questionMath":  "KE_max = 5 - 2 = ?",
-                                      "noteStart":  142
-                                  }
-                     },
-                     {
-                         "start":  148.0,
-                         "title":  "اختبار سريع: فخ الشدة والتردد",
-                         "type":  "takeaway",
-                         "takeaway":  {
-                                          "heroStart":  148.5,
-                                          "heroTitle":  "KE_max = 5 - 2 = 3 eV",
-                                          "heroSub":  "الشدة تزيد العدد فقط  |  التردد يرفع KE_max",
-                                          "pillars":  [
-                                                          {
-                                                              "start":  150,
-                                                              "text":  "E = 5 eV"
-                                                          },
-                                                          {
-                                                              "start":  152,
-                                                              "text":  "Φ = 2 eV"
-                                                          },
-                                                          {
-                                                              "start":  154,
-                                                              "text":  "KE = 3 eV"
-                                                          }
-                                                      ]
-                                      }
-                     }
-                 ],
-    "summary":  [
-                    {
-                        "text":  "E = 5 eV ، Φ = 2 eV =\u003e KE_max = 3 eV",
-                        "t":  0
-                    },
-                    {
-                        "text":  "إذا f \u003c f0: KE_max = 0 مهما زادت الشدة",
-                        "t":  37
-                    },
-                    {
-                        "text":  "رفع التردد من 5 eV إلى 7 eV =\u003e KE_max = 5 eV",
-                        "t":  83
-                    },
-                    {
-                        "text":  "مضاعفة الشدة =\u003e مضاعفة التيار فقط",
-                        "t":  106
-                    },
-                    {
-                        "text":  "V_stop = KE_max / e = 3 V",
-                        "t":  133
-                    },
-                    {
-                        "text":  "القاعدة: f يقرر KE_max والشدة تزيد I",
-                        "t":  148
-                    }
-                ]
+  "id": "06-phys-photoelectric",
+  "track": "التحصيلي — الفيزياء",
+  "theme": "sky",
+  "themeKey": "tahsili-physics",
+  "durationInSeconds": 161.53,
+  "audioFile": "audio/06-phys-photoelectric.mp3",
+  "stations": [
+    {
+      "start": 0,
+      "title": "أحمر قوي وبنفسجي ضعيف",
+      "type": "visual",
+      "visualId": "photoelectric",
+      "visualMath": "E_photon = Φ + KE_max",
+      "visualMathStart": 16.81,
+      "visualCaption": "المفتاح طاقة الفوتون الواحد، وتتحدد بالتردد لا الشدة",
+      "visualCaptionStart": 10.66
+    },
+    {
+      "start": 46.2,
+      "title": "مثال بالأرقام",
+      "type": "worked_example",
+      "visualId": "photoelectric",
+      "workedSteps": [
+        {
+          "start": 46.2,
+          "label": "دالة شغل المعدن",
+          "math": "Φ = 2 eV"
+        },
+        {
+          "start": 50.79,
+          "label": "فوتون دون العتبة لا يحرّر مهما زادت الشدة",
+          "math": "1.5 eV < 2 eV ← لا انبعاث"
+        },
+        {
+          "start": 61.51,
+          "label": "فوتون فوق العتبة يحرّر",
+          "math": "KE_max = 3 − 2 = 1 eV",
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 67.93,
+      "title": "رفع التردد ومضاعفة الشدة",
+      "type": "cards",
+      "visualId": "photoelectric",
+      "items": [
+        {
+          "label": "رفع التردد يرفع طاقة الإلكترون",
+          "math": "KE_max = 4 − 2 = 2 eV",
+          "desc": "طاقة الفوتون الأكبر تعني إلكتروناً أسرع",
+          "start": 67.93,
+          "labelStart": 68.34,
+          "mathStart": 71.24,
+          "descStart": 74.31
+        },
+        {
+          "label": "مضاعفة الشدة تضاعف العدد",
+          "math": "2× شدة ← 2× إلكترونات",
+          "desc": "وتبقى طاقة كل إلكترون كما هي",
+          "start": 77.16,
+          "labelStart": 79.81,
+          "mathStart": 81.96,
+          "descStart": 90.09
+        }
+      ]
+    },
+    {
+      "start": 93.31,
+      "title": "خطوات الحل المرتبة",
+      "type": "steps",
+      "visualId": "photoelectric",
+      "items": [
+        {
+          "badge": "1",
+          "label": "قارن بالعتبة",
+          "desc": "هل يوجد انبعاث من الأساس؟",
+          "start": 95.44
+        },
+        {
+          "badge": "2",
+          "label": "اطرح دالة الشغل",
+          "desc": "لتحصل على الطاقة الحركية العظمى",
+          "start": 102.65
+        },
+        {
+          "badge": "3",
+          "label": "الشدة للعدد والتيار",
+          "desc": "اسأل عنها فقط إذا سُئلت عن العدد",
+          "start": 110.2
+        },
+        {
+          "badge": "4",
+          "label": "انتبه للوحدات",
+          "desc": "الطاقة هنا غالباً بالإلكترون فولت",
+          "start": 115.1
+        }
+      ]
+    },
+    {
+      "start": 120.5,
+      "title": "الفخان الشائعان",
+      "type": "traps",
+      "visualId": "photoelectric",
+      "items": [
+        {
+          "label": "خلط الشدة بالتردد",
+          "wrongMath": "شدة أكبر ← طاقة أكبر",
+          "correctText": "التردد يقرر الطاقة، والشدة تقرر العدد",
+          "start": 120.5,
+          "labelStart": 121.42,
+          "mathStart": 122.24,
+          "descStart": 121.75
+        },
+        {
+          "label": "الإلكترون يجمع الطاقة مع الزمن",
+          "wrongMath": "انتظار ثم انطلاق",
+          "correctText": "الانبعاث فوري متى تجاوز الفوتون العتبة",
+          "start": 122.91,
+          "labelStart": 124.31,
+          "mathStart": 126.8,
+          "descStart": 130.34
+        }
+      ]
+    },
+    {
+      "start": 139.87,
+      "title": "اختبر نفسك",
+      "type": "quiz",
+      "visualId": "photoelectric",
+      "quiz": {
+        "questionStart": 139.87,
+        "questionTitle": "هل ينبعث إلكترون؟",
+        "questionTitleFull": "دالة الشغل اثنان ونصف وطاقة الفوتون اثنان، هل ينبعث إلكترون؟",
+        "questionTitleFullStart": 142.86,
+        "questionMath": "Φ = 2.5 eV ,  E = 2 eV",
+        "questionMathStart": 143.36,
+        "answerStart": 151.39,
+        "answerMath": "لا انبعاث",
+        "noteStart": 152.39,
+        "noteText": "الفوتون دون العتبة"
+      }
+    },
+    {
+      "start": 154.04,
+      "title": "الخلاصة الذهبية",
+      "type": "takeaway",
+      "visualId": "photoelectric",
+      "takeaway": {
+        "heroStart": 154.04,
+        "heroTitle": "التردد يقرر الخروج والطاقة، والشدة تقرر العدد",
+        "pillars": [
+          {
+            "start": 154.7,
+            "text": "التردد: هل وكم"
+          },
+          {
+            "start": 158.54,
+            "text": "الشدة: كم عدداً"
+          }
+        ]
+      }
+    }
+  ],
+  "summary": [
+    {
+      "t": 10.66,
+      "text": "أحمر قوي قد لا يحرّر، وبنفسجي ضعيف يحرّر في الحال"
+    },
+    {
+      "t": 30.01,
+      "text": "دالة الشغل أقل طاقة لإطلاق الإلكترون"
+    },
+    {
+      "t": 46.2,
+      "text": "دون العتبة لا انبعاث مهما زادت الشدة"
+    },
+    {
+      "t": 93.31,
+      "text": "الشدة تضاعف العدد وتبقى طاقة كل إلكترون كما هي"
+    },
+    {
+      "t": 120.5,
+      "text": "قارن بالعتبة أولاً ثم اطرح دالة الشغل"
+    },
+    {
+      "t": 139.87,
+      "text": "الانبعاث فوري، والإلكترون يتعامل مع فوتون واحد"
+    }
+  ],
+  "narration": [
+    {
+      "start": 0.0,
+      "end": 6.43,
+      "words": [
+        {
+          "w": "انتبه",
+          "start": 0.0,
+          "end": 0.5,
+          "key": false
+        },
+        {
+          "w": "هنا",
+          "start": 0.5,
+          "end": 0.83,
+          "key": false
+        },
+        {
+          "w": "زين",
+          "start": 0.83,
+          "end": 1.16,
+          "key": false
+        },
+        {
+          "w": "وجه",
+          "start": 1.16,
+          "end": 1.49,
+          "key": false
+        },
+        {
+          "w": "الضوء",
+          "start": 1.49,
+          "end": 1.99,
+          "key": false
+        },
+        {
+          "w": "الأحمر",
+          "start": 1.99,
+          "end": 2.57,
+          "key": true
+        },
+        {
+          "w": "القوي",
+          "start": 2.57,
+          "end": 3.07,
+          "key": false
+        },
+        {
+          "w": "على",
+          "start": 3.07,
+          "end": 3.4,
+          "key": false
+        },
+        {
+          "w": "معدن",
+          "start": 3.4,
+          "end": 3.81,
+          "key": false
+        },
+        {
+          "w": "قد",
+          "start": 3.81,
+          "end": 4.51,
+          "key": false
+        },
+        {
+          "w": "لا",
+          "start": 4.51,
+          "end": 4.76,
+          "key": false
+        },
+        {
+          "w": "تخرج",
+          "start": 4.76,
+          "end": 5.18,
+          "key": false
+        },
+        {
+          "w": "إلكترونات",
+          "start": 5.18,
+          "end": 6.43,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 6.43,
+      "end": 10.66,
+      "words": [
+        {
+          "w": "ووجه",
+          "start": 6.43,
+          "end": 6.84,
+          "key": false
+        },
+        {
+          "w": "الضوء",
+          "start": 6.84,
+          "end": 7.34,
+          "key": false
+        },
+        {
+          "w": "البنفسجي",
+          "start": 7.34,
+          "end": 8.08,
+          "key": true
+        },
+        {
+          "w": "الضعيف",
+          "start": 8.08,
+          "end": 8.66,
+          "key": false
+        },
+        {
+          "w": "تخرج",
+          "start": 8.66,
+          "end": 9.55,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 9.55,
+          "end": 9.8,
+          "key": false
+        },
+        {
+          "w": "الحال",
+          "start": 9.8,
+          "end": 10.66,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 10.66,
+      "end": 16.81,
+      "words": [
+        {
+          "w": "المفتاح",
+          "start": 10.66,
+          "end": 11.32,
+          "key": false
+        },
+        {
+          "w": "مو",
+          "start": 11.32,
+          "end": 11.57,
+          "key": false
+        },
+        {
+          "w": "الشدة",
+          "start": 11.57,
+          "end": 12.56,
+          "key": true
+        },
+        {
+          "w": "بل",
+          "start": 12.56,
+          "end": 12.81,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 12.81,
+          "end": 13.22,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 13.22,
+          "end": 13.88,
+          "key": true
+        },
+        {
+          "w": "الواحد",
+          "start": 13.88,
+          "end": 14.83,
+          "key": false
+        },
+        {
+          "w": "وتتحدد",
+          "start": 14.83,
+          "end": 15.41,
+          "key": false
+        },
+        {
+          "w": "بالتردد",
+          "start": 15.41,
+          "end": 16.81,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 16.81,
+      "end": 24.8,
+      "words": [
+        {
+          "w": "معادلة",
+          "start": 16.81,
+          "end": 17.39,
+          "key": false
+        },
+        {
+          "w": "أينشتاين",
+          "start": 17.39,
+          "end": 18.13,
+          "key": true
+        },
+        {
+          "w": "طاقة",
+          "start": 18.13,
+          "end": 18.55,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 18.55,
+          "end": 19.21,
+          "key": true
+        },
+        {
+          "w": "تساوي",
+          "start": 19.21,
+          "end": 19.71,
+          "key": false
+        },
+        {
+          "w": "دالة",
+          "start": 19.71,
+          "end": 20.12,
+          "key": false
+        },
+        {
+          "w": "الشغل",
+          "start": 20.12,
+          "end": 21.06,
+          "key": true
+        },
+        {
+          "w": "زائد",
+          "start": 21.06,
+          "end": 21.47,
+          "key": false
+        },
+        {
+          "w": "الطاقة",
+          "start": 21.47,
+          "end": 22.05,
+          "key": false
+        },
+        {
+          "w": "الحركية",
+          "start": 22.05,
+          "end": 22.71,
+          "key": true
+        },
+        {
+          "w": "العظمى",
+          "start": 22.71,
+          "end": 23.97,
+          "key": false
+        },
+        {
+          "w": "للإلكترون",
+          "start": 23.97,
+          "end": 24.8,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 24.8,
+      "end": 30.01,
+      "words": [
+        {
+          "w": "دالة",
+          "start": 24.8,
+          "end": 25.21,
+          "key": false
+        },
+        {
+          "w": "الشغل",
+          "start": 25.21,
+          "end": 25.71,
+          "key": true
+        },
+        {
+          "w": "هي",
+          "start": 25.71,
+          "end": 25.96,
+          "key": false
+        },
+        {
+          "w": "أقل",
+          "start": 25.96,
+          "end": 26.29,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 26.29,
+          "end": 26.71,
+          "key": false
+        },
+        {
+          "w": "لإطلاق",
+          "start": 26.71,
+          "end": 27.29,
+          "key": false
+        },
+        {
+          "w": "الإلكترون",
+          "start": 27.29,
+          "end": 28.11,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 28.11,
+          "end": 29.1,
+          "key": false
+        },
+        {
+          "w": "سطح",
+          "start": 29.1,
+          "end": 29.43,
+          "key": false
+        },
+        {
+          "w": "المعدن",
+          "start": 29.43,
+          "end": 30.01,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 30.01,
+      "end": 46.2,
+      "words": [
+        {
+          "w": "إذا",
+          "start": 30.01,
+          "end": 30.34,
+          "key": false
+        },
+        {
+          "w": "كان",
+          "start": 30.34,
+          "end": 30.67,
+          "key": false
+        },
+        {
+          "w": "التردد",
+          "start": 30.67,
+          "end": 31.25,
+          "key": true
+        },
+        {
+          "w": "أقل",
+          "start": 31.25,
+          "end": 31.58,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 31.58,
+          "end": 31.83,
+          "key": false
+        },
+        {
+          "w": "تردد",
+          "start": 31.83,
+          "end": 32.71,
+          "key": false
+        },
+        {
+          "w": "العتبة",
+          "start": 32.71,
+          "end": 33.29,
+          "key": true
+        },
+        {
+          "w": "فلا",
+          "start": 33.29,
+          "end": 33.62,
+          "key": false
+        },
+        {
+          "w": "انبعاث",
+          "start": 33.62,
+          "end": 34.2,
+          "key": false
+        },
+        {
+          "w": "مهما",
+          "start": 34.2,
+          "end": 34.62,
+          "key": false
+        },
+        {
+          "w": "زادت",
+          "start": 34.62,
+          "end": 35.59,
+          "key": false
+        },
+        {
+          "w": "الشدة",
+          "start": 35.59,
+          "end": 36.09,
+          "key": true
+        },
+        {
+          "w": "فكل",
+          "start": 36.09,
+          "end": 36.42,
+          "key": false
+        },
+        {
+          "w": "فوتون",
+          "start": 36.42,
+          "end": 36.92,
+          "key": false
+        },
+        {
+          "w": "وحده",
+          "start": 36.92,
+          "end": 37.89,
+          "key": false
+        },
+        {
+          "w": "ضعيف",
+          "start": 37.89,
+          "end": 38.3,
+          "key": false
+        },
+        {
+          "w": "والإلكترون",
+          "start": 38.3,
+          "end": 39.21,
+          "key": false
+        },
+        {
+          "w": "يتعامل",
+          "start": 39.21,
+          "end": 39.79,
+          "key": false
+        },
+        {
+          "w": "مع",
+          "start": 39.79,
+          "end": 40.04,
+          "key": false
+        },
+        {
+          "w": "فوتون",
+          "start": 40.04,
+          "end": 40.54,
+          "key": false
+        },
+        {
+          "w": "واحد",
+          "start": 40.54,
+          "end": 40.95,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 40.95,
+          "end": 41.2,
+          "key": false
+        },
+        {
+          "w": "كل",
+          "start": 41.2,
+          "end": 41.98,
+          "key": false
+        },
+        {
+          "w": "مرة",
+          "start": 41.98,
+          "end": 42.31,
+          "key": false
+        },
+        {
+          "w": "ولا",
+          "start": 42.31,
+          "end": 42.64,
+          "key": false
+        },
+        {
+          "w": "يجمع",
+          "start": 42.64,
+          "end": 43.05,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 43.05,
+          "end": 43.47,
+          "key": false
+        },
+        {
+          "w": "فوتونات",
+          "start": 43.47,
+          "end": 44.13,
+          "key": false
+        },
+        {
+          "w": "كثيرة",
+          "start": 44.13,
+          "end": 44.63,
+          "key": false
+        },
+        {
+          "w": "خلال",
+          "start": 44.63,
+          "end": 45.71,
+          "key": false
+        },
+        {
+          "w": "الزمن",
+          "start": 45.71,
+          "end": 46.2,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 46.2,
+      "end": 50.79,
+      "words": [
+        {
+          "w": "مثال",
+          "start": 46.2,
+          "end": 46.62,
+          "key": false
+        },
+        {
+          "w": "بالأرقام",
+          "start": 46.62,
+          "end": 47.36,
+          "key": false
+        },
+        {
+          "w": "معدن",
+          "start": 47.36,
+          "end": 47.78,
+          "key": false
+        },
+        {
+          "w": "دالة",
+          "start": 47.78,
+          "end": 48.19,
+          "key": false
+        },
+        {
+          "w": "شغله",
+          "start": 48.19,
+          "end": 48.61,
+          "key": false
+        },
+        {
+          "w": "اثنان",
+          "start": 48.61,
+          "end": 49.1,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 49.1,
+          "end": 49.77,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 49.77,
+          "end": 50.79,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 50.79,
+      "end": 58.39,
+      "words": [
+        {
+          "w": "فوتون",
+          "start": 50.79,
+          "end": 51.29,
+          "key": false
+        },
+        {
+          "w": "طاقته",
+          "start": 51.29,
+          "end": 51.79,
+          "key": false
+        },
+        {
+          "w": "واحد",
+          "start": 51.79,
+          "end": 52.2,
+          "key": false
+        },
+        {
+          "w": "ونصف",
+          "start": 52.2,
+          "end": 52.62,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 52.62,
+          "end": 53.72,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 53.72,
+          "end": 54.13,
+          "key": false
+        },
+        {
+          "w": "لن",
+          "start": 54.13,
+          "end": 54.38,
+          "key": false
+        },
+        {
+          "w": "يحرر",
+          "start": 54.38,
+          "end": 54.8,
+          "key": false
+        },
+        {
+          "w": "أي",
+          "start": 54.8,
+          "end": 55.05,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 55.05,
+          "end": 55.71,
+          "key": false
+        },
+        {
+          "w": "ولو",
+          "start": 55.71,
+          "end": 56.04,
+          "key": false
+        },
+        {
+          "w": "ضاعفت",
+          "start": 56.04,
+          "end": 56.54,
+          "key": false
+        },
+        {
+          "w": "الشدة",
+          "start": 56.54,
+          "end": 57.03,
+          "key": true
+        },
+        {
+          "w": "ألف",
+          "start": 57.03,
+          "end": 57.37,
+          "key": false
+        },
+        {
+          "w": "مرة",
+          "start": 57.37,
+          "end": 58.39,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 58.39,
+      "end": 67.93,
+      "words": [
+        {
+          "w": "وفوتون",
+          "start": 58.39,
+          "end": 58.97,
+          "key": false
+        },
+        {
+          "w": "طاقته",
+          "start": 58.97,
+          "end": 59.47,
+          "key": false
+        },
+        {
+          "w": "ثلاثة",
+          "start": 59.47,
+          "end": 59.97,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 59.97,
+          "end": 60.63,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 60.63,
+          "end": 61.51,
+          "key": false
+        },
+        {
+          "w": "يحرر",
+          "start": 61.51,
+          "end": 61.92,
+          "key": false
+        },
+        {
+          "w": "الإلكترون",
+          "start": 61.92,
+          "end": 62.75,
+          "key": false
+        },
+        {
+          "w": "الذي",
+          "start": 62.75,
+          "end": 63.17,
+          "key": false
+        },
+        {
+          "w": "طاقته",
+          "start": 63.17,
+          "end": 63.66,
+          "key": false
+        },
+        {
+          "w": "الحركية",
+          "start": 63.66,
+          "end": 64.33,
+          "key": true
+        },
+        {
+          "w": "العظمى",
+          "start": 64.33,
+          "end": 64.91,
+          "key": false
+        },
+        {
+          "w": "واحد",
+          "start": 64.91,
+          "end": 65.32,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 65.32,
+          "end": 65.98,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 65.98,
+          "end": 66.85,
+          "key": false
+        },
+        {
+          "w": "فالناتج",
+          "start": 66.85,
+          "end": 67.51,
+          "key": false
+        },
+        {
+          "w": "واحد",
+          "start": 67.51,
+          "end": 67.93,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 67.93,
+      "end": 77.16,
+      "words": [
+        {
+          "w": "فإذا",
+          "start": 67.93,
+          "end": 68.34,
+          "key": false
+        },
+        {
+          "w": "رفعنا",
+          "start": 68.34,
+          "end": 68.84,
+          "key": false
+        },
+        {
+          "w": "التردد",
+          "start": 68.84,
+          "end": 69.42,
+          "key": true
+        },
+        {
+          "w": "حتى",
+          "start": 69.42,
+          "end": 69.75,
+          "key": false
+        },
+        {
+          "w": "صارت",
+          "start": 69.75,
+          "end": 70.16,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 70.16,
+          "end": 70.58,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 70.58,
+          "end": 71.24,
+          "key": true
+        },
+        {
+          "w": "أربعة",
+          "start": 71.24,
+          "end": 71.74,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 71.74,
+          "end": 72.4,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 72.4,
+          "end": 72.81,
+          "key": false
+        },
+        {
+          "w": "صارت",
+          "start": 72.81,
+          "end": 73.73,
+          "key": false
+        },
+        {
+          "w": "الطاقة",
+          "start": 73.73,
+          "end": 74.31,
+          "key": false
+        },
+        {
+          "w": "العظمى",
+          "start": 74.31,
+          "end": 74.89,
+          "key": false
+        },
+        {
+          "w": "اثنين",
+          "start": 74.89,
+          "end": 75.39,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 75.39,
+          "end": 76.74,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 76.74,
+          "end": 77.16,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 77.16,
+      "end": 93.31,
+      "words": [
+        {
+          "w": "أما",
+          "start": 77.16,
+          "end": 77.49,
+          "key": false
+        },
+        {
+          "w": "إذا",
+          "start": 77.49,
+          "end": 77.82,
+          "key": false
+        },
+        {
+          "w": "ثبتنا",
+          "start": 77.82,
+          "end": 78.31,
+          "key": false
+        },
+        {
+          "w": "التردد",
+          "start": 78.31,
+          "end": 78.89,
+          "key": true
+        },
+        {
+          "w": "فوق",
+          "start": 78.89,
+          "end": 79.23,
+          "key": false
+        },
+        {
+          "w": "العتبة",
+          "start": 79.23,
+          "end": 79.81,
+          "key": true
+        },
+        {
+          "w": "وضاعفنا",
+          "start": 79.81,
+          "end": 80.96,
+          "key": false
+        },
+        {
+          "w": "الشدة",
+          "start": 80.96,
+          "end": 81.46,
+          "key": true
+        },
+        {
+          "w": "فالذي",
+          "start": 81.46,
+          "end": 81.96,
+          "key": false
+        },
+        {
+          "w": "يتضاعف",
+          "start": 81.96,
+          "end": 82.54,
+          "key": false
+        },
+        {
+          "w": "هو",
+          "start": 82.54,
+          "end": 82.79,
+          "key": false
+        },
+        {
+          "w": "عدد",
+          "start": 82.79,
+          "end": 83.12,
+          "key": false
+        },
+        {
+          "w": "الفوتونات",
+          "start": 83.12,
+          "end": 84.43,
+          "key": false
+        },
+        {
+          "w": "الساقطة",
+          "start": 84.43,
+          "end": 85.09,
+          "key": false
+        },
+        {
+          "w": "فيتضاعف",
+          "start": 85.09,
+          "end": 85.75,
+          "key": false
+        },
+        {
+          "w": "عدد",
+          "start": 85.75,
+          "end": 86.08,
+          "key": false
+        },
+        {
+          "w": "الإلكترونات",
+          "start": 86.08,
+          "end": 87.08,
+          "key": true
+        },
+        {
+          "w": "المنبعثة",
+          "start": 87.08,
+          "end": 87.82,
+          "key": false
+        },
+        {
+          "w": "والتيار",
+          "start": 87.82,
+          "end": 88.93,
+          "key": false
+        },
+        {
+          "w": "بصورة",
+          "start": 88.93,
+          "end": 89.43,
+          "key": false
+        },
+        {
+          "w": "تقريبية",
+          "start": 89.43,
+          "end": 90.09,
+          "key": false
+        },
+        {
+          "w": "وتبقى",
+          "start": 90.09,
+          "end": 90.59,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 90.59,
+          "end": 91.0,
+          "key": false
+        },
+        {
+          "w": "كل",
+          "start": 91.0,
+          "end": 91.25,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 91.25,
+          "end": 92.49,
+          "key": false
+        },
+        {
+          "w": "مثل",
+          "start": 92.49,
+          "end": 92.82,
+          "key": false
+        },
+        {
+          "w": "ما",
+          "start": 92.82,
+          "end": 93.07,
+          "key": false
+        },
+        {
+          "w": "هي",
+          "start": 93.07,
+          "end": 93.31,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 93.31,
+      "end": 102.65,
+      "words": [
+        {
+          "w": "خطوات",
+          "start": 93.31,
+          "end": 94.37,
+          "key": false
+        },
+        {
+          "w": "الحل",
+          "start": 94.37,
+          "end": 94.78,
+          "key": false
+        },
+        {
+          "w": "المرتبة",
+          "start": 94.78,
+          "end": 95.44,
+          "key": false
+        },
+        {
+          "w": "أولا",
+          "start": 95.44,
+          "end": 95.86,
+          "key": false
+        },
+        {
+          "w": "قارن",
+          "start": 95.86,
+          "end": 96.27,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 96.27,
+          "end": 96.68,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 96.68,
+          "end": 97.35,
+          "key": true
+        },
+        {
+          "w": "أو",
+          "start": 97.35,
+          "end": 97.6,
+          "key": false
+        },
+        {
+          "w": "تردده",
+          "start": 97.6,
+          "end": 98.56,
+          "key": false
+        },
+        {
+          "w": "بالعتبة",
+          "start": 98.56,
+          "end": 99.23,
+          "key": false
+        },
+        {
+          "w": "حتى",
+          "start": 99.23,
+          "end": 99.56,
+          "key": false
+        },
+        {
+          "w": "تقرر",
+          "start": 99.56,
+          "end": 99.97,
+          "key": false
+        },
+        {
+          "w": "هل",
+          "start": 99.97,
+          "end": 100.22,
+          "key": false
+        },
+        {
+          "w": "يوجد",
+          "start": 100.22,
+          "end": 100.63,
+          "key": false
+        },
+        {
+          "w": "انبعاث",
+          "start": 100.63,
+          "end": 101.83,
+          "key": false
+        },
+        {
+          "w": "من",
+          "start": 101.83,
+          "end": 102.07,
+          "key": false
+        },
+        {
+          "w": "الأساس",
+          "start": 102.07,
+          "end": 102.65,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 102.65,
+      "end": 110.2,
+      "words": [
+        {
+          "w": "ثانيا",
+          "start": 102.65,
+          "end": 103.6,
+          "key": false
+        },
+        {
+          "w": "إن",
+          "start": 103.6,
+          "end": 103.85,
+          "key": false
+        },
+        {
+          "w": "وجد",
+          "start": 103.85,
+          "end": 104.18,
+          "key": false
+        },
+        {
+          "w": "اطرح",
+          "start": 104.18,
+          "end": 104.6,
+          "key": false
+        },
+        {
+          "w": "دالة",
+          "start": 104.6,
+          "end": 105.01,
+          "key": false
+        },
+        {
+          "w": "الشغل",
+          "start": 105.01,
+          "end": 105.51,
+          "key": true
+        },
+        {
+          "w": "من",
+          "start": 105.51,
+          "end": 105.76,
+          "key": false
+        },
+        {
+          "w": "طاقة",
+          "start": 105.76,
+          "end": 106.17,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 106.17,
+          "end": 106.83,
+          "key": true
+        },
+        {
+          "w": "لتحصل",
+          "start": 106.83,
+          "end": 107.33,
+          "key": false
+        },
+        {
+          "w": "على",
+          "start": 107.33,
+          "end": 107.66,
+          "key": false
+        },
+        {
+          "w": "الطاقة",
+          "start": 107.66,
+          "end": 108.24,
+          "key": false
+        },
+        {
+          "w": "الحركية",
+          "start": 108.24,
+          "end": 109.62,
+          "key": true
+        },
+        {
+          "w": "العظمى",
+          "start": 109.62,
+          "end": 110.2,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 110.2,
+      "end": 115.1,
+      "words": [
+        {
+          "w": "ثالثا",
+          "start": 110.2,
+          "end": 110.69,
+          "key": false
+        },
+        {
+          "w": "اسأل",
+          "start": 110.69,
+          "end": 111.11,
+          "key": false
+        },
+        {
+          "w": "عن",
+          "start": 111.11,
+          "end": 111.36,
+          "key": false
+        },
+        {
+          "w": "الشدة",
+          "start": 111.36,
+          "end": 111.85,
+          "key": true
+        },
+        {
+          "w": "فقط",
+          "start": 111.85,
+          "end": 112.19,
+          "key": false
+        },
+        {
+          "w": "إذا",
+          "start": 112.19,
+          "end": 112.52,
+          "key": false
+        },
+        {
+          "w": "سئلت",
+          "start": 112.52,
+          "end": 112.93,
+          "key": false
+        },
+        {
+          "w": "عن",
+          "start": 112.93,
+          "end": 113.18,
+          "key": false
+        },
+        {
+          "w": "العدد",
+          "start": 113.18,
+          "end": 113.68,
+          "key": false
+        },
+        {
+          "w": "أو",
+          "start": 113.68,
+          "end": 113.92,
+          "key": false
+        },
+        {
+          "w": "التيار",
+          "start": 113.92,
+          "end": 115.1,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 115.1,
+      "end": 120.5,
+      "words": [
+        {
+          "w": "رابعا",
+          "start": 115.1,
+          "end": 115.6,
+          "key": false
+        },
+        {
+          "w": "انتبه",
+          "start": 115.6,
+          "end": 116.1,
+          "key": false
+        },
+        {
+          "w": "للوحدات",
+          "start": 116.1,
+          "end": 116.76,
+          "key": false
+        },
+        {
+          "w": "فالطاقة",
+          "start": 116.76,
+          "end": 117.42,
+          "key": false
+        },
+        {
+          "w": "هنا",
+          "start": 117.42,
+          "end": 117.75,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 117.75,
+          "end": 118.0,
+          "key": false
+        },
+        {
+          "w": "الغالب",
+          "start": 118.0,
+          "end": 118.58,
+          "key": false
+        },
+        {
+          "w": "بالإلكترون",
+          "start": 118.58,
+          "end": 120.09,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 120.09,
+          "end": 120.5,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 120.5,
+      "end": 122.91,
+      "words": [
+        {
+          "w": "الفخ",
+          "start": 120.5,
+          "end": 120.92,
+          "key": false
+        },
+        {
+          "w": "الأول",
+          "start": 120.92,
+          "end": 121.42,
+          "key": false
+        },
+        {
+          "w": "خلط",
+          "start": 121.42,
+          "end": 121.75,
+          "key": false
+        },
+        {
+          "w": "الشدة",
+          "start": 121.75,
+          "end": 122.24,
+          "key": true
+        },
+        {
+          "w": "بالتردد",
+          "start": 122.24,
+          "end": 122.91,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 122.91,
+      "end": 139.87,
+      "words": [
+        {
+          "w": "والفخ",
+          "start": 122.91,
+          "end": 123.4,
+          "key": false
+        },
+        {
+          "w": "الثاني",
+          "start": 123.4,
+          "end": 123.98,
+          "key": false
+        },
+        {
+          "w": "إنك",
+          "start": 123.98,
+          "end": 124.31,
+          "key": false
+        },
+        {
+          "w": "تظن",
+          "start": 124.31,
+          "end": 124.65,
+          "key": false
+        },
+        {
+          "w": "الإلكترونات",
+          "start": 124.65,
+          "end": 125.64,
+          "key": true
+        },
+        {
+          "w": "تحتاج",
+          "start": 125.64,
+          "end": 126.14,
+          "key": false
+        },
+        {
+          "w": "إلى",
+          "start": 126.14,
+          "end": 126.47,
+          "key": false
+        },
+        {
+          "w": "زمن",
+          "start": 126.47,
+          "end": 126.8,
+          "key": false
+        },
+        {
+          "w": "لتجميع",
+          "start": 126.8,
+          "end": 127.38,
+          "key": false
+        },
+        {
+          "w": "الطاقة",
+          "start": 127.38,
+          "end": 127.96,
+          "key": false
+        },
+        {
+          "w": "ثم",
+          "start": 127.96,
+          "end": 128.21,
+          "key": false
+        },
+        {
+          "w": "تنطلق",
+          "start": 128.21,
+          "end": 128.71,
+          "key": false
+        },
+        {
+          "w": "ترى",
+          "start": 128.71,
+          "end": 129.6,
+          "key": false
+        },
+        {
+          "w": "الانبعاث",
+          "start": 129.6,
+          "end": 130.34,
+          "key": true
+        },
+        {
+          "w": "فوري",
+          "start": 130.34,
+          "end": 130.76,
+          "key": false
+        },
+        {
+          "w": "متى",
+          "start": 130.76,
+          "end": 131.09,
+          "key": false
+        },
+        {
+          "w": "تجاوز",
+          "start": 131.09,
+          "end": 131.59,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 131.59,
+          "end": 132.25,
+          "key": true
+        },
+        {
+          "w": "العتبة",
+          "start": 132.25,
+          "end": 132.83,
+          "key": true
+        },
+        {
+          "w": "وهذا",
+          "start": 132.83,
+          "end": 133.78,
+          "key": false
+        },
+        {
+          "w": "ما",
+          "start": 133.78,
+          "end": 134.03,
+          "key": false
+        },
+        {
+          "w": "عجزت",
+          "start": 134.03,
+          "end": 134.44,
+          "key": false
+        },
+        {
+          "w": "عنه",
+          "start": 134.44,
+          "end": 134.77,
+          "key": false
+        },
+        {
+          "w": "النظرية",
+          "start": 134.77,
+          "end": 135.44,
+          "key": false
+        },
+        {
+          "w": "الموجية",
+          "start": 135.44,
+          "end": 136.1,
+          "key": false
+        },
+        {
+          "w": "الكلاسيكية",
+          "start": 136.1,
+          "end": 137.01,
+          "key": false
+        },
+        {
+          "w": "ووضحه",
+          "start": 137.01,
+          "end": 137.97,
+          "key": false
+        },
+        {
+          "w": "أينشتاين",
+          "start": 137.97,
+          "end": 138.71,
+          "key": true
+        },
+        {
+          "w": "بفكرة",
+          "start": 138.71,
+          "end": 139.21,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 139.21,
+          "end": 139.87,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 139.87,
+      "end": 151.39,
+      "words": [
+        {
+          "w": "اختبر",
+          "start": 139.87,
+          "end": 140.74,
+          "key": false
+        },
+        {
+          "w": "نفسك",
+          "start": 140.74,
+          "end": 141.15,
+          "key": false
+        },
+        {
+          "w": "في",
+          "start": 141.15,
+          "end": 141.4,
+          "key": false
+        },
+        {
+          "w": "النهاية",
+          "start": 141.4,
+          "end": 142.45,
+          "key": false
+        },
+        {
+          "w": "دالة",
+          "start": 142.45,
+          "end": 142.86,
+          "key": false
+        },
+        {
+          "w": "الشغل",
+          "start": 142.86,
+          "end": 143.36,
+          "key": true
+        },
+        {
+          "w": "اثنان",
+          "start": 143.36,
+          "end": 143.86,
+          "key": false
+        },
+        {
+          "w": "ونصف",
+          "start": 143.86,
+          "end": 144.27,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 144.27,
+          "end": 144.93,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 144.93,
+          "end": 145.89,
+          "key": false
+        },
+        {
+          "w": "وطاقة",
+          "start": 145.89,
+          "end": 146.39,
+          "key": false
+        },
+        {
+          "w": "الفوتون",
+          "start": 146.39,
+          "end": 147.05,
+          "key": true
+        },
+        {
+          "w": "اثنان",
+          "start": 147.05,
+          "end": 147.55,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 147.55,
+          "end": 148.21,
+          "key": false
+        },
+        {
+          "w": "فولت",
+          "start": 148.21,
+          "end": 149.15,
+          "key": false
+        },
+        {
+          "w": "هل",
+          "start": 149.15,
+          "end": 149.4,
+          "key": false
+        },
+        {
+          "w": "ينبعث",
+          "start": 149.4,
+          "end": 149.9,
+          "key": false
+        },
+        {
+          "w": "إلكترون",
+          "start": 149.9,
+          "end": 151.39,
+          "key": false
+        }
+      ]
+    },
+    {
+      "start": 151.39,
+      "end": 154.04,
+      "words": [
+        {
+          "w": "لا",
+          "start": 151.39,
+          "end": 151.64,
+          "key": false
+        },
+        {
+          "w": "فالفوتون",
+          "start": 151.64,
+          "end": 152.39,
+          "key": false
+        },
+        {
+          "w": "دون",
+          "start": 152.39,
+          "end": 153.46,
+          "key": false
+        },
+        {
+          "w": "العتبة",
+          "start": 153.46,
+          "end": 154.04,
+          "key": true
+        }
+      ]
+    },
+    {
+      "start": 154.04,
+      "end": 161.53,
+      "words": [
+        {
+          "w": "الخلاصة",
+          "start": 154.04,
+          "end": 154.7,
+          "key": false
+        },
+        {
+          "w": "التردد",
+          "start": 154.7,
+          "end": 155.28,
+          "key": true
+        },
+        {
+          "w": "يقرر",
+          "start": 155.28,
+          "end": 155.69,
+          "key": false
+        },
+        {
+          "w": "هل",
+          "start": 155.69,
+          "end": 155.94,
+          "key": false
+        },
+        {
+          "w": "يخرج",
+          "start": 155.94,
+          "end": 156.36,
+          "key": false
+        },
+        {
+          "w": "الإلكترون",
+          "start": 156.36,
+          "end": 157.19,
+          "key": false
+        },
+        {
+          "w": "وكم",
+          "start": 157.19,
+          "end": 157.52,
+          "key": false
+        },
+        {
+          "w": "طاقته",
+          "start": 157.52,
+          "end": 158.54,
+          "key": false
+        },
+        {
+          "w": "والشدة",
+          "start": 158.54,
+          "end": 159.12,
+          "key": false
+        },
+        {
+          "w": "تقرر",
+          "start": 159.12,
+          "end": 159.54,
+          "key": false
+        },
+        {
+          "w": "عدد",
+          "start": 159.54,
+          "end": 159.87,
+          "key": false
+        },
+        {
+          "w": "الإلكترونات",
+          "start": 159.87,
+          "end": 160.86,
+          "key": true
+        },
+        {
+          "w": "الخارجة",
+          "start": 160.86,
+          "end": 161.53,
+          "key": false
+        }
+      ]
+    }
+  ]
 }
