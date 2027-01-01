@@ -115,21 +115,7 @@ jobs:
             FINAL_MP4="out/${LESSON_ID}.mp4"
             AUDIO_RESOLVED=""
 
-            # Priority 1: Extracted Release archive audio (.mp3 or .wav)
-            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
-              SLUG=$(echo "$LESSON_ID" | sed -E 's/^[0-9]+-//')
-              MATCH_MP3=$(find "$EXT_DIR" -type f -path "*-${SLUG}/voice-final.mp3" | head -n 1 || true)
-              [ -z "$MATCH_MP3" ] && MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
-              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
-              if [ -n "$MATCH_MP3" ]; then
-                echo "Priority 1: Using extracted MP3: ${MATCH_MP3}"
-                cp -f "$MATCH_MP3" "$AUDIO_SRC"
-                AUDIO_RESOLVED="zip-mp3"
-              elif [ -n "$MATCH_WAV" ]; then
-                echo "Priority 1: Converting extracted WAV to MP3: ${MATCH_WAV}"
-                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
-                AUDIO_RESOLVED="zip-wav"
-              fi
+            # Silent mode: external audio lookup disabled
             fi
 
             # Priority 2: Existing local audio file in repo (last fallback)
@@ -193,21 +179,7 @@ jobs:
             FINAL_MP4="out/${LESSON_ID}.mp4"
             AUDIO_RESOLVED=""
 
-            # Priority 1: Extracted Release archive audio (.mp3 or .wav)
-            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
-              SLUG=$(echo "$LESSON_ID" | sed -E 's/^[0-9]+-//')
-              MATCH_MP3=$(find "$EXT_DIR" -type f -path "*-${SLUG}/voice-final.mp3" | head -n 1 || true)
-              [ -z "$MATCH_MP3" ] && MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
-              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
-              if [ -n "$MATCH_MP3" ]; then
-                echo "Priority 1: Using extracted MP3: ${MATCH_MP3}"
-                cp -f "$MATCH_MP3" "$AUDIO_SRC"
-                AUDIO_RESOLVED="zip-mp3"
-              elif [ -n "$MATCH_WAV" ]; then
-                echo "Priority 1: Converting extracted WAV to MP3: ${MATCH_WAV}"
-                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
-                AUDIO_RESOLVED="zip-wav"
-              fi
+            # Silent mode: external audio lookup disabled
             fi
 
             # Priority 2: Existing local audio file in repo (last fallback)
