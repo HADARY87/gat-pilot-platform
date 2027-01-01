@@ -49,3 +49,5 @@ CREATE POLICY "mawhiba_student_mistakes_delete_own"
   FOR DELETE
   TO authenticated
   USING (auth.uid() = user_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.mawhiba_student_mistakes TO authenticated;
