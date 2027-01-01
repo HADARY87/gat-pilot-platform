@@ -17,9 +17,10 @@ on:
         description: "FFmpeg CRF (lower = higher quality)"
         required: true
         default: "24"
-
-permissions:
-  contents: read
+      archive_url:
+        description: "Optional direct HTTPS URL (Cloudflare R2 or GitHub Release asset) for safwa-100-updated-20261229.zip"
+        required: false
+        default: ""
 
 jobs:
   render-batch:
@@ -39,7 +40,7 @@ jobs:
       - name: Install system media, unzip & Arabic fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg unzip fonts-noto-core fonts-noto-extra
+          sudo apt-get install -y ffmpeg unzip curl fonts-noto-core fonts-noto-extra
 
       - name: Install Node dependencies
         working-directory: video-factory
@@ -61,9 +62,10 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, 'json=' + JSON.stringify(picked) + '\n');
           "
 
-      - name: Download audio archive from GitHub Release
+      - name: Optional download & extract safwa audio archive (R2 / GitHub Release)
         if: steps.select.outputs.count != '0'
         env:
+          ARCHIVE_URL: ${{ inputs.archive_url || secrets.SAFWA_ARCHIVE_URL || '' }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
@@ -71,31 +73,40 @@ jobs:
           EXT_DIR="/tmp/safwa_extracted"
           ZIP_PATH="${ZIP_DIR}/safwa-100-updated-20261229.zip"
           mkdir -p "$ZIP_DIR" "$EXT_DIR"
-          echo "Downloading audio archive from GitHub Release safwa-audio-v1"
-          if ! gh release download safwa-audio-v1 --repo "${{ github.repository }}" --pattern "safwa-100-updated-20261229.zip" --dir "$ZIP_DIR" --clobber; then
-            echo "::warning::GitHub Release archive download failed. Continuing with fallback audio paths."
+
+          if [ -z "$ARCHIVE_URL" ]; then
+            echo "No archive_url / SAFWA_ARCHIVE_URL provided; continuing with R2 per-lesson or local audio."
             exit 0
           fi
+
+          echo "Downloading archive from configured HTTPS source..."
+          if ! curl -fSL --retry 2 --max-time 300 -o "$ZIP_PATH" "$ARCHIVE_URL"; then
+            echo "::warning::Archive download failed. Continuing with fallback audio paths."
+            exit 0
+          fi
+
           FILE_SIZE=$(stat -c%s "$ZIP_PATH" 2>/dev/null || echo 0)
           if [ "$FILE_SIZE" -le 1048576 ]; then
-            echo "::warning::Archive size (${FILE_SIZE} bytes) is <= 1MB. Skipping extraction and continuing with fallback audio."
+            echo "::warning::Archive size (${FILE_SIZE} bytes) is <= 1MB. Skipping extraction."
             exit 0
           fi
+
           if ! unzip -tq "$ZIP_PATH"; then
             echo "::warning::Downloaded file is not a valid ZIP archive. Continuing with fallback audio."
             exit 0
           fi
+
           unzip -oq "$ZIP_PATH" -d "$EXT_DIR"
           echo "Archive extracted successfully to ${EXT_DIR}"
 
-      - name: Download audio, render & normalize batch
+      - name: Fetch audio (R2 / archive / local), render & normalize batch
         if: steps.select.outputs.count != '0'
         working-directory: video-factory
         env:
           BATCH_JSON: ${{ steps.select.outputs.json }}
           SCALE: ${{ inputs.scale || '0.75' }}
           CRF: ${{ inputs.crf || '24' }}
-          NODE_OPTIONS: --max-old-space-size=8192
+          R2_AUDIO_BASE_URL: ${{ secrets.R2_AUDIO_BASE_URL || '' }}
         run: |
           set -euo pipefail
           EXT_DIR="/tmp/safwa_extracted"
@@ -105,41 +116,44 @@ jobs:
             const fs = require('node:fs');
             const items = JSON.parse(fs.readFileSync(0, 'utf8'));
             for (const item of items) {
-              console.log(item.id + '\t' + (item.audio_drive_id || ''));
+              console.log(item.id);
             }
-          " | while IFS=$'\t' read -r LESSON_ID DRIVE_ID; do
+          " | while IFS= read -r LESSON_ID; do
             echo "=== Processing ${LESSON_ID} ==="
             AUDIO_SRC="public/audio/${LESSON_ID}.mp3"
             RAW_MP4="out/${LESSON_ID}.raw.mp4"
             FINAL_MP4="out/${LESSON_ID}.mp4"
             AUDIO_RESOLVED=""
 
-            # Priority 1: Extracted Release archive audio (.mp3 or .wav)
-            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
-              SLUG=$(echo "$LESSON_ID" | sed -E 's/^[0-9]+-//')
-              MATCH_MP3=$(find "$EXT_DIR" -type f -path "*-${SLUG}/voice-final.mp3" | head -n 1 || true)
-              [ -z "$MATCH_MP3" ] && MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
-              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
-              if [ -n "$MATCH_MP3" ]; then
-                echo "Priority 1: Using extracted MP3: ${MATCH_MP3}"
-                cp -f "$MATCH_MP3" "$AUDIO_SRC"
-                AUDIO_RESOLVED="zip-mp3"
-              elif [ -n "$MATCH_WAV" ]; then
-                echo "Priority 1: Converting extracted WAV to MP3: ${MATCH_WAV}"
-                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
-                AUDIO_RESOLVED="zip-wav"
+            # Priority 1: Cloudflare R2 per-lesson audio URL
+            if [ -n "$R2_AUDIO_BASE_URL" ]; then
+              R2_URL="${R2_AUDIO_BASE_URL%/}/${LESSON_ID}.mp3"
+              if curl -fsSL --retry 2 --max-time 60 -o "$AUDIO_SRC" "$R2_URL" && [ -s "$AUDIO_SRC" ]; then
+                AUDIO_RESOLVED="r2"
+              else
+                echo "::warning::R2 audio not found at ${R2_URL}; trying archive/local fallback."
               fi
             fi
 
-            # Priority 2: Existing local audio file in repo (last fallback)
-            if [ -z "$AUDIO_RESOLVED" ] && [ -s "$AUDIO_SRC" ]; then
-              echo "Priority 2: Using existing local audio: ${AUDIO_SRC}"
-              AUDIO_RESOLVED="local"
+            # Priority 2: Extracted archive audio (voice-final.mp3, ${LESSON_ID}.mp3, or .wav)
+            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
+              MATCH_MP3=$(find "$EXT_DIR" -type f \( -name "${LESSON_ID}.mp3" -o -path "*${LESSON_ID}*/voice-final.mp3" \) | head -n 1 || true)
+              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
+              if [ -n "$MATCH_MP3" ]; then
+                echo "Priority 2: Using extracted MP3: ${MATCH_MP3}"
+                cp -f "$MATCH_MP3" "$AUDIO_SRC"
+                AUDIO_RESOLVED="archive-mp3"
+              elif [ -n "$MATCH_WAV" ]; then
+                echo "Priority 2: Converting extracted WAV to MP3: ${MATCH_WAV}"
+                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
+                AUDIO_RESOLVED="archive-wav"
+              fi
             fi
 
-            if [ -s "$AUDIO_SRC" ]; then
-              echo "Audio source: ${AUDIO_SRC} (${AUDIO_RESOLVED})"
-              ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$AUDIO_SRC" || true
+            # Priority 3: Existing local audio file in repo
+            if [ -z "$AUDIO_RESOLVED" ] && [ -s "$AUDIO_SRC" ]; then
+              echo "Priority 3: Using existing local audio: ${AUDIO_SRC}"
+              AUDIO_RESOLVED="local"
             fi
 
             npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
@@ -148,8 +162,7 @@ jobs:
               --crf="$CRF" \
               --image-format=jpeg \
               --jpeg-quality=90 \
-              --concurrency=2 \
-              --log=verbose
+              --concurrency=2
 
             if [ -s "$AUDIO_SRC" ]; then
               ffmpeg -y -i "$RAW_MP4" -i "$AUDIO_SRC" \
@@ -184,4 +197,5 @@ jobs:
         if: always()
         run: rm -rf /tmp/safwa_zip /tmp/safwa_extracted
 
-      # Queue status update deferred until persistent upload is configured.
+      # Queue status update is intentionally deferred until persistent Cloudflare R2 upload is configured.
+      # Once R2 upload succeeds, mark rendered IDs as "done" in video-factory/lessons/queue.json and commit.
