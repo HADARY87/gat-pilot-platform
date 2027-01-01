@@ -11,6 +11,8 @@ export const EXAM_TRACK_ORDER: Record<string, number> = {
   gat: 0,
   tahsili: 1,
   step: 2,
+
+  mawhiba: 3,
 };
 
 export function sortExamsByTrackOrder(list: Exam[]): Exam[] {
@@ -40,6 +42,13 @@ export const FALLBACK_EXAMS: Exam[] = [
     id: 'fallback-step',
     slug: 'step',
     title_ar: 'اختبار ستيب (STEP)',
+    is_active: true,
+    created_at: '',
+  },
+  {
+    id: 'fallback-mawhiba',
+    slug: 'mawhiba',
+    title_ar: 'مقياس موهبة (Mawhiba)',
     is_active: true,
     created_at: '',
   },
@@ -131,14 +140,21 @@ export const ActiveExamProvider: React.FC<{
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const slug = activeExam?.slug?.toLowerCase();
+    const isMawhiba = slug === 'mawhiba';
     const isStep = slug === 'step';
     const isTahsili = slug === 'tahsili';
-    document.documentElement.dataset.exam = isStep ? 'step' : isTahsili ? 'tahsili' : 'gat';
+    document.documentElement.dataset.exam = isMawhiba
+      ? 'mawhiba'
+      : isStep
+        ? 'step'
+        : isTahsili
+          ? 'tahsili'
+          : 'gat';
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
       themeColorMeta.setAttribute(
         'content',
-        isStep ? '#4D7C0F' : isTahsili ? '#15803D' : '#047857'
+        isMawhiba ? '#4F46E5' : isStep ? '#4D7C0F' : isTahsili ? '#15803D' : '#047857'
       );
     }
   }, [activeExam?.slug]);

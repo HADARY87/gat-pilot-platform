@@ -120,6 +120,17 @@
   --brand-ring: rgba(77, 124, 15, 0.25);
 }
 
+:root[data-exam='mawhiba'] {
+  /* Discovery Oasis - Mawhiba Royal Indigo (#4F46E5) */
+  --brand-primary: #4f46e5;
+  --brand-primary-hover: #4338ca;
+  --brand-primary-active: #3730a3;
+  --brand-soft: #eef2ff;
+  --brand-border: #c7d2fe;
+  --brand-text: #3730a3;
+  --brand-ring: rgba(79, 70, 229, 0.25);
+}
+
 @layer base {
   html {
     direction: rtl;

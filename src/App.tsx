@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ActiveExamProvider } from './context/ActiveExamContext';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
@@ -80,6 +80,20 @@ const AdminRoute = lazy(() =>
 );
 
 // Lazy-load heavy & secondary route modules to keep the initial bundle lean
+const MawhibaPracticePage = lazy(() =>
+  import('./features/mawhiba/MawhibaPracticePage').then((m) => ({
+    default: m.MawhibaPracticePage,
+  }))
+);
+
+function PracticeEntryRoute() {
+  const [searchParams] = useSearchParams();
+  if ((searchParams.get('track') ?? '').toLowerCase() === 'mawhiba') {
+    return <MawhibaPracticePage />;
+  }
+  return <Navigate to="/dashboard" replace />;
+}
+
 const PublicSkillsPage = lazy(() => import('./features/skills/PublicSkillsPage'));
 import { LabsHubPage } from './features/labs/LabsHubPage';
 const QuizSessionPage = lazy(() =>
@@ -189,7 +203,7 @@ function AppRoutesWithActiveExam() {
           <Route element={<ProtectedRoute />}>
             <Route path="/tracks" element={<TracksHubPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/practice" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/practice" element={<PracticeEntryRoute />} />
             <Route
               path="/practice/diagnostic"
               element={<QuizSessionPage key="diagnostic" mode="diagnostic" />}

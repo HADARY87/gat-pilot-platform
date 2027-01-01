@@ -65,11 +65,13 @@ export function AppTopNav() {
   const activeTrackLabel = (() => {
     if (activeTrackSlug === 'tahsili') return 'التحصيلي';
     if (activeTrackSlug === 'step') return 'ستيب';
+    if (activeTrackSlug === 'mawhiba') return 'موهبة';
     return 'القدرات';
   })();
   const activeTrackDot = (() => {
     if (activeTrackSlug === 'tahsili') return 'bg-[#0D9488]';
     if (activeTrackSlug === 'step') return 'bg-[#0284C7]';
+    if (activeTrackSlug === 'mawhiba') return 'bg-[#4F46E5]';
     return 'bg-[#059669]';
   })();
   const { user, profile, signOut } = useAuth();

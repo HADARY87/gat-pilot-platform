@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="Rule switching symbol coding pattern">
+  <rect width="640" height="240" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="34" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="16" font-weight="800" fill="#0f172a">
+    <tspan direction="rtl" unicode-bidi="isolate">القاعدة:</tspan>
+    <tspan dx="10" direction="ltr" unicode-bidi="isolate">△ = ٢</tspan>
+    <tspan dx="10" fill="#94a3b8">|</tspan>
+    <tspan dx="10" direction="ltr" unicode-bidi="isolate">○ = ٥</tspan>
+  </text>
+  <rect x="60" y="64" width="230" height="120" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <polygon points="115,104 95,144 135,144" fill="#7c3aed"/>
+  <text x="155" y="132" font-size="22" font-weight="900" fill="#0f172a">+</text>
+  <circle cx="198" cy="124" r="20" fill="#4f46e5"/>
+  <text x="242" y="132" font-size="22" font-weight="900" fill="#0f172a" direction="ltr" unicode-bidi="isolate">= ٧</text>
+  <rect x="350" y="64" width="230" height="120" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+  <polygon points="405,104 385,144 425,144" fill="#7c3aed"/>
+  <text x="445" y="132" font-size="22" font-weight="900" fill="#0f172a">+</text>
+  <polygon points="488,104 468,144 508,144" fill="#7c3aed"/>
+  <text x="536" y="132" font-size="22" font-weight="900" fill="#4f46e5" direction="ltr" unicode-bidi="isolate">= ؟</text>
+  <text x="320" y="214" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="13" font-weight="700" fill="#475569">استخدم نفس القاعدة لإيجاد القيمة المجهولة</text>
+</svg>

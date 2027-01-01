@@ -54,6 +54,18 @@ function getTrackMeta(slug: string): TrackMeta {
       accentGradient: 'from-[#0C4A6E] via-[#0369A1] to-[#0284C7]',
     };
   }
+  if (s === 'mawhiba') {
+    return {
+      title: 'مقياس موهبة',
+      shortTitle: 'موهبة',
+      code: 'Mawhiba',
+      subtitle: 'استدلال رياضي • استدلال علمي • استدلال لغوي • مرونة عقلية',
+      icon: Brain,
+      iconBg: 'bg-indigo-50',
+      iconText: 'text-[#4F46E5]',
+      accentGradient: 'from-[#312E81] via-[#4338CA] to-[#4F46E5]',
+    };
+  }
   return {
     title: 'القدرات العامة',
     shortTitle: 'القدرات',

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="Verbal analogy bridge diagram">
+  <rect width="640" height="240" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="60" y="62" width="220" height="86" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <text x="170" y="114" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="22" font-weight="900" fill="#0f172a">نحلة : عسل</text>
+  <path d="M295 105 H345" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+  <rect x="360" y="62" width="220" height="86" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="470" y="114" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="22" font-weight="900" fill="#d97706">بقرة : ؟</text>
+  <text x="320" y="198" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="14" font-weight="700" fill="#475569">كائن حي ← ما ينتجه</text>
+</svg>

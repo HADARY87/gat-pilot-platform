@@ -1,3 +1,4 @@
+import { MawhibaHubSection } from '../mawhiba/MawhibaHubSection';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -453,6 +454,7 @@ export function DashboardPage() {
   const isGatExam = examSlugLower === 'gat';
   const isStepExam = examSlugLower === 'step';
   const isTahsiliExam = examSlugLower === 'tahsili';
+  const isMawhibaExam = examSlugLower === 'mawhiba';
 
   const filteredSkills = useMemo(
     () =>
@@ -640,6 +642,25 @@ export function DashboardPage() {
 
   const watermarkText =
     formatStudentDisplayName(profile?.full_name) || user?.email || null;
+
+  if (isMawhibaExam) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+        <MawhibaHubSection
+          onStartMode={({ levelId, mode, domainId, readAloud }) => {
+            const params = new URLSearchParams({
+              track: 'mawhiba',
+              level: levelId,
+              mode,
+              readAloud: String(readAloud),
+            });
+            if (domainId) params.set('domain', domainId);
+            navigate(`/practice?${params.toString()}`);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh pb-8">

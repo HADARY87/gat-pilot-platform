@@ -52,6 +52,20 @@ function renderExamChipLabel(titleAr: string, slug: string): React.ReactNode {
       </span>
     );
   }
+  if (lowerSlug === 'mawhiba' || /موهبة|mawhiba/i.test(titleAr)) {
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span>موهبة</span>
+        <bdi
+          dir="ltr"
+          style={{ unicodeBidi: 'isolate' }}
+          className="hidden font-en text-xs opacity-90 tabular-nums sm:inline-block"
+        >
+          Mawhiba
+        </bdi>
+      </span>
+    );
+  }
   return <span className="whitespace-nowrap">{titleAr}</span>;
 }
 
