@@ -12,10 +12,10 @@ check("narration dir=rtl explicit", engine.includes('dir="rtl"') && engine.inclu
 check("narration word isolate, no marginInlineEnd", engine.includes('unicodeBidi: "isolate"') && !/marginInlineEnd/.test(engine.split("LiveNarration")[1].split("MathBuild")[0]));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
-check("summary safe padding 64 + marginInline 14", engine.includes('padding: "12px 64px 14px"') && engine.includes("marginInline: 14"));
+check("summary safe padding + marginInline 20 fixed rows", engine.includes('padding: "12px 48px 14px"') && engine.includes("marginInline: 20") && engine.includes("height: 36"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
-check("math not early", engine.includes("(t - at) / 0.12") && !engine.includes("(t + 0.35 - at)"));
+check("math complete at once, never partial", engine.includes("if (t < start) return null;") && engine.includes("<MathLTR>{math}</MathLTR>") && !engine.includes("tokens.map"));
 // 4) شرح المدرس: سطران كاملان دفعة واحدة بلا كلمة كلمة، بلا تصغير خط
 check("narration two full lines at once", engine.includes("MAX_NARRATION_LINES = 2") && engine.includes("chunks") && engine.includes("visibleWordIdx") && engine.includes("height: 104"));
 check("narration no word-by-word reveal", !engine.includes("spoken ? 1 : 0") && !engine.includes("current ? \"#FFFFFF\""));
@@ -65,9 +65,11 @@ const FACTORY = {
 // بوابة المشهد الثابت والانتقال الهادئ والتسميات داخل الحدود
 check("factory scene fixed size, no camera zoom", scenes.includes('preserveAspectRatio="xMidYMid meet"') && !/scale\(\$\{zoom\}\)/.test(scenes.split("newton-cart")[0]));
 check("factory chip safe margin 36", scenes.includes("const SAFE = 36"));
-check("circuits rich gradients shadow", scenes.includes("pipeG") && scenes.includes("resistorG") && scenes.includes("softShadow") && scenes.includes("benchGrid"));
-check("resistor label pill above, never below", scenes.includes("y - 104") && !scenes.includes("y + 82"));
-check("scene panel fills space, no white void", engine.includes("flex: 1, flexShrink: 1") && engine.includes("linear-gradient(180deg, #F8FAFC"));
+check("circuits rich detailed graphics", scenes.includes("copperG") && scenes.includes("glassG") && scenes.includes("benchG") && scenes.includes("backdrop") && scenes.includes("strokeDashoffset"));
+check("resistor label pill above, never below", scenes.includes("y - 108") && !scenes.includes("y + 82"));
+check("fixed absolute layout, scene never resizes", engine.includes("const SCENE_H = 620") && engine.includes("const CARDS_TOP = 636") && engine.includes("const CARDS_H = 520") && engine.includes("position: \"absolute\", top: 278") && engine.includes("const slot ="));
+check("no narration progress bar", !engine.split("LiveNarration")[1].split("MathBuild")[0].includes("segActive && seg"));
+check("cards reserved area, no white void", engine.includes("cardsArea") && engine.includes("linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)"));
 check("worked step math gated", engine.includes("st.mathStart ?? st.start"));
 check("factory no spring flash in scenes", !scenes.includes("spring("));
 for (const [f, spec] of Object.entries(FACTORY)) {

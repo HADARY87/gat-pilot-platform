@@ -97,6 +97,9 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       <pattern id="benchGrid" width="56" height="56" patternUnits="userSpaceOnUse">
         <path d="M56 0 H0 V56" fill="none" stroke="#BAE6FD" strokeWidth="2" opacity="0.55" />
       </pattern>
+      <linearGradient id="copperG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FDBA74"/><stop offset="45%" stopColor="#EA580C"/><stop offset="100%" stopColor="#7C2D12"/></linearGradient>
+      <linearGradient id="benchG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#E0F2FE"/><stop offset="55%" stopColor="#BAE6FD"/><stop offset="100%" stopColor="#7DD3FC"/></linearGradient>
+      <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95"/><stop offset="45%" stopColor="#E0F2FE" stopOpacity="0.35"/><stop offset="100%" stopColor="#38BDF8" stopOpacity="0.55"/></linearGradient>
       <radialGradient id="lampG" cx="0.5" cy="0.5" r="0.5">
         <stop offset="0%" stopColor="#FEF9C3" />
         <stop offset="70%" stopColor="#FDE68A" />
@@ -553,8 +556,9 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
 
   // ===== الدوائر: ماء في أنابيب ومصباح يضيء، من طبيعة الدرس =====
   if (visualId === "circuit") {
-    const pipe = (d: string) => <g><rect x={0} y={0} width={1008} height={620} fill="url(#benchGrid)" /><path d={d} fill="none" stroke="url(#pipeG)" strokeWidth={38} strokeLinecap="round" strokeLinejoin="round" opacity={0.42} filter="url(#softShadow)" /><path d={d} fill="none" stroke="#E0F2FE" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" opacity={0.5} /></g>;
-    const wire = (d: string) => <path d={d} fill="none" stroke="#0369A1" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />;
+    const backdrop = <g><rect x={0} y={0} width={1008} height={620} fill="url(#benchG)" /><rect x={0} y={0} width={1008} height={620} fill="url(#benchGrid)" />{Array.from({length:12}).map((_,i)=><circle key={i} cx={70+i*80} cy={52} r={7} fill="#0284C7" opacity={0.28} />)}<rect x={0} y={552} width={1008} height={68} fill="#0369A1" opacity={0.18} /><rect x={0} y={552} width={1008} height={8} fill="#0284C7" opacity={0.45} /><ellipse cx={504} cy={596} rx={430} ry={20} fill="#075985" opacity={0.16} /></g>;
+    const pipe = (d: string) => <g><path d={d} fill="none" stroke="#075985" strokeWidth={46} strokeLinecap="round" strokeLinejoin="round" opacity={0.32} filter="url(#softShadow)" /><path d={d} fill="none" stroke="url(#pipeG)" strokeWidth={38} strokeLinecap="round" strokeLinejoin="round" opacity={0.5} /><path d={d} fill="none" stroke="url(#glassG)" strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" opacity={0.75} /><path d={d} fill="none" stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} strokeDasharray="3 26" strokeDashoffset={-T*46} /></g>;
+    const wire = (d: string) => <g><path d={d} fill="none" stroke="#431407" strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" opacity={0.55} /><path d={d} fill="none" stroke="url(#copperG)" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" /></g>;
     const dots = (pts: [number, number][], speed = 0.14, count = 7, color = "#0284C7") => {
       // نقاط ماء تجري على مسار مغلق بسرعة ثابتة
       const segs: { a: [number, number]; b: [number, number]; len: number }[] = [];
@@ -575,37 +579,51 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       });
     };
     const resistor = (x: number, y: number, label: string, from: number) => (
-      <g opacity={grow(from, 0.5)}>
-        <rect x={x - 85} y={y - 42} width={170} height={84} rx={16} fill="url(#resistorG)" stroke="#D97706" strokeWidth={6} filter="url(#softShadow)" />
-        <path d={`M ${x - 62} ${y} l 20 -26 l 26 52 l 26 -52 l 26 52 l 20 -26`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" />
-        <g><rect x={x - 62} y={y - 104} width={124} height={48} rx={14} fill="#FFFBEB" stroke="#D97706" strokeWidth={4} /><text x={x} y={y - 70} textAnchor="middle" fontSize={34} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">{label}</text></g>
+      <g opacity={grow(from, 0.5)} filter="url(#softShadow)">
+        <line x1={x-118} y1={y} x2={x-82} y2={y} stroke="url(#copperG)" strokeWidth={9} strokeLinecap="round" />
+        <line x1={x+82} y1={y} x2={x+118} y2={y} stroke="url(#copperG)" strokeWidth={9} strokeLinecap="round" />
+        <rect x={x - 88} y={y - 46} width={176} height={92} rx={24} fill="url(#resistorG)" stroke="#92400E" strokeWidth={6} />
+        <rect x={x - 88} y={y - 46} width={176} height={30} rx={15} fill="#FFFFFF" opacity={0.5} />
+        {[-52,-18,18,52].map((dx,i)=><rect key={i} x={x+dx-9} y={y-46} width={18} height={92} fill={["#DC2626","#7C3AED","#0369A1","#B45309"][i]} opacity={0.82} />)}
+        <path d={`M ${x - 62} ${y} l 20 -26 l 26 52 l 26 -52 l 26 52 l 20 -26`} fill="none" stroke="#451A03" strokeWidth={7} strokeLinejoin="round" />
+        <circle cx={x-72} cy={y-30} r={7} fill="#FFFFFF" opacity={0.9} /><circle cx={x+72} cy={y+30} r={7} fill="#92400E" opacity={0.65} />
+        <g><rect x={x - 64} y={y - 108} width={128} height={50} rx={15} fill="#FFFBEB" stroke="#D97706" strokeWidth={4} filter="url(#softShadow)" /><text x={x} y={y - 73} textAnchor="middle" fontSize={34} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">{label}</text></g>
       </g>
     );
     const battery = (x: number, y: number, label: string, from: number) => (
-      <g opacity={grow(from, 0.5)}>
-        <rect x={x - 58} y={y - 78} width={116} height={156} rx={18} fill="url(#batteryG)" stroke="#1D4ED8" strokeWidth={6} filter="url(#softShadow)" />
-        <rect x={x - 24} y={y - 100} width={48} height={24} rx={8} fill="#1D4ED8" />
-        <text x={x} y={y - 8} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1E3A8A">+</text>
-        <text x={x} y={y + 52} textAnchor="middle" fontSize={32} fontWeight={900} fill="#1E3A8A" direction="ltr" unicodeBidi="isolate">{label}</text>
+      <g opacity={grow(from, 0.5)} filter="url(#softShadow)">
+        <rect x={x - 62} y={y - 84} width={124} height={168} rx={20} fill="url(#batteryG)" stroke="#1E3A8A" strokeWidth={6} />
+        <rect x={x - 62} y={y - 84} width={38} height={168} rx={18} fill="#FFFFFF" opacity={0.42} />
+        <rect x={x - 26} y={y - 108} width={52} height={26} rx={8} fill="url(#metalG)" stroke="#334155" strokeWidth={4} />
+        <rect x={x - 44} y={y - 58} width={88} height={54} rx={12} fill="#EFF6FF" opacity={0.9} />
+        <text x={x} y={y - 16} textAnchor="middle" fontSize={46} fontWeight={900} fill="#1E3A8A">+</text>
+        <text x={x} y={y + 34} textAnchor="middle" fontSize={30} fontWeight={900} fill="#FFFFFF">−</text>
+        <rect x={x - 46} y={y + 44} width={92} height={30} rx={10} fill="#1E3A8A" opacity={0.88} />
+        <text x={x} y={y + 67} textAnchor="middle" fontSize={25} fontWeight={900} fill="#FFFFFF" direction="ltr" unicodeBidi="isolate">{label}</text>
       </g>
     );
     const lamp = (x: number, y: number, glow: number, from: number) => (
       <g opacity={grow(from, 0.5)}>
-        <circle cx={x} cy={y} r={86 + glow * 26} fill="#FDE68A" opacity={0.35 * glow} />
-        <circle cx={x} cy={y} r={58} fill="url(#lampG)" stroke="#D97706" strokeWidth={7} filter="url(#softShadow)" />{Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4 + T * 0.6; return <line key={i} x1={x + Math.cos(a) * 70} y1={y + Math.sin(a) * 70} x2={x + Math.cos(a) * (88 + glow * 16)} y2={y + Math.sin(a) * (88 + glow * 16)} stroke="#F59E0B" strokeWidth={7} strokeLinecap="round" opacity={0.75 * glow} />; })}
-        <path d={`M ${x - 24} ${y + 26} L ${x} ${y - 28} L ${x + 24} ${y + 26}`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" />
-        <rect x={x - 30} y={y + 52} width={60} height={30} rx={8} fill="#64748B" />
+        <circle cx={x} cy={y} r={96 + glow * 30} fill="#FDE68A" opacity={0.32 * glow} />
+        <circle cx={x} cy={y} r={76 + glow * 14} fill="#FEF3C7" opacity={0.4 * glow} />
+        {Array.from({ length: 12 }).map((_, i) => { const a = (i * Math.PI) / 6 + T * 0.45; return <line key={i} x1={x + Math.cos(a) * 72} y1={y + Math.sin(a) * 72} x2={x + Math.cos(a) * (94 + glow * 18)} y2={y + Math.sin(a) * (94 + glow * 18)} stroke="#F59E0B" strokeWidth={7} strokeLinecap="round" opacity={0.72 * glow} />; })}
+        <circle cx={x} cy={y} r={60} fill="url(#lampG)" stroke="#92400E" strokeWidth={7} filter="url(#softShadow)" />
+        <circle cx={x} cy={y} r={60} fill="url(#glassG)" opacity={0.55} />
+        <ellipse cx={x-22} cy={y-26} rx={20} ry={12} fill="#FFFFFF" opacity={0.85} transform={`rotate(-28 ${x-22} ${y-26})`} />
+        <path d={`M ${x - 28} ${y + 30} L ${x - 12} ${y - 8} L ${x} ${y + 18} L ${x + 12} ${y - 8} L ${x + 28} ${y + 30}`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" strokeLinecap="round" />
+        <rect x={x - 32} y={y + 54} width={64} height={36} rx={9} fill="url(#metalG)" stroke="#334155" strokeWidth={4} />
+        {[0,1,2].map(i=><line key={i} x1={x-32} y1={y+64+i*9} x2={x+32} y2={y+64+i*9} stroke="#334155" strokeWidth={3} opacity={0.65} />)}
       </g>
     );
     const seriesLoop: [number, number][] = [[190, 150], [820, 150], [820, 470], [190, 470]];
     const pulse = 0.75 + 0.25 * Math.sin(T * 4);
 
-    if (idx === 0) return wrap(<g>
+    if (idx === 0) return wrap(<g>{backdrop}
       {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
       {battery(190, 310, "V", 0.4)}{resistor(470, 150, "R₁", 2.8)}{resistor(710, 150, "R₂", 4.5)}
       {lamp(820, 310, pulse, 6)}{dots(seriesLoop, 0.11, 8)}
       {chip(504, 540, "طريق واحد: التيار نفسه", "#E0F2FE", dark, 3, 440)}</g>);
-    if (idx === 1) return wrap(<g>
+    if (idx === 1) return wrap(<g>{backdrop}
       {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
       {battery(190, 310, "12 V", 31)}{resistor(450, 150, "4 Ω", 29)}{resistor(700, 150, "2 Ω", 30)}
       {lamp(820, 310, pulse, 33)}{dots(seriesLoop, 0.1, 8)}
@@ -615,7 +633,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     if (idx === 2) {
       const top: [number, number][] = [[190, 310], [330, 310], [330, 160], [760, 160], [760, 310], [880, 310], [880, 500], [190, 500]];
       const bot: [number, number][] = [[190, 310], [330, 310], [330, 420], [760, 420], [760, 310], [880, 310], [880, 500], [190, 500]];
-      return wrap(<g>
+      return wrap(<g>{backdrop}
         {pipe("M190 500 V310 H330 M330 160 H760 M330 420 H760 M760 310 H880 V500 H190")}
         {pipe("M330 160 V420 M760 160 V420")}
         {wire("M190 500 V310 H330 M330 160 H760 M330 420 H760 M760 310 H880 V500 H190")}
@@ -624,12 +642,12 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         <circle cx={330} cy={310} r={17} fill="#B45309" stroke="#FFFFFF" strokeWidth={5} />
         {chip(504, 80, "3 A = 1 A + 2 A", "#E0F2FE", dark, 94, 420)}</g>);
     }
-    if (idx === 3) return wrap(<g>
+    if (idx === 3) return wrap(<g>{backdrop}
       {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
       {battery(190, 310, "V", stationStart)}{resistor(545, 150, "R_eq", stationStart + 6)}
       {lamp(820, 310, pulse, stationStart + 10)}{dots(seriesLoop, 0.12, 8)}
       {chip(504, 545, "طريق أم طرق؟ ثم المكافئة", "#E0F2FE", dark, stationStart + 0.5, 500)}</g>);
-    if (idx === 4) return wrap(<g>
+    if (idx === 4) return wrap(<g>{backdrop}
       {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
       {battery(190, 310, "V", stationStart)}{resistor(545, 150, "R", stationStart + 1)}
       {lamp(820, 310, pulse, stationStart + 2)}{dots(seriesLoop, 0.11, 9)}
@@ -638,14 +656,14 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     if (idx === 5) {
       const top: [number, number][] = [[190, 310], [330, 310], [330, 170], [760, 170], [760, 310], [880, 310], [880, 500], [190, 500]];
       const bot: [number, number][] = [[190, 310], [330, 310], [330, 420], [760, 420], [760, 310], [880, 310], [880, 500], [190, 500]];
-      return wrap(<g>
+      return wrap(<g>{backdrop}
         {pipe("M190 500 V310 H330 M330 170 H760 M330 420 H760 M760 310 H880 V500 H190")}
         {pipe("M330 170 V420 M760 170 V420")}
         {battery(190, 405, "V", stationStart)}{resistor(545, 170, "10 Ω", 146)}{resistor(545, 420, "10 Ω", 147)}
         {lamp(880, 405, pulse, 148)}{dots(top, 0.11, 6)}{dots(bot, 0.11, 6, "#16A34A")}
         {T < 152.2 ? chip(504, 80, "؟", "#FFFBEB", "#B45309", 149, 160) : chip(504, 80, "R_eq = 5 Ω", "#F0FDF4", "#15803D", 152.3, 340)}</g>);
     }
-    return wrap(<g>
+    return wrap(<g>{backdrop}
       {pipe("M170 180 H470 V440 H170 Z")}{wire("M170 180 H470 V440 H170 Z")}
       {battery(170, 310, "V", stationStart)}{resistor(340, 180, "R", stationStart + 1)}{lamp(470, 310, pulse, stationStart + 2)}
       {dots([[170, 180], [470, 180], [470, 440], [170, 440]], 0.13, 6)}

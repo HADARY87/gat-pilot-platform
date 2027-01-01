@@ -228,14 +228,14 @@ export const LiveNarration: React.FC<{
         border: `3px solid ${borderSoft}`,
         borderRadius: 20,
         boxShadow: "0 10px 24px rgba(15,23,42,0.08)",
-        padding: "14px 30px 12px",
-        height: 184,
+        padding: "14px 30px",
+        height: 170,
         flexShrink: 0,
         overflow: "hidden",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "flex-start",
+        justifyContent: "center",
         position: "relative",
       }}
     >
@@ -261,46 +261,14 @@ export const LiveNarration: React.FC<{
           );
         })}
       </div>
-      <div style={{ position: "absolute", left: 30, right: 30, bottom: 12, height: 6, borderRadius: 999, backgroundColor: borderSoft, overflow: "hidden", direction: "rtl" }}>
-        <div
-          style={{
-            height: "100%",
-            width: `${segActive && seg ? Math.max(0, Math.min(100, ((tt - seg.start) / Math.max(0.1, seg.end - seg.start)) * 100)) : 0}%`,
-            background: `linear-gradient(270deg, ${primary} 0%, ${dark} 100%)`,
-            borderRadius: 999,
-          }}
-        />
-      </div>
     </div>
   );
 };
 
-// المعادلة تبنى رمزا رمزا مع النطق، لا تظهر دفعة واحدة
-export const MathBuild: React.FC<{ math: string; t: number; start: number; step?: number }> = ({ math, t, start, step = 0.18 }) => {
-  const tokens = math.split(/(\s+)/).filter((x) => x.length > 0);
-  let idx = -1;
-  return (
-    <MathLTR>
-      {tokens.map((tok, i) => {
-        if (/^\s+$/.test(tok)) return <span key={i}>{" "}</span>;
-        idx += 1;
-        const at = start + idx * step;
-        const p = Math.max(0, Math.min(1, (t - at) / 0.12)); // لا رمز قبل نطقه
-        return (
-          <span
-            key={i}
-            style={{
-              display: "inline-block",
-              opacity: p,
-              transform: `translateY(${(1 - p) * 16}px) scale(${0.8 + 0.2 * p})`,
-            }}
-          >
-            {tok}
-          </span>
-        );
-      })}
-    </MathLTR>
-  );
+// المعادلة تظهر كاملة دفعة واحدة عند ثانية نطقها، لا جزئية أبدا
+export const MathBuild: React.FC<{ math: string; t: number; start: number; step?: number }> = ({ math, t, start }) => {
+  if (t < start) return null;
+  return <MathLTR>{math}</MathLTR>;
 };
 
 export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
@@ -332,12 +300,19 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   const progress = interpolate(frame, [0, durationInFrames], [0, 100], { extrapolateRight: "clamp" });
   const activeSummary = Array.isArray(props.summary) ? props.summary.filter((p) => t >= p.t).filter((p, i, arr) => arr.findIndex((q) => q.text === p.text) === i) : []; // لا نقطة مكررة أبدا
 
-  const scenePanelFor = (st: StationData, idx: number) => st.visualId ? (
-    <CleanCard t={t} start={st.start} fill="#F0F9FF" border={theme.primary} noScale instant
-      style={{ flex: 1, flexShrink: 1, width: "100%", padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0, background: "linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%)" }}>
-      <VisualSceneRenderer visualId={st.visualId} stationStart={st.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={idx} />
-    </CleanCard>
-  ) : null;
+  // تخطيط ثابت بمواضع مطلقة: المشهد محجوز الحجم والموضع، والبطاقات في منطقة محجوزة أسفله لا تضغطه أبدا
+  const SCENE_H = 620;
+  const CARDS_TOP = 636;
+  const CARDS_H = 520;
+  const scenePanelFor = (st: StationData, idx: number) => (
+    <div style={{ position: "absolute", top: 0, left: 0, width: 1008, height: SCENE_H, borderRadius: 22, overflow: "hidden", border: `3.5px solid ${theme.primary}`, boxSizing: "border-box", background: "linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%)", boxShadow: "0 10px 26px rgba(2,132,199,0.14)" }}>
+      {st.visualId && <VisualSceneRenderer visualId={st.visualId} stationStart={st.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={idx} />}
+    </div>
+  );
+  const cardsArea = (children: React.ReactNode) => (
+    <div style={{ position: "absolute", top: CARDS_TOP, left: 0, width: 1008, height: CARDS_H, borderRadius: 22, overflow: "hidden", background: "linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)", border: `3px solid ${theme.borderSoft}`, boxSizing: "border-box" }}>{children}</div>
+  );
+  const slot = (i: number, n: number): React.CSSProperties => ({ position: "absolute", left: 18, right: 18, top: 14 + i * ((CARDS_H - 28) / Math.max(1, n)), height: (CARDS_H - 28) / Math.max(1, n) - 12, boxSizing: "border-box" });
 
   const renderStationContent = (st: StationData, idx: number) => {
     const visibleItems = (st.items || []).filter((item) => t >= item.start);
@@ -345,13 +320,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
       <>
 {/* مثال محلول: مشهد حي ممتلئ + خطوات تظهر مع نطقها فقط */}
 {st.type === "worked_example" && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
-    {(st.workedSteps || []).filter((st) => t >= st.start).map((st, idx, arr) => {
+    {cardsArea((st.workedSteps || []).map((st, idx, arr) => {
       const isHl = st.highlight || idx === arr.length - 1;
       return (
         <CleanCard key={idx} t={t} start={st.start} fill={isHl ? theme.lightBg : "#FFFFFF"} border={isHl ? theme.primary : theme.borderSoft}
-          style={{ padding: "16px 24px", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+          style={{ ...slot(idx, arr.length), padding: "16px 24px", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <div style={{ fontSize: 30, fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>{st.label}</div>
           {st.math && t >= (st.mathStart ?? st.start) && (
             <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A", backgroundColor: "#FFFFFF", border: `2px solid ${theme.primary}`, borderRadius: 12, padding: "6px 16px" }}>
@@ -360,16 +335,16 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           )}
         </CleanCard>
       );
-    })}
+    }))}
   </div>
 )}
 {/* مشهد حي: المشهد البرمجي أولا، والمعادلة والتعليق بثانية نطقهما */}
 {st.type === "visual" && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
-    {st.visualMath && t >= (st.visualMathStart ?? st.start) && (
+    {cardsArea(st.visualMath ? (
       <CleanCard t={t} start={st.visualMathStart ?? st.start} fill={theme.lightBg} border={theme.primary}
-        style={{ padding: "20px 28px", textAlign: "center" }}>
+        style={{ ...slot(0, 1), padding: "20px 28px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <div style={{ fontSize: fitFont(st.visualMath, 56, 32, 18), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
           <MathBuild math={st.visualMath} t={t} start={st.visualMathStart ?? st.start} step={0.4} />
         </div>
@@ -379,15 +354,15 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         )}
       </CleanCard>
-    )}
+    ) : null)}
   </div>
 )}
 
 {/* 1. قالب البطاقات */}
 {st.type === "cards" && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
-    {visibleItems.map((item, idx) => (
+    {cardsArea((st.items || []).map((item, idx) => (
       <CleanCard
         key={idx}
         t={t}
@@ -395,7 +370,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         fill={item.fill || (idx === 0 ? theme.lightBg : "#FFFFFF")}
         border={item.border || theme.primary}
         style={{
-          flex: 1,
+          ...slot(idx, (st.items || []).length),
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
@@ -411,17 +386,17 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         )}
         {item.desc && t >= (item.descStart ?? item.start) && <div style={{ fontSize: fitFont(item.desc, 28, 21, 45), fontWeight: 700, color: "#334155", marginTop: 8, lineHeight: 1.3 }}>{item.desc}</div>}
       </CleanCard>
-    ))}
+    )))}
   </div>
 )}
 
 {/* خطوات: مشهد حي + خطوة تظهر عند نطقها، بلا عناصر نائبة */}
 {st.type === "steps" && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
-    {visibleItems.map((item, idx) => (
+    {cardsArea((st.items || []).map((item, idx) => (
       <CleanCard key={idx} t={t} start={item.start} fill="#F8FAFC" border={item.accent || theme.primary}
-        style={{ display: "flex", alignItems: "center", gap: 22, padding: "18px 26px" }}>
+        style={{ ...slot(idx, (st.items || []).length), display: "flex", alignItems: "center", gap: 22, padding: "18px 26px" }}>
         <div style={{ minWidth: 72, height: 72, borderRadius: 18, backgroundColor: item.accent || theme.primary, color: "#FFFFFF", fontSize: 38, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center" }}>
           {item.badge || idx + 1}
         </div>
@@ -430,22 +405,22 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           {item.desc && <div style={{ fontSize: fitFont(item.desc, 27, 20, 42), fontWeight: 700, color: "#475569", marginTop: 6, lineHeight: 1.28 }}>{item.desc}</div>}
         </div>
       </CleanCard>
-    ))}
+    )))}
   </div>
 )}
 
 {/* 3. قالب الفخاخ والتنبيهات */}
 {st.type === "traps" && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
-    {visibleItems.map((item, idx) => (
+    {cardsArea((st.items || []).map((item, idx) => (
       <CleanCard
         key={idx}
         t={t}
         start={item.start}
         fill={idx === 0 ? "#FEF2F2" : "#FFF7ED"}
         border={idx === 0 ? "#DC2626" : "#EA580C"}
-        style={{ display: "flex", flexDirection: "column", gap: 12, padding: "22px 30px" }}
+        style={{ ...slot(idx, (st.items || []).length), display: "flex", flexDirection: "column", justifyContent: "center", gap: 12, padding: "22px 30px" }}
       >
                 {t >= (item.labelStart ?? item.start) && (
         <div style={{ fontSize: 36, fontWeight: 900, color: idx === 0 ? "#B91C1C" : "#C2410C" }}>
@@ -463,16 +438,17 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         )}
       </CleanCard>
-    ))}
+    )))}
   </div>
 )}
 
 {/* اختبر نفسك: مشهد حي، والسؤال ثم الإجابة بثانية نطقهما */}
 {st.type === "quiz" && st.quiz && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
+    {cardsArea(<>
     <CleanCard t={t} start={st.quiz.questionStart} fill="#FFFBEB" border="#D97706"
-      style={{ padding: "24px 30px", textAlign: "center" }}>
+      style={{ ...slot(0, 2), padding: "24px 30px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
       <div style={{ fontSize: 36, fontWeight: 900, color: "#92400E", marginBottom: 12 }}>{st.quiz.questionTitleFull && t >= (st.quiz.questionTitleFullStart ?? Infinity) ? st.quiz.questionTitleFull : st.quiz.questionTitle}</div>
       {t >= (st.quiz.questionMathStart ?? st.quiz.questionStart) && (
         <div style={{ fontSize: fitFont(st.quiz.questionMath, 60, 34, 14), fontWeight: 900, lineHeight: 1.25 }}>
@@ -480,9 +456,9 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         </div>
       )}
     </CleanCard>
-    {t >= st.quiz.answerStart && (
+    {(
       <CleanCard t={t} start={st.quiz.answerStart} fill={theme.lightBg} border={theme.primary}
-        style={{ padding: "22px 30px", textAlign: "center" }}>
+        style={{ ...slot(1, 2), padding: "22px 30px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <div style={{ fontSize: fitFont(st.quiz.answerMath, 62, 34, 14), fontWeight: 900, color: theme.dark, lineHeight: 1.25 }}>
           <MathLTR>{st.quiz.answerMath}</MathLTR>
         </div>
@@ -491,27 +467,29 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         )}
       </CleanCard>
     )}
+    </>)}
   </div>
 )}
 
 {/* 5. قالب الخلاصة الذهبية */}
 {st.type === "takeaway" && st.takeaway && (
-  <div style={{ height: "100%", display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+  <div style={{ position: "relative", width: 1008, height: 1156 }}>
     {scenePanelFor(st, idx)}
+    {cardsArea(<>
     <CleanCard
       t={t}
       start={st.takeaway.heroStart}
       fill={theme.lightBg}
       border={theme.primary}
-      style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "26px 32px", textAlign: "center" }}
+      style={{ ...slot(0, 2), display: "flex", flexDirection: "column", justifyContent: "center", padding: "26px 32px", textAlign: "center" }}
     >
       <div style={{ fontSize: fitFont(st.takeaway.heroTitle, 44, 30, 32), fontWeight: 900, color: theme.dark, lineHeight: 1.4 }}>{st.takeaway.heroTitle}</div>
       {st.takeaway.heroSub && (
         <div style={{ fontSize: 34, fontWeight: 800, color: "#475569", marginTop: 16 }}>{st.takeaway.heroSub}</div>
       )}
     </CleanCard>
-    <div style={{ display: "flex", gap: 16 }}>
-      {st.takeaway.pillars.filter((p) => t >= p.start).map((p, idx) => (
+    <div style={{ ...slot(1, 2), display: "flex", gap: 16 }}>
+      {st.takeaway.pillars.map((p, idx) => (
         <CleanCard
           key={idx}
           t={t}
@@ -524,6 +502,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         </CleanCard>
       ))}
     </div>
+    </>)}
   </div>
 )}
       </>
@@ -596,17 +575,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
       <div
         style={{
           position: "absolute",
-          top: 148,
-          bottom: 326,
+          top: 140,
+          height: 1469,
           left: 36,
-          right: 36,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "flex-start",
-          gap: 18,
+          width: 1008,
         }}
       >
-        <div style={{ opacity: titleOpacity, textAlign: "center", height: 92, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1008, height: 84, opacity: titleOpacity, textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div
             style={{
               display: "inline-block",
@@ -622,10 +597,10 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         </div>
 
-        <LiveNarration narration={props.narration} t={t} primary={theme.primary} dark={theme.dark} lightBg={theme.lightBg} borderSoft={theme.borderSoft} />
+        <div style={{ position: "absolute", top: 96, left: 0, width: 1008, height: 170 }}><LiveNarration narration={props.narration} t={t} primary={theme.primary} dark={theme.dark} lightBg={theme.lightBg} borderSoft={theme.borderSoft} /></div>
 
         {/* محتوى المحطة بتداخل تلاش هادئ مع السابق، والحاوية ثابتة فلا قفز في الواجهة */}
-        <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+        <div style={{ position: "absolute", top: 278, left: 0, width: 1008, height: 1156 }}>
           {prevStation && (
             <div style={{ position: "absolute", inset: 0, opacity: 1 - transitionP }}>{renderStationContent(prevStation, stationIdx - 1)}</div>
           )}
@@ -645,7 +620,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "12px 64px 14px", boxSizing: "border-box",
+          padding: "12px 48px 14px", boxSizing: "border-box",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
@@ -659,14 +634,14 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            justifyContent: activeSummary.length <= 4 ? "space-evenly" : "space-between",
-            gap: activeSummary.length <= 3 ? 9 : activeSummary.length <= 6 ? 6 : 3,
+            justifyContent: "flex-start",
+            gap: 4,
           }}
         >
           {activeSummary.length === 0 ? null : (
             activeSummary.map((pt, idx) => {
               const count = activeSummary.length;
-              const fontSizes = [32, 30, 29, 27, 26, 24];
+              const fontSizes = [27, 27, 26, 25, 24, 23];
               const dynamicFont = fontSizes[Math.min(count - 1, fontSizes.length - 1)] || 22;
               const isLatest = idx === count - 1;
               return (
@@ -683,7 +658,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: isLatest ? "4px 28px" : "1px 28px", marginInline: 14, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
+                    padding: "2px 20px", marginInline: 20, height: 36, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
                   <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 18, textAlign: "center" }}>●</span>
