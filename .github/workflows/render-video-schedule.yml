@@ -17,10 +17,6 @@ on:
         description: "FFmpeg CRF (lower = higher quality)"
         required: true
         default: "24"
-      archive_url:
-        description: "Optional direct HTTPS URL (Cloudflare R2 or GitHub Release asset) for safwa-100-updated-20261229.zip"
-        required: false
-        default: ""
 
 jobs:
   render-batch:
@@ -37,10 +33,10 @@ jobs:
           cache: "npm"
           cache-dependency-path: video-factory/package-lock.json
 
-      - name: Install system media, unzip & Arabic fonts
+      - name: Install system media & Arabic fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg unzip curl fonts-noto-core fonts-noto-extra
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra
 
       - name: Install Node dependencies
         working-directory: video-factory
@@ -62,55 +58,16 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, 'json=' + JSON.stringify(picked) + '\n');
           "
 
-      - name: Optional download & extract safwa audio archive (R2 / GitHub Release)
-        if: steps.select.outputs.count != '0'
-        env:
-          ARCHIVE_URL: ${{ inputs.archive_url || secrets.SAFWA_ARCHIVE_URL || '' }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          ZIP_DIR="/tmp/safwa_zip"
-          EXT_DIR="/tmp/safwa_extracted"
-          ZIP_PATH="${ZIP_DIR}/safwa-100-updated-20261229.zip"
-          mkdir -p "$ZIP_DIR" "$EXT_DIR"
-
-          if [ -z "$ARCHIVE_URL" ]; then
-            echo "No archive_url / SAFWA_ARCHIVE_URL provided; continuing with R2 per-lesson or local audio."
-            exit 0
-          fi
-
-          echo "Downloading archive from configured HTTPS source..."
-          if ! curl -fSL --retry 2 --max-time 300 -o "$ZIP_PATH" "$ARCHIVE_URL"; then
-            echo "::warning::Archive download failed. Continuing with fallback audio paths."
-            exit 0
-          fi
-
-          FILE_SIZE=$(stat -c%s "$ZIP_PATH" 2>/dev/null || echo 0)
-          if [ "$FILE_SIZE" -le 1048576 ]; then
-            echo "::warning::Archive size (${FILE_SIZE} bytes) is <= 1MB. Skipping extraction."
-            exit 0
-          fi
-
-          if ! unzip -tq "$ZIP_PATH"; then
-            echo "::warning::Downloaded file is not a valid ZIP archive. Continuing with fallback audio."
-            exit 0
-          fi
-
-          unzip -oq "$ZIP_PATH" -d "$EXT_DIR"
-          echo "Archive extracted successfully to ${EXT_DIR}"
-
-      - name: Fetch audio (R2 / archive / local), render & normalize batch
+      - name: Render silent batch (official mode)
         if: steps.select.outputs.count != '0'
         working-directory: video-factory
         env:
           BATCH_JSON: ${{ steps.select.outputs.json }}
           SCALE: ${{ inputs.scale || '0.75' }}
           CRF: ${{ inputs.crf || '24' }}
-          R2_AUDIO_BASE_URL: ${{ secrets.R2_AUDIO_BASE_URL || '' }}
         run: |
           set -euo pipefail
-          EXT_DIR="/tmp/safwa_extracted"
-          mkdir -p out public/audio
+          mkdir -p out
 
           echo "$BATCH_JSON" | node -e "
             const fs = require('node:fs');
@@ -118,84 +75,27 @@ jobs:
             for (const item of items) {
               console.log(item.id);
             }
-          " | while IFS= read -r LESSON_ID; do
-            echo "=== Processing ${LESSON_ID} ==="
-            AUDIO_SRC="public/audio/${LESSON_ID}.mp3"
-            RAW_MP4="out/${LESSON_ID}.raw.mp4"
+          " > /tmp/safwa_lessons.txt
+          while IFS= read -r LESSON_ID <&3; do
+            echo "=== Rendering silent ${LESSON_ID} ==="
             FINAL_MP4="out/${LESSON_ID}.mp4"
-            AUDIO_RESOLVED=""
 
-            # Priority 1: Cloudflare R2 per-lesson audio URL
-            if [ -n "$R2_AUDIO_BASE_URL" ]; then
-              R2_URL="${R2_AUDIO_BASE_URL%/}/${LESSON_ID}.mp3"
-              if curl -fsSL --retry 2 --max-time 60 -o "$AUDIO_SRC" "$R2_URL" && [ -s "$AUDIO_SRC" ]; then
-                AUDIO_RESOLVED="r2"
-              else
-                echo "::warning::R2 audio not found at ${R2_URL}; trying archive/local fallback."
-              fi
-            fi
-
-            # Priority 2: Extracted archive audio (voice-final.mp3, ${LESSON_ID}.mp3, or .wav)
-            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
-              MATCH_MP3=$(find "$EXT_DIR" -type f \( -name "${LESSON_ID}.mp3" -o -path "*${LESSON_ID}*/voice-final.mp3" \) | head -n 1 || true)
-              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
-              if [ -n "$MATCH_MP3" ]; then
-                echo "Priority 2: Using extracted MP3: ${MATCH_MP3}"
-                cp -f "$MATCH_MP3" "$AUDIO_SRC"
-                AUDIO_RESOLVED="archive-mp3"
-              elif [ -n "$MATCH_WAV" ]; then
-                echo "Priority 2: Converting extracted WAV to MP3: ${MATCH_WAV}"
-                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
-                AUDIO_RESOLVED="archive-wav"
-              fi
-            fi
-
-            # Priority 3: Existing local audio file in repo
-            if [ -z "$AUDIO_RESOLVED" ] && [ -s "$AUDIO_SRC" ]; then
-              echo "Priority 3: Using existing local audio: ${AUDIO_SRC}"
-              AUDIO_RESOLVED="local"
-            fi
-
-            npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
+            npx remotion render src/engine-index.tsx WhiteboardLesson "$FINAL_MP4" \
               --props="./lessons/${LESSON_ID}.json" \
               --scale="$SCALE" \
               --crf="$CRF" \
               --image-format=jpeg \
               --jpeg-quality=90 \
-              --concurrency=2
+              --concurrency=2 \
+              --muted
 
-            if [ -s "$AUDIO_SRC" ]; then
-              ffmpeg -y -i "$RAW_MP4" -i "$AUDIO_SRC" \
-                -map 0:v:0 -map 1:a:0 \
-                -c:v copy \
-                -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
-                -c:a aac -b:a 128k \
-                "$FINAL_MP4"
-            else
-              echo "::warning::No audio file found for ${LESSON_ID}, normalizing video audio track"
-              ffmpeg -y -i "$RAW_MP4" \
-                -c:v copy \
-                -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
-                -c:a aac -b:a 128k \
-                "$FINAL_MP4"
-            fi
-
-            ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$FINAL_MP4"
-          done
+            ffprobe -v error -show_entries stream=codec_name,width,height -of default=nw=1 "$FINAL_MP4"
+          done 3< /tmp/safwa_lessons.txt </dev/null
 
       - name: Upload rendered batch artifacts
         if: steps.select.outputs.count != '0'
         uses: actions/upload-artifact@v4
         with:
           name: rendered-batch-${{ github.run_id }}
-          path: |
-            video-factory/out/*.mp4
-            !video-factory/out/*.raw.mp4
+          path: video-factory/out/*.mp4
           retention-days: 7
-
-      - name: Cleanup temporary archive files
-        if: always()
-        run: rm -rf /tmp/safwa_zip /tmp/safwa_extracted
-
-      # Queue status update is intentionally deferred until persistent Cloudflare R2 upload is configured.
-      # Once R2 upload succeeds, mark rendered IDs as "done" in video-factory/lessons/queue.json and commit.
