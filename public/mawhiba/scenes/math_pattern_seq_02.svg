@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="Number sequence pattern adding 3">
+  <rect width="640" height="240" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="34" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="16" font-weight="800" fill="#0f172a">أكمل المتتالية العددية التالية</text>
+  <g transform="translate(65,78)">
+    <rect width="100" height="84" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+    <text x="50" y="52" text-anchor="middle" font-size="30" font-weight="900" fill="#0f172a" direction="ltr" unicode-bidi="isolate">٢</text>
+  </g>
+  <g transform="translate(200,78)">
+    <rect width="100" height="84" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+    <text x="50" y="52" text-anchor="middle" font-size="30" font-weight="900" fill="#0f172a" direction="ltr" unicode-bidi="isolate">٥</text>
+  </g>
+  <g transform="translate(335,78)">
+    <rect width="100" height="84" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+    <text x="50" y="52" text-anchor="middle" font-size="30" font-weight="900" fill="#0f172a" direction="ltr" unicode-bidi="isolate">٨</text>
+  </g>
+  <g transform="translate(470,78)">
+    <rect width="100" height="84" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="50" y="52" text-anchor="middle" font-size="30" font-weight="900" fill="#0284c7" direction="ltr" unicode-bidi="isolate">؟</text>
+  </g>
+  <text x="320" y="210" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="13" font-weight="700" fill="#475569">اكتشف مقدار الزيادة الثابتة بين كل عددين متتاليين</text>
+</svg>

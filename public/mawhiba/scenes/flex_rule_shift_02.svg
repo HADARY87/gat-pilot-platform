@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="Rule shifting square and star values">
+  <rect width="640" height="240" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="320" y="34" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="16" font-weight="800" fill="#0f172a">
+    <tspan direction="rtl" unicode-bidi="isolate">القاعدة الجديدة:</tspan>
+    <tspan dx="10" direction="ltr" unicode-bidi="isolate">□ = ٣</tspan>
+    <tspan dx="10" fill="#94a3b8">|</tspan>
+    <tspan dx="10" direction="ltr" unicode-bidi="isolate">★ = ٤</tspan>
+  </text>
+  <rect x="60" y="64" width="230" height="120" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="94" y="106" width="36" height="36" rx="4" fill="#7c3aed"/>
+  <text x="150" y="132" font-size="22" font-weight="900" fill="#0f172a">+</text>
+  <polygon points="198,104 205,120 222,120 208,131 213,146 198,136 183,146 188,131 174,120 191,120" fill="#4f46e5"/>
+  <text x="242" y="132" font-size="22" font-weight="900" fill="#0f172a" direction="ltr" unicode-bidi="isolate">= ٧</text>
+  <rect x="350" y="64" width="230" height="120" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="2" stroke-dasharray="6 4"/>
+  <polygon points="402,104 409,120 426,120 412,131 417,146 402,136 387,146 392,131 378,120 395,120" fill="#4f46e5"/>
+  <text x="444" y="132" font-size="22" font-weight="900" fill="#0f172a">+</text>
+  <polygon points="488,104 495,120 512,120 498,131 503,146 488,136 473,146 478,131 464,120 481,120" fill="#4f46e5"/>
+  <text x="536" y="132" font-size="22" font-weight="900" fill="#4f46e5" direction="ltr" unicode-bidi="isolate">= ؟</text>
+  <text x="320" y="214" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="13" font-weight="700" fill="#475569">احسب قيمة نجمتين معاً وفق القاعدة الجديدة</text>
+</svg>
