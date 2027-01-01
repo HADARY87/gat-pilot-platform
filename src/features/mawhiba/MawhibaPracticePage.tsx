@@ -1,18 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock, Sparkles } from 'lucide-react';
-import {
-  fetchMawhibaQuestions,
-  recordMawhibaMistakes,
-} from '../../services/mawhiba.service';
-import { useAuth } from '../auth';
+import { fetchMawhibaQuestions } from '../../services/mawhiba.service';
+import { MawhibaMiniLab } from './MawhibaMiniLab';
 
 interface MawhibaQuestionRow {
   id: string;
   level_id: 'L1' | 'L2' | 'L3';
   domain: string;
   sub_skill: string;
-  batch_id?: string | null;
   language: 'ar' | 'en';
   stem: string;
   read_aloud_text: string | null;
@@ -86,8 +82,6 @@ function formatTimer(totalSec: number): string {
 }
 
 export function MawhibaPracticePage() {
-  const { user } = useAuth();
-  const recordedMistakeIdsRef = useRef<Set<string>>(new Set());
   const [searchParams] = useSearchParams();
   const rawLevel = (searchParams.get('level') ?? 'L1').toUpperCase();
   const level: 'L1' | 'L2' | 'L3' =
@@ -112,7 +106,6 @@ export function MawhibaPracticePage() {
     setCbtSubmitted(false);
     setAnswers({});
     setIndex(0);
-    recordedMistakeIdsRef.current = new Set();
   }, [level, mode, domain]);
 
   useEffect(() => {
@@ -186,42 +179,6 @@ export function MawhibaPracticePage() {
     [questions, answers]
   );
 
-  const toMistakeInput = (q: MawhibaQuestionRow, chosen: 'A' | 'B' | 'C' | 'D') => ({
-    question_id: q.id,
-    level_id: q.level_id,
-    sub_skill: q.sub_skill ?? null,
-    batch_id: q.batch_id ?? null,
-    chosen_option: chosen,
-    correct_option: q.correct_option,
-  });
-
-  const handleSelectOption = (key: 'A' | 'B' | 'C' | 'D') => {
-    setAnswers((prev) => ({ ...prev, [current.id]: key }));
-    // Sprint/diagnostic: record a wrong answer once per question per session.
-    if (
-      !isCbt &&
-      !usedFallback &&
-      user?.id &&
-      key !== current.correct_option &&
-      !recordedMistakeIdsRef.current.has(current.id)
-    ) {
-      recordedMistakeIdsRef.current.add(current.id);
-      void recordMawhibaMistakes(user.id, [toMistakeInput(current, key)]);
-    }
-  };
-
-  const handleCbtSubmit = () => {
-    setCbtSubmitted(true);
-    if (!usedFallback && user?.id) {
-      const wrong = questions
-        .filter((q) => answers[q.id] && answers[q.id] !== q.correct_option)
-        .map((q) => toMistakeInput(q, answers[q.id]));
-      if (wrong.length > 0) {
-        void recordMawhibaMistakes(user.id, wrong);
-      }
-    }
-  };
-
   return (
     <div dir="rtl" className="min-h-screen bg-indigo-50/35 px-3 py-4 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-2xl space-y-4">
@@ -265,70 +222,6 @@ export function MawhibaPracticePage() {
             <p className="text-sm font-bold text-slate-700">
               الدرجة: {toArabicIndicDigits(`${cbtScore} / ${questions.length}`)}
             </p>
-            <div className="space-y-3 pt-2 text-start" data-testid="mawhiba-cbt-review">
-              <h2 className="text-base font-black text-slate-900">مراجعة الأسئلة</h2>
-              {questions.map((q, qi) => {
-                const chosen = answers[q.id] ?? null;
-                const fmtQ = (text: string) =>
-                  q.language === 'ar' ? toArabicIndicDigits(text) : text;
-                return (
-                  <article
-                    key={q.id}
-                    className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                      <span className="text-indigo-700">
-                        سؤال {fmtQ(String(qi + 1))}
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-500">{q.id}</span>
-                    </div>
-                    <p className="text-sm font-black leading-relaxed text-slate-900">
-                      {fmtQ(q.stem)}
-                    </p>
-                    <div className="grid grid-cols-1 gap-1.5">
-                      {OPTION_KEYS.map((key) => {
-                        const isAnswer = key === q.correct_option;
-                        const isChosen = chosen === key;
-                        let cls = 'border-slate-200 bg-white text-slate-700';
-                        if (isAnswer) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
-                        else if (isChosen) cls = 'border-amber-400 bg-amber-50 text-amber-950';
-                        return (
-                          <div
-                            key={key}
-                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${cls}`}
-                          >
-                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[11px] font-black text-[#4F46E5] ring-1 ring-indigo-100">
-                              {key}
-                            </span>
-                            <span className="leading-snug">{fmtQ(q.options[key])}</span>
-                            {isChosen ? (
-                              <span className="ms-auto text-[11px] font-extrabold">إجابتك</span>
-                            ) : null}
-                            {isAnswer ? (
-                              <span className="ms-auto text-[11px] font-extrabold text-emerald-700">
-                                الإجابة الصحيحة
-                              </span>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {chosen === null ? (
-                      <p className="text-xs font-extrabold text-amber-800">لم يُجب عن هذا السؤال</p>
-                    ) : null}
-                    {chosen !== null && chosen !== q.correct_option ? (
-                      <p className="text-xs font-semibold leading-relaxed text-slate-700">
-                        {fmtQ(q.gentle_feedback_by_option[chosen])}
-                      </p>
-                    ) : null}
-                    <p className="text-xs font-semibold leading-relaxed text-slate-700">
-                      <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
-                      {fmtQ(q.discovery_explanation)}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
             <Link
               to="/tracks"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#4F46E5] px-5 text-sm font-extrabold text-white hover:bg-indigo-700"
@@ -426,7 +319,12 @@ export function MawhibaPracticePage() {
                   <button
                     key={key}
                     type="button"
-                    onClick={() => handleSelectOption(key)}
+                    onClick={() =>
+                      setAnswers((prev) => ({
+                        ...prev,
+                        [current.id]: key,
+                      }))
+                    }
                     className={`flex w-full ${touchTargetClass} items-center gap-3 rounded-2xl border px-4 py-3 text-start text-sm font-bold transition ${cardClass}`}
                   >
                     <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-black text-[#4F46E5] ring-1 ring-indigo-100">
@@ -459,7 +357,7 @@ export function MawhibaPracticePage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={handleCbtSubmit}
+                    onClick={() => setCbtSubmitted(true)}
                     className="inline-flex min-h-[42px] items-center rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white hover:bg-emerald-700"
                   >
                     تسليم الاختبار
@@ -489,6 +387,7 @@ export function MawhibaPracticePage() {
                   <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
                   {fmtAr(current.discovery_explanation)}
                 </p>
+                <MawhibaMiniLab subSkill={current.sub_skill} />
                 {index < questions.length - 1 ? (
                   <button
                     type="button"
