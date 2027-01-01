@@ -257,8 +257,8 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       <g>
         {defs}
         <rect x={0} y={0} width={1008} height={620} fill="url(#skyG)" />
-        <circle cx={938} cy={56} r={44} fill="#FDE68A" opacity={0.35} />
-        <circle cx={938} cy={56} r={34} fill="url(#sunG)" stroke="#F59E0B" strokeWidth={5} />
+        <circle cx={962} cy={46} r={38} fill="#FDE68A" opacity={0.35} />
+        <circle cx={962} cy={46} r={29} fill="url(#sunG)" stroke="#F59E0B" strokeWidth={5} />
         <path d="M0 470 Q 220 380 460 450 T 1008 430 L1008 620 L0 620 Z" fill="#A7F3D0" opacity={0.55} />
         <path d="M0 515 Q 300 445 560 500 T 1008 490 L1008 620 L0 620 Z" fill="#6EE7B7" opacity={0.45} />
         <g opacity={0.95}>
@@ -349,7 +349,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {chip(668, 492, "W = 98 N", "#FEF2F2", "#B91C1C", 78.52, 240)}
           {arrow(330, by + 60, 330, by - 130, "#0284C7", 87.09, 16)}
           {chip(230, 120, "F_net = 20 N", "#E0F2FE", "#0369A1", 87.09, 300)}
-          {chip(752, 152, "T = 118 N", "#F0FDF4", "#15803D", 94.37, 270)}
+          {chip(700, 152, "T = 118 N", "#F0FDF4", "#15803D", 94.37, 270)}
         </g>
       );
     }

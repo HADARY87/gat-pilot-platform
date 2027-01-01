@@ -137,13 +137,19 @@
           "label": "الفعل ورد الفعل لا يلغيان بعضهما",
           "wrongMath": "F_AB + F_BA = 0",
           "correctText": "متساويتان ومتعاكستان، لكنهما على جسمين مختلفين",
-          "start": 126.32
+          "start": 132.79,
+          "labelStart": 132.79,
+          "mathStart": 133.7,
+          "descStart": 132.79
         },
         {
           "label": "الخلط بين الكتلة والوزن",
           "wrongMath": "m (kg) ≠ W (N)",
           "correctText": "الكتلة بالكيلوجرام ثابتة، والوزن قوة بالنيوتن تتغير بالجاذبية",
-          "start": 134.88
+          "start": 136.29,
+          "labelStart": 136.29,
+          "mathStart": 137.52,
+          "descStart": 138.69
         }
       ]
     },

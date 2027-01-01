@@ -4,6 +4,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const engine = readFileSync(join(root, "src/engine/WhiteboardEngine.tsx"), "utf8");
+const scenes = readFileSync(join(root, "src/engine/VisualScenes.tsx"), "utf8");
 let fail = 0;
 const check = (name, ok) => { console.log((ok ? "PASS" : "FAIL") + " " + name); if (!ok) fail++; };
 // 1) ترتيب كلمات الشرح: اتجاه عربي صريح وعزل لكل كلمة وفجوة لا هامش منطقي
@@ -11,10 +12,21 @@ check("narration dir=rtl explicit", engine.includes('dir="rtl"') && engine.inclu
 check("narration word isolate, no marginInlineEnd", engine.includes('unicodeBidi: "isolate"') && !/marginInlineEnd/.test(engine.split("LiveNarration")[1].split("MathBuild")[0]));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
-check("summary safe padding 48 + marginInline", engine.includes('padding: "12px 48px 14px"') && engine.includes("marginInline: 6"));
+check("summary safe padding 56 + marginInline 10", engine.includes('padding: "12px 56px 14px"') && engine.includes("marginInline: 10"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
 check("math not early", engine.includes("(t - at) / 0.12") && !engine.includes("(t + 0.35 - at)"));
+// 4) شرح المدرس: سطران كحد أقصى، أحدث سطرين، بلا تصغير خط
+check("narration max two lines", engine.includes("MAX_NARRATION_LINES = 2") && engine.includes("visibleWordIdx") && engine.includes("height: 104"));
+check("narration font fixed 32", engine.includes("const fontSize = 32"));
+// 5) انتقال هادئ: تداخل تلاش بلا وميض أبيض ولا قفز
+check("station crossfade, no board opacity flash", engine.includes("TRANSITION_SECONDS = 0.7") && engine.includes("1 - transitionP") && !engine.includes("sceneOpacity"));
+check("card gentle fade, no spring pop", !engine.includes("spring(") && engine.includes("translateY(${(1 - fadeP) * 8}px)"));
+// 6) فخاخ متدرجة بثواني النطق + جواب اختبار كامل لا جزئي
+check("traps gated staggered", engine.includes("item.mathStart ?? item.start + 1.2") && engine.includes("item.descStart ?? item.start + 2.4"));
+check("quiz answer complete at once", engine.includes("<MathLTR>{st.quiz.answerMath}</MathLTR>"));
+// 7) تسمية الشد بعيدة عن الشمس في الركن
+check("tension chip clear of sun", scenes.includes('chip(700, 152, "T = 118 N"') && scenes.includes("cx={962}"));
 // فحوص ملفات الدروس
 for (const f of readdirSync(join(root, "lessons")).filter((x) => x.endsWith(".json") && x !== "queue.json")) {
   const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8"));
@@ -33,6 +45,10 @@ for (const f of readdirSync(join(root, "lessons")).filter((x) => x.endsWith(".js
       if (it.mathStart !== undefined && it.mathStart < it.start) check(f + " item math not before card", false);
     }
     if (s.quiz) check(f + " quiz answer after question math", s.quiz.answerStart > (s.quiz.questionMathStart ?? s.quiz.questionStart));
+    if (s.type === "traps") for (const it of s.items || []) {
+      if (it.labelStart !== undefined && it.labelStart < it.start) check(f + " trap label not before card", false);
+      if (it.descStart !== undefined && it.descStart < it.start) check(f + " trap correct not before card", false);
+    }
   }
 }
 console.log(fail ? fail + " FAILURES" : "ALL ENGINE RULES PASS");
