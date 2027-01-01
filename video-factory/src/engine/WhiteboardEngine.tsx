@@ -185,7 +185,7 @@ export const CleanCard: React.FC<{
 };
 
 
-// شرح المدرس: سطران كاملان دفعة واحدة عند بدء نطق الجملة، بلا كلمة كلمة فلا مشكلة تزامن
+// شرح المدرس: شريط كتابي متحرك بسطر واحد في حدود نطاق ما يقوله، يتحرك مع كلامه داخل جملته
 export const LiveNarration: React.FC<{
   narration?: LessonProps["narration"];
   t: number;
@@ -201,26 +201,29 @@ export const LiveNarration: React.FC<{
       [...narration].reverse().find((n) => tt >= n.end) ||
       narration[0]
     : undefined;
-  const segActive = !!seg && tt >= seg.start && tt < seg.end;
-  const fontSize = 32; // خط ثابت الحجم متناسب مع المشهد، لا يكبر ولا يصغر لضغط الأسطر
-  // قاعدة دائمة: سطران كاملان كحد أقصى يظهران دفعة واحدة، والجملة الطويلة تقسم كتلا من سطرين
-  const MAX_NARRATION_LINES = 2;
+  const fontSize = 34; // خط ثابت الحجم، سطر واحد فقط
   const words = seg?.words || [];
   const estWidth = (w: string, key?: boolean) =>
-    [...w].reduce((acc, ch) => acc + (/[\u064B-\u0652]/.test(ch) ? 0 : ch === " " ? 9 : /[0-9A-Za-z]/.test(ch) ? 19 : 16.5), 0) + (key ? 24 : 8);
-  const lines: number[][] = [];
-  let lineW = 0;
-  words.forEach((wd, i) => {
-    const w = estWidth(wd.w, wd.key) + 10;
-    if (lines.length === 0 || (lineW + w > 920 && lines[lines.length - 1].length > 0)) { lines.push([]); lineW = 0; }
-    lines[lines.length - 1].push(i); lineW += w;
-  });
-  // الكتلة الجارية: آخر كتلة سطرين بدأ نطق أول كلمة فيها، وتظهر كاملة فورا
-  const chunks: number[][] = [];
-  for (let i = 0; i < lines.length; i += MAX_NARRATION_LINES) chunks.push(lines.slice(i, i + MAX_NARRATION_LINES).flat());
-  let chunk = chunks[0] || [];
-  for (const c of chunks) { if (c.length && tt >= words[c[0]].start) chunk = c; }
-  const visibleWordIdx = new Set(chunk);
+    [...w].reduce((acc, ch) => acc + (/[\u064B-\u0652]/.test(ch) ? 0 : ch === " " ? 9 : /[0-9A-Za-z]/.test(ch) ? 20 : 17.5), 0) + (key ? 26 : 8);
+  const widths = words.map((wd) => estWidth(wd.w, wd.key) + 10);
+  const totalW = widths.reduce((a, b) => a + b, 0);
+  // موضع مركز كل كلمة مقاسا من الحافة اليمنى (اتجاه عربي)
+  const centers: number[] = [];
+  let acc = 0;
+  widths.forEach((w) => { centers.push(acc + w / 2); acc += w; });
+  // الكلمة الجارية وموضع الشريط متحركا بسلاسة بين مراكز الكلمات مع النطق
+  let activeIdx = 0;
+  words.forEach((wd, i) => { if (tt >= wd.start) activeIdx = i; });
+  let focus = centers[activeIdx] ?? 0;
+  const cur = words[activeIdx], nxt = words[activeIdx + 1];
+  if (cur && nxt && tt > cur.start) {
+    const f = Math.max(0, Math.min(1, (tt - cur.start) / Math.max(0.05, nxt.start - cur.start)));
+    focus = centers[activeIdx] + (centers[activeIdx + 1] - centers[activeIdx]) * f;
+  }
+  const VIEW_W = 948;
+  // الجملة القصيرة تتوسط ثابتة، والطويلة ينزلق شريطها بحيث تبقى الكلمة الجارية في المنتصف
+  // الشريط مثبت من اليمين: إزاحة موجبة يمينا تكشف كلمات لاحقة، بمقدار تجاوز الكلمة الجارية للمنتصف
+  const stripX = totalW <= VIEW_W ? (totalW - VIEW_W) / 2 : Math.min(Math.max(focus - VIEW_W / 2, 0), totalW - VIEW_W);
   return (
     <div
       style={{
@@ -228,38 +231,35 @@ export const LiveNarration: React.FC<{
         border: `3px solid ${borderSoft}`,
         borderRadius: 20,
         boxShadow: "0 10px 24px rgba(15,23,42,0.08)",
-        padding: "14px 30px",
-        height: 170,
+        padding: "10px 30px",
+        height: 96,
         flexShrink: 0,
         overflow: "hidden",
         boxSizing: "border-box",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
         position: "relative",
       }}
     >
-      <div dir="rtl" style={{ direction: "rtl", unicodeBidi: "isolate", fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B", height: 104, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "row", flexWrap: "wrap", alignContent: "center", justifyContent: "center", columnGap: 10, rowGap: 4 }}>
-        {words.map((wd, i) => {
-          if (!visibleWordIdx.has(i)) return null;
-          return (
+      <div dir="rtl" style={{ direction: "rtl", unicodeBidi: "isolate", fontSize, fontWeight: 800, lineHeight: 1.5, color: "#1E293B", height: 70, overflow: "hidden", position: "relative" }}>
+        <div style={{ position: "absolute", top: 8, right: 0, width: "max-content", display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", columnGap: 10, transform: `translateX(${stripX}px)` }}>
+          {words.map((wd, i) => (
             <span
               key={i}
               style={{
                 display: "inline-block",
                 unicodeBidi: "isolate",
-                opacity: 1,
-                color: wd.key ? primary : "#1E293B",
-                backgroundColor: wd.key ? lightBg : "transparent",
+                whiteSpace: "nowrap",
+                opacity: i === activeIdx ? 1 : 0.72,
+                color: i === activeIdx ? "#FFFFFF" : wd.key ? primary : "#1E293B",
+                backgroundColor: i === activeIdx ? primary : wd.key ? lightBg : "transparent",
                 borderRadius: 10,
-                padding: wd.key ? "0 10px" : "0 2px",
-                fontWeight: wd.key ? 900 : 800,
+                padding: wd.key || i === activeIdx ? "0 10px" : "0 2px",
+                fontWeight: wd.key || i === activeIdx ? 900 : 800,
               }}
             >
               {wd.w}
             </span>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -310,7 +310,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
     </div>
   );
   const cardsArea = (children: React.ReactNode) => (
-    <div style={{ position: "absolute", top: CARDS_TOP, left: 0, width: 1008, height: CARDS_H, borderRadius: 22, overflow: "hidden", background: "linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)", border: `3px solid ${theme.borderSoft}`, boxSizing: "border-box" }}>{children}</div>
+    <div style={{ position: "absolute", top: CARDS_TOP, left: 0, width: 1008, height: CARDS_H, borderRadius: 22, overflow: "hidden", background: "linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)", border: `3px solid ${theme.borderSoft}`, boxSizing: "border-box" }}>
+      {/* زخرفة خلفية دائمة فلا فراغ أبيض في المحطات الأولى قبل ظهور البطاقات */}
+      <div style={{ position: "absolute", inset: 0, backgroundImage: `radial-gradient(${theme.borderSoft} 3px, transparent 3.5px)`, backgroundSize: "44px 44px", opacity: 0.5 }} />
+      <div style={{ position: "absolute", top: "50%", left: "50%", width: 340, height: 340, marginTop: -170, marginLeft: -170, borderRadius: "50%", border: `10px solid ${theme.lightBg}`, opacity: 0.9 }} />
+      <div style={{ position: "absolute", top: "50%", left: "50%", width: 210, height: 210, marginTop: -105, marginLeft: -105, borderRadius: "50%", border: `6px dashed ${theme.borderSoft}`, opacity: 0.8 }} />
+      {children}
+    </div>
   );
   const slot = (i: number, n: number): React.CSSProperties => ({ position: "absolute", left: 18, right: 18, top: 14 + i * ((CARDS_H - 28) / Math.max(1, n)), height: (CARDS_H - 28) / Math.max(1, n) - 12, boxSizing: "border-box" });
 
@@ -576,7 +582,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         style={{
           position: "absolute",
           top: 140,
-          height: 1469,
+          height: 1395,
           left: 36,
           width: 1008,
         }}
@@ -597,10 +603,10 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         </div>
 
-        <div style={{ position: "absolute", top: 96, left: 0, width: 1008, height: 170 }}><LiveNarration narration={props.narration} t={t} primary={theme.primary} dark={theme.dark} lightBg={theme.lightBg} borderSoft={theme.borderSoft} /></div>
+        <div style={{ position: "absolute", top: 92, left: 0, width: 1008, height: 96 }}><LiveNarration narration={props.narration} t={t} primary={theme.primary} dark={theme.dark} lightBg={theme.lightBg} borderSoft={theme.borderSoft} /></div>
 
         {/* محتوى المحطة بتداخل تلاش هادئ مع السابق، والحاوية ثابتة فلا قفز في الواجهة */}
-        <div style={{ position: "absolute", top: 278, left: 0, width: 1008, height: 1156 }}>
+        <div style={{ position: "absolute", top: 200, left: 0, width: 1008, height: 1156 }}>
           {prevStation && (
             <div style={{ position: "absolute", inset: 0, opacity: 1 - transitionP }}>{renderStationContent(prevStation, stationIdx - 1)}</div>
           )}
@@ -608,25 +614,25 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         </div>
       </div>
 
-      {/* ملخص الطالب الذهني بسقف ارتفاع ثابت 311px بعد تصغيره 25% لصالح المشهد */}
+      {/* ملخص الطالب الذهني مكبرا بالمساحة المحررة من حاوية الشرح ذات السطر الواحد */}
       <div
         style={{
           position: "absolute",
           bottom: 0,
           left: 0,
           right: 0,
-          height: 311,
+          height: 385,
           overflow: "hidden",
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "12px 48px 14px", boxSizing: "border-box",
+          padding: "16px 64px 18px", boxSizing: "border-box",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
         }}
       >
-        <div style={{ fontSize: 26, fontWeight: 900, color: theme.dark, marginBottom: 8 }}>
+        <div style={{ fontSize: 31, fontWeight: 900, color: theme.dark, marginBottom: 12 }}>
           ملخص الطالب الذهني
         </div>
         <div
@@ -635,13 +641,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
             display: "flex",
             flexDirection: "column",
             justifyContent: "flex-start",
-            gap: 4,
+            gap: 8,
           }}
         >
           {activeSummary.length === 0 ? null : (
             activeSummary.map((pt, idx) => {
               const count = activeSummary.length;
-              const fontSizes = [27, 27, 26, 25, 24, 23];
+              const fontSizes = [32, 32, 31, 30, 29, 28];
               const dynamicFont = fontSizes[Math.min(count - 1, fontSizes.length - 1)] || 22;
               const isLatest = idx === count - 1;
               return (
@@ -658,10 +664,10 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: "2px 20px", marginInline: 20, height: 36, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
+                    padding: "4px 24px", marginInline: 28, height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
-                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 18, textAlign: "center" }}>●</span>
+                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 24, textAlign: "center" }}>●</span>
                   <span style={{ unicodeBidi: "isolate", minWidth: 0 }}>{pt.text}</span>
                 </div>
               );

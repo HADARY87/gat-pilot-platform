@@ -618,17 +618,31 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     const seriesLoop: [number, number][] = [[190, 150], [820, 150], [820, 470], [190, 470]];
     const pulse = 0.75 + 0.25 * Math.sin(T * 4);
 
-    if (idx === 0) return wrap(<g>{backdrop}
+    if (idx === 0) {
+      // مشهد التوازي يظهر مع جملته عند 9.09 لا متأخرا عنها
+      if (T >= 9.09) {
+        const top0: [number, number][] = [[190, 310], [330, 310], [330, 160], [760, 160], [760, 310], [880, 310], [880, 500], [190, 500]];
+        const bot0: [number, number][] = [[190, 310], [330, 310], [330, 420], [760, 420], [760, 310], [880, 310], [880, 500], [190, 500]];
+        return wrap(<g>{backdrop}
+          {pipe("M190 500 V310 H330 M330 160 H760 M330 420 H760 M760 310 H880 V500 H190")}
+          {pipe("M330 160 V420 M760 160 V420")}
+          {battery(190, 405, "V", 9.09)}{resistor(545, 160, "R₁", 9.4)}{resistor(545, 420, "R₂", 9.7)}
+          {lamp(880, 405, pulse, 10.2)}{dots(top0, 0.09, 5)}{dots(bot0, 0.13, 8, "#16A34A")}
+          <circle cx={330} cy={310} r={17} fill="#B45309" stroke="#FFFFFF" strokeWidth={5} />
+          {chip(504, 80, "طرق تتفرع: الجهد نفسه", "#F0FDF4", "#15803D", 9.6, 500)}</g>);
+      }
+      return wrap(<g>{backdrop}
       {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
       {battery(190, 310, "V", 0.4)}{resistor(470, 150, "R₁", 2.8)}{resistor(710, 150, "R₂", 4.5)}
       {lamp(820, 310, pulse, 6)}{dots(seriesLoop, 0.11, 8)}
       {chip(504, 540, "طريق واحد: التيار نفسه", "#E0F2FE", dark, 3, 440)}</g>);
+    }
     if (idx === 1) return wrap(<g>{backdrop}
       {pipe("M190 150 H820 V470 H190 Z")}{wire("M190 150 H820 V470 H190 Z")}
       {battery(190, 310, "12 V", 31)}{resistor(450, 150, "4 Ω", 29)}{resistor(700, 150, "2 Ω", 30)}
       {lamp(820, 310, pulse, 33)}{dots(seriesLoop, 0.1, 8)}
-      {chip(450, 305, "8 V", "#FFFBEB", "#B45309", 53, 190)}
-      {chip(700, 305, "4 V", "#FFFBEB", "#B45309", 57, 190)}
+      {chip(420, 300, "8 V", "#FFFBEB", "#B45309", 53, 170)}
+      {chip(640, 300, "4 V", "#FFFBEB", "#B45309", 57, 170)}
       {chip(504, 545, "التيار نفسه في كل مكان", "#E0F2FE", dark, 45, 420)}</g>);
     if (idx === 2) {
       const top: [number, number][] = [[190, 310], [330, 310], [330, 160], [760, 160], [760, 310], [880, 310], [880, 500], [190, 500]];
@@ -661,7 +675,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         {pipe("M330 170 V420 M760 170 V420")}
         {battery(190, 405, "V", stationStart)}{resistor(545, 170, "10 Ω", 146)}{resistor(545, 420, "10 Ω", 147)}
         {lamp(880, 405, pulse, 148)}{dots(top, 0.11, 6)}{dots(bot, 0.11, 6, "#16A34A")}
-        {T < 152.2 ? chip(504, 80, "؟", "#FFFBEB", "#B45309", 149, 160) : chip(504, 80, "R_eq = 5 Ω", "#F0FDF4", "#15803D", 152.3, 340)}</g>);
+        {T < 152.2 ? chip(504, 295, "؟", "#FFFBEB", "#B45309", 149, 160) : chip(504, 295, "R_eq = 5 Ω", "#F0FDF4", "#15803D", 152.3, 340)}</g>);
     }
     return wrap(<g>{backdrop}
       {pipe("M170 180 H470 V440 H170 Z")}{wire("M170 180 H470 V440 H170 Z")}

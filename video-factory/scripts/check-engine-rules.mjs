@@ -12,14 +12,14 @@ check("narration dir=rtl explicit", engine.includes('dir="rtl"') && engine.inclu
 check("narration word isolate, no marginInlineEnd", engine.includes('unicodeBidi: "isolate"') && !/marginInlineEnd/.test(engine.split("LiveNarration")[1].split("MathBuild")[0]));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
-check("summary safe padding + marginInline 20 fixed rows", engine.includes('padding: "12px 48px 14px"') && engine.includes("marginInline: 20") && engine.includes("height: 36"));
+check("summary enlarged, safe padding + marginInline 28 fixed rows", engine.includes('padding: "16px 64px 18px"') && engine.includes("marginInline: 28") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
 check("math complete at once, never partial", engine.includes("if (t < start) return null;") && engine.includes("<MathLTR>{math}</MathLTR>") && !engine.includes("tokens.map"));
-// 4) شرح المدرس: سطران كاملان دفعة واحدة بلا كلمة كلمة، بلا تصغير خط
-check("narration two full lines at once", engine.includes("MAX_NARRATION_LINES = 2") && engine.includes("chunks") && engine.includes("visibleWordIdx") && engine.includes("height: 104"));
-check("narration no word-by-word reveal", !engine.includes("spoken ? 1 : 0") && !engine.includes("current ? \"#FFFFFF\""));
-check("narration font fixed 32", engine.includes("const fontSize = 32"));
+// 4) شرح المدرس: شريط متحرك بسطر واحد في حدود نطاق ما يقوله، يتحرك مع كلامه داخل جملته
+check("narration moving one-line strip", engine.includes("stripX") && engine.includes('flexWrap: "nowrap"') && engine.includes("height: 96") && !engine.includes("MAX_NARRATION_LINES"));
+check("narration strip follows spoken word", engine.includes("activeIdx") && engine.includes("focus - VIEW_W / 2"));
+check("narration font fixed 34", engine.includes("const fontSize = 34"));
 // 5) انتقال هادئ: تداخل تلاش بلا وميض أبيض ولا قفز
 check("station crossfade, no board opacity flash", engine.includes("TRANSITION_SECONDS = 0.7") && engine.includes("1 - transitionP") && !engine.includes("sceneOpacity"));
 check("card gentle fade, no spring pop", !engine.includes("spring(") && engine.includes("translateY(${(1 - fadeP) * 8}px)"));
@@ -67,9 +67,12 @@ check("factory scene fixed size, no camera zoom", scenes.includes('preserveAspec
 check("factory chip safe margin 36", scenes.includes("const SAFE = 36"));
 check("circuits rich detailed graphics", scenes.includes("copperG") && scenes.includes("glassG") && scenes.includes("benchG") && scenes.includes("backdrop") && scenes.includes("strokeDashoffset"));
 check("resistor label pill above, never below", scenes.includes("y - 108") && !scenes.includes("y + 82"));
-check("fixed absolute layout, scene never resizes", engine.includes("const SCENE_H = 620") && engine.includes("const CARDS_TOP = 636") && engine.includes("const CARDS_H = 520") && engine.includes("position: \"absolute\", top: 278") && engine.includes("const slot ="));
+check("fixed absolute layout, scene never resizes", engine.includes("const SCENE_H = 620") && engine.includes("const CARDS_TOP = 636") && engine.includes("const CARDS_H = 520") && engine.includes("position: \"absolute\", top: 200") && engine.includes("const slot ="));
 check("no narration progress bar", !engine.split("LiveNarration")[1].split("MathBuild")[0].includes("segActive && seg"));
-check("cards reserved area, no white void", engine.includes("cardsArea") && engine.includes("linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)"));
+check("cards reserved area, no white void", engine.includes("cardsArea") && engine.includes("radial-gradient") && engine.includes("backgroundSize: \"44px 44px\""));
+check("parallel scene with its sentence 9.09", scenes.includes("T >= 9.09"));
+check("voltage chips clear of lamp", scenes.includes('chip(640, 300, "4 V"'));
+check("quiz chip between branches clear of resistor", scenes.includes('chip(504, 295, "؟"'));
 check("worked step math gated", engine.includes("st.mathStart ?? st.start"));
 check("factory no spring flash in scenes", !scenes.includes("spring("));
 for (const [f, spec] of Object.entries(FACTORY)) {
