@@ -159,9 +159,15 @@ export const CLEAN_LABS: readonly CleanLab[] = SURGICAL_SAMPLE_LABS.map((lab) =>
 
 const CLEAN_LAB_IDS = new Set(CLEAN_LABS.map((lab) => lab.id));
 
+const LAB_ID_ALIASES: Record<string, string> = {
+  quant_patterns: 'quant_patterns_sequences',
+  quant_weighted_average: 'quant_weighted_mean',
+};
+
 export function findCleanLab(labId: string | null | undefined): CleanLab | null {
   if (!labId) return null;
-  return CLEAN_LABS.find((lab) => lab.id === labId) ?? null;
+  const id = LAB_ID_ALIASES[labId] ?? labId;
+  return CLEAN_LABS.find((lab) => lab.id === id) ?? null;
 }
 
 /**

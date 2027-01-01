@@ -19,7 +19,7 @@ function AuthLoadingScreen() {
 export function PublicOnlyRoute() {
   const { session, isLoading, isProfileComplete } = useAuth();
 
-  if (isLoading) {
+  if (isLoading && !session) {
     return <AuthLoadingScreen />;
   }
 
@@ -36,7 +36,7 @@ export function PublicOnlyRoute() {
 export function OnboardingRoute() {
   const { session, isLoading, isProfileComplete } = useAuth();
 
-  if (isLoading) {
+  if (isLoading && !session) {
     return <AuthLoadingScreen />;
   }
 
@@ -61,7 +61,7 @@ export function ProtectedRoute() {
   const { session, isLoading, isProfileComplete } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  if (isLoading && !session) {
     return <AuthLoadingScreen />;
   }
 
