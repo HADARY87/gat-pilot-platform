@@ -196,10 +196,14 @@ export const LiveNarration: React.FC<{
   lightBg: string;
   borderSoft: string;
 }> = ({ narration, t, primary, dark, lightBg, borderSoft }) => {
-  if (!narration?.length) return null;
   const tt = t + 0.35;
-  const seg = narration.find((n) => tt >= n.start && tt < n.end) || narration[narration.length - 1];
-  if (!seg || t < seg.start) return null;
+  // الحاوية ظاهرة دائما بارتفاع ثابت حتى في الصمت والفواصل، فلا يتحرك المشهد إطلاقا
+  const seg = narration?.length
+    ? narration.find((n) => tt >= n.start && tt < n.end) ||
+      [...narration].reverse().find((n) => tt >= n.end) ||
+      narration[0]
+    : undefined;
+  const segActive = !!seg && tt >= seg.start && tt < seg.end;
   const fontSize = 32; // خط ثابت الحجم متناسب مع المشهد، لا يكبر ولا يصغر
   return (
     <div
@@ -215,12 +219,12 @@ export const LiveNarration: React.FC<{
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
-        gap: 8,
+        justifyContent: "flex-start",
+        position: "relative",
       }}
     >
-      <div style={{ fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B" }}>
-        {seg.words.map((wd, i) => {
+      <div style={{ fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B", height: 150, flexShrink: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", alignContent: "center", justifyContent: "center" }}>
+        {(seg?.words || []).map((wd, i) => {
           const spoken = tt >= wd.start;
           const current = tt >= wd.start && tt < wd.end;
           const pop = 1; // لا تكبير للكلمة حتى لا يتغير حجم الشرح
@@ -245,11 +249,11 @@ export const LiveNarration: React.FC<{
           );
         })}
       </div>
-      <div style={{ height: 6, borderRadius: 999, backgroundColor: borderSoft, overflow: "hidden", direction: "rtl" }}>
+      <div style={{ position: "absolute", left: 30, right: 30, bottom: 12, height: 6, borderRadius: 999, backgroundColor: borderSoft, overflow: "hidden", direction: "rtl" }}>
         <div
           style={{
             height: "100%",
-            width: `${Math.max(0, Math.min(100, ((tt - seg.start) / Math.max(0.1, seg.end - seg.start)) * 100))}%`,
+            width: `${segActive && seg ? Math.max(0, Math.min(100, ((tt - seg.start) / Math.max(0.1, seg.end - seg.start)) * 100)) : 0}%`,
             background: `linear-gradient(270deg, ${primary} 0%, ${dark} 100%)`,
             borderRadius: 999,
           }}
@@ -324,7 +328,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   const visibleItems = (current.items || []).filter((item) => t >= item.start);
   const scenePanel = current.visualId ? (
     <CleanCard t={t} start={current.start} fill="#F0F9FF" border={theme.primary} noScale
-      style={{ height: 540, flexShrink: 0, width: "100%", padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0 }}>
+      style={{ height: 644, flexShrink: 0, width: "100%", padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0 }}>
       <VisualSceneRenderer visualId={current.visualId} stationStart={current.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={stationIdx} />
     </CleanCard>
   ) : null;
@@ -398,7 +402,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         style={{
           position: "absolute",
           top: 148,
-          bottom: 430,
+          bottom: 326,
           left: 36,
           right: 36,
           display: "flex",
@@ -609,25 +613,25 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         )}
       </div>
 
-      {/* ملخص الطالب الذهني بسقف ارتفاع ثابت 415px */}
+      {/* ملخص الطالب الذهني بسقف ارتفاع ثابت 311px بعد تصغيره 25% لصالح المشهد */}
       <div
         style={{
           position: "absolute",
           bottom: 0,
           left: 0,
           right: 0,
-          height: 415,
+          height: 311,
           overflow: "hidden",
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "16px 36px 20px",
+          padding: "12px 40px 14px",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
         }}
       >
-        <div style={{ fontSize: 34, fontWeight: 900, color: theme.dark, marginBottom: 12 }}>
+        <div style={{ fontSize: 26, fontWeight: 900, color: theme.dark, marginBottom: 8 }}>
           ملخص الطالب الذهني
         </div>
         <div
@@ -636,13 +640,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
             display: "flex",
             flexDirection: "column",
             justifyContent: activeSummary.length <= 4 ? "space-evenly" : "space-between",
-            gap: activeSummary.length <= 3 ? 12 : activeSummary.length <= 6 ? 8 : 4,
+            gap: activeSummary.length <= 3 ? 9 : activeSummary.length <= 6 ? 6 : 3,
           }}
         >
           {activeSummary.length === 0 ? null : (
             activeSummary.map((pt, idx) => {
               const count = activeSummary.length;
-              const fontSizes = [42, 40, 38, 36, 34, 32];
+              const fontSizes = [32, 30, 29, 27, 26, 24];
               const dynamicFont = fontSizes[Math.min(count - 1, fontSizes.length - 1)] || 22;
               const isLatest = idx === count - 1;
               return (
@@ -659,11 +663,11 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: isLatest ? "6px 14px" : "2px 14px",
+                    padding: isLatest ? "4px 16px" : "1px 16px",
                   }}
                 >
-                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0 }}>●</span>
-                  <span style={{ unicodeBidi: "isolate" }}>{pt.text}</span>
+                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1 }}>●</span>
+                  <span style={{ unicodeBidi: "isolate", minWidth: 0 }}>{pt.text}</span>
                 </div>
               );
             })
