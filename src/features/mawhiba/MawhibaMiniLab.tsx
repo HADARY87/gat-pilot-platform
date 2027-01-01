@@ -30,6 +30,16 @@ const VENN_REGIONS: readonly { id: VennRegion; label: string }[] = [
   { id: 'outside', label: 'خارج المجموعتين' },
 ];
 
+type GeoMode = 'shaded_square' | 'triangle_rect' | 'symmetry' | 'composite';
+const GEO_MODES: readonly { id: GeoMode; label: string }[] = [
+  { id: 'shaded_square', label: 'مساحة مظلّلة داخل مربع' },
+  { id: 'triangle_rect', label: 'مثلث داخل مستطيل' },
+  { id: 'symmetry', label: 'محاور التماثل' },
+  { id: 'composite', label: 'تقسيم شكل مركّب' },
+];
+
+const GRAPH_LABELS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'] as const;
+
 export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
   const [driveDir, setDriveDir] = useState<'cw' | 'ccw'>('cw');
   const [teethA, setTeethA] = useState(12);
@@ -60,6 +70,18 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
   const [onlyB, setOnlyB] = useState<number>(5);
   const [outsideAB, setOutsideAB] = useState<number>(3);
   const [activeVenn, setActiveVenn] = useState<VennRegion>('both');
+
+  // Visual Geometry state
+  const [geoMode, setGeoMode] = useState<GeoMode>('shaded_square');
+  const [geoBase, setGeoBase] = useState<number>(8);
+  const [geoHeight, setGeoHeight] = useState<number>(6);
+  const [showGeoHelpers, setShowGeoHelpers] = useState<boolean>(true);
+
+  // Data & Graph Interpretation state
+  const [graphType, setGraphType] = useState<'bar' | 'line'>('bar');
+  const [graphValues, setGraphValues] = useState<number[]>([25, 45, 35, 70, 55]);
+  const [showMeanLine, setShowMeanLine] = useState<boolean>(true);
+  const [highlightExtremes, setHighlightExtremes] = useState<boolean>(true);
 
   if (subSkill === 'gears_and_belts') {
     const ratio = Number((teethB / Math.max(1, teethA)).toFixed(2));
@@ -546,6 +568,327 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           </div>
           <div className="rounded bg-amber-100 px-2 py-1 text-amber-950">
             تنبيه: نطرح التقاطع ({toAr(bothAB)}) مرة واحدة حتى لا نعدّ العناصر المشتركة مرتين.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (subSkill === 'visual_geometry') {
+    let totalArea = geoBase * geoBase;
+    let shadedArea = totalArea / 2;
+    let axesCount = 4;
+    let ruleNote = 'تشكّل المساحة المظلّلة جزءاً واضحاً من الكل؛ قسّم الشكل إلى وحدات متساوية لحساب النسبة بسهولة.';
+
+    if (geoMode === 'shaded_square') {
+      totalArea = geoBase * geoBase;
+      const innerSide = Math.min(geoBase - 1, Math.max(2, geoHeight));
+      shadedArea = totalArea - innerSide * innerSide;
+      axesCount = 4;
+      ruleNote = 'المساحة المظلّلة = مساحة المربع الكلي − مساحة المربع الداخلي، وللمربع ٤ محاور تماثل.';
+    } else if (geoMode === 'triangle_rect') {
+      totalArea = geoBase * geoHeight;
+      shadedArea = totalArea / 2;
+      axesCount = geoBase === geoHeight ? 4 : 2;
+      ruleNote = 'المثلث المشترك مع المستطيل في القاعدة والارتفاع تساوي مساحته نصف مساحة المستطيل دائماً (٥٠٪).';
+    } else if (geoMode === 'symmetry') {
+      totalArea = geoBase * geoBase;
+      shadedArea = totalArea / 2;
+      axesCount = 4;
+      ruleNote = 'كل محور تماثل يقسم الشكل إلى نصفين متطابقين تماماً عند الطيّ.';
+    } else {
+      const partA = geoBase * geoHeight;
+      const partB = Math.max(2, Math.floor(geoBase / 2)) * Math.max(2, Math.floor(geoHeight / 2));
+      totalArea = partA + partB;
+      shadedArea = partA;
+      axesCount = 0;
+      ruleNote = 'قسّم الشكل المركّب إلى مستطيلات بسيطة ثم اجمع مساحاتها.';
+    }
+
+    const shadedPct = totalArea > 0 ? Math.round((shadedArea / totalArea) * 100) : 0;
+    const innerSide = Math.min(geoBase - 1, Math.max(2, geoHeight));
+    const innerRatio = innerSide / geoBase;
+    const innerSizePx = Math.round(92 * innerRatio);
+    const innerOffset = Math.round((92 - innerSizePx) / 2);
+
+    return (
+      <div
+        data-testid="mawhiba-lab-geometry"
+        className="mt-3 space-y-2.5 rounded-2xl border border-fuchsia-200 bg-white p-3.5 text-xs"
+      >
+        <div className="font-extrabold text-fuchsia-900">مختبر الهندسة البصرية</div>
+        <div className="flex flex-wrap gap-1.5">
+          {GEO_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setGeoMode(m.id)}
+              className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                geoMode === m.id
+                  ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
+                  : 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-900 hover:bg-fuchsia-100'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>{geoMode === 'shaded_square' || geoMode === 'symmetry' ? `طول الضلع (${toAr(geoBase)})` : `القاعدة (${toAr(geoBase)})`}</span>
+            <input type="range" min={4} max={12} value={geoBase} onChange={(e) => setGeoBase(Number(e.target.value))} className="w-full accent-fuchsia-600" />
+          </label>
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>{geoMode === 'shaded_square' ? `الضلع الداخلي (${toAr(innerSide)})` : `الارتفاع (${toAr(geoHeight)})`}</span>
+            <input
+              type="range"
+              min={geoMode === 'shaded_square' ? 2 : 3}
+              max={geoMode === 'shaded_square' ? Math.max(2, geoBase - 1) : 10}
+              value={geoMode === 'shaded_square' ? innerSide : geoHeight}
+              onChange={(e) => setGeoHeight(Number(e.target.value))}
+              className="w-full accent-fuchsia-600"
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowGeoHelpers((v) => !v)}
+          className={`rounded-lg border px-3 py-1 font-bold ${
+            showGeoHelpers
+              ? 'border-fuchsia-600 bg-fuchsia-100 text-fuchsia-950'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
+          }`}
+        >
+          {showGeoHelpers ? 'إخفاء محاور التماثل والخطوط المساعدة' : 'إظهار محاور التماثل والخطوط المساعدة'}
+        </button>
+        <svg viewBox="0 0 320 140" className="w-full rounded-xl border border-slate-200 bg-fuchsia-50/30">
+          {showGeoHelpers ? (
+            <g stroke="#e2e8f0" strokeWidth="1">
+              {[40, 80, 120, 160, 200, 240, 280].map((x) => (
+                <line key={`vx-${x}`} x1={x} y1="0" x2={x} y2="140" />
+              ))}
+              {[28, 56, 84, 112].map((y) => (
+                <line key={`hy-${y}`} x1="0" y1={y} x2="320" y2={y} />
+              ))}
+            </g>
+          ) : null}
+          {geoMode === 'shaded_square' ? (
+            <g>
+              <rect x="114" y="24" width="92" height="92" fill="#c026d3" fillOpacity="0.32" stroke="#a21caf" strokeWidth="2.5" />
+              <rect
+                x={114 + innerOffset}
+                y={24 + innerOffset}
+                width={innerSizePx}
+                height={innerSizePx}
+                fill="#ffffff"
+                stroke="#475569"
+                strokeWidth="2"
+              />
+            </g>
+          ) : null}
+          {geoMode === 'triangle_rect' ? (
+            <g>
+              <rect x="85" y="26" width="150" height="88" fill="#ffffff" stroke="#334155" strokeWidth="2.5" />
+              <polygon points="85,114 235,114 160,26" fill="#c026d3" fillOpacity="0.35" stroke="#a21caf" strokeWidth="2.5" />
+            </g>
+          ) : null}
+          {geoMode === 'symmetry' ? (
+            <g>
+              <rect x="114" y="24" width="92" height="92" fill="#fae8ff" stroke="#a21caf" strokeWidth="2.5" />
+              <rect x="114" y="24" width="46" height="92" fill="#c026d3" fillOpacity="0.28" />
+            </g>
+          ) : null}
+          {geoMode === 'composite' ? (
+            <g>
+              <rect x="88" y="34" width="98" height="76" fill="#c026d3" fillOpacity="0.32" stroke="#a21caf" strokeWidth="2.5" />
+              <rect x="186" y="70" width="48" height="40" fill="#38bdf8" fillOpacity="0.35" stroke="#0284c7" strokeWidth="2.5" />
+              {showGeoHelpers ? <line x1="186" y1="34" x2="186" y2="110" stroke="#0f172a" strokeWidth="1.5" strokeDasharray="4 3" /> : null}
+            </g>
+          ) : null}
+          {showGeoHelpers && (geoMode === 'shaded_square' || geoMode === 'symmetry') ? (
+            <g stroke="#0f766e" strokeWidth="1.8" strokeDasharray="5 3">
+              <line x1="160" y1="14" x2="160" y2="126" />
+              <line x1="104" y1="70" x2="216" y2="70" />
+              <line x1="108" y1="18" x2="212" y2="122" />
+              <line x1="212" y1="18" x2="108" y2="122" />
+            </g>
+          ) : null}
+          {showGeoHelpers && geoMode === 'triangle_rect' ? (
+            <g stroke="#0f766e" strokeWidth="1.8" strokeDasharray="5 3">
+              <line x1="160" y1="18" x2="160" y2="122" />
+            </g>
+          ) : null}
+        </svg>
+        <div className="space-y-1 rounded-lg bg-slate-50 px-2.5 py-2 font-bold text-slate-800">
+          <div>
+            المساحة الكلية: {toAr(totalArea)} | المساحة المظلّلة: {toAr(shadedArea)} | نسبة الجزء المظلّل: {toAr(shadedPct)}٪
+          </div>
+          <div>عدد محاور التماثل: {toAr(axesCount)}</div>
+          <div className="text-fuchsia-900">قاعدة الاكتشاف: {ruleNote}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (subSkill === 'data_graph_interpretation') {
+    const maxVal = Math.max(...graphValues);
+    const minVal = Math.min(...graphValues);
+    const rangeVal = maxVal - minVal;
+    const meanVal = Math.round((graphValues.reduce((a, b) => a + b, 0) / graphValues.length) * 10) / 10;
+
+    let upSteps = 0;
+    let downSteps = 0;
+    for (let i = 1; i < graphValues.length; i++) {
+      if (graphValues[i] > graphValues[i - 1]) upSteps++;
+      else if (graphValues[i] < graphValues[i - 1]) downSteps++;
+    }
+    const trend =
+      upSteps > 0 && downSteps === 0
+        ? 'تزايدي'
+        : downSteps > 0 && upSteps === 0
+          ? 'تناقصي'
+          : upSteps === 0 && downSteps === 0
+            ? 'ثابت'
+            : 'متذبذب';
+
+    const chartTop = 18;
+    const chartBottom = 114;
+    const chartHeight = chartBottom - chartTop;
+    const toY = (v: number) => chartBottom - (Math.max(0, Math.min(100, v)) / 100) * chartHeight;
+    const meanY = toY(meanVal);
+    const points = graphValues.map((v, i) => ({ x: 52 + i * 54, y: toY(v), v, label: GRAPH_LABELS[i] }));
+    const polyline = points.map((p) => `${p.x},${p.y}`).join(' ');
+
+    return (
+      <div
+        data-testid="mawhiba-lab-graph"
+        className="mt-3 space-y-2.5 rounded-2xl border border-cyan-200 bg-white p-3.5 text-xs"
+      >
+        <div className="font-extrabold text-cyan-900">مختبر قراءة الرسوم البيانية</div>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setGraphType('bar')}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              graphType === 'bar' ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-cyan-200 bg-cyan-50 text-cyan-900'
+            }`}
+          >
+            أعمدة بيانية
+          </button>
+          <button
+            type="button"
+            onClick={() => setGraphType('line')}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              graphType === 'line' ? 'border-cyan-600 bg-cyan-600 text-white' : 'border-cyan-200 bg-cyan-50 text-cyan-900'
+            }`}
+          >
+            منحنى خطي
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowMeanLine((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              showMeanLine ? 'border-indigo-500 bg-indigo-100 text-indigo-950' : 'border-slate-200 bg-slate-50 text-slate-700'
+            }`}
+          >
+            {showMeanLine ? 'إخفاء خط المتوسط الحسابي' : 'إظهار خط المتوسط الحسابي'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setHighlightExtremes((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 font-bold ${
+              highlightExtremes ? 'border-amber-500 bg-amber-100 text-amber-950' : 'border-slate-200 bg-slate-50 text-slate-700'
+            }`}
+          >
+            تمييز أعلى وأدنى قيمة
+          </button>
+        </div>
+        <svg viewBox="0 0 320 142" className="w-full rounded-xl border border-slate-200 bg-cyan-50/30">
+          <line x1="28" y1={chartBottom} x2="296" y2={chartBottom} stroke="#475569" strokeWidth="2" />
+          <line x1="28" y1={chartTop} x2="28" y2={chartBottom} stroke="#475569" strokeWidth="2" />
+          {[0, 50, 100].map((tick) => (
+            <g key={tick}>
+              <line x1="28" y1={toY(tick)} x2="296" y2={toY(tick)} stroke="#e2e8f0" strokeWidth="1" />
+              <text x="22" y={toY(tick) + 3} textAnchor="end" fontSize="9" fontWeight="700" fill="#64748b">
+                {toAr(tick)}
+              </text>
+            </g>
+          ))}
+          {graphType === 'bar'
+            ? points.map((p, i) => {
+                const isMax = highlightExtremes && p.v === maxVal;
+                const isMin = highlightExtremes && p.v === minVal && minVal !== maxVal;
+                const fill = isMax ? '#059669' : isMin ? '#e11d48' : '#0284c7';
+                return (
+                  <g key={i}>
+                    <rect x={p.x - 16} y={p.y} width="32" height={chartBottom - p.y} rx="4" fill={fill} fillOpacity="0.85" />
+                    <text x={p.x} y={p.y - 4} textAnchor="middle" fontSize="9" fontWeight="800" fill="#0f172a">
+                      {toAr(p.v)}
+                    </text>
+                    <text x={p.x} y="130" textAnchor="middle" fontSize="9" fontWeight="700" fill="#334155">
+                      {p.label}
+                    </text>
+                  </g>
+                );
+              })
+            : (
+              <g>
+                <polyline points={polyline} fill="none" stroke="#0284c7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                {points.map((p, i) => {
+                  const isMax = highlightExtremes && p.v === maxVal;
+                  const isMin = highlightExtremes && p.v === minVal && minVal !== maxVal;
+                  const fill = isMax ? '#059669' : isMin ? '#e11d48' : '#0284c7';
+                  return (
+                    <g key={i}>
+                      <circle cx={p.x} cy={p.y} r="5.5" fill={fill} stroke="#ffffff" strokeWidth="1.5" />
+                      <text x={p.x} y={p.y - 9} textAnchor="middle" fontSize="9" fontWeight="800" fill="#0f172a">
+                        {toAr(p.v)}
+                      </text>
+                      <text x={p.x} y="130" textAnchor="middle" fontSize="9" fontWeight="700" fill="#334155">
+                        {p.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+          {showMeanLine ? (
+            <g>
+              <line x1="28" y1={meanY} x2="296" y2={meanY} stroke="#4f46e5" strokeWidth="2" strokeDasharray="5 3" />
+              <text x="294" y={meanY - 4} textAnchor="end" fontSize="8.5" fontWeight="800" fill="#4338ca">
+                المتوسط: {toAr(meanVal)}
+              </text>
+            </g>
+          ) : null}
+        </svg>
+        <div className="grid grid-cols-5 gap-1.5">
+          {graphValues.map((val, idx) => (
+            <label key={idx} className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-700">
+              <span>{GRAPH_LABELS[idx]} ({toAr(val)})</span>
+              <input
+                type="range"
+                min={10}
+                max={100}
+                step={5}
+                value={val}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setGraphValues((prev) => prev.map((v, i) => (i === idx ? next : v)));
+                }}
+                className="w-full accent-cyan-600"
+              />
+            </label>
+          ))}
+        </div>
+        <div className="space-y-1 rounded-lg bg-slate-50 px-2.5 py-2 font-bold text-slate-800">
+          <div>
+            أعلى قيمة: {toAr(maxVal)} | أدنى قيمة: {toAr(minVal)} | المدى (الفرق): {toAr(rangeVal)}
+          </div>
+          <div>
+            المتوسط الحسابي: {toAr(meanVal)} | اتجاه التغير: <span className="text-cyan-900">{trend}</span>
+          </div>
+          <div className="text-cyan-900">
+            قاعدة القراءة: المدى = أعلى قيمة − أدنى قيمة، والمتوسط = مجموع القيم ÷ عددها.
           </div>
         </div>
       </div>
