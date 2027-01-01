@@ -109,10 +109,10 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
   );
   // مشهد ثابت الحجم والموضع: لا تكبير ولا تصغير ولا حركة كاميرا
   const wrap = (children: React.ReactNode) => (
-    <svg direction="ltr" viewBox="0 0 1008 620" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+    <svg direction="ltr" viewBox="0 0 1008 728" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
       {defs}
-      <rect x={0} y={0} width={1008} height={620} fill="url(#sceneBg)" />
-      {children}
+      <rect x={0} y={0} width={1008} height={728} fill="url(#sceneBg)" />
+      <g transform="scale(1 1.1742)">{children}</g>
     </svg>
   );
   const axes = (x0 = 130, y0 = 520, x1 = 920, y1 = 90) => (
@@ -380,7 +380,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     const sky = (
       <g>
         {defs}
-        <rect x={0} y={0} width={1008} height={620} fill="url(#skyG)" />
+        <rect x={0} y={0} width={1008} height={728} fill="url(#skyG)" />
         <circle cx={962} cy={46} r={38} fill="#FDE68A" opacity={0.35} />
         <circle cx={962} cy={46} r={29} fill="url(#sunG)" stroke="#F59E0B" strokeWidth={5} />
         <path d="M0 470 Q 220 380 460 450 T 1008 430 L1008 620 L0 620 Z" fill="#A7F3D0" opacity={0.55} />
@@ -399,9 +399,9 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       const panX = 0;
       const panY = 0;
       return (
-        <svg direction="ltr" viewBox="0 0 1008 620" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
-          {sky}
-          <g transform={`translate(${504 + panX} ${310 + panY}) scale(${zoom}) translate(-504 -310)`}>{children}</g>
+        <svg direction="ltr" viewBox="0 0 1008 728" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+          <g transform="scale(1 1.1742)">{sky}</g>
+          <g transform="scale(1 1.1742)"><g transform={`translate(${504 + panX} ${310 + panY}) scale(${zoom}) translate(-504 -310)`}>{children}</g></g>
         </svg>
       );
     };

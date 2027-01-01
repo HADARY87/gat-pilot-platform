@@ -7,19 +7,17 @@ const engine = readFileSync(join(root, "src/engine/WhiteboardEngine.tsx"), "utf8
 const scenes = readFileSync(join(root, "src/engine/VisualScenes.tsx"), "utf8");
 let fail = 0;
 const check = (name, ok) => { console.log((ok ? "PASS" : "FAIL") + " " + name); if (!ok) fail++; };
-// 1) ترتيب كلمات الشرح: اتجاه عربي صريح وعزل لكل كلمة وفجوة لا هامش منطقي
-check("narration dir=rtl explicit", engine.includes('dir="rtl"') && engine.includes('columnGap: 10'));
-check("narration word isolate, no marginInlineEnd", engine.includes('unicodeBidi: "isolate"') && !/marginInlineEnd/.test(engine.split("LiveNarration")[1].split("MathBuild")[0]));
+// 1) لا حاوية عرض لكلام المدرس نهائيا بقرار محمد: تشتت الطالب
+check("no narration container at all", !engine.includes("LiveNarration") && !engine.includes("stripX") && !engine.includes("activeIdx"));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
 check("summary enlarged, safe padding + marginInline 28 fixed rows", engine.includes('padding: "16px 64px 18px"') && engine.includes("marginInline: 28") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
 check("math complete at once, never partial", engine.includes("if (t < start) return null;") && engine.includes("<MathLTR>{math}</MathLTR>") && !engine.includes("tokens.map"));
-// 4) شرح المدرس: شريط متحرك بسطر واحد في حدود نطاق ما يقوله، يتحرك مع كلامه داخل جملته
-check("narration moving one-line strip", engine.includes("stripX") && engine.includes('flexWrap: "nowrap"') && engine.includes("height: 96") && !engine.includes("MAX_NARRATION_LINES"));
-check("narration strip follows spoken word", engine.includes("activeIdx") && engine.includes("focus - VIEW_W / 2"));
-check("narration font fixed 34", engine.includes("const fontSize = 34"));
+// 4) مساحة حاوية الشرح الملغاة كاملة للمشهد التفاعلي: 620 + 108 = 728
+check("scene enlarged by full narration space", engine.includes("const SCENE_H = 728") && engine.includes("const CARDS_TOP = 744") && engine.includes("height: 1264"));
+check("scene svg fills enlarged height", scenes.includes('viewBox="0 0 1008 728"') && scenes.includes("scale(1 1.1742)"));
 // 5) انتقال هادئ: تداخل تلاش بلا وميض أبيض ولا قفز
 check("station crossfade, no board opacity flash", engine.includes("TRANSITION_SECONDS = 0.7") && engine.includes("1 - transitionP") && !engine.includes("sceneOpacity"));
 check("card gentle fade, no spring pop", !engine.includes("spring(") && engine.includes("translateY(${(1 - fadeP) * 8}px)"));
@@ -67,8 +65,8 @@ check("factory scene fixed size, no camera zoom", scenes.includes('preserveAspec
 check("factory chip safe margin 36", scenes.includes("const SAFE = 36"));
 check("circuits rich detailed graphics", scenes.includes("copperG") && scenes.includes("glassG") && scenes.includes("benchG") && scenes.includes("backdrop") && scenes.includes("strokeDashoffset"));
 check("resistor label pill above, never below", scenes.includes("y - 108") && !scenes.includes("y + 82"));
-check("fixed absolute layout, scene never resizes", engine.includes("const SCENE_H = 620") && engine.includes("const CARDS_TOP = 636") && engine.includes("const CARDS_H = 520") && engine.includes("position: \"absolute\", top: 200") && engine.includes("const slot ="));
-check("no narration progress bar", !engine.split("LiveNarration")[1].split("MathBuild")[0].includes("segActive && seg"));
+check("fixed absolute layout, scene never resizes", engine.includes("const SCENE_H = 728") && engine.includes("const CARDS_TOP = 744") && engine.includes("const CARDS_H = 520") && engine.includes("position: \"absolute\", top: 92") && engine.includes("const slot ="));
+check("no narration progress bar", !engine.includes("segActive"));
 check("cards reserved area, no white void", engine.includes("cardsArea") && engine.includes("radial-gradient") && engine.includes("backgroundSize: \"44px 44px\""));
 check("parallel scene with its sentence 9.09", scenes.includes("T >= 9.09"));
 check("voltage chips clear of lamp", scenes.includes('chip(640, 300, "4 V"'));

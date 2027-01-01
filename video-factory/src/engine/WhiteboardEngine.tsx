@@ -185,85 +185,7 @@ export const CleanCard: React.FC<{
 };
 
 
-// شرح المدرس: شريط كتابي متحرك بسطر واحد في حدود نطاق ما يقوله، يتحرك مع كلامه داخل جملته
-export const LiveNarration: React.FC<{
-  narration?: LessonProps["narration"];
-  t: number;
-  primary: string;
-  dark: string;
-  lightBg: string;
-  borderSoft: string;
-}> = ({ narration, t, primary, dark, lightBg, borderSoft }) => {
-  const tt = t;
-  // الحاوية ظاهرة دائما بارتفاع ثابت حتى في الصمت والفواصل، فلا يتحرك المشهد إطلاقا
-  const seg = narration?.length
-    ? narration.find((n) => tt >= n.start && tt < n.end) ||
-      [...narration].reverse().find((n) => tt >= n.end) ||
-      narration[0]
-    : undefined;
-  const fontSize = 34; // خط ثابت الحجم، سطر واحد فقط
-  const words = seg?.words || [];
-  const estWidth = (w: string, key?: boolean) =>
-    [...w].reduce((acc, ch) => acc + (/[\u064B-\u0652]/.test(ch) ? 0 : ch === " " ? 9 : /[0-9A-Za-z]/.test(ch) ? 20 : 17.5), 0) + (key ? 26 : 8);
-  const widths = words.map((wd) => estWidth(wd.w, wd.key) + 10);
-  const totalW = widths.reduce((a, b) => a + b, 0);
-  // موضع مركز كل كلمة مقاسا من الحافة اليمنى (اتجاه عربي)
-  const centers: number[] = [];
-  let acc = 0;
-  widths.forEach((w) => { centers.push(acc + w / 2); acc += w; });
-  // الكلمة الجارية وموضع الشريط متحركا بسلاسة بين مراكز الكلمات مع النطق
-  let activeIdx = 0;
-  words.forEach((wd, i) => { if (tt >= wd.start) activeIdx = i; });
-  let focus = centers[activeIdx] ?? 0;
-  const cur = words[activeIdx], nxt = words[activeIdx + 1];
-  if (cur && nxt && tt > cur.start) {
-    const f = Math.max(0, Math.min(1, (tt - cur.start) / Math.max(0.05, nxt.start - cur.start)));
-    focus = centers[activeIdx] + (centers[activeIdx + 1] - centers[activeIdx]) * f;
-  }
-  const VIEW_W = 948;
-  // الجملة القصيرة تتوسط ثابتة، والطويلة ينزلق شريطها بحيث تبقى الكلمة الجارية في المنتصف
-  // الشريط مثبت من اليمين: إزاحة موجبة يمينا تكشف كلمات لاحقة، بمقدار تجاوز الكلمة الجارية للمنتصف
-  const stripX = totalW <= VIEW_W ? (totalW - VIEW_W) / 2 : Math.min(Math.max(focus - VIEW_W / 2, 0), totalW - VIEW_W);
-  return (
-    <div
-      style={{
-        background: `linear-gradient(180deg, #FFFFFF 0%, ${lightBg} 100%)`,
-        border: `3px solid ${borderSoft}`,
-        borderRadius: 20,
-        boxShadow: "0 10px 24px rgba(15,23,42,0.08)",
-        padding: "10px 30px",
-        height: 96,
-        flexShrink: 0,
-        overflow: "hidden",
-        boxSizing: "border-box",
-        position: "relative",
-      }}
-    >
-      <div dir="rtl" style={{ direction: "rtl", unicodeBidi: "isolate", fontSize, fontWeight: 800, lineHeight: 1.5, color: "#1E293B", height: 70, overflow: "hidden", position: "relative" }}>
-        <div style={{ position: "absolute", top: 8, right: 0, width: "max-content", display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", columnGap: 10, transform: `translateX(${stripX}px)` }}>
-          {words.map((wd, i) => (
-            <span
-              key={i}
-              style={{
-                display: "inline-block",
-                unicodeBidi: "isolate",
-                whiteSpace: "nowrap",
-                opacity: i === activeIdx ? 1 : 0.72,
-                color: i === activeIdx ? "#FFFFFF" : wd.key ? primary : "#1E293B",
-                backgroundColor: i === activeIdx ? primary : wd.key ? lightBg : "transparent",
-                borderRadius: 10,
-                padding: wd.key || i === activeIdx ? "0 10px" : "0 2px",
-                fontWeight: wd.key || i === activeIdx ? 900 : 800,
-              }}
-            >
-              {wd.w}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
+// لا حاوية عرض لكلام المدرس في المصنع نهائيا بقرار محمد: تشتت الطالب، ومساحتها كاملة للمشهد التفاعلي
 
 // المعادلة تظهر كاملة دفعة واحدة عند ثانية نطقها، لا جزئية أبدا
 export const MathBuild: React.FC<{ math: string; t: number; start: number; step?: number }> = ({ math, t, start }) => {
@@ -301,8 +223,8 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   const activeSummary = Array.isArray(props.summary) ? props.summary.filter((p) => t >= p.t).filter((p, i, arr) => arr.findIndex((q) => q.text === p.text) === i) : []; // لا نقطة مكررة أبدا
 
   // تخطيط ثابت بمواضع مطلقة: المشهد محجوز الحجم والموضع، والبطاقات في منطقة محجوزة أسفله لا تضغطه أبدا
-  const SCENE_H = 620;
-  const CARDS_TOP = 636;
+  const SCENE_H = 728; // 620 + 108 مساحة حاوية الشرح الملغاة كاملة
+  const CARDS_TOP = 744;
   const CARDS_H = 520;
   const scenePanelFor = (st: StationData, idx: number) => (
     <div style={{ position: "absolute", top: 0, left: 0, width: 1008, height: SCENE_H, borderRadius: 22, overflow: "hidden", border: `3.5px solid ${theme.primary}`, boxSizing: "border-box", background: "linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%)", boxShadow: "0 10px 26px rgba(2,132,199,0.14)" }}>
@@ -326,7 +248,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
       <>
 {/* مثال محلول: مشهد حي ممتلئ + خطوات تظهر مع نطقها فقط */}
 {st.type === "worked_example" && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea((st.workedSteps || []).map((st, idx, arr) => {
       const isHl = st.highlight || idx === arr.length - 1;
@@ -346,7 +268,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 )}
 {/* مشهد حي: المشهد البرمجي أولا، والمعادلة والتعليق بثانية نطقهما */}
 {st.type === "visual" && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea(st.visualMath ? (
       <CleanCard t={t} start={st.visualMathStart ?? st.start} fill={theme.lightBg} border={theme.primary}
@@ -366,7 +288,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
 {/* 1. قالب البطاقات */}
 {st.type === "cards" && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea((st.items || []).map((item, idx) => (
       <CleanCard
@@ -398,7 +320,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
 {/* خطوات: مشهد حي + خطوة تظهر عند نطقها، بلا عناصر نائبة */}
 {st.type === "steps" && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea((st.items || []).map((item, idx) => (
       <CleanCard key={idx} t={t} start={item.start} fill="#F8FAFC" border={item.accent || theme.primary}
@@ -417,7 +339,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
 {/* 3. قالب الفخاخ والتنبيهات */}
 {st.type === "traps" && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea((st.items || []).map((item, idx) => (
       <CleanCard
@@ -450,7 +372,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
 {/* اختبر نفسك: مشهد حي، والسؤال ثم الإجابة بثانية نطقهما */}
 {st.type === "quiz" && st.quiz && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea(<>
     <CleanCard t={t} start={st.quiz.questionStart} fill="#FFFBEB" border="#D97706"
@@ -479,7 +401,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
 {/* 5. قالب الخلاصة الذهبية */}
 {st.type === "takeaway" && st.takeaway && (
-  <div style={{ position: "relative", width: 1008, height: 1156 }}>
+  <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
     {cardsArea(<>
     <CleanCard
@@ -603,10 +525,8 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         </div>
 
-        <div style={{ position: "absolute", top: 92, left: 0, width: 1008, height: 96 }}><LiveNarration narration={props.narration} t={t} primary={theme.primary} dark={theme.dark} lightBg={theme.lightBg} borderSoft={theme.borderSoft} /></div>
-
         {/* محتوى المحطة بتداخل تلاش هادئ مع السابق، والحاوية ثابتة فلا قفز في الواجهة */}
-        <div style={{ position: "absolute", top: 200, left: 0, width: 1008, height: 1156 }}>
+        <div style={{ position: "absolute", top: 92, left: 0, width: 1008, height: 1264 }}>
           {prevStation && (
             <div style={{ position: "absolute", inset: 0, opacity: 1 - transitionP }}>{renderStationContent(prevStation, stationIdx - 1)}</div>
           )}
@@ -614,7 +534,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         </div>
       </div>
 
-      {/* ملخص الطالب الذهني مكبرا بالمساحة المحررة من حاوية الشرح ذات السطر الواحد */}
+      {/* ملخص الطالب الذهني مكبرا كما هو */}
       <div
         style={{
           position: "absolute",
