@@ -108,3 +108,81 @@ jobs:
               console.log(item.id + '\t' + (item.audio_drive_id || ''));
             }
           " > /tmp/safwa_lessons.txt
+          while IFS=$'\t' read -r LESSON_ID DRIVE_ID <&3; do
+            echo "=== Processing ${LESSON_ID} ==="
+            AUDIO_SRC="public/audio/${LESSON_ID}.mp3"
+            RAW_MP4="out/${LESSON_ID}.raw.mp4"
+            FINAL_MP4="out/${LESSON_ID}.mp4"
+            AUDIO_RESOLVED=""
+
+            # Priority 1: Extracted Release archive audio (.mp3 or .wav)
+            if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
+              SLUG=$(echo "$LESSON_ID" | sed -E 's/^[0-9]+-//')
+              MATCH_MP3=$(find "$EXT_DIR" -type f -path "*-${SLUG}/voice-final.mp3" | head -n 1 || true)
+              [ -z "$MATCH_MP3" ] && MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
+              MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
+              if [ -n "$MATCH_MP3" ]; then
+                echo "Priority 1: Using extracted MP3: ${MATCH_MP3}"
+                cp -f "$MATCH_MP3" "$AUDIO_SRC"
+                AUDIO_RESOLVED="zip-mp3"
+              elif [ -n "$MATCH_WAV" ]; then
+                echo "Priority 1: Converting extracted WAV to MP3: ${MATCH_WAV}"
+                ffmpeg -y -i "$MATCH_WAV" -ar 48000 -ac 1 -c:a libmp3lame -b:a 128k "$AUDIO_SRC"
+                AUDIO_RESOLVED="zip-wav"
+              fi
+            fi
+
+            # Priority 2: Existing local audio file in repo (last fallback)
+            if [ -z "$AUDIO_RESOLVED" ] && [ -s "$AUDIO_SRC" ]; then
+              echo "Priority 2: Using existing local audio: ${AUDIO_SRC}"
+              AUDIO_RESOLVED="local"
+            fi
+
+            if [ -s "$AUDIO_SRC" ]; then
+              echo "Audio source: ${AUDIO_SRC} (${AUDIO_RESOLVED})"
+              ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$AUDIO_SRC" || true
+            fi
+
+            npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
+              --props="./lessons/${LESSON_ID}.json" \
+              --scale="$SCALE" \
+              --crf="$CRF" \
+              --image-format=jpeg \
+              --jpeg-quality=90 \
+              --concurrency=2 \
+              --log=verbose
+
+            if [ -s "$AUDIO_SRC" ]; then
+              ffmpeg -y -i "$RAW_MP4" -i "$AUDIO_SRC" \
+                -map 0:v:0 -map 1:a:0 \
+                -c:v copy \
+                -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
+                -c:a aac -b:a 128k \
+                "$FINAL_MP4"
+            else
+              echo "::warning::No audio file found for ${LESSON_ID}, normalizing video audio track"
+              ffmpeg -y -i "$RAW_MP4" \
+                -c:v copy \
+                -af "loudnorm=I=-14.93:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=mono" \
+                -c:a aac -b:a 128k \
+                "$FINAL_MP4"
+            fi
+
+            ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$FINAL_MP4"
+          done 3< /tmp/safwa_lessons.txt </dev/null
+
+      - name: Upload rendered batch artifacts
+        if: steps.select.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-batch-${{ github.run_id }}
+          path: |
+            video-factory/out/*.mp4
+            !video-factory/out/*.raw.mp4
+          retention-days: 7
+
+      - name: Cleanup temporary archive files
+        if: always()
+        run: rm -rf /tmp/safwa_zip /tmp/safwa_extracted /tmp/safwa_lessons.txt
+
+      # Queue status update deferred until persistent upload is configured.
