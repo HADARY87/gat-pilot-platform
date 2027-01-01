@@ -18,6 +18,9 @@ on:
         required: true
         default: "24"
 
+permissions:
+  contents: read
+
 jobs:
   render-batch:
     runs-on: ubuntu-latest
@@ -33,10 +36,10 @@ jobs:
           cache: "npm"
           cache-dependency-path: video-factory/package-lock.json
 
-      - name: Install system media, unzip, AWS CLI & Arabic fonts
+      - name: Install system media, unzip & Arabic fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg unzip fonts-noto-core fonts-noto-extra awscli
+          sudo apt-get install -y ffmpeg unzip fonts-noto-core fonts-noto-extra
 
       - name: Install Node dependencies
         working-directory: video-factory
@@ -58,26 +61,24 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, 'json=' + JSON.stringify(picked) + '\n');
           "
 
-      - name: Download audio archive from Cloudflare R2
+      - name: Download audio archive from GitHub Release
         if: steps.select.outputs.count != '0'
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_AUDIO_BUCKET: ${{ secrets.R2_AUDIO_BUCKET }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
           ZIP_DIR="/tmp/safwa_zip"
           EXT_DIR="/tmp/safwa_extracted"
           ZIP_PATH="${ZIP_DIR}/safwa-100-updated-20261229.zip"
           mkdir -p "$ZIP_DIR" "$EXT_DIR"
-          if [ -z "$R2_ENDPOINT" ] || [ -z "$R2_AUDIO_BUCKET" ]; then
-            echo "::warning::R2 secrets missing. Continuing with fallback audio paths."
+          echo "Downloading audio archive from GitHub Release safwa-audio-v1"
+          if ! gh release download safwa-audio-v1 --repo "${{ github.repository }}" --pattern "safwa-100-updated-20261229.zip" --dir "$ZIP_DIR" --clobber; then
+            echo "::warning::GitHub Release archive download failed. Continuing with fallback audio paths."
             exit 0
           fi
-          echo "Downloading audio archive from R2 bucket: ${R2_AUDIO_BUCKET}"
-          if ! aws s3 cp "s3://${R2_AUDIO_BUCKET}/safwa-100-updated-20261229.zip" "$ZIP_PATH" --endpoint-url "$R2_ENDPOINT"; then
-            echo "::warning::R2 archive download failed. Continuing with fallback audio paths."
+          FILE_SIZE=$(stat -c%s "$ZIP_PATH" 2>/dev/null || echo 0)
+          if [ "$FILE_SIZE" -le 1048576 ]; then
+            echo "::warning::Archive size (${FILE_SIZE} bytes) is <= 1MB. Skipping extraction and continuing with fallback audio."
             exit 0
           fi
           if ! unzip -tq "$ZIP_PATH"; then
@@ -112,7 +113,7 @@ jobs:
             FINAL_MP4="out/${LESSON_ID}.mp4"
             AUDIO_RESOLVED=""
 
-            # Priority 1: Extracted R2 archive audio (.mp3 or .wav)
+            # Priority 1: Extracted Release archive audio (.mp3 or .wav)
             if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
               SLUG=$(echo "$LESSON_ID" | sed -E 's/^[0-9]+-//')
               MATCH_MP3=$(find "$EXT_DIR" -type f -path "*-${SLUG}/voice-final.mp3" | head -n 1 || true)
@@ -133,6 +134,11 @@ jobs:
             if [ -z "$AUDIO_RESOLVED" ] && [ -s "$AUDIO_SRC" ]; then
               echo "Priority 2: Using existing local audio: ${AUDIO_SRC}"
               AUDIO_RESOLVED="local"
+            fi
+
+            if [ -s "$AUDIO_SRC" ]; then
+              echo "Audio source: ${AUDIO_SRC} (${AUDIO_RESOLVED})"
+              ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$AUDIO_SRC" || true
             fi
 
             npx remotion render src/engine-index.tsx WhiteboardLesson "$RAW_MP4" \
@@ -162,21 +168,6 @@ jobs:
             ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 "$FINAL_MP4"
           done
 
-      - name: Upload rendered videos to Cloudflare R2
-        if: steps.select.outputs.count != '0'
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_AUDIO_BUCKET: ${{ secrets.R2_AUDIO_BUCKET }}
-        run: |
-          set -euo pipefail
-          for f in video-factory/out/*.mp4; do
-            case "$f" in *.raw.mp4) continue;; esac
-            aws s3 cp "$f" "s3://${R2_AUDIO_BUCKET}/renders/$(basename "$f")" --endpoint-url "$R2_ENDPOINT"
-            echo "Uploaded to R2: renders/$(basename "$f")"
-          done
-
       - name: Upload rendered batch artifacts
         if: steps.select.outputs.count != '0'
         uses: actions/upload-artifact@v4
@@ -189,6 +180,6 @@ jobs:
 
       - name: Cleanup temporary archive files
         if: always()
-        run: rm -rf /tmp/safwa_zip /tmp/safwa_extracted /tmp/safwa_r2
+        run: rm -rf /tmp/safwa_zip /tmp/safwa_extracted
 
-      # Queue status update: mark rendered IDs as "done" in video-factory/lessons/queue.json only after R2 upload step succeeds (follow-up commit step).
+      # Queue status update deferred until persistent upload is configured.
