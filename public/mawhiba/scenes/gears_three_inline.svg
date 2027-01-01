@@ -19,7 +19,7 @@
     <circle r="22" fill="#FFFFFF" stroke="#F59E0B" stroke-width="3" />
     <circle r="6" fill="#F59E0B" />
   </g>
-  <text x="410" y="297" text-anchor="middle" font-family="Tajawal, sans-serif" font-size="18" font-weight="700" fill="#1E293B">الترس الأوسط</text>
+  <text x="410" y="334" text-anchor="middle" font-family="Tajawal, sans-serif" font-size="18" font-weight="700" fill="#1E293B">الترس الأوسط</text>
 
   <!-- الترس الأول (يمين - القائد مع عقارب الساعة) -->
   <g transform="translate(538, 185)">

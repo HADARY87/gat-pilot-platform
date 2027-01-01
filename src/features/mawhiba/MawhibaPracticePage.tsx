@@ -84,7 +84,8 @@ export function MawhibaPracticePage() {
   const isCbt = mode === 'cbt';
   const domain = searchParams.get('domain')?.trim() || '';
 
-  const [questions, setQuestions] = useState<MawhibaQuestionRow[]>([PILOT_SAMPLE_QUESTION]);
+  const [questions, setQuestions] = useState<MawhibaQuestionRow[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [usedFallback, setUsedFallback] = useState(false);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -93,6 +94,8 @@ export function MawhibaPracticePage() {
   const [remainingSec, setRemainingSec] = useState(LEVEL_DURATION_MIN[level] * 60);
 
   useEffect(() => {
+    setQuestions([]);
+    setIsLoading(true);
     setRemainingSec(LEVEL_DURATION_MIN[level] * 60);
     setCbtSubmitted(false);
     setAnswers({});
@@ -110,6 +113,7 @@ export function MawhibaPracticePage() {
   useEffect(() => {
     let active = true;
     async function load() {
+      setIsLoading(true);
       try {
         const { data, error } = await fetchMawhibaQuestions({ level, domain, limit: mode === 'sprint' ? 5 : isCbt ? 40 : 20 });
         if (!active) return;
@@ -136,6 +140,8 @@ export function MawhibaPracticePage() {
         setFallbackReason(msg);
         setQuestions([PILOT_SAMPLE_QUESTION]);
         setUsedFallback(true);
+      } finally {
+        if (active) setIsLoading(false);
       }
     }
     load();
@@ -191,12 +197,16 @@ export function MawhibaPracticePage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs font-extrabold text-slate-900 tabular-nums"
             >
               <Clock className="h-3.5 w-3.5 text-[#4F46E5]" aria-hidden="true" />
-              <bdi dir="ltr">{formatTimer(remainingSec)}</bdi>
+              <bdi dir="ltr">{toArabicIndicDigits(formatTimer(remainingSec))}</bdi>
             </span>
           ) : null}
         </header>
 
-        {isCbt && cbtSubmitted ? (
+        {isLoading ? (
+          <section className="rounded-3xl border border-indigo-200/80 bg-white p-8 text-center shadow-xs">
+            <p className="text-sm font-extrabold text-[#4F46E5]">جارٍ تحميل الأسئلة…</p>
+          </section>
+        ) : isCbt && cbtSubmitted ? (
           <section
             data-testid="mawhiba-cbt-result"
             className="space-y-3 rounded-3xl border border-emerald-200 bg-white p-6 text-center shadow-xs"
@@ -204,7 +214,7 @@ export function MawhibaPracticePage() {
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
             <h1 className="text-xl font-black text-slate-900">تم تسليم الاختبار</h1>
             <p className="text-sm font-bold text-slate-700">
-              الدرجة: <bdi dir="ltr">{cbtScore} / {questions.length}</bdi>
+              الدرجة: {toArabicIndicDigits(`${cbtScore} / ${questions.length}`)}
             </p>
             <Link
               to="/tracks"
@@ -249,7 +259,7 @@ export function MawhibaPracticePage() {
                             : 'border-slate-200 bg-white text-slate-600'
                       }`}
                     >
-                      {i + 1}
+                      {toArabicIndicDigits(String(i + 1))}
                     </button>
                   );
                 })}
@@ -371,7 +381,14 @@ export function MawhibaPracticePage() {
                   >
                     السؤال التالي
                   </button>
-                ) : null}
+                ) : (
+                  <Link
+                    to="/tracks"
+                    className={`mt-1 inline-flex ${touchTargetClass} items-center justify-center rounded-xl bg-emerald-600 px-5 text-sm font-extrabold text-white hover:bg-emerald-700`}
+                  >
+                    إنهاء الجولة والعودة للمسارات
+                  </Link>
+                )}
               </div>
             ) : null}
           </section>

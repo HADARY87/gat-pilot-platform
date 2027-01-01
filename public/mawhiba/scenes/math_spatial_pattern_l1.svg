@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-label="90 degree arrow rotation sequence">
   <rect width="640" height="240" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-  <text x="320" y="34" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="16" font-weight="800" fill="#0f172a">تدوير السهم 90° مع اتجاه عقارب الساعة</text>
+  <text x="320" y="34" text-anchor="middle" font-family="Cairo, Tajawal, sans-serif" font-size="16" font-weight="800" fill="#0f172a">تدوير السهم ٩٠° مع اتجاه عقارب الساعة</text>
   <g transform="translate(80,75)">
     <rect width="100" height="100" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
     <path d="M50 78 V28 M34 44 L50 28 L66 44" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
