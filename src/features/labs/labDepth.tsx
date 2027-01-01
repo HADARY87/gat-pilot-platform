@@ -30,6 +30,53 @@ const SECTION_DEPTH: Record<LabSection, { sky: string; glow: string; horizon: st
   QUANT: { sky: 'linear-gradient(180deg,#fef3c7 0%,#fffbeb 55%,#e7e5e4 100%)', glow: 'rgba(251,191,36,0.34)', horizon: 'rgba(217,119,6,0.16)', ring: 'rgba(217,119,6,0.38)' },
 };
 
+
+/**
+ * Material enrichment for every lab scene (generalization pack).
+ * Scene shapes use flat hex fills; a shared gradient palette + CSS rules
+ * scoped to this frame re-skin those fills as shaded materials (light from
+ * above, darker base) and give solid shapes a soft cast shadow, without
+ * touching any scene geometry, label, value or interaction. Text is
+ * explicitly excluded so labels keep their exact colors and readability.
+ */
+const MATERIAL_PALETTE = ["#ffffff", "#dc2626", "#991b1b", "#334155", "#0f172a", "#92400e", "#2563eb", "#1d4ed8", "#5b21b6", "#b91c1c", "#7c3aed", "#047857", "#9d174d", "#059669", "#065f46", "#f59e0b", "#075985", "#facc15", "#475569", "#64748b", "#d97706", "#38bdf8", "#16a34a", "#166534", "#f9a8d4", "#bae6fd", "#b45309", "#fda4af", "#e0f2fe", "#22c55e", "#1e293b", "#bbf7d0", "#fef3c7", "#fde68a", "#ddd6fe", "#dcfce7", "#831843", "#0ea5e9", "#0284c7", "#eab308", "#ea580c", "#f97316", "#a78bfa", "#c4b5fd", "#93c5fd", "#fca5a5", "#86efac", "#e2e8f0", "#cbd5e1", "#94a3b8"];
+
+function shade(hex: string, amt: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt))));
+  const r = ch((n >> 16) & 255); const g = ch((n >> 8) & 255); const b = ch(n & 255);
+  return `rgb(${r},${g},${b})`;
+}
+
+const materialId = (hex: string) => `labmat-${hex.slice(1)}`;
+
+const MATERIAL_CSS = [
+  '[data-testid="lab-scene-depth-frame"] svg rect, [data-testid="lab-scene-depth-frame"] svg circle, [data-testid="lab-scene-depth-frame"] svg ellipse, [data-testid="lab-scene-depth-frame"] svg polygon { filter: drop-shadow(0 1.5px 1.5px rgba(15,23,42,0.28)); }',
+  ...MATERIAL_PALETTE.flatMap((hex) => [
+    `[data-testid="lab-scene-depth-frame"] svg :not(text)[fill="${hex}"] { fill: url(#${materialId(hex)}); }`,
+    ...(hex === '#ffffff' ? [`[data-testid="lab-scene-depth-frame"] svg :not(text)[fill="#fff"] { fill: url(#${materialId(hex)}); }`] : []),
+  ]),
+].join('\n');
+
+function LabMaterialDefs() {
+  return (
+    <>
+      <style>{MATERIAL_CSS}</style>
+      <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
+        <defs>
+          {MATERIAL_PALETTE.map((hex) => (
+            <linearGradient key={hex} id={materialId(hex)} x1="0" y1="0" x2="0.35" y2="1">
+              <stop offset="0%" stopColor={shade(hex, 0.38)} />
+              <stop offset="45%" stopColor={hex} />
+              <stop offset="100%" stopColor={shade(hex, -0.22)} />
+            </linearGradient>
+          ))}
+        </defs>
+      </svg>
+    </>
+  );
+}
+
 export function LabSceneDepthFrame({ section, children }: { section: LabSection; children: ReactNode }) {
   const d = SECTION_DEPTH[section] ?? SECTION_DEPTH.PHYS;
   return (
@@ -55,7 +102,10 @@ export function LabSceneDepthFrame({ section, children }: { section: LabSection;
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%]"
         style={{ backgroundImage: `linear-gradient(180deg, rgba(255,255,255,0) 0%, ${d.horizon} 100%)` }}
       />
+      <LabMaterialDefs />
       {children}
+      {/* glossy top sheen: light falling on the bench, never over labels enough to wash them */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-[16%]" style={{ backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 100%)' }} />
     </div>
   );
 }
