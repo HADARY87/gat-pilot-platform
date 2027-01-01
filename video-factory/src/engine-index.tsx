@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import { Composition, registerRoot } from "remotion";
 import { WhiteboardEngine, LessonProps } from "./engine/WhiteboardEngine";
-import sampleLesson from "../lessons/01-math-derivative.json";
+import sampleLesson from "../lessons/02-math-integral.json";
 
 const EngineRoot: React.FC = () => {
   return (

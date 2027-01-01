@@ -15,7 +15,8 @@
       "lesson_file": "video-factory/lessons/01-math-derivative.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "done",
+      "note": "Gold Master studio component; excluded from engine queue"
     },
     {
       "id": "02-math-integral",
