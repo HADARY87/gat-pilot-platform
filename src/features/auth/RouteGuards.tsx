@@ -19,7 +19,10 @@ function AuthLoadingScreen() {
 export function PublicOnlyRoute() {
   const { session, isLoading, isProfileComplete } = useAuth();
 
-  if (isLoading && !session) {
+  // While records load, profile completeness is unknown: wait instead of
+  // treating an unloaded profile as incomplete (onboarding redirect).
+  // A known-complete profile renders through reloads without unmounting.
+  if (isLoading && !isProfileComplete) {
     return <AuthLoadingScreen />;
   }
 
@@ -36,7 +39,10 @@ export function PublicOnlyRoute() {
 export function OnboardingRoute() {
   const { session, isLoading, isProfileComplete } = useAuth();
 
-  if (isLoading && !session) {
+  // While records load, profile completeness is unknown: wait instead of
+  // treating an unloaded profile as incomplete (onboarding redirect).
+  // A known-complete profile renders through reloads without unmounting.
+  if (isLoading && !isProfileComplete) {
     return <AuthLoadingScreen />;
   }
 
@@ -61,7 +67,10 @@ export function ProtectedRoute() {
   const { session, isLoading, isProfileComplete } = useAuth();
   const location = useLocation();
 
-  if (isLoading && !session) {
+  // While records load, profile completeness is unknown: wait instead of
+  // treating an unloaded profile as incomplete (onboarding redirect).
+  // A known-complete profile renders through reloads without unmounting.
+  if (isLoading && !isProfileComplete) {
     return <AuthLoadingScreen />;
   }
 
