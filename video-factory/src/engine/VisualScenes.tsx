@@ -149,7 +149,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       const p = grow(from, 0.5);
       if (p <= 0) return null;
       return (
-        <g opacity={p} transform={`translate(0 ${(1 - p) * 14})`}>
+        <g opacity={p} transform={`translate(0 ${(1 - p) * 14})`} filter="url(#softShadow)">
           <rect x={x - w / 2} y={y - 34} width={w} height={62} rx={16} fill={fill} stroke={stroke} strokeWidth={4} />
           <text x={x} y={y + 9} textAnchor="middle" fontSize={34} fontWeight={900} fill={stroke} direction="ltr" unicodeBidi="isolate">{label}</text>
         </g>
@@ -166,7 +166,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       const p2 = `${ex - hs * Math.cos(ang - 0.42)},${ey - hs * Math.sin(ang - 0.42)}`;
       const p3 = `${ex - hs * Math.cos(ang + 0.42)},${ey - hs * Math.sin(ang + 0.42)}`;
       return (
-        <g>
+        <g filter="url(#arrowGlow)">
           <line x1={x1} y1={y1} x2={ex} y2={ey} stroke={color} strokeWidth={width} strokeLinecap="round" />
           {p > 0.85 && <polygon points={`${p1} ${p2} ${p3}`} fill={color} />}
         </g>
@@ -176,17 +176,36 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       const rot = (T * 90) % 360;
       const wheel = (wx: number) => (
         <g>
-          <circle cx={wx} cy={cy + 78} r={34} fill="#0F172A" />
-          <circle cx={wx} cy={cy + 78} r={13} fill="#E2E8F0" />
+          <circle cx={wx} cy={cy + 78} r={36} fill="#0F172A" />
+          <circle cx={wx} cy={cy + 78} r={27} fill="none" stroke="#475569" strokeWidth={5} />
+          <circle cx={wx} cy={cy + 78} r={13} fill="#E2E8F0" stroke="#64748B" strokeWidth={3} />
           <line x1={wx - 26} y1={cy + 78} x2={wx + 26} y2={cy + 78} stroke="#94A3B8" strokeWidth={6} transform={`rotate(${rot} ${wx} ${cy + 78})`} />
           <line x1={wx} y1={cy + 52} x2={wx} y2={cy + 104} stroke="#94A3B8" strokeWidth={6} transform={`rotate(${rot} ${wx} ${cy + 78})`} />
         </g>
       );
+      const dust = Array.from({ length: 6 }).map((_, i) => {
+        const ph = (T * 0.9 + i / 6) % 1;
+        return (
+          <circle key={i} cx={cx - 165 - ph * 95} cy={cy + 96 - ph * 34} r={7 + ph * 15} fill="#CBD5E1" opacity={0.5 * (1 - ph)} />
+        );
+      });
       return (
         <g>
-          <rect x={cx - 150} y={cy - 70} width={300} height={140} rx={24} fill={body} stroke={dark} strokeWidth={7} />
-          <rect x={cx - 150} y={cy - 70} width={300} height={38} rx={18} fill={accent} opacity={0.35} />
-          {label ? <text x={cx} y={cy + 18} textAnchor="middle" fontSize={44} fontWeight={900} fill={dark} direction="ltr" unicodeBidi="isolate">{label}</text> : null}
+          <ellipse cx={cx} cy={cy + 116} rx={185} ry={20} fill="#0F172A" opacity={0.22} />
+          {dust}
+          <g filter="url(#softShadow)">
+            <rect x={cx - 150} y={cy - 70} width={300} height={140} rx={24} fill={body === "#E0F2FE" ? "url(#cartG)" : body} stroke={dark} strokeWidth={7} />
+            <rect x={cx - 150} y={cy - 70} width={300} height={40} rx={18} fill={accent} opacity={0.4} />
+            <line x1={cx - 150} y1={cy - 6} x2={cx + 150} y2={cy - 6} stroke={dark} strokeWidth={3} opacity={0.35} />
+            <line x1={cx - 50} y1={cy - 30} x2={cx - 50} y2={cy + 70} stroke={dark} strokeWidth={3} opacity={0.25} />
+            <line x1={cx + 50} y1={cy - 30} x2={cx + 50} y2={cy + 70} stroke={dark} strokeWidth={3} opacity={0.25} />
+            {[-128, 128].map((dx) =>
+              [-48, 48].map((dy) => <circle key={`${dx}-${dy}`} cx={cx + dx} cy={cy + dy} r={7} fill="#F8FAFC" stroke={dark} strokeWidth={3} />)
+            )}
+            <path d={`M ${cx - 150} ${cy - 34} L ${cx - 196} ${cy - 62}`} stroke={dark} strokeWidth={10} strokeLinecap="round" />
+            <circle cx={cx - 202} cy={cy - 66} r={13} fill={accent} stroke={dark} strokeWidth={4} />
+          </g>
+          {label ? <text x={cx} y={cy + 34} textAnchor="middle" fontSize={46} fontWeight={900} fill={dark} direction="ltr" unicodeBidi="isolate">{label}</text> : null}
           {wheel(cx - 92)}
           {wheel(cx + 92)}
         </g>
@@ -194,26 +213,70 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     };
     const ground = (y = 520) => (
       <g>
-        <rect x={24} y={y} width={960} height={64} rx={14} fill="#334155" />
+        <rect x={24} y={y} width={960} height={64} rx={14} fill="url(#groundG)" />
+        <rect x={24} y={y} width={960} height={7} rx={3} fill="#94A3B8" opacity={0.8} />
         {Array.from({ length: 9 }).map((_, i) => (
           <rect key={i} x={70 + i * 104 - ((T * 60) % 104)} y={y + 26} width={56} height={10} rx={5} fill="#F8FAFC" opacity={0.85} />
         ))}
       </g>
     );
+    const defs = (
+      <defs>
+        <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#BAE6FD" />
+          <stop offset="55%" stopColor="#E0F2FE" />
+          <stop offset="100%" stopColor="#F0F9FF" />
+        </linearGradient>
+        <linearGradient id="groundG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#475569" />
+          <stop offset="100%" stopColor="#1E293B" />
+        </linearGradient>
+        <linearGradient id="cartG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="45%" stopColor="#E0F2FE" />
+          <stop offset="100%" stopColor="#7DD3FC" />
+        </linearGradient>
+        <radialGradient id="sunG" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stopColor="#FEF9C3" />
+          <stop offset="70%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#F59E0B" />
+        </radialGradient>
+        <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="10" stdDeviation="9" floodColor="#0C4A6E" floodOpacity="0.28" />
+        </filter>
+        <filter id="arrowGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#0284C7" floodOpacity="0.45" />
+        </filter>
+      </defs>
+    );
     const sky = (
       <g>
-        <rect x={0} y={0} width={1008} height={620} fill="#F0F9FF" />
-        <circle cx={900} cy={86} r={46} fill="#FDE68A" stroke="#F59E0B" strokeWidth={5} />
-        <ellipse cx={170 + Math.sin(T * 0.4) * 18} cy={92} rx={92} ry={34} fill="#FFFFFF" opacity={0.9} />
-        <ellipse cx={700 + Math.cos(T * 0.33) * 22} cy={70} rx={76} ry={28} fill="#FFFFFF" opacity={0.85} />
+        {defs}
+        <rect x={0} y={0} width={1008} height={620} fill="url(#skyG)" />
+        <circle cx={900} cy={86} r={58} fill="#FDE68A" opacity={0.35} />
+        <circle cx={900} cy={86} r={46} fill="url(#sunG)" stroke="#F59E0B" strokeWidth={5} />
+        <path d="M0 470 Q 220 380 460 450 T 1008 430 L1008 620 L0 620 Z" fill="#A7F3D0" opacity={0.55} />
+        <path d="M0 515 Q 300 445 560 500 T 1008 490 L1008 620 L0 620 Z" fill="#6EE7B7" opacity={0.45} />
+        <g opacity={0.95}>
+          <ellipse cx={170 + Math.sin(T * 0.4) * 18} cy={92} rx={92} ry={34} fill="#FFFFFF" />
+          <ellipse cx={215 + Math.sin(T * 0.4) * 18} cy={74} rx={58} ry={30} fill="#FFFFFF" />
+          <ellipse cx={700 + Math.cos(T * 0.33) * 22} cy={70} rx={76} ry={28} fill="#FFFFFF" opacity={0.9} />
+          <ellipse cx={738 + Math.cos(T * 0.33) * 22} cy={54} rx={46} ry={24} fill="#FFFFFF" opacity={0.9} />
+        </g>
       </g>
     );
-    const wrap = (children: React.ReactNode) => (
-      <svg direction="ltr" viewBox="0 0 1008 620" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
-        {sky}
-        {children}
-      </svg>
-    );
+    const wrap = (children: React.ReactNode) => {
+      const camT = Math.max(0, T - stationStart);
+      const zoom = 1 + Math.min(0.045, camT * 0.0022);
+      const panX = Math.sin(camT * 0.16) * 7;
+      const panY = Math.cos(camT * 0.13) * 5;
+      return (
+        <svg direction="ltr" viewBox="0 0 1008 620" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+          {sky}
+          <g transform={`translate(${504 + panX} ${310 + panY}) scale(${zoom}) translate(-504 -310)`}>{children}</g>
+        </svg>
+      );
+    };
 
     if (idx === 0) {
       const cx = 504 + Math.sin(T * 1.1) * 22;

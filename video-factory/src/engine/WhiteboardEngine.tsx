@@ -66,6 +66,11 @@ export interface LessonProps {
   audioFile: string;
   stations: StationData[];
   summary: { t: number; text: string }[];
+  narration?: {
+    start: number;
+    end: number;
+    words: { w: string; start: number; end: number; key?: boolean }[];
+  }[];
 }
 
 const THEMES = {
@@ -177,6 +182,103 @@ export const CleanCard: React.FC<{
   );
 };
 
+
+// الكتابة الحية: كلام المدرس يكتب كلمة كلمة مع صوته، والجوهرية تبرز بلون الهوية لحظة نطقها
+export const LiveNarration: React.FC<{
+  narration?: LessonProps["narration"];
+  t: number;
+  primary: string;
+  dark: string;
+  lightBg: string;
+  borderSoft: string;
+}> = ({ narration, t, primary, dark, lightBg, borderSoft }) => {
+  if (!narration?.length) return null;
+  const seg = narration.find((n) => t >= n.start && t < n.end) || narration[narration.length - 1];
+  if (!seg || t < seg.start) return null;
+  const fontSize = seg.words.length > 22 ? 31 : seg.words.length > 15 ? 35 : 39;
+  return (
+    <div
+      style={{
+        background: `linear-gradient(180deg, #FFFFFF 0%, ${lightBg} 100%)`,
+        border: `3px solid ${borderSoft}`,
+        borderRadius: 20,
+        boxShadow: "0 10px 24px rgba(15,23,42,0.08)",
+        padding: "16px 30px 14px",
+        minHeight: 118,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        gap: 8,
+      }}
+    >
+      <div style={{ fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B" }}>
+        {seg.words.map((wd, i) => {
+          const spoken = t >= wd.start;
+          const current = t >= wd.start && t < wd.end;
+          const pop = current ? 1.14 : 1;
+          return (
+            <span
+              key={i}
+              style={{
+                display: "inline-block",
+                marginInlineEnd: 10,
+                opacity: spoken ? 1 : 0,
+                transform: `translateY(${spoken ? 0 : 10}px) scale(${pop})`,
+                color: current ? "#FFFFFF" : wd.key && spoken ? primary : "#1E293B",
+                backgroundColor: current ? primary : wd.key && spoken ? lightBg : "transparent",
+                borderRadius: 10,
+                padding: current || (wd.key && spoken) ? "0 10px" : "0 2px",
+                boxShadow: current ? `0 6px 16px ${primary}55` : "none",
+                fontWeight: wd.key || current ? 900 : 800,
+              }}
+            >
+              {wd.w}
+            </span>
+          );
+        })}
+      </div>
+      <div style={{ height: 6, borderRadius: 999, backgroundColor: borderSoft, overflow: "hidden", direction: "rtl" }}>
+        <div
+          style={{
+            height: "100%",
+            width: `${Math.max(0, Math.min(100, ((t - seg.start) / Math.max(0.1, seg.end - seg.start)) * 100))}%`,
+            background: `linear-gradient(270deg, ${primary} 0%, ${dark} 100%)`,
+            borderRadius: 999,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+// المعادلة تبنى رمزا رمزا مع النطق، لا تظهر دفعة واحدة
+export const MathBuild: React.FC<{ math: string; t: number; start: number; step?: number }> = ({ math, t, start, step = 0.32 }) => {
+  const tokens = math.split(/(\s+)/).filter((x) => x.length > 0);
+  let idx = -1;
+  return (
+    <MathLTR>
+      {tokens.map((tok, i) => {
+        if (/^\s+$/.test(tok)) return <span key={i}>{" "}</span>;
+        idx += 1;
+        const at = start + idx * step;
+        const p = Math.max(0, Math.min(1, (t - at) / 0.22));
+        return (
+          <span
+            key={i}
+            style={{
+              display: "inline-block",
+              opacity: p,
+              transform: `translateY(${(1 - p) * 16}px) scale(${0.8 + 0.2 * p})`,
+            }}
+          >
+            {tok}
+          </span>
+        );
+      })}
+    </MathLTR>
+  );
+};
+
 export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   if (!props.stations?.length || props.stations[0].type !== "visual" || (!props.stations[0].introVideo && !props.stations[0].visualId)) {
     throw new Error("FACTORY_GATE_ERROR: Station 1 MUST be type 'visual' with a valid visualId.");
@@ -197,8 +299,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   const stationDur = Math.max(0.1, stationEnd - current.start);
   const dt = t - current.start;
 
-  const sceneOpacity = interpolate(dt, [0, 0.35], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const sceneSlideY = interpolate(dt, [0, 0.35], [14, 0], {
+  const sceneOpacity = interpolate(dt, [0, 0.45], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const sceneSlideY = interpolate(dt, [0, 0.45], [22, 0], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const sceneScale = interpolate(dt, [0, 0.45], [0.985, 1], {
     easing: Easing.out(Easing.cubic),
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -291,7 +398,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           justifyContent: "space-between",
           gap: 20,
           opacity: sceneOpacity,
-          transform: `translateY(${sceneSlideY}px)`,
+          transform: `translateY(${sceneSlideY}px) scale(${sceneScale})`,
         }}
       >
         <div style={{ textAlign: "center" }}>
@@ -310,6 +417,8 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         </div>
 
+        <LiveNarration narration={props.narration} t={t} primary={theme.primary} dark={theme.dark} lightBg={theme.lightBg} borderSoft={theme.borderSoft} />
+
         {/* مثال محلول: مشهد حي ممتلئ + خطوات تظهر مع نطقها فقط */}
         {current.type === "worked_example" && (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
@@ -322,7 +431,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                   <div style={{ fontSize: 30, fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>{st.label}</div>
                   {st.math && (
                     <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A", backgroundColor: "#FFFFFF", border: `2px solid ${theme.primary}`, borderRadius: 12, padding: "6px 16px" }}>
-                      <MathLTR>{st.math}</MathLTR>
+                      <MathBuild math={st.math} t={t} start={st.start} />
                     </div>
                   )}
                 </CleanCard>
@@ -338,7 +447,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
               <CleanCard t={t} start={current.visualMathStart ?? current.start} fill={theme.lightBg} border={theme.primary}
                 style={{ padding: "20px 28px", textAlign: "center" }}>
                 <div style={{ fontSize: fitFont(current.visualMath, 56, 32, 18), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
-                  <MathLTR>{current.visualMath}</MathLTR>
+                  <MathBuild math={current.visualMath} t={t} start={current.visualMathStart ?? current.start} step={0.4} />
                 </div>
                 {current.visualCaption && t >= (current.visualCaptionStart ?? current.start) && (
                   <div style={{ fontSize: fitFont(current.visualCaption, 30, 22, 45), fontWeight: 800, color: theme.dark, marginTop: 8, lineHeight: 1.3 }}>
@@ -373,7 +482,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                 {item.label && <div style={{ fontSize: fitFont(item.label, 32, 24, 30), fontWeight: 900, color: theme.dark, marginBottom: 8 }}>{item.label}</div>}
                 {item.math && (
                   <div style={{ fontSize: fitFont(item.math, 56, 30, 16), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
-                    <MathLTR>{item.math}</MathLTR>
+                    <MathBuild math={item.math} t={t} start={item.start} />
                   </div>
                 )}
                 {item.desc && <div style={{ fontSize: fitFont(item.desc, 28, 21, 45), fontWeight: 700, color: "#334155", marginTop: 8, lineHeight: 1.3 }}>{item.desc}</div>}
@@ -419,7 +528,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                 </div>
                 {item.wrongMath && (
                   <div style={{ fontSize: fitFont(item.wrongMath, 48, 28, 16), fontWeight: 900, color: "#DC2626", lineHeight: 1.25, textAlign: "center" }}>
-                    <MathLTR>{item.wrongMath}</MathLTR>
+                    <MathBuild math={item.wrongMath} t={t} start={item.start} />
                   </div>
                 )}
                 {item.correctText && (
@@ -440,14 +549,14 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
               style={{ padding: "24px 30px", textAlign: "center" }}>
               <div style={{ fontSize: 36, fontWeight: 900, color: "#92400E", marginBottom: 12 }}>{current.quiz.questionTitle}</div>
               <div style={{ fontSize: fitFont(current.quiz.questionMath, 60, 34, 14), fontWeight: 900, lineHeight: 1.25 }}>
-                <MathLTR>{current.quiz.questionMath}</MathLTR>
+                <MathBuild math={current.quiz.questionMath} t={t} start={current.quiz.questionStart} />
               </div>
             </CleanCard>
             {t >= current.quiz.answerStart && (
               <CleanCard t={t} start={current.quiz.answerStart} fill={theme.lightBg} border={theme.primary}
                 style={{ padding: "22px 30px", textAlign: "center" }}>
                 <div style={{ fontSize: fitFont(current.quiz.answerMath, 62, 34, 14), fontWeight: 900, color: theme.dark, lineHeight: 1.25 }}>
-                  <MathLTR>{current.quiz.answerMath}</MathLTR>
+                  <MathBuild math={current.quiz.answerMath} t={t} start={current.quiz.answerStart} />
                 </div>
                 {current.quiz.noteText && t >= (current.quiz.noteStart || current.quiz.answerStart) && (
                   <div style={{ fontSize: 30, fontWeight: 800, color: theme.dark, marginTop: 10 }}>{current.quiz.noteText}</div>
