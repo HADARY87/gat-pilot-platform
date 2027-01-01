@@ -23,14 +23,16 @@
       "lesson_file": "video-factory/lessons/02-math-integral.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily: circuits sample alone until Mohamed preview 2027-01-01"
     },
     {
       "id": "03-math-trig",
       "lesson_file": "video-factory/lessons/03-math-trig.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily: circuits sample alone until Mohamed preview 2027-01-01"
     },
     {
       "id": "04-phys-newton",
@@ -52,7 +54,8 @@
       "lesson_file": "video-factory/lessons/06-phys-photoelectric.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily: circuits sample alone until Mohamed preview 2027-01-01"
     }
   ]
 }

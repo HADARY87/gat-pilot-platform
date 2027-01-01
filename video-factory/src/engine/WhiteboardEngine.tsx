@@ -185,7 +185,7 @@ export const CleanCard: React.FC<{
 };
 
 
-// الكتابة الحية: كلام المدرس يكتب كلمة كلمة مع صوته، والجوهرية تبرز بلون الهوية لحظة نطقها
+// شرح المدرس: سطران كاملان دفعة واحدة عند بدء نطق الجملة، بلا كلمة كلمة فلا مشكلة تزامن
 export const LiveNarration: React.FC<{
   narration?: LessonProps["narration"];
   t: number;
@@ -194,7 +194,7 @@ export const LiveNarration: React.FC<{
   lightBg: string;
   borderSoft: string;
 }> = ({ narration, t, primary, dark, lightBg, borderSoft }) => {
-  const tt = t + 0.35;
+  const tt = t;
   // الحاوية ظاهرة دائما بارتفاع ثابت حتى في الصمت والفواصل، فلا يتحرك المشهد إطلاقا
   const seg = narration?.length
     ? narration.find((n) => tt >= n.start && tt < n.end) ||
@@ -203,7 +203,7 @@ export const LiveNarration: React.FC<{
     : undefined;
   const segActive = !!seg && tt >= seg.start && tt < seg.end;
   const fontSize = 32; // خط ثابت الحجم متناسب مع المشهد، لا يكبر ولا يصغر لضغط الأسطر
-  // قاعدة دائمة: أقصى المعروض سطران فقط، أحدث سطرين من الجملة الجارية
+  // قاعدة دائمة: سطران كاملان كحد أقصى يظهران دفعة واحدة، والجملة الطويلة تقسم كتلا من سطرين
   const MAX_NARRATION_LINES = 2;
   const words = seg?.words || [];
   const estWidth = (w: string, key?: boolean) =>
@@ -215,9 +215,12 @@ export const LiveNarration: React.FC<{
     if (lines.length === 0 || (lineW + w > 920 && lines[lines.length - 1].length > 0)) { lines.push([]); lineW = 0; }
     lines[lines.length - 1].push(i); lineW += w;
   });
-  let currentLine = 0;
-  lines.forEach((ln, li) => { if (ln.some((i) => tt >= words[i].start)) currentLine = li; });
-  const visibleWordIdx = new Set(lines.slice(Math.max(0, currentLine - (MAX_NARRATION_LINES - 1)), currentLine + 1).flat());
+  // الكتلة الجارية: آخر كتلة سطرين بدأ نطق أول كلمة فيها، وتظهر كاملة فورا
+  const chunks: number[][] = [];
+  for (let i = 0; i < lines.length; i += MAX_NARRATION_LINES) chunks.push(lines.slice(i, i + MAX_NARRATION_LINES).flat());
+  let chunk = chunks[0] || [];
+  for (const c of chunks) { if (c.length && tt >= words[c[0]].start) chunk = c; }
+  const visibleWordIdx = new Set(chunk);
   return (
     <div
       style={{
@@ -239,23 +242,18 @@ export const LiveNarration: React.FC<{
       <div dir="rtl" style={{ direction: "rtl", unicodeBidi: "isolate", fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B", height: 104, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "row", flexWrap: "wrap", alignContent: "center", justifyContent: "center", columnGap: 10, rowGap: 4 }}>
         {words.map((wd, i) => {
           if (!visibleWordIdx.has(i)) return null;
-          const spoken = tt >= wd.start;
-          const current = tt >= wd.start && tt < wd.end;
-          const pop = 1; // لا تكبير للكلمة حتى لا يتغير حجم الشرح
           return (
             <span
               key={i}
               style={{
                 display: "inline-block",
                 unicodeBidi: "isolate",
-                opacity: spoken ? 1 : 0,
-                transform: `translateY(${spoken ? 0 : 10}px) scale(${pop})`,
-                color: current ? "#FFFFFF" : wd.key && spoken ? primary : "#1E293B",
-                backgroundColor: current ? primary : wd.key && spoken ? lightBg : "transparent",
+                opacity: 1,
+                color: wd.key ? primary : "#1E293B",
+                backgroundColor: wd.key ? lightBg : "transparent",
                 borderRadius: 10,
-                padding: current || (wd.key && spoken) ? "0 10px" : "0 2px",
-                boxShadow: current ? `0 6px 16px ${primary}55` : "none",
-                fontWeight: wd.key || current ? 900 : 800,
+                padding: wd.key ? "0 10px" : "0 2px",
+                fontWeight: wd.key ? 900 : 800,
               }}
             >
               {wd.w}
@@ -336,7 +334,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
   const scenePanelFor = (st: StationData, idx: number) => st.visualId ? (
     <CleanCard t={t} start={st.start} fill="#F0F9FF" border={theme.primary} noScale instant
-      style={{ height: 676, flexShrink: 0, width: "100%", padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0 }}>
+      style={{ flex: 1, flexShrink: 1, width: "100%", padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0, background: "linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%)" }}>
       <VisualSceneRenderer visualId={st.visualId} stationStart={st.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={idx} />
     </CleanCard>
   ) : null;
@@ -355,9 +353,9 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
         <CleanCard key={idx} t={t} start={st.start} fill={isHl ? theme.lightBg : "#FFFFFF"} border={isHl ? theme.primary : theme.borderSoft}
           style={{ padding: "16px 24px", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <div style={{ fontSize: 30, fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>{st.label}</div>
-          {st.math && (
+          {st.math && t >= (st.mathStart ?? st.start) && (
             <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A", backgroundColor: "#FFFFFF", border: `2px solid ${theme.primary}`, borderRadius: 12, padding: "6px 16px" }}>
-              <MathBuild math={st.math} t={t} start={st.start} />
+              <MathBuild math={st.math} t={t} start={st.mathStart ?? st.start} />
             </div>
           )}
         </CleanCard>
@@ -647,7 +645,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "12px 56px 14px", boxSizing: "border-box",
+          padding: "12px 64px 14px", boxSizing: "border-box",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
@@ -685,7 +683,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: isLatest ? "4px 24px" : "1px 24px", marginInline: 10, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
+                    padding: isLatest ? "4px 28px" : "1px 28px", marginInline: 14, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
                   <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 18, textAlign: "center" }}>●</span>

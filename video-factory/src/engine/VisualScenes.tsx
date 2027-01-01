@@ -71,6 +71,32 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         <stop offset="55%" stopColor="#94A3B8" />
         <stop offset="100%" stopColor="#64748B" />
       </linearGradient>
+      <linearGradient id="pipeG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#7DD3FC" />
+        <stop offset="45%" stopColor="#0284C7" />
+        <stop offset="100%" stopColor="#075985" />
+      </linearGradient>
+      <linearGradient id="resistorG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#FFF7ED" />
+        <stop offset="55%" stopColor="#FDE68A" />
+        <stop offset="100%" stopColor="#F59E0B" />
+      </linearGradient>
+      <linearGradient id="batteryG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stopColor="#EFF6FF" />
+        <stop offset="50%" stopColor="#93C5FD" />
+        <stop offset="100%" stopColor="#2563EB" />
+      </linearGradient>
+      <radialGradient id="dotG" cx="0.35" cy="0.3" r="0.8">
+        <stop offset="0%" stopColor="#E0F2FE" />
+        <stop offset="55%" stopColor="#38BDF8" />
+        <stop offset="100%" stopColor="#0369A1" />
+      </radialGradient>
+      <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="7" stdDeviation="7" floodColor="#0C4A6E" floodOpacity="0.28" />
+      </filter>
+      <pattern id="benchGrid" width="56" height="56" patternUnits="userSpaceOnUse">
+        <path d="M56 0 H0 V56" fill="none" stroke="#BAE6FD" strokeWidth="2" opacity="0.55" />
+      </pattern>
       <radialGradient id="lampG" cx="0.5" cy="0.5" r="0.5">
         <stop offset="0%" stopColor="#FEF9C3" />
         <stop offset="70%" stopColor="#FDE68A" />
@@ -527,7 +553,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
 
   // ===== الدوائر: ماء في أنابيب ومصباح يضيء، من طبيعة الدرس =====
   if (visualId === "circuit") {
-    const pipe = (d: string) => <path d={d} fill="none" stroke="#0369A1" strokeWidth={34} strokeLinecap="round" strokeLinejoin="round" opacity={0.28} />;
+    const pipe = (d: string) => <g><rect x={0} y={0} width={1008} height={620} fill="url(#benchGrid)" /><path d={d} fill="none" stroke="url(#pipeG)" strokeWidth={38} strokeLinecap="round" strokeLinejoin="round" opacity={0.42} filter="url(#softShadow)" /><path d={d} fill="none" stroke="#E0F2FE" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" opacity={0.5} /></g>;
     const wire = (d: string) => <path d={d} fill="none" stroke="#0369A1" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />;
     const dots = (pts: [number, number][], speed = 0.14, count = 7, color = "#0284C7") => {
       // نقاط ماء تجري على مسار مغلق بسرعة ثابتة
@@ -545,19 +571,19 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           if (d <= s.len) { const f = s.len ? d / s.len : 0; x = s.a[0] + (s.b[0] - s.a[0]) * f; y = s.a[1] + (s.b[1] - s.a[1]) * f; break; }
           d -= s.len;
         }
-        return <circle key={i} cx={x} cy={y} r={15} fill={color} stroke="#FFFFFF" strokeWidth={4} />;
+        return <g key={i}><circle cx={x} cy={y} r={17} fill={color === "#0284C7" ? "url(#dotG)" : color} stroke="#FFFFFF" strokeWidth={4} filter="url(#softShadow)" /><circle cx={x - 5} cy={y - 6} r={5} fill="#FFFFFF" opacity={0.85} /></g>;
       });
     };
     const resistor = (x: number, y: number, label: string, from: number) => (
       <g opacity={grow(from, 0.5)}>
-        <rect x={x - 85} y={y - 42} width={170} height={84} rx={16} fill="#FEF3C7" stroke="#D97706" strokeWidth={6} />
+        <rect x={x - 85} y={y - 42} width={170} height={84} rx={16} fill="url(#resistorG)" stroke="#D97706" strokeWidth={6} filter="url(#softShadow)" />
         <path d={`M ${x - 62} ${y} l 20 -26 l 26 52 l 26 -52 l 26 52 l 20 -26`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" />
-        <text x={x} y={y + 82} textAnchor="middle" fontSize={36} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">{label}</text>
+        <g><rect x={x - 62} y={y - 104} width={124} height={48} rx={14} fill="#FFFBEB" stroke="#D97706" strokeWidth={4} /><text x={x} y={y - 70} textAnchor="middle" fontSize={34} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">{label}</text></g>
       </g>
     );
     const battery = (x: number, y: number, label: string, from: number) => (
       <g opacity={grow(from, 0.5)}>
-        <rect x={x - 58} y={y - 78} width={116} height={156} rx={18} fill="#DBEAFE" stroke="#1D4ED8" strokeWidth={6} />
+        <rect x={x - 58} y={y - 78} width={116} height={156} rx={18} fill="url(#batteryG)" stroke="#1D4ED8" strokeWidth={6} filter="url(#softShadow)" />
         <rect x={x - 24} y={y - 100} width={48} height={24} rx={8} fill="#1D4ED8" />
         <text x={x} y={y - 8} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1E3A8A">+</text>
         <text x={x} y={y + 52} textAnchor="middle" fontSize={32} fontWeight={900} fill="#1E3A8A" direction="ltr" unicodeBidi="isolate">{label}</text>
@@ -566,7 +592,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     const lamp = (x: number, y: number, glow: number, from: number) => (
       <g opacity={grow(from, 0.5)}>
         <circle cx={x} cy={y} r={86 + glow * 26} fill="#FDE68A" opacity={0.35 * glow} />
-        <circle cx={x} cy={y} r={58} fill="url(#lampG)" stroke="#D97706" strokeWidth={7} />
+        <circle cx={x} cy={y} r={58} fill="url(#lampG)" stroke="#D97706" strokeWidth={7} filter="url(#softShadow)" />{Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4 + T * 0.6; return <line key={i} x1={x + Math.cos(a) * 70} y1={y + Math.sin(a) * 70} x2={x + Math.cos(a) * (88 + glow * 16)} y2={y + Math.sin(a) * (88 + glow * 16)} stroke="#F59E0B" strokeWidth={7} strokeLinecap="round" opacity={0.75 * glow} />; })}
         <path d={`M ${x - 24} ${y + 26} L ${x} ${y - 28} L ${x + 24} ${y + 26}`} fill="none" stroke="#92400E" strokeWidth={7} strokeLinejoin="round" />
         <rect x={x - 30} y={y + 52} width={60} height={30} rx={8} fill="#64748B" />
       </g>
