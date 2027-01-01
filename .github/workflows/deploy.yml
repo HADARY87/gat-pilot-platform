@@ -1,0 +1,32 @@
+name: Deploy Al-Safwa
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'video-factory/**'
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://nujlcdpzzcxpsoaculfk.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_N8xY4EtjsJKDV4katsRm0w_8cPK2Dz1
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
