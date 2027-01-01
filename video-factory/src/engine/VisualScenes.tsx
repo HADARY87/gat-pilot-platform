@@ -324,7 +324,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {chip(cx - 238, 486, "4 N", "#FEF2F2", "#B91C1C", 58.5, 150)}
           {arrow(cx - 90, 176, cx + 210, 176, "#0284C7", 63, 20)}
           {chip(cx + 60, 112, "F_net = 16 N", "#E0F2FE", "#0369A1", 63, 300)}
-          {chip(790, 250, "a = 4 m/s²", "#FFFBEB", "#B45309", 67, 270)}
+          {chip(800, 486, "a = 4 m/s²", "#FFFBEB", "#B45309", 67, 270)}
         </g>
       );
     }
@@ -339,13 +339,13 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           <circle cx={504} cy={70} r={13} fill={dark} />
           <rect x={354} y={by - 86} width={300} height={172} rx={22} fill="#FEF3C7" stroke="#B45309" strokeWidth={7} />
           <text x={504} y={by + 16} textAnchor="middle" fontSize={46} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">m</text>
-          {chip(238, 210, "m = 10 kg", "#FFFFFF", "#0369A1", 71.59, 250)}
-          {chip(770, 210, "a = 2 m/s²", "#FFFBEB", "#B45309", 74, 270)}
+          {chip(238, 320, "m = 10 kg", "#FFFFFF", "#0369A1", 71.59, 250)}
+          {chip(770, 320, "a = 2 m/s²", "#FFFBEB", "#B45309", 74, 270)}
           {arrow(700, by - 40, 700, by + 130, "#DC2626", 80.45, 16)}
           {chip(700, by + 196, "W = 98 N", "#FEF2F2", "#B91C1C", 80.45, 240)}
           {arrow(308, by + 60, 308, by - 130, "#0284C7", 88.43, 16)}
-          {chip(308, by - 196, "F_net = 20 N", "#E0F2FE", "#0369A1", 88.43, 300)}
-          {chip(504, 150, "T = 118 N", "#F0FDF4", "#15803D", 96.34, 270)}
+          {chip(230, 120, "F_net = 20 N", "#E0F2FE", "#0369A1", 88.43, 300)}
+          {chip(788, 120, "T = 118 N", "#F0FDF4", "#15803D", 96.34, 270)}
         </g>
       );
     }
@@ -397,13 +397,13 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {chip(430, 262, "m = 6 kg", "#FFFFFF", "#0369A1", 144.97, 240)}
           {arrow(598, 372, 842, 372, "#16A34A", 147, 18)}
           {chip(730, 300, "30 N", "#F0FDF4", "#15803D", 147, 170)}
-          {T < 154.14 ? (
+          {T < 156.8 ? (
             <g transform={`translate(504 150) scale(${pulse})`}>
               <circle cx={0} cy={0} r={62} fill="#FFFBEB" stroke="#D97706" strokeWidth={7} />
               <text x={0} y={30} textAnchor="middle" fontSize={84} fontWeight={900} fill="#B45309">؟</text>
             </g>
           ) : (
-            chip(504, 150, "a = 5 m/s²", "#F0FDF4", "#15803D", 154.14, 300)
+            chip(504, 150, "a = 5 m/s²", "#F0FDF4", "#15803D", 156.8, 300)
           )}
         </g>
       );

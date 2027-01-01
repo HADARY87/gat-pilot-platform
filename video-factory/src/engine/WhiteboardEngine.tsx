@@ -156,13 +156,13 @@ export const CleanCard: React.FC<{
   style?: React.CSSProperties;
 }> = ({ children, t, start, fill = "#FFFFFF", border = "#0C4A6E", style }) => {
   const { fps } = useVideoConfig();
-  const isVisible = t >= start;
+  const isVisible = t + 0.35 >= start;
   if (!isVisible) return null;
   const sc = isVisible
     ? spring({ frame: Math.round((t - start) * fps), fps, config: { damping: 16, stiffness: 150 } })
     : 0.92;
   const opacity = isVisible
-    ? interpolate(t, [start, start + 0.25], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    ? interpolate(t, [start - 0.35, start - 0.1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : 0;
 
   return (
@@ -193,7 +193,8 @@ export const LiveNarration: React.FC<{
   borderSoft: string;
 }> = ({ narration, t, primary, dark, lightBg, borderSoft }) => {
   if (!narration?.length) return null;
-  const seg = narration.find((n) => t >= n.start && t < n.end) || narration[narration.length - 1];
+  const tt = t + 0.35;
+  const seg = narration.find((n) => tt >= n.start && tt < n.end) || narration[narration.length - 1];
   if (!seg || t < seg.start) return null;
   const fontSize = seg.words.length > 22 ? 31 : seg.words.length > 15 ? 35 : 39;
   return (
@@ -213,8 +214,8 @@ export const LiveNarration: React.FC<{
     >
       <div style={{ fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B" }}>
         {seg.words.map((wd, i) => {
-          const spoken = t >= wd.start;
-          const current = t >= wd.start && t < wd.end;
+          const spoken = tt >= wd.start;
+          const current = tt >= wd.start && tt < wd.end;
           const pop = current ? 1.14 : 1;
           return (
             <span
@@ -241,7 +242,7 @@ export const LiveNarration: React.FC<{
         <div
           style={{
             height: "100%",
-            width: `${Math.max(0, Math.min(100, ((t - seg.start) / Math.max(0.1, seg.end - seg.start)) * 100))}%`,
+            width: `${Math.max(0, Math.min(100, ((tt - seg.start) / Math.max(0.1, seg.end - seg.start)) * 100))}%`,
             background: `linear-gradient(270deg, ${primary} 0%, ${dark} 100%)`,
             borderRadius: 999,
           }}
@@ -252,7 +253,7 @@ export const LiveNarration: React.FC<{
 };
 
 // المعادلة تبنى رمزا رمزا مع النطق، لا تظهر دفعة واحدة
-export const MathBuild: React.FC<{ math: string; t: number; start: number; step?: number }> = ({ math, t, start, step = 0.32 }) => {
+export const MathBuild: React.FC<{ math: string; t: number; start: number; step?: number }> = ({ math, t, start, step = 0.18 }) => {
   const tokens = math.split(/(\s+)/).filter((x) => x.length > 0);
   let idx = -1;
   return (
@@ -261,7 +262,7 @@ export const MathBuild: React.FC<{ math: string; t: number; start: number; step?
         if (/^\s+$/.test(tok)) return <span key={i}>{" "}</span>;
         idx += 1;
         const at = start + idx * step;
-        const p = Math.max(0, Math.min(1, (t - at) / 0.22));
+        const p = Math.max(0, Math.min(1, (t + 0.35 - at) / 0.12));
         return (
           <span
             key={i}
@@ -633,7 +634,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           {activeSummary.length === 0 ? null : (
             activeSummary.map((pt, idx) => {
               const count = activeSummary.length;
-              const fontSizes = [38, 36, 33, 31, 29, 27, 25, 23, 20];
+              const fontSizes = [42, 40, 38, 36, 34, 32];
               const dynamicFont = fontSizes[Math.min(count - 1, fontSizes.length - 1)] || 22;
               const isLatest = idx === count - 1;
               return (

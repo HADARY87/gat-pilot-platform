@@ -23,14 +23,16 @@
       "lesson_file": "video-factory/lessons/02-math-integral.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily until Mohamed previews fixed Newton sample; no generalization before his verdict"
     },
     {
       "id": "03-math-trig",
       "lesson_file": "video-factory/lessons/03-math-trig.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily until Mohamed previews fixed Newton sample; no generalization before his verdict"
     },
     {
       "id": "04-phys-newton",
@@ -44,14 +46,16 @@
       "lesson_file": "video-factory/lessons/05-phys-circuits.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily until Mohamed previews fixed Newton sample; no generalization before his verdict"
     },
     {
       "id": "06-phys-photoelectric",
       "lesson_file": "video-factory/lessons/06-phys-photoelectric.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "Paused temporarily until Mohamed previews fixed Newton sample; no generalization before his verdict"
     }
   ]
 }
