@@ -169,7 +169,7 @@ export function AppTopNav() {
         {!isTracksHub ? (
           <nav
             aria-label={`أقسام مسار ${activeTrackLabel}`}
-            className="hidden items-center gap-1 whitespace-nowrap rounded-2xl border border-slate-200/90 bg-slate-50/80 p-1 md:flex"
+            className="hidden min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap rounded-2xl border border-slate-200/90 bg-slate-50/80 p-1 md:flex"
           >
             <Link
               to="/tracks"
@@ -225,7 +225,7 @@ export function AppTopNav() {
 
           {/* Single Unified Rank Badge (hidden on /tracks hub for pure calm entry) */}
           {!isTracksHub ? (
-          <div className="hidden min-w-[168px] flex-col gap-1 rounded-xl border border-emerald-200/80 bg-[#ECFDF5]/70 px-2.5 py-1.5 sm:flex">
+          <div className="hidden min-w-[168px] flex-col gap-1 rounded-xl border border-emerald-200/80 bg-[#ECFDF5]/70 px-2.5 py-1.5 xl:flex">
             <div className="flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-slate-900">
               <Award className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
               <span>{rankInfo.titleAr}</span>
@@ -260,7 +260,7 @@ export function AppTopNav() {
 
           {/* Personalized Greeting Chip + Profile/Admin + Logout */}
           <div className="flex items-center gap-1.5">
-            <div className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 text-xs font-bold text-slate-700 lg:inline-flex">
+            <div className="hidden max-w-[150px] items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 text-xs font-bold text-slate-700 xl:inline-flex">
               <User className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
               <span>{greetingText}</span>
             </div>

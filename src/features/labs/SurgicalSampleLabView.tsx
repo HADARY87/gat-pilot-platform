@@ -815,7 +815,7 @@ case 'math_statistics': return `المتوسط 10، والانحراف المع�
           <line x1={ox+x1*xs} y1={oy-(s*s+2*s*(x1-s))*ys} x2={ox+x2*xs} y2={oy-(s*s+2*s*(x2-s))*ys} stroke="#dc2626" strokeWidth="3" />
           <path d={`M ${px} ${py} L ${px+runPx} ${py} L ${px+runPx} ${py-risePx} Z`} fill="rgba(220,38,38,0.10)" stroke="#dc2626" strokeWidth="1.5" strokeDasharray="4 3" />
           <text x={px+runPx/2} y={py+15} textAnchor="middle" fontSize="10" fontWeight="800" fill="#991b1b" style={L}>0.25</text>
-          <text x={px+runPx+6} y={py-risePx/2+4} fontSize="10" fontWeight="800" fill="#991b1b" style={L}>{fmt(s/2)}</text>
+          <text x={Math.min(px+runPx+6,292)} y={Math.max(py-risePx/2+4,16)} fontSize="10" fontWeight="800" fill="#991b1b" stroke="#ffffff" strokeWidth="3.5" paintOrder="stroke" style={L}>{fmt(s/2)}</text>
           <circle cx={px} cy={py} r="6" fill="#dc2626" />
         </svg>);
       }
@@ -1396,7 +1396,7 @@ case 'phys_electric_field': { const y=3*s; const r=7+2*s; const fl=18+9*s; retur
         <text x="160" y="152" textAnchor="middle" fontSize="11" fontWeight="800">التردد الأعلى يطيل أسهم السرعة لا عدد الإلكترونات</text>
         <text x="160" y="169" textAnchor="middle" fontSize="12" fontWeight="900" fill="#1d4ed8">{`طاقة الحركة القصوى ${fmt(y)} وحدة طاقة مبسطة`}</text>
       </svg>); }
-      case 'phys_spectra': { const y=12/s; const mx=62+30*s; const cols=["#7c3aed","#2563eb","#059669","#eab308","#f97316","#dc2626"]; return (<svg viewBox="0 0 320 175" className={`${box} bg-slate-50`}><text x="160" y="18" textAnchor="middle" fontSize="12" fontWeight="900">منشور يفرق الضوء إلى طيف</text><line x1="24" y1="58" x2="104" y2="74" stroke="#334155" strokeWidth="5"/><text x="58" y="46" textAnchor="middle" fontSize="11" fontWeight="800">ضوء أبيض</text><polygon points="126,34 92,112 164,112" fill="#bae6fd" fillOpacity="0.7" stroke="#0284c7" strokeWidth="2"/><text x="128" y="128" textAnchor="middle" fontSize="11" fontWeight="800">منشور</text>{cols.map((c,k)=>(<line key={c} x1="142" y1="82" x2="286" y2={42+(5-k)*13} stroke={c} strokeWidth="5" strokeOpacity="0.85"/>))}<rect x="42" y="140" width="236" height="14" fill="#0f172a"/>{cols.map((c,k)=>(<rect key={c} x={52+k*38} y="142" width="7" height="10" fill={c}/>))}<line x1={mx} y1="134" x2={mx} y2="160" stroke="#0f172a" strokeWidth="3"/><polygon points={`${mx},132 ${mx-6},122 ${mx+6},122`} fill="#0f172a"/><text x={mx} y="151" textAnchor="middle" fontSize="10" fontWeight="900" fill="#ffffff" stroke="#0f172a" strokeWidth="3" paintOrder="stroke">{`${fmt(s*100)} نانومتر`}</text><text x="160" y="170" textAnchor="middle" fontSize="12" fontWeight="900" fill="#6d28d9">{`طاقة الفوتون ${fmt(y)} إلكترون فولت`}</text></svg>); }
+      case 'phys_spectra': { const y=12/s; const mx=62+30*s; const cols=["#7c3aed","#2563eb","#059669","#eab308","#f97316","#dc2626"]; return (<svg viewBox="0 0 320 175" className={`${box} bg-slate-50`}><text x="160" y="18" textAnchor="middle" fontSize="12" fontWeight="900">منشور يفرق الضوء إلى طيف</text><line x1="24" y1="58" x2="104" y2="74" stroke="#334155" strokeWidth="5"/><text x="58" y="46" textAnchor="middle" fontSize="11" fontWeight="800">ضوء أبيض</text><polygon points="126,34 92,112 164,112" fill="#bae6fd" fillOpacity="0.7" stroke="#0284c7" strokeWidth="2"/><text x="128" y="92" textAnchor="middle" fontSize="11" fontWeight="800" fill="#075985">منشور</text>{cols.map((c,k)=>(<line key={c} x1="142" y1="82" x2="286" y2={42+(5-k)*13} stroke={c} strokeWidth="5" strokeOpacity="0.85"/>))}<rect x="42" y="140" width="236" height="14" fill="#0f172a"/>{cols.map((c,k)=>(<rect key={c} x={52+k*38} y="142" width="7" height="10" fill={c}/>))}<line x1={mx} y1="134" x2={mx} y2="160" stroke="#0f172a" strokeWidth="3"/><polygon points={`${mx},132 ${mx-6},122 ${mx+6},122`} fill="#0f172a"/><text x={mx} y="151" textAnchor="middle" fontSize="10" fontWeight="900" fill="#ffffff" stroke="#0f172a" strokeWidth="3" paintOrder="stroke">{`${fmt(s*100)} نانومتر`}</text><text x="160" y="170" textAnchor="middle" fontSize="12" fontWeight="900" fill="#6d28d9">{`طاقة الفوتون ${fmt(y)} إلكترون فولت`}</text></svg>); }
       case 'phys_semiconductors': { const y=Math.max(0,2*s-2); const n=Math.max(1,Math.round(y)); const glow=10+2*y; return (<svg viewBox="0 0 320 175" className={`${box} bg-emerald-50`}>
         <text x="160" y="18" textAnchor="middle" fontSize="12" fontWeight="900">دائرة مغلقة: شبه موصل وثنائي ومصباح</text>
         <path d="M55 45 L85 45 M165 45 L190 45 M218 45 L265 45 L265 72 M265 104 L265 130 L148 130 M132 130 L55 130 L55 45" fill="none" stroke="#334155" strokeWidth="3"/>
@@ -1862,7 +1862,7 @@ case 'phys_rotation_torque': { const ex=62+58*s; return (<svg viewBox="0 0 320 1
         {s>0?<polygon points={`${vx+8},${vy-5} ${vx-8},${vy-2} ${vx-1},${vy+9}`} fill="#059669"/>:null}
         {s>0?<><line x1={ox} y1={oy} x2={ox} y2={cz} stroke="#7c3aed" strokeWidth="4" strokeLinecap="round"/><polygon points={`${ox},${cz-10} ${ox-7},${cz+4} ${ox+7},${cz+4}`} fill="#7c3aed"/></>:<circle cx={ox} cy={oy} r="6" fill="#7c3aed"/>}
         <path d="M92 114 L104 120 L116 114" fill="none" stroke="#334155" strokeWidth="2"/>
-        <text x="138" y="154" fontSize="11" fontWeight="900" fill="#991b1b" style={L}>u = (2, 0, 0)</text>
+        <text x="140" y="138" fontSize="11" fontWeight="900" fill="#991b1b" stroke="#f5f3ff" strokeWidth="3.5" paintOrder="stroke" style={L}>u = (2, 0, 0)</text>
         <text x="150" y="106" fontSize="11" fontWeight="900" fill="#047857" style={L}>{`v = (0, ${fmt(s)}, 0)`}</text>
         <text x="104" y="62" fontSize="11" fontWeight="900" fill="#5b21b6" style={L}>{`u×v = (0, 0, ${fmt(2*s)})`}</text>
         <text x="160" y="170" textAnchor="middle" fontSize="11" fontWeight="900" stroke="#f5f3ff" strokeWidth="4" paintOrder="stroke">{s===0?'عند v = 0 يصفر الضرب الاتجاهي':`|u×v| = ${fmt(2*s)} وحدة، واتجاهه عمودي عليهما`}</text>
@@ -2033,12 +2033,12 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
   const nextLab = sectionIndex >= 0 ? sectionLabs[sectionIndex + 1] ?? null : null;
 
   return (
-    <section dir="rtl" className="mx-auto max-w-2xl space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+    <section dir="rtl" className="mx-auto max-w-2xl space-y-3 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
         >
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
           <span>رجوع</span>
@@ -2047,7 +2047,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
         <button
           type="button"
           onClick={resetAll}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>إعادة</span>
@@ -2070,7 +2070,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
         to={`/dashboard?lab=${encodeURIComponent(lab.id)}&track=${lab.section === 'QUANT' ? 'gat' : 'tahsili'}&stage=foundation`}
         state={{ fromInApp: true, returnTo: `/labs/${encodeURIComponent(lab.id)}`, returnLabel: 'العودة إلى المختبر' }}
         data-testid="surgical-capsule-link"
-        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
+        className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
       >
         الانتقال إلى كبسولة المهارة
       </Link>
@@ -2089,7 +2089,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
                 setPredPick(opt);
                 setStage('scene');
               }}
-              className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold transition ${
+              className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold transition ${
                 predPick === opt
                   ? opt === lab.predictionCorrect ? 'border-emerald-600 bg-emerald-100 text-emerald-950' : 'border-rose-500 bg-rose-100 text-rose-950'
                   : predPick !== null && opt === lab.predictionCorrect ? 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-300'
@@ -2115,7 +2115,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
           type="button"
           data-testid="surgical-review-scene"
           onClick={() => setReviewingScene((v) => !v)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
         >
           {reviewingScene ? 'إخفاء المشهد' : 'مراجعة المشهد'}
         </button>
@@ -2161,7 +2161,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
             <button
               type="button"
               onClick={() => { setCheckSnapshot(dyn); setCheckPick(null); setCheckCorrect(false); setStage('check'); }}
-              className="min-h-[42px] w-full rounded-xl bg-emerald-600 text-xs font-extrabold text-white hover:bg-emerald-700"
+              className="min-h-[44px] w-full rounded-xl bg-emerald-600 text-xs font-extrabold text-white hover:bg-emerald-700"
             >
               انتقل للتحقق
             </button>
@@ -2186,7 +2186,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
                   setCheckCorrect(ok);
                   if (ok) { setStage('rule'); }
                 }}
-                className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold ${
+                className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold ${
                   checkPick === opt
                     ? opt === checkCorrectDyn
                       ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
@@ -2221,7 +2221,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
             <button
               type="button"
               onClick={() => setStage('summary')}
-              className="min-h-[40px] rounded-xl bg-slate-900 text-xs font-extrabold text-white sm:col-span-2"
+              className="min-h-[44px] rounded-xl bg-slate-900 text-xs font-extrabold text-white sm:col-span-2"
             >
               عرض الملخص
             </button>
@@ -2240,7 +2240,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
               <button
                 type="button"
                 onClick={() => setStage('transfer')}
-                className="min-h-[40px] w-full rounded-xl bg-emerald-600 text-xs font-extrabold text-white"
+                className="min-h-[44px] w-full rounded-xl bg-emerald-600 text-xs font-extrabold text-white"
               >
                 الخطوة الأخيرة (6 من 6): سؤال الانتقال — به يكتمل المختبر ويُحفظ
               </button>
@@ -2266,7 +2266,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
                     markLabCompleted(lab.id); setPersistedCompleted(true); setStage('complete'); onComplete?.(lab.id);
                   }
                 }}
-                className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold ${
+                className={`min-h-[44px] rounded-xl border px-3 text-xs font-bold ${
                   transferPick === opt
                     ? opt === lab.transferCorrect
                       ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
@@ -2298,7 +2298,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
               to={`/labs/${encodeURIComponent(nextLab.id)}`}
               state={{ returnLabel: 'العودة إلى مركز المختبرات' }}
               data-testid="surgical-next-lab"
-              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white hover:bg-emerald-800"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white hover:bg-emerald-800"
             >
               <span>المختبر التالي: <MixedText text={nextLab.titleAr} /></span>
             </Link>
@@ -2306,7 +2306,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
             <Link
               to="/labs"
               data-testid="surgical-next-lab"
-              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white hover:bg-emerald-800"
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white hover:bg-emerald-800"
             >
               <span>العودة إلى مركز المختبرات</span>
             </Link>
