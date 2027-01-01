@@ -46,6 +46,10 @@ import { QuickTrickCard, SmartSolutionMediaBox } from '../../components/media/Sm
 import { GuaranteeTrackerCard } from '../../components/GuaranteeTrackerCard';
 import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
+import {
+  fetchMawhibaMistakes,
+  type MawhibaMistakeWithQuestion,
+} from '../../services/mawhiba.service';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
 import { MistakeReviewSession } from './MistakeReviewSession';
 import { ReportQuestionModal } from './ReportQuestionModal';
@@ -77,6 +81,94 @@ function getSrsStageBadge(stage: number): { label: string; variant: 'danger' | '
   if (stage === 2) return { label: 'المرحلة 2 (+7 أيام)', variant: 'info' };
   if (stage === 1) return { label: 'المرحلة 1 (+3 أيام)', variant: 'warning' };
   return { label: 'المرحلة 0 (+1 يوم)', variant: 'danger' };
+}
+
+
+function toArabicIndicDigitsNotebook(text: string): string {
+  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return text.replace(/[0-9]/g, (d) => map[Number(d)] ?? d);
+}
+
+/**
+ * Mawhiba mistakes live in their own table (text question ids, outside the
+ * main bank). This section is isolated: it renders regardless of the active
+ * exam and hides itself when there are no Mawhiba mistakes or the query
+ * fails, leaving the existing notebook untouched.
+ */
+function MawhibaMistakesSection({ userId }: { userId: string | null }) {
+  const navigate = useNavigate();
+  const mawhibaQuery = useQuery({
+    queryKey: ['mawhiba-student-mistakes', userId],
+    queryFn: () => fetchMawhibaMistakes(userId as string),
+    enabled: Boolean(userId),
+  });
+  const mistakes: MawhibaMistakeWithQuestion[] = mawhibaQuery.data ?? [];
+  if (!userId || mistakes.length === 0) return null;
+
+  return (
+    <section
+      data-testid="mawhiba-mistakes-section"
+      className="space-y-3 rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs sm:p-5"
+    >
+      <h2 className="text-base font-black text-slate-900">
+        أخطاء موهبة ({toArabicIndicDigitsNotebook(String(mistakes.length))})
+      </h2>
+      <div className="space-y-3">
+        {mistakes.map((m) => (
+          <article
+            key={m.id}
+            className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-600">
+              <span className="font-mono text-slate-500">{m.question_id}</span>
+              {m.level_id ? <span>المستوى {m.level_id}</span> : null}
+              {m.sub_skill ? <span>{m.sub_skill}</span> : null}
+              {m.batch_id ? <span>{m.batch_id}</span> : null}
+              <span>
+                المحاولات: {toArabicIndicDigitsNotebook(String(m.attempts))}
+              </span>
+            </div>
+            {m.stem ? (
+              <p className="text-sm font-black leading-relaxed text-slate-900">
+                {toArabicIndicDigitsNotebook(m.stem)}
+              </p>
+            ) : null}
+            <p className="text-xs font-bold text-slate-700">
+              إجابتك: {m.chosen_option ?? '—'}
+              {m.options && m.chosen_option
+                ? ` (${toArabicIndicDigitsNotebook(
+                    m.options[m.chosen_option as 'A' | 'B' | 'C' | 'D'] ?? ''
+                  )})`
+                : ''}{' '}
+              · الإجابة الصحيحة: {m.correct_option ?? '—'}
+              {m.options && m.correct_option
+                ? ` (${toArabicIndicDigitsNotebook(
+                    m.options[m.correct_option as 'A' | 'B' | 'C' | 'D'] ?? ''
+                  )})`
+                : ''}
+            </p>
+            {m.discovery_explanation ? (
+              <p className="text-xs font-semibold leading-relaxed text-slate-700">
+                <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
+                {toArabicIndicDigitsNotebook(m.discovery_explanation)}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  `/practice?track=mawhiba&level=${m.level_id ?? 'L1'}&mode=sprint`
+                )
+              }
+              className="inline-flex min-h-[40px] items-center rounded-xl bg-[#4F46E5] px-4 text-xs font-extrabold text-white hover:bg-indigo-700"
+            >
+              إعادة المحاولة في مسار موهبة
+            </button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function MistakeNotebookPage() {
@@ -372,6 +464,8 @@ export function MistakeNotebookPage() {
                 );
               })}
             </div>
+
+            <MawhibaMistakesSection userId={user?.id ?? null} />
 
             {activeTab === 'recovery' ? (
               <>
