@@ -26,13 +26,19 @@
           "label": "إذا تساوت القوتان فالمحصّلة صفر",
           "math": "ΣF = 0",
           "desc": "إما سكون، أو حركة بسرعة ثابتة في خط مستقيم",
-          "start": 24.84
+          "start": 25.62,
+          "labelStart": 25.62,
+          "mathStart": 27.61,
+          "descStart": 27.9
         },
         {
           "label": "الفخ: انعدام المحصّلة لا يعني انعدام الحركة",
           "math": "a = 0",
           "desc": "يعني انعدام التسارع، والجسم المتحرك يكمل بنفس السرعة",
-          "start": 36.06
+          "start": 36.45,
+          "labelStart": 36.45,
+          "mathStart": 43.84,
+          "descStart": 41.98
         }
       ]
     },
@@ -150,13 +156,13 @@
         "questionStart": 146.02,
         "questionTitle": "جسم ومحصّلة قوى عليه، ما تسارعه؟",
         "questionMath": "a = 30 / 6 = ?",
-        "answerStart": 156.54,
+        "answerStart": 156.22,
         "answerMath": "a = 30 / 6 = 5 m/s²",
-        "noteStart": 156.54,
+        "noteStart": 158.77,
         "noteText": "باتجاه القوة المحصّلة نفسها",
         "questionTitleFull": "جسم كتلته 6 kg ومحصّلة القوى عليه 30 N، ما تسارعه؟",
         "questionTitleFullStart": 151.26,
-        "questionMathStart": 153.97
+        "questionMathStart": 155.73
       }
     },
     {

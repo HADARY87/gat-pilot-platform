@@ -28,6 +28,9 @@ export interface StationData {
   visualMathStart?: number;
   items?: {
     start: number;
+    labelStart?: number;
+    mathStart?: number;
+    descStart?: number;
     badge?: string;
     label?: string;
     math?: string;
@@ -160,13 +163,13 @@ export const CleanCard: React.FC<{
   noScale?: boolean;
 }> = ({ children, t, start, fill = "#FFFFFF", border = "#0C4A6E", style, noScale }) => {
   const { fps } = useVideoConfig();
-  const isVisible = t + 0.35 >= start;
+  const isVisible = t >= start; // قاعدة دائمة: لا بطاقة قبل ثانية نطقها
   if (!isVisible) return null;
   const sc = isVisible
     ? spring({ frame: Math.round((t - start) * fps), fps, config: { damping: 16, stiffness: 150 } })
     : 0.92;
   const opacity = isVisible
-    ? interpolate(t, [start - 0.35, start - 0.1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    ? interpolate(t, [start, start + 0.25], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
     : 0;
 
   return (
@@ -223,7 +226,7 @@ export const LiveNarration: React.FC<{
         position: "relative",
       }}
     >
-      <div style={{ fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B", height: 150, flexShrink: 0, overflow: "hidden", display: "flex", flexWrap: "wrap", alignContent: "center", justifyContent: "center" }}>
+      <div dir="rtl" style={{ direction: "rtl", unicodeBidi: "isolate", fontSize, fontWeight: 800, lineHeight: 1.55, textAlign: "center", color: "#1E293B", height: 150, flexShrink: 0, overflow: "hidden", display: "flex", flexDirection: "row", flexWrap: "wrap", alignContent: "center", justifyContent: "center", columnGap: 10, rowGap: 4 }}>
         {(seg?.words || []).map((wd, i) => {
           const spoken = tt >= wd.start;
           const current = tt >= wd.start && tt < wd.end;
@@ -233,7 +236,7 @@ export const LiveNarration: React.FC<{
               key={i}
               style={{
                 display: "inline-block",
-                marginInlineEnd: 10,
+                unicodeBidi: "isolate",
                 opacity: spoken ? 1 : 0,
                 transform: `translateY(${spoken ? 0 : 10}px) scale(${pop})`,
                 color: current ? "#FFFFFF" : wd.key && spoken ? primary : "#1E293B",
@@ -273,7 +276,7 @@ export const MathBuild: React.FC<{ math: string; t: number; start: number; step?
         if (/^\s+$/.test(tok)) return <span key={i}>{" "}</span>;
         idx += 1;
         const at = start + idx * step;
-        const p = Math.max(0, Math.min(1, (t + 0.35 - at) / 0.12));
+        const p = Math.max(0, Math.min(1, (t - at) / 0.12)); // لا رمز قبل نطقه
         return (
           <span
             key={i}
@@ -323,7 +326,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
     extrapolateRight: "clamp",
   });
   const progress = interpolate(frame, [0, durationInFrames], [0, 100], { extrapolateRight: "clamp" });
-  const activeSummary = Array.isArray(props.summary) ? props.summary.filter((p) => t >= p.t) : [];
+  const activeSummary = Array.isArray(props.summary) ? props.summary.filter((p) => t >= p.t).filter((p, i, arr) => arr.findIndex((q) => q.text === p.text) === i) : []; // لا نقطة مكررة أبدا
 
   const visibleItems = (current.items || []).filter((item) => t >= item.start);
   const scenePanel = current.visualId ? (
@@ -490,13 +493,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                   textAlign: "center",
                 }}
               >
-                {item.label && <div style={{ fontSize: fitFont(item.label, 32, 24, 30), fontWeight: 900, color: theme.dark, marginBottom: 8 }}>{item.label}</div>}
-                {item.math && (
+                {item.label && t >= (item.labelStart ?? item.start) && <div style={{ fontSize: fitFont(item.label, 32, 24, 30), fontWeight: 900, color: theme.dark, marginBottom: 8 }}>{item.label}</div>}
+                {item.math && t >= (item.mathStart ?? item.start) && (
                   <div style={{ fontSize: fitFont(item.math, 56, 30, 16), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
-                    <MathBuild math={item.math} t={t} start={item.start} />
+                    <MathBuild math={item.math} t={t} start={item.mathStart ?? item.start} />
                   </div>
                 )}
-                {item.desc && <div style={{ fontSize: fitFont(item.desc, 28, 21, 45), fontWeight: 700, color: "#334155", marginTop: 8, lineHeight: 1.3 }}>{item.desc}</div>}
+                {item.desc && t >= (item.descStart ?? item.start) && <div style={{ fontSize: fitFont(item.desc, 28, 21, 45), fontWeight: 700, color: "#334155", marginTop: 8, lineHeight: 1.3 }}>{item.desc}</div>}
               </CleanCard>
             ))}
           </div>
@@ -625,7 +628,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "12px 40px 14px",
+          padding: "12px 48px 14px", boxSizing: "border-box",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
@@ -651,7 +654,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
               const isLatest = idx === count - 1;
               return (
                 <div
-                  key={pt.t}
+                  key={pt.text}
                   style={{
                     fontSize: dynamicFont,
                     lineHeight: 1.22,
@@ -663,10 +666,10 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: isLatest ? "4px 16px" : "1px 16px",
+                    padding: isLatest ? "4px 20px" : "1px 20px", marginInline: 6, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
-                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1 }}>●</span>
+                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 18, textAlign: "center" }}>●</span>
                   <span style={{ unicodeBidi: "isolate", minWidth: 0 }}>{pt.text}</span>
                 </div>
               );
