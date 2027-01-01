@@ -14,6 +14,22 @@ const PULLEY_MODES: readonly PulleyMode[] = [
   { id: 'quad', label: 'نظام ٤ بكرات', ropes: 4, wheels: 4 },
 ];
 
+type SequenceKind = 'arithmetic' | 'geometric' | 'growing_diff' | 'alternating';
+const SEQUENCE_KINDS: readonly { id: SequenceKind; label: string }[] = [
+  { id: 'arithmetic', label: 'متتالية حسابية' },
+  { id: 'geometric', label: 'متتالية هندسية' },
+  { id: 'growing_diff', label: 'متتالية فروق متزايدة' },
+  { id: 'alternating', label: 'نمط متناوب' },
+];
+
+type VennRegion = 'onlyA' | 'both' | 'onlyB' | 'outside';
+const VENN_REGIONS: readonly { id: VennRegion; label: string }[] = [
+  { id: 'onlyA', label: 'أ فقط' },
+  { id: 'both', label: 'التقاطع أ ∩ ب' },
+  { id: 'onlyB', label: 'ب فقط' },
+  { id: 'outside', label: 'خارج المجموعتين' },
+];
+
 export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
   const [driveDir, setDriveDir] = useState<'cw' | 'ccw'>('cw');
   const [teethA, setTeethA] = useState(12);
@@ -31,6 +47,19 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
   const [showOpposites, setShowOpposites] = useState<boolean>(true);
   const [rotationDeg, setRotationDeg] = useState<number>(0);
   const [mirrored, setMirrored] = useState<boolean>(false);
+
+  // Sequences & Patterns state
+  const [seqKind, setSeqKind] = useState<SequenceKind>('arithmetic');
+  const [seqStart, setSeqStart] = useState<number>(2);
+  const [seqStep, setSeqStep] = useState<number>(3);
+  const [showDiffs, setShowDiffs] = useState<boolean>(true);
+
+  // Venn Diagrams & Logic state
+  const [onlyA, setOnlyA] = useState<number>(6);
+  const [bothAB, setBothAB] = useState<number>(4);
+  const [onlyB, setOnlyB] = useState<number>(5);
+  const [outsideAB, setOutsideAB] = useState<number>(3);
+  const [activeVenn, setActiveVenn] = useState<VennRegion>('both');
 
   if (subSkill === 'gears_and_belts') {
     const ratio = Number((teethB / Math.max(1, teethA)).toFixed(2));
@@ -240,6 +269,283 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           <div>الأزواج المتقابلة: (١ مع ٦) • (٢ مع ٤) • (٣ مع ٥)</div>
           <div className="text-violet-800">
             الأوجه المتقابلة لا تلتقي أبداً عند الطيّ. التدوير يحافظ على ترتيب الشكل، أما الانعكاس المرآتي فيعكس اتجاهه.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (subSkill === 'sequences_and_patterns') {
+    const terms: number[] = [seqStart];
+    const jumps: string[] = [];
+    const ratio = Math.min(4, Math.max(2, seqStep));
+    for (let i = 1; i < 6; i++) {
+      const prev = terms[i - 1];
+      if (seqKind === 'arithmetic') {
+        terms.push(prev + seqStep);
+        jumps.push(`+${toAr(seqStep)}`);
+      } else if (seqKind === 'geometric') {
+        terms.push(prev * ratio);
+        jumps.push(`×${toAr(ratio)}`);
+      } else if (seqKind === 'growing_diff') {
+        const diff = seqStep + (i - 1);
+        terms.push(prev + diff);
+        jumps.push(`+${toAr(diff)}`);
+      } else {
+        const delta = i % 2 === 1 ? seqStep + 2 : -Math.max(1, seqStep - 1);
+        terms.push(prev + delta);
+        jumps.push(delta >= 0 ? `+${toAr(delta)}` : `−${toAr(Math.abs(delta))}`);
+      }
+    }
+    const visibleTerms = terms.slice(0, 5);
+    const nextTerm = terms[5];
+    const ruleText =
+      seqKind === 'arithmetic'
+        ? `نضيف مقداراً ثابتاً (${toAr(seqStep)}) في كل خطوة.`
+        : seqKind === 'geometric'
+          ? `نضرب في نسبة ثابتة (${toAr(ratio)}) في كل خطوة.`
+          : seqKind === 'growing_diff'
+            ? `الفروق بين الحدود تزيد بمقدار ١ في كل خطوة بدءاً من (${toAr(seqStep)}).`
+            : `النمط يتناوب بين الزيادة (+${toAr(seqStep + 2)}) والنقصان (−${toAr(Math.max(1, seqStep - 1))}).`;
+
+    return (
+      <div
+        data-testid="mawhiba-lab-sequences"
+        className="mt-3 space-y-2.5 rounded-2xl border border-amber-200 bg-white p-3.5 text-xs"
+      >
+        <div className="font-extrabold text-amber-900">مختبر المتتاليات والأنماط</div>
+        <div className="flex flex-wrap gap-1.5">
+          {SEQUENCE_KINDS.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              onClick={() => setSeqKind(k.id)}
+              className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                seqKind === k.id
+                  ? 'border-amber-600 bg-amber-600 text-white'
+                  : 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'
+              }`}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>الحد الأول ({toAr(seqStart)})</span>
+            <input
+              type="range"
+              min={1}
+              max={10}
+              value={seqStart}
+              onChange={(e) => setSeqStart(Number(e.target.value))}
+              className="w-full accent-amber-600"
+            />
+          </label>
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>
+              {seqKind === 'geometric' ? `النسبة (${toAr(ratio)})` : `الخطوة (${toAr(seqStep)})`}
+            </span>
+            <input
+              type="range"
+              min={seqKind === 'geometric' ? 2 : 1}
+              max={seqKind === 'geometric' ? 4 : 7}
+              value={seqKind === 'geometric' ? ratio : seqStep}
+              onChange={(e) => setSeqStep(Number(e.target.value))}
+              className="w-full accent-amber-600"
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowDiffs((v) => !v)}
+          className={`rounded-lg border px-3 py-1 font-bold ${
+            showDiffs
+              ? 'border-amber-600 bg-amber-100 text-amber-950'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
+          }`}
+        >
+          {showDiffs ? 'إخفاء الفروق بين الحدود' : 'كشف الفروق بين الحدود'}
+        </button>
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-amber-50/40 px-2 py-3">
+          <div className="flex items-center justify-center gap-1" dir="rtl">
+            {visibleTerms.map((val, idx) => (
+              <div key={idx} className="flex items-center gap-1">
+                <div className="flex min-w-[38px] flex-col items-center">
+                  <span className="text-[10px] font-bold text-slate-500">ح{toAr(idx + 1)}</span>
+                  <div className="flex h-9 min-w-[36px] items-center justify-center rounded-lg border border-amber-300 bg-white px-1.5 text-sm font-black text-slate-900">
+                    {toAr(val)}
+                  </div>
+                </div>
+                {idx < visibleTerms.length - 1 ? (
+                  <div className="flex flex-col items-center">
+                    {showDiffs ? (
+                      <span className="rounded bg-amber-200/80 px-1 text-[10px] font-extrabold text-amber-950">
+                        {jumps[idx]}
+                      </span>
+                    ) : null}
+                    <span className="text-sm font-black text-amber-600">←</span>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+            <div className="flex items-center gap-1">
+              <div className="flex flex-col items-center">
+                {showDiffs ? (
+                  <span className="rounded bg-emerald-200/90 px-1 text-[10px] font-extrabold text-emerald-950">
+                    {jumps[4]}
+                  </span>
+                ) : null}
+                <span className="text-sm font-black text-emerald-600">←</span>
+              </div>
+              <div className="flex min-w-[42px] flex-col items-center">
+                <span className="text-[10px] font-bold text-emerald-700">التالي</span>
+                <div className="flex h-9 min-w-[40px] items-center justify-center rounded-lg border-2 border-emerald-500 bg-emerald-50 px-1.5 text-sm font-black text-emerald-900">
+                  {toAr(nextTerm)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-1 rounded-lg bg-slate-50 px-2.5 py-2 font-bold text-slate-800">
+          <div>الحد التالي المتوقع: {toAr(nextTerm)}</div>
+          <div className="text-amber-900">قاعدة الاكتشاف: {ruleText}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (subSkill === 'math_logic_venn') {
+    const totalA = onlyA + bothAB;
+    const totalB = onlyB + bothAB;
+    const unionCount = onlyA + bothAB + onlyB;
+    const grandTotal = unionCount + outsideAB;
+    const activeLabel = VENN_REGIONS.find((r) => r.id === activeVenn)?.label ?? 'التقاطع أ ∩ ب';
+    const activeCount =
+      activeVenn === 'onlyA'
+        ? onlyA
+        : activeVenn === 'both'
+          ? bothAB
+          : activeVenn === 'onlyB'
+            ? onlyB
+            : outsideAB;
+
+    return (
+      <div
+        data-testid="mawhiba-lab-venn"
+        className="mt-3 space-y-2.5 rounded-2xl border border-emerald-200 bg-white p-3.5 text-xs"
+      >
+        <div className="font-extrabold text-emerald-900">مختبر أشكال فن والمنطق</div>
+        <div className="flex flex-wrap gap-1.5">
+          {VENN_REGIONS.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setActiveVenn(r.id)}
+              className={`rounded-lg border px-2.5 py-1 font-bold transition ${
+                activeVenn === r.id
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+        <svg viewBox="0 0 320 156" className="w-full rounded-xl border border-slate-200 bg-slate-50/70">
+          <rect
+            x="10"
+            y="8"
+            width="300"
+            height="140"
+            rx="12"
+            fill={activeVenn === 'outside' ? '#fef3c7' : '#f8fafc'}
+            stroke={activeVenn === 'outside' ? '#d97706' : '#94a3b8'}
+            strokeWidth={activeVenn === 'outside' ? 2.5 : 1.5}
+            className="cursor-pointer"
+            onClick={() => setActiveVenn('outside')}
+          />
+          <circle
+            cx="125"
+            cy="78"
+            r="52"
+            fill={activeVenn === 'onlyA' ? '#bfdbfe' : '#dbeafe'}
+            fillOpacity={activeVenn === 'onlyA' ? 0.9 : 0.65}
+            stroke="#2563eb"
+            strokeWidth={activeVenn === 'onlyA' ? 3 : 2}
+            className="cursor-pointer"
+            onClick={() => setActiveVenn('onlyA')}
+          />
+          <circle
+            cx="195"
+            cy="78"
+            r="52"
+            fill={activeVenn === 'onlyB' ? '#bbf7d0' : '#dcfce7'}
+            fillOpacity={activeVenn === 'onlyB' ? 0.9 : 0.65}
+            stroke="#059669"
+            strokeWidth={activeVenn === 'onlyB' ? 3 : 2}
+            className="cursor-pointer"
+            onClick={() => setActiveVenn('onlyB')}
+          />
+          <ellipse
+            cx="160"
+            cy="78"
+            rx="17"
+            ry="38"
+            fill={activeVenn === 'both' ? '#4f46e5' : '#818cf8'}
+            fillOpacity={activeVenn === 'both' ? 0.48 : 0.25}
+            className="cursor-pointer"
+            onClick={() => setActiveVenn('both')}
+          />
+          <text x="108" y="22" textAnchor="middle" fontSize="11" fontWeight="800" fill="#1d4ed8">
+            المجموعة أ
+          </text>
+          <text x="212" y="22" textAnchor="middle" fontSize="11" fontWeight="800" fill="#047857">
+            المجموعة ب
+          </text>
+          <text x="104" y="83" textAnchor="middle" fontSize="16" fontWeight="900" fill="#1e3a8a">
+            {toAr(onlyA)}
+          </text>
+          <text x="160" y="83" textAnchor="middle" fontSize="16" fontWeight="900" fill="#312e81">
+            {toAr(bothAB)}
+          </text>
+          <text x="216" y="83" textAnchor="middle" fontSize="16" fontWeight="900" fill="#064e3b">
+            {toAr(onlyB)}
+          </text>
+          <text x="278" y="136" textAnchor="middle" fontSize="11" fontWeight="800" fill="#92400e">
+            خارج: {toAr(outsideAB)}
+          </text>
+        </svg>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>أ فقط ({toAr(onlyA)})</span>
+            <input type="range" min={0} max={15} value={onlyA} onChange={(e) => setOnlyA(Number(e.target.value))} className="w-full accent-blue-600" />
+          </label>
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>التقاطع أ ∩ ب ({toAr(bothAB)})</span>
+            <input type="range" min={0} max={15} value={bothAB} onChange={(e) => setBothAB(Number(e.target.value))} className="w-full accent-[#4F46E5]" />
+          </label>
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>ب فقط ({toAr(onlyB)})</span>
+            <input type="range" min={0} max={15} value={onlyB} onChange={(e) => setOnlyB(Number(e.target.value))} className="w-full accent-emerald-600" />
+          </label>
+          <label className="space-y-1 font-bold text-slate-700">
+            <span>خارج المجموعتين ({toAr(outsideAB)})</span>
+            <input type="range" min={0} max={15} value={outsideAB} onChange={(e) => setOutsideAB(Number(e.target.value))} className="w-full accent-amber-600" />
+          </label>
+        </div>
+        <div className="space-y-1 rounded-lg bg-slate-50 px-2.5 py-2 font-bold text-slate-800">
+          <div>
+            المنطقة المحددة: <span className="text-emerald-800">{activeLabel}</span> ({toAr(activeCount)})
+          </div>
+          <div>
+            إجمالي أ: {toAr(totalA)} | إجمالي ب: {toAr(totalB)} | العدد الكلي: {toAr(grandTotal)}
+          </div>
+          <div>
+            الاتحاد (أ أو ب) = {toAr(totalA)} + {toAr(totalB)} − {toAr(bothAB)} = {toAr(unionCount)}
+          </div>
+          <div className="rounded bg-amber-100 px-2 py-1 text-amber-950">
+            تنبيه: نطرح التقاطع ({toAr(bothAB)}) مرة واحدة حتى لا نعدّ العناصر المشتركة مرتين.
           </div>
         </div>
       </div>
