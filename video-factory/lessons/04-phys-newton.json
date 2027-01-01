@@ -148,12 +148,15 @@
       "visualId": "newton-cart",
       "quiz": {
         "questionStart": 146.02,
-        "questionTitle": "جسم كتلته 6 kg ومحصّلة القوى عليه 30 N، ما تسارعه؟",
+        "questionTitle": "جسم ومحصّلة قوى عليه، ما تسارعه؟",
         "questionMath": "a = 30 / 6 = ?",
         "answerStart": 156.54,
         "answerMath": "a = 30 / 6 = 5 m/s²",
         "noteStart": 156.54,
-        "noteText": "باتجاه القوة المحصّلة نفسها"
+        "noteText": "باتجاه القوة المحصّلة نفسها",
+        "questionTitleFull": "جسم كتلته 6 kg ومحصّلة القوى عليه 30 N، ما تسارعه؟",
+        "questionTitleFullStart": 151.26,
+        "questionMathStart": 153.97
       }
     },
     {

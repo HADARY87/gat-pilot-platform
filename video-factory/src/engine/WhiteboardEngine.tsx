@@ -41,7 +41,10 @@ export interface StationData {
   quiz?: {
     questionStart: number;
     questionTitle: string;
+    questionTitleFull?: string;
+    questionTitleFullStart?: number;
     questionMath: string;
+    questionMathStart?: number;
     answerStart: number;
     answerMath: string;
     noteStart?: number;
@@ -154,7 +157,8 @@ export const CleanCard: React.FC<{
   fill?: string;
   border?: string;
   style?: React.CSSProperties;
-}> = ({ children, t, start, fill = "#FFFFFF", border = "#0C4A6E", style }) => {
+  noScale?: boolean;
+}> = ({ children, t, start, fill = "#FFFFFF", border = "#0C4A6E", style, noScale }) => {
   const { fps } = useVideoConfig();
   const isVisible = t + 0.35 >= start;
   if (!isVisible) return null;
@@ -172,7 +176,7 @@ export const CleanCard: React.FC<{
         border: `3.5px solid ${border}`,
         borderRadius: 22, boxSizing: "border-box", overflow: "hidden", maxWidth: "100%", minHeight: 0, wordBreak: "break-word",
         boxShadow: "0 8px 20px rgba(15,23,42,0.07)",
-        transform: `scale(${Math.max(0.88, sc)})`,
+        transform: noScale ? "none" : `scale(${Math.max(0.88, sc)})`,
         opacity,
         ...style,
       }}
@@ -196,7 +200,7 @@ export const LiveNarration: React.FC<{
   const tt = t + 0.35;
   const seg = narration.find((n) => tt >= n.start && tt < n.end) || narration[narration.length - 1];
   if (!seg || t < seg.start) return null;
-  const fontSize = seg.words.length > 22 ? 31 : seg.words.length > 15 ? 35 : 39;
+  const fontSize = 32; // خط ثابت الحجم متناسب مع المشهد، لا يكبر ولا يصغر
   return (
     <div
       style={{
@@ -219,7 +223,7 @@ export const LiveNarration: React.FC<{
         {seg.words.map((wd, i) => {
           const spoken = tt >= wd.start;
           const current = tt >= wd.start && tt < wd.end;
-          const pop = current ? 1.14 : 1;
+          const pop = 1; // لا تكبير للكلمة حتى لا يتغير حجم الشرح
           return (
             <span
               key={i}
@@ -319,8 +323,8 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
   const visibleItems = (current.items || []).filter((item) => t >= item.start);
   const scenePanel = current.visualId ? (
-    <CleanCard t={t} start={current.start} fill="#F0F9FF" border={theme.primary}
-      style={{ flex: 1.45, padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0 }}>
+    <CleanCard t={t} start={current.start} fill="#F0F9FF" border={theme.primary} noScale
+      style={{ height: 540, flexShrink: 0, width: "100%", padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0 }}>
       <VisualSceneRenderer visualId={current.visualId} stationStart={current.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={stationIdx} />
     </CleanCard>
   ) : null;
@@ -550,10 +554,12 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
             {scenePanel}
             <CleanCard t={t} start={current.quiz.questionStart} fill="#FFFBEB" border="#D97706"
               style={{ padding: "24px 30px", textAlign: "center" }}>
-              <div style={{ fontSize: 36, fontWeight: 900, color: "#92400E", marginBottom: 12 }}>{current.quiz.questionTitle}</div>
-              <div style={{ fontSize: fitFont(current.quiz.questionMath, 60, 34, 14), fontWeight: 900, lineHeight: 1.25 }}>
-                <MathBuild math={current.quiz.questionMath} t={t} start={current.quiz.questionStart} />
-              </div>
+              <div style={{ fontSize: 36, fontWeight: 900, color: "#92400E", marginBottom: 12 }}>{current.quiz.questionTitleFull && t >= (current.quiz.questionTitleFullStart ?? Infinity) ? current.quiz.questionTitleFull : current.quiz.questionTitle}</div>
+              {t >= (current.quiz.questionMathStart ?? current.quiz.questionStart) && (
+                <div style={{ fontSize: fitFont(current.quiz.questionMath, 60, 34, 14), fontWeight: 900, lineHeight: 1.25 }}>
+                  <MathBuild math={current.quiz.questionMath} t={t} start={current.quiz.questionMathStart ?? current.quiz.questionStart} />
+                </div>
+              )}
             </CleanCard>
             {t >= current.quiz.answerStart && (
               <CleanCard t={t} start={current.quiz.answerStart} fill={theme.lightBg} border={theme.primary}

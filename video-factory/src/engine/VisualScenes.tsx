@@ -145,7 +145,11 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     const idx = stationIndex ?? 0;
     const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
     const grow = (from: number, dur = 1.2) => clamp01((T - from) / dur);
-    const chip = (x: number, y: number, label: string, fill: string, stroke: string, from: number, w = 190) => {
+    const chip = (rawX: number, rawY: number, label: string, fill: string, stroke: string, from: number, w = 190) => {
+      // قاعدة عامة: لا تسمية تخرج عن حدود المشهد، بهامش أمان 36 من كل حافة
+      const SAFE = 36;
+      const x = Math.max(SAFE + w / 2, Math.min(1008 - SAFE - w / 2, rawX));
+      const y = Math.max(SAFE + 34, Math.min(620 - SAFE - 34, rawY));
       const p = grow(from, 0.5);
       if (p <= 0) return null;
       return (
@@ -271,7 +275,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       const panX = 0;
       const panY = 0;
       return (
-        <svg direction="ltr" viewBox="0 0 1008 620" preserveAspectRatio="xMidYMid slice" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+        <svg direction="ltr" viewBox="0 0 1008 620" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
           {sky}
           <g transform={`translate(${504 + panX} ${310 + panY}) scale(${zoom}) translate(-504 -310)`}>{children}</g>
         </svg>
@@ -286,8 +290,8 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {cart(cx, 392)}
           {arrow(cx - 330, 372, cx - 168, 372, "#16A34A", 0)}
           {arrow(cx + 330, 372, cx + 168, 372, "#DC2626", 0.68)}
-          {chip(cx - 262, 300, "دفع", "#F0FDF4", "#15803D", 0.45, 150)}
-          {chip(cx + 262, 300, "دفع عكسي", "#FEF2F2", "#B91C1C", 1.34, 210)}
+          {chip(cx - 238, 300, "دفع", "#F0FDF4", "#15803D", 0.45, 150)}
+          {chip(cx + 238, 300, "دفع عكسي", "#FEF2F2", "#B91C1C", 1.34, 210)}
           {arrow(cx - 120, 196, cx + 150, 196, "#0284C7", 7.19, 18)}
           {chip(cx + 8, 128, "المحصّلة", "#E0F2FE", "#0369A1", 7.73, 220)}
         </g>
@@ -339,8 +343,8 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           <circle cx={504} cy={70} r={13} fill={dark} />
           <rect x={354} y={by - 86} width={300} height={172} rx={22} fill="#FEF3C7" stroke="#B45309" strokeWidth={7} />
           <text x={504} y={by + 16} textAnchor="middle" fontSize={46} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">m</text>
-          {chip(172, 320, "m = 10 kg", "#FFFFFF", "#0369A1", 69.88, 230)}
-          {chip(822, 320, "a = 2 m/s²", "#FFFBEB", "#B45309", 72.3, 250)}
+          {chip(196, 320, "m = 10 kg", "#FFFFFF", "#0369A1", 69.88, 230)}
+          {chip(800, 320, "a = 2 m/s²", "#FFFBEB", "#B45309", 72.3, 250)}
           {arrow(668, by - 40, 668, 448, "#DC2626", 78.52, 16)}
           {chip(668, 492, "W = 98 N", "#FEF2F2", "#B91C1C", 78.52, 240)}
           {arrow(330, by + 60, 330, by - 130, "#0284C7", 87.09, 16)}
@@ -383,8 +387,8 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {chip(300, 250, "الفعل", "#F0FDF4", "#15803D", 126.32, 180)}
           {chip(708, 250, "رد الفعل", "#FEF2F2", "#B91C1C", 128.11, 220)}
           {chip(504, 140, "جسمان مختلفان", "#E0F2FE", "#0369A1", 129.47, 330)}
-          {chip(300, 150, "الكتلة kg", "#FFFFFF", "#0369A1", 138.69, 240)}
-          {chip(708, 150, "الوزن N", "#FFFBEB", "#B45309", 141.8, 220)}
+          {chip(206, 150, "الكتلة kg", "#FFFFFF", "#0369A1", 138.69, 240)}
+          {chip(802, 150, "الوزن N", "#FFFBEB", "#B45309", 141.8, 220)}
         </g>
       );
     }
@@ -394,9 +398,9 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         <g>
           {ground()}
           {cart(430, 392, "#E0F2FE", "m")}
-          {chip(430, 262, "m = 6 kg", "#FFFFFF", "#0369A1", 146.02, 240)}
-          {arrow(598, 372, 842, 372, "#16A34A", 147.23, 18)}
-          {chip(730, 300, "30 N", "#F0FDF4", "#15803D", 147.23, 170)}
+          {chip(430, 262, "m = 6 kg", "#FFFFFF", "#0369A1", 148.72, 240)}
+          {arrow(598, 372, 842, 372, "#16A34A", 151.26, 18)}
+          {chip(730, 300, "30 N", "#F0FDF4", "#15803D", 151.26, 170)}
           {T < 156.8 ? (
             <g transform={`translate(504 150) scale(${pulse})`}>
               <circle cx={0} cy={0} r={62} fill="#FFFBEB" stroke="#D97706" strokeWidth={7} />
