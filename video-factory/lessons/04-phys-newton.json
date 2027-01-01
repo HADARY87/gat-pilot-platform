@@ -7,17 +7,17 @@
   "audioFile": "audio/04-phys-newton.mp3",
   "stations": [
     {
-      "start": 0,
+      "start": 0.0,
       "title": "المحصّلة وقانون نيوتن الثاني",
       "type": "visual",
       "visualId": "newton-cart",
       "visualMath": "F_net = m · a",
-      "visualMathStart": 7.04,
+      "visualMathStart": 7.19,
       "visualCaption": "التسارع دائماً باتجاه القوة المحصّلة نفسها",
-      "visualCaptionStart": 13.23
+      "visualCaptionStart": 13.26
     },
     {
-      "start": 25.9,
+      "start": 24.84,
       "title": "قانون نيوتن الأول",
       "type": "cards",
       "visualId": "newton-cart",
@@ -26,34 +26,34 @@
           "label": "إذا تساوت القوتان فالمحصّلة صفر",
           "math": "ΣF = 0",
           "desc": "إما سكون، أو حركة بسرعة ثابتة في خط مستقيم",
-          "start": 25.9
+          "start": 24.84
         },
         {
           "label": "الفخ: انعدام المحصّلة لا يعني انعدام الحركة",
           "math": "a = 0",
           "desc": "يعني انعدام التسارع، والجسم المتحرك يكمل بنفس السرعة",
-          "start": 38.18
+          "start": 36.06
         }
       ]
     },
     {
-      "start": 51.66,
+      "start": 50.16,
       "title": "مثال أفقي: عربة مع احتكاك",
       "type": "worked_example",
       "visualId": "newton-cart",
       "workedSteps": [
         {
-          "start": 51.66,
+          "start": 50.16,
           "label": "المعطيات: كتلة وسحب واحتكاك",
           "math": "m = 4 kg"
         },
         {
-          "start": 63,
+          "start": 61.04,
           "label": "المحصّلة: نطرح الاحتكاك من السحب",
           "math": "F_net = 20 − 4 = 16 N"
         },
         {
-          "start": 67,
+          "start": 65.13,
           "label": "التسارع باتجاه المحصّلة",
           "math": "a = 16 / 4 = 4 m/s²",
           "highlight": true
@@ -61,28 +61,28 @@
       ]
     },
     {
-      "start": 71.59,
+      "start": 69.88,
       "title": "مثال عمودي: رفع صندوق بحبل",
       "type": "worked_example",
       "visualId": "newton-cart",
       "workedSteps": [
         {
-          "start": 71.59,
+          "start": 69.88,
           "label": "المعطيات: صندوق يتسارع لأعلى",
           "math": "m = 10 kg , a = 2 m/s²"
         },
         {
-          "start": 80.45,
+          "start": 78.52,
           "label": "الوزن إلى أسفل",
           "math": "W = 10 × 9.8 = 98 N"
         },
         {
-          "start": 88.43,
+          "start": 87.09,
           "label": "المحصّلة إلى أعلى",
           "math": "F_net = 10 × 2 = 20 N"
         },
         {
-          "start": 96.34,
+          "start": 94.37,
           "label": "الشد أكبر من الوزن",
           "math": "T = 98 + 20 = 118 N",
           "highlight": true
@@ -90,7 +90,7 @@
       ]
     },
     {
-      "start": 105.54,
+      "start": 103.22,
       "title": "خطوات الحل المرتبة",
       "type": "steps",
       "visualId": "newton-cart",
@@ -99,30 +99,30 @@
           "label": "مخطط الجسم الحر",
           "badge": "1",
           "desc": "ارسم أسهم كل القوى المؤثرة على الجسم",
-          "start": 105.54
+          "start": 103.22
         },
         {
           "label": "الاتجاه الموجب",
           "badge": "2",
           "desc": "اختر اتجاهاً موجباً والتزم به حتى النهاية",
-          "start": 111.28
+          "start": 109.21
         },
         {
           "label": "اجمع القوى بإشاراتها",
           "badge": "3",
           "desc": "حتى تحصل على المحصّلة",
-          "start": 115.45
+          "start": 113.79
         },
         {
           "label": "طبّق القانون وتحقق",
           "badge": "4",
           "desc": "المحصّلة تساوي الكتلة في التسارع، وتحقق من الوحدات والاتجاه",
-          "start": 119.55
+          "start": 118.2
         }
       ]
     },
     {
-      "start": 128.19,
+      "start": 126.32,
       "title": "القانون الثالث والفخاخ",
       "type": "traps",
       "visualId": "newton-cart",
@@ -131,50 +131,50 @@
           "label": "الفعل ورد الفعل لا يلغيان بعضهما",
           "wrongMath": "F_AB + F_BA = 0",
           "correctText": "متساويتان ومتعاكستان، لكنهما على جسمين مختلفين",
-          "start": 128.19
+          "start": 126.32
         },
         {
           "label": "الخلط بين الكتلة والوزن",
           "wrongMath": "m (kg) ≠ W (N)",
           "correctText": "الكتلة بالكيلوجرام ثابتة، والوزن قوة بالنيوتن تتغير بالجاذبية",
-          "start": 135.85
+          "start": 134.88
         }
       ]
     },
     {
-      "start": 144.97,
+      "start": 146.02,
       "title": "اختبر نفسك",
       "type": "quiz",
       "visualId": "newton-cart",
       "quiz": {
-        "questionStart": 144.97,
+        "questionStart": 146.02,
         "questionTitle": "جسم كتلته 6 kg ومحصّلة القوى عليه 30 N، ما تسارعه؟",
         "questionMath": "a = 30 / 6 = ?",
-        "answerStart": 156.8,
+        "answerStart": 156.54,
         "answerMath": "a = 30 / 6 = 5 m/s²",
-        "noteStart": 156.8,
+        "noteStart": 156.54,
         "noteText": "باتجاه القوة المحصّلة نفسها"
       }
     },
     {
-      "start": 161.18,
+      "start": 160.59,
       "title": "الخلاصة الذهبية",
       "type": "takeaway",
       "visualId": "newton-cart",
       "takeaway": {
-        "heroStart": 161.18,
+        "heroStart": 160.59,
         "heroTitle": "ارسم الأسهم أولاً، واجمع باتجاهاتها، ثم احسب",
         "pillars": [
           {
-            "start": 161.18,
+            "start": 160.59,
             "text": "الأسهم"
           },
           {
-            "start": 162.4,
+            "start": 162.14,
             "text": "الإشارات"
           },
           {
-            "start": 163.6,
+            "start": 163.42,
             "text": "الحساب"
           }
         ]
@@ -183,1976 +183,1976 @@
   ],
   "summary": [
     {
-      "t": 7.04,
+      "t": 7.19,
       "text": "العربة تسأل عن المحصّلة لا عن كل قوة وحدها"
     },
     {
-      "t": 13.23,
+      "t": 13.26,
       "text": "المحصّلة تساوي الكتلة في التسارع"
     },
     {
-      "t": 38.18,
+      "t": 36.06,
       "text": "انعدام المحصّلة: سكون أو سرعة ثابتة"
     },
     {
-      "t": 71.59,
+      "t": 69.88,
       "text": "في الأفقي نطرح الاحتكاك من السحب"
     },
     {
-      "t": 105.54,
+      "t": 103.22,
       "text": "في العمودي الشد أكبر من الوزن عند التسارع لأعلى"
     },
     {
-      "t": 144.97,
+      "t": 146.02,
       "text": "الفعل ورد الفعل على جسمين مختلفين"
     }
   ],
   "narration": [
     {
       "start": 0.0,
-      "end": 2.49,
+      "end": 2.77,
       "words": [
         {
           "w": "ادفع",
           "start": 0.0,
-          "end": 0.35,
+          "end": 0.39,
           "key": false
         },
         {
           "w": "عربة",
-          "start": 0.35,
-          "end": 0.69,
+          "start": 0.39,
+          "end": 0.78,
           "key": false
         },
         {
           "w": "بقوة",
-          "start": 0.69,
-          "end": 1.04,
+          "start": 0.78,
+          "end": 1.17,
           "key": false
         },
         {
           "w": "وصديقك",
-          "start": 1.04,
-          "end": 1.8,
+          "start": 1.17,
+          "end": 1.99,
           "key": false
         },
         {
           "w": "يدفع",
-          "start": 1.8,
-          "end": 2.14,
+          "start": 1.99,
+          "end": 2.38,
           "key": false
         },
         {
           "w": "عكسك",
-          "start": 2.14,
-          "end": 2.49,
+          "start": 2.38,
+          "end": 2.77,
           "key": false
         }
       ]
     },
     {
-      "start": 2.49,
-      "end": 7.04,
+      "start": 2.77,
+      "end": 7.19,
       "words": [
         {
           "w": "العربة",
-          "start": 2.49,
-          "end": 3.1,
+          "start": 2.77,
+          "end": 3.89,
           "key": false
         },
         {
           "w": "ما",
-          "start": 3.1,
-          "end": 3.83,
+          "start": 3.89,
+          "end": 4.08,
           "key": false
         },
         {
           "w": "تسأل",
-          "start": 3.83,
-          "end": 4.24,
+          "start": 4.08,
+          "end": 4.48,
           "key": false
         },
         {
           "w": "عن",
-          "start": 4.24,
-          "end": 4.44,
+          "start": 4.48,
+          "end": 4.67,
           "key": false
         },
         {
           "w": "كل",
-          "start": 4.44,
-          "end": 4.64,
+          "start": 4.67,
+          "end": 4.87,
           "key": false
         },
         {
           "w": "قوة",
-          "start": 4.64,
-          "end": 4.95,
+          "start": 4.87,
+          "end": 5.16,
           "key": false
         },
         {
           "w": "وحدها",
-          "start": 4.95,
-          "end": 5.45,
+          "start": 5.16,
+          "end": 5.65,
           "key": false
         },
         {
           "w": "تسأل",
-          "start": 5.45,
-          "end": 5.86,
+          "start": 5.65,
+          "end": 6.31,
           "key": false
         },
         {
           "w": "عن",
-          "start": 5.86,
-          "end": 6.33,
+          "start": 6.31,
+          "end": 6.5,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 6.33,
-          "end": 7.04,
+          "start": 6.5,
+          "end": 7.19,
           "key": true
         }
       ]
     },
     {
-      "start": 7.04,
-      "end": 13.23,
+      "start": 7.19,
+      "end": 13.26,
       "words": [
         {
           "w": "قانون",
-          "start": 7.04,
-          "end": 7.54,
+          "start": 7.19,
+          "end": 7.67,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 7.54,
-          "end": 8.69,
+          "start": 7.67,
+          "end": 8.81,
           "key": true
         },
         {
           "w": "الثاني",
-          "start": 8.69,
-          "end": 9.29,
+          "start": 8.81,
+          "end": 9.4,
           "key": false
         },
         {
           "w": "محصلة",
-          "start": 9.29,
-          "end": 10.02,
+          "start": 9.4,
+          "end": 10.11,
           "key": false
         },
         {
           "w": "القوى",
-          "start": 10.02,
-          "end": 10.52,
+          "start": 10.11,
+          "end": 10.6,
           "key": false
         },
         {
           "w": "تساوي",
-          "start": 10.52,
-          "end": 11.02,
+          "start": 10.6,
+          "end": 11.08,
           "key": false
         },
         {
           "w": "الكتلة",
-          "start": 11.02,
-          "end": 11.62,
+          "start": 11.08,
+          "end": 11.67,
           "key": true
         },
         {
           "w": "في",
-          "start": 11.62,
-          "end": 11.82,
+          "start": 11.67,
+          "end": 11.86,
           "key": false
         },
         {
           "w": "التسارع",
-          "start": 11.82,
-          "end": 13.23,
+          "start": 11.86,
+          "end": 13.26,
           "key": true
         }
       ]
     },
     {
-      "start": 13.23,
-      "end": 25.9,
+      "start": 13.26,
+      "end": 24.84,
       "words": [
         {
           "w": "فإذا",
-          "start": 13.23,
-          "end": 13.67,
+          "start": 13.26,
+          "end": 13.65,
           "key": false
         },
         {
           "w": "عرفت",
-          "start": 13.67,
-          "end": 14.1,
+          "start": 13.65,
+          "end": 14.04,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 14.1,
-          "end": 14.86,
+          "start": 14.04,
+          "end": 14.72,
           "key": true
         },
         {
           "w": "والكتلة",
-          "start": 14.86,
-          "end": 16.11,
+          "start": 14.72,
+          "end": 15.89,
           "key": true
         },
         {
           "w": "عرفت",
-          "start": 16.11,
-          "end": 16.54,
+          "start": 15.89,
+          "end": 16.28,
           "key": false
         },
         {
           "w": "التسارع",
-          "start": 16.54,
-          "end": 17.79,
+          "start": 16.28,
+          "end": 16.96,
           "key": true
         },
         {
           "w": "واتجاهه",
-          "start": 17.79,
-          "end": 18.55,
+          "start": 16.96,
+          "end": 18.12,
           "key": false
         },
         {
           "w": "فهو",
-          "start": 18.55,
-          "end": 18.88,
+          "start": 18.12,
+          "end": 18.42,
           "key": false
         },
         {
           "w": "في",
-          "start": 18.88,
-          "end": 19.09,
+          "start": 18.42,
+          "end": 18.61,
           "key": false
         },
         {
           "w": "كل",
-          "start": 19.09,
-          "end": 19.31,
+          "start": 18.61,
+          "end": 18.81,
           "key": false
         },
         {
           "w": "حال",
-          "start": 19.31,
-          "end": 19.64,
+          "start": 18.81,
+          "end": 19.1,
           "key": false
         },
         {
           "w": "باتجاه",
-          "start": 19.64,
-          "end": 20.29,
+          "start": 19.1,
+          "end": 19.69,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 20.29,
-          "end": 21.55,
+          "start": 19.69,
+          "end": 20.37,
           "key": true
         },
         {
           "w": "نفسها",
-          "start": 21.55,
-          "end": 22.1,
+          "start": 20.37,
+          "end": 21.36,
           "key": false
         },
         {
           "w": "مو",
-          "start": 22.1,
-          "end": 22.31,
+          "start": 21.36,
+          "end": 21.55,
           "key": false
         },
         {
           "w": "باتجاه",
-          "start": 22.31,
-          "end": 22.97,
+          "start": 21.55,
+          "end": 22.14,
           "key": false
         },
         {
           "w": "أكبر",
-          "start": 22.97,
-          "end": 23.4,
+          "start": 22.14,
+          "end": 22.53,
           "key": false
         },
         {
           "w": "قوة",
-          "start": 23.4,
-          "end": 24.48,
+          "start": 22.53,
+          "end": 22.82,
           "key": false
         },
         {
           "w": "وحدها",
-          "start": 24.48,
-          "end": 25.03,
+          "start": 22.82,
+          "end": 23.31,
           "key": false
         },
         {
           "w": "بالضرورة",
-          "start": 25.03,
-          "end": 25.9,
+          "start": 23.31,
+          "end": 24.84,
           "key": false
         }
       ]
     },
     {
-      "start": 25.9,
-      "end": 38.18,
+      "start": 24.84,
+      "end": 36.06,
       "words": [
         {
           "w": "إذا",
-          "start": 25.9,
-          "end": 26.21,
+          "start": 24.84,
+          "end": 25.14,
           "key": false
         },
         {
           "w": "تساوت",
-          "start": 26.21,
-          "end": 27.34,
+          "start": 25.14,
+          "end": 25.62,
           "key": false
         },
         {
           "w": "القوتان",
-          "start": 27.34,
-          "end": 28.06,
+          "start": 25.62,
+          "end": 26.31,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 28.06,
-          "end": 28.78,
+          "start": 26.31,
+          "end": 27.61,
           "key": true
         },
         {
           "w": "صفر",
-          "start": 28.78,
-          "end": 29.08,
+          "start": 27.61,
+          "end": 27.9,
           "key": false
         },
         {
           "w": "فإما",
-          "start": 29.08,
-          "end": 29.49,
+          "start": 27.9,
+          "end": 28.29,
           "key": false
         },
         {
           "w": "أن",
-          "start": 29.49,
-          "end": 30.1,
+          "start": 28.29,
+          "end": 28.49,
           "key": false
         },
         {
           "w": "يبقى",
-          "start": 30.1,
-          "end": 30.51,
+          "start": 28.49,
+          "end": 28.88,
           "key": false
         },
         {
           "w": "الجسم",
-          "start": 30.51,
-          "end": 31.02,
+          "start": 28.88,
+          "end": 29.37,
           "key": false
         },
         {
           "w": "على",
-          "start": 31.02,
-          "end": 31.33,
+          "start": 29.37,
+          "end": 30.06,
           "key": false
         },
         {
           "w": "سكونه",
-          "start": 31.33,
-          "end": 31.85,
+          "start": 30.06,
+          "end": 30.55,
           "key": false
         },
         {
           "w": "أو",
-          "start": 31.85,
-          "end": 32.05,
+          "start": 30.55,
+          "end": 30.74,
           "key": false
         },
         {
           "w": "يتحرك",
-          "start": 32.05,
-          "end": 32.56,
+          "start": 30.74,
+          "end": 31.23,
           "key": false
         },
         {
           "w": "بسرعة",
-          "start": 32.56,
-          "end": 33.08,
+          "start": 31.23,
+          "end": 31.72,
           "key": false
         },
         {
           "w": "ثابتة",
-          "start": 33.08,
-          "end": 34.0,
+          "start": 31.72,
+          "end": 32.21,
           "key": false
         },
         {
           "w": "في",
-          "start": 34.0,
-          "end": 34.21,
+          "start": 32.21,
+          "end": 32.4,
           "key": false
         },
         {
           "w": "خط",
-          "start": 34.21,
-          "end": 34.41,
+          "start": 32.4,
+          "end": 32.6,
           "key": false
         },
         {
           "w": "مستقيم",
-          "start": 34.41,
-          "end": 35.03,
+          "start": 32.6,
+          "end": 33.6,
           "key": false
         },
         {
           "w": "وهذا",
-          "start": 35.03,
-          "end": 36.04,
+          "start": 33.6,
+          "end": 33.99,
           "key": false
         },
         {
           "w": "قانون",
-          "start": 36.04,
-          "end": 37.15,
+          "start": 33.99,
+          "end": 34.48,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 37.15,
-          "end": 37.67,
+          "start": 34.48,
+          "end": 34.97,
           "key": true
         },
         {
           "w": "الأول",
-          "start": 37.67,
-          "end": 38.18,
+          "start": 34.97,
+          "end": 36.06,
           "key": false
         }
       ]
     },
     {
-      "start": 38.18,
-      "end": 51.66,
+      "start": 36.06,
+      "end": 50.33,
       "words": [
         {
           "w": "الفخ",
-          "start": 38.18,
-          "end": 38.56,
+          "start": 36.06,
+          "end": 36.45,
           "key": false
         },
         {
           "w": "الأول",
-          "start": 38.56,
-          "end": 39.04,
+          "start": 36.45,
+          "end": 37.53,
           "key": false
         },
         {
           "w": "تظن",
-          "start": 39.04,
-          "end": 39.33,
+          "start": 37.53,
+          "end": 37.83,
           "key": false
         },
         {
           "w": "انعدام",
-          "start": 39.33,
-          "end": 39.9,
+          "start": 37.83,
+          "end": 38.41,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 39.9,
-          "end": 40.57,
+          "start": 38.41,
+          "end": 39.1,
           "key": true
         },
         {
           "w": "يعني",
-          "start": 40.57,
-          "end": 40.95,
+          "start": 39.1,
+          "end": 39.49,
           "key": false
         },
         {
           "w": "انعدام",
-          "start": 40.95,
-          "end": 42.17,
+          "start": 39.49,
+          "end": 40.07,
           "key": false
         },
         {
           "w": "الحركة",
-          "start": 42.17,
-          "end": 42.74,
+          "start": 40.07,
+          "end": 40.66,
           "key": false
         },
         {
           "w": "في",
-          "start": 42.74,
-          "end": 42.93,
+          "start": 40.66,
+          "end": 40.85,
           "key": false
         },
         {
           "w": "كل",
-          "start": 42.93,
-          "end": 43.12,
+          "start": 40.85,
+          "end": 41.05,
           "key": false
         },
         {
           "w": "حال",
-          "start": 43.12,
-          "end": 43.41,
+          "start": 41.05,
+          "end": 41.98,
           "key": false
         },
         {
           "w": "الصواب",
-          "start": 43.41,
-          "end": 43.99,
+          "start": 41.98,
+          "end": 42.57,
           "key": false
         },
         {
           "w": "أنه",
-          "start": 43.99,
-          "end": 44.54,
+          "start": 42.57,
+          "end": 42.86,
           "key": false
         },
         {
           "w": "يعني",
-          "start": 44.54,
-          "end": 44.93,
+          "start": 42.86,
+          "end": 43.25,
           "key": false
         },
         {
           "w": "انعدام",
-          "start": 44.93,
-          "end": 45.5,
+          "start": 43.25,
+          "end": 43.84,
           "key": false
         },
         {
           "w": "التسارع",
-          "start": 45.5,
-          "end": 46.73,
+          "start": 43.84,
+          "end": 44.79,
           "key": true
         },
         {
           "w": "مو",
-          "start": 46.73,
-          "end": 46.92,
+          "start": 44.79,
+          "end": 44.99,
           "key": false
         },
         {
           "w": "انعدام",
-          "start": 46.92,
-          "end": 47.49,
+          "start": 44.99,
+          "end": 45.57,
           "key": false
         },
         {
           "w": "السرعة",
-          "start": 47.49,
-          "end": 48.06,
+          "start": 45.57,
+          "end": 46.71,
           "key": false
         },
         {
           "w": "فالجسم",
-          "start": 48.06,
-          "end": 48.64,
+          "start": 46.71,
+          "end": 47.3,
           "key": false
         },
         {
           "w": "المتحرك",
-          "start": 48.64,
-          "end": 49.59,
+          "start": 47.3,
+          "end": 47.98,
           "key": false
         },
         {
           "w": "يكمل",
-          "start": 49.59,
-          "end": 50.18,
+          "start": 47.98,
+          "end": 48.37,
           "key": false
         },
         {
           "w": "حركته",
-          "start": 50.18,
-          "end": 50.66,
+          "start": 48.37,
+          "end": 48.86,
           "key": false
         },
         {
           "w": "بنفس",
-          "start": 50.66,
-          "end": 51.04,
+          "start": 48.86,
+          "end": 49.53,
           "key": false
         },
         {
           "w": "السرعة",
-          "start": 51.04,
-          "end": 51.62,
+          "start": 49.53,
+          "end": 50.33,
           "key": false
         }
       ]
     },
     {
-      "start": 51.66,
-      "end": 71.59,
+      "start": 50.33,
+      "end": 69.88,
       "words": [
         {
           "w": "مثال",
-          "start": 51.82,
-          "end": 52.22,
+          "start": 50.33,
+          "end": 50.72,
           "key": false
         },
         {
           "w": "كتلة",
-          "start": 52.22,
-          "end": 52.62,
+          "start": 50.72,
+          "end": 51.11,
           "key": false
         },
         {
           "w": "أربعة",
-          "start": 52.62,
-          "end": 53.12,
+          "start": 51.11,
+          "end": 51.6,
           "key": false
         },
         {
           "w": "كيلو",
-          "start": 53.12,
-          "end": 53.52,
+          "start": 51.6,
+          "end": 52.19,
           "key": false
         },
         {
           "w": "جرام",
-          "start": 53.52,
-          "end": 53.92,
+          "start": 52.19,
+          "end": 52.58,
           "key": false
         },
         {
           "w": "قوة",
-          "start": 53.92,
-          "end": 54.22,
+          "start": 52.58,
+          "end": 52.87,
           "key": false
         },
         {
           "w": "مقدارها",
-          "start": 54.22,
-          "end": 55.38,
+          "start": 52.87,
+          "end": 53.56,
           "key": false
         },
         {
           "w": "عشرون",
-          "start": 55.38,
-          "end": 55.88,
+          "start": 53.56,
+          "end": 54.05,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 55.88,
-          "end": 56.38,
+          "start": 54.05,
+          "end": 54.99,
           "key": true
         },
         {
           "w": "إلى",
-          "start": 56.38,
-          "end": 56.68,
+          "start": 54.99,
+          "end": 55.29,
           "key": false
         },
         {
           "w": "اليمين",
-          "start": 56.68,
-          "end": 57.28,
+          "start": 55.29,
+          "end": 55.87,
           "key": false
         },
         {
           "w": "وقوة",
-          "start": 57.28,
-          "end": 57.68,
+          "start": 55.87,
+          "end": 56.26,
           "key": false
         },
         {
           "w": "احتكاك",
-          "start": 57.68,
-          "end": 58.28,
+          "start": 56.26,
+          "end": 56.85,
           "key": true
         },
         {
           "w": "مقدارها",
-          "start": 58.28,
-          "end": 59.55,
+          "start": 56.85,
+          "end": 57.53,
           "key": false
         },
         {
           "w": "أربعة",
-          "start": 59.55,
-          "end": 60.05,
+          "start": 57.53,
+          "end": 58.02,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 60.05,
-          "end": 60.55,
+          "start": 58.02,
+          "end": 59.07,
           "key": true
         },
         {
           "w": "عكس",
-          "start": 60.55,
-          "end": 60.85,
+          "start": 59.07,
+          "end": 59.36,
           "key": false
         },
         {
           "w": "الاتجاه",
-          "start": 60.85,
-          "end": 61.98,
+          "start": 59.36,
+          "end": 60.05,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 61.98,
-          "end": 62.68,
+          "start": 60.05,
+          "end": 60.73,
           "key": true
         },
         {
           "w": "ستة",
-          "start": 62.68,
-          "end": 62.98,
+          "start": 60.73,
+          "end": 61.02,
           "key": false
         },
         {
           "w": "عشر",
-          "start": 62.98,
-          "end": 63.28,
+          "start": 61.02,
+          "end": 61.32,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 63.28,
-          "end": 63.78,
+          "start": 61.32,
+          "end": 62.24,
           "key": true
         },
         {
           "w": "إلى",
-          "start": 63.78,
-          "end": 64.08,
+          "start": 62.24,
+          "end": 62.53,
           "key": false
         },
         {
           "w": "اليمين",
-          "start": 64.08,
-          "end": 64.68,
+          "start": 62.53,
+          "end": 63.11,
           "key": false
         },
         {
           "w": "والتسارع",
-          "start": 64.68,
-          "end": 65.89,
+          "start": 63.11,
+          "end": 63.9,
           "key": true
         },
         {
           "w": "أربعة",
-          "start": 65.89,
-          "end": 66.39,
+          "start": 63.9,
+          "end": 64.38,
           "key": false
         },
         {
           "w": "أمتار",
-          "start": 66.39,
-          "end": 66.89,
+          "start": 64.38,
+          "end": 64.87,
           "key": false
         },
         {
           "w": "لكل",
-          "start": 66.89,
-          "end": 67.19,
+          "start": 64.87,
+          "end": 65.57,
           "key": false
         },
         {
           "w": "ثانية",
-          "start": 67.19,
-          "end": 68.0,
+          "start": 65.57,
+          "end": 66.06,
           "key": false
         },
         {
           "w": "تربيع",
-          "start": 68.0,
-          "end": 68.5,
+          "start": 66.06,
+          "end": 66.55,
           "key": false
         },
         {
           "w": "واتجاهه",
-          "start": 68.5,
-          "end": 69.2,
+          "start": 66.55,
+          "end": 67.23,
           "key": false
         },
         {
           "w": "إلى",
-          "start": 69.2,
-          "end": 70.09,
+          "start": 67.23,
+          "end": 67.83,
           "key": false
         },
         {
           "w": "اليمين",
-          "start": 70.09,
-          "end": 70.69,
+          "start": 67.83,
+          "end": 68.42,
           "key": false
         },
         {
           "w": "مع",
-          "start": 70.69,
-          "end": 70.89,
+          "start": 68.42,
+          "end": 68.61,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 70.89,
-          "end": 71.59,
+          "start": 68.61,
+          "end": 69.88,
           "key": true
         }
       ]
     },
     {
-      "start": 71.59,
-      "end": 80.45,
+      "start": 69.88,
+      "end": 78.52,
       "words": [
         {
           "w": "ومثال",
-          "start": 71.59,
-          "end": 72.3,
+          "start": 69.88,
+          "end": 70.37,
           "key": false
         },
         {
           "w": "عمودي",
-          "start": 72.3,
-          "end": 72.78,
+          "start": 70.37,
+          "end": 70.86,
           "key": false
         },
         {
           "w": "جديد",
-          "start": 72.78,
-          "end": 73.16,
+          "start": 70.86,
+          "end": 71.25,
           "key": false
         },
         {
           "w": "صندوق",
-          "start": 73.16,
+          "start": 71.25,
+          "end": 71.74,
+          "key": false
+        },
+        {
+          "w": "كتلته",
+          "start": 71.74,
+          "end": 72.46,
+          "key": false
+        },
+        {
+          "w": "عشرة",
+          "start": 72.46,
+          "end": 72.85,
+          "key": false
+        },
+        {
+          "w": "كيلو",
+          "start": 72.85,
+          "end": 73.24,
+          "key": false
+        },
+        {
+          "w": "جرام",
+          "start": 73.24,
           "end": 73.63,
           "key": false
         },
         {
-          "w": "كتلته",
-          "start": 73.63,
-          "end": 74.11,
-          "key": false
-        },
-        {
-          "w": "عشرة",
-          "start": 74.11,
-          "end": 74.49,
-          "key": false
-        },
-        {
-          "w": "كيلو",
-          "start": 74.49,
-          "end": 74.87,
-          "key": false
-        },
-        {
-          "w": "جرام",
-          "start": 74.87,
-          "end": 75.25,
-          "key": false
-        },
-        {
           "w": "نرفعه",
-          "start": 75.25,
-          "end": 75.73,
+          "start": 73.63,
+          "end": 74.12,
           "key": false
         },
         {
           "w": "بحبل",
-          "start": 75.73,
-          "end": 76.11,
+          "start": 74.12,
+          "end": 74.51,
           "key": false
         },
         {
           "w": "بتسارع",
-          "start": 76.11,
-          "end": 76.68,
+          "start": 74.51,
+          "end": 75.1,
           "key": false
         },
         {
           "w": "اثنين",
-          "start": 76.68,
-          "end": 77.85,
+          "start": 75.1,
+          "end": 75.59,
           "key": false
         },
         {
           "w": "متر",
-          "start": 77.85,
-          "end": 78.13,
+          "start": 75.59,
+          "end": 75.88,
           "key": false
         },
         {
           "w": "لكل",
-          "start": 78.13,
-          "end": 78.42,
+          "start": 75.88,
+          "end": 76.17,
           "key": false
         },
         {
           "w": "ثانية",
-          "start": 78.42,
-          "end": 78.89,
+          "start": 76.17,
+          "end": 76.66,
           "key": false
         },
         {
           "w": "تربيع",
-          "start": 78.89,
-          "end": 79.37,
+          "start": 76.66,
+          "end": 77.84,
           "key": false
         },
         {
           "w": "إلى",
-          "start": 79.37,
-          "end": 79.66,
+          "start": 77.84,
+          "end": 78.13,
           "key": false
         },
         {
           "w": "أعلى",
-          "start": 79.66,
-          "end": 80.45,
+          "start": 78.13,
+          "end": 78.52,
           "key": false
         }
       ]
     },
     {
-      "start": 80.45,
-      "end": 88.43,
+      "start": 78.52,
+      "end": 87.09,
       "words": [
         {
           "w": "وزنه",
-          "start": 80.45,
-          "end": 80.83,
+          "start": 78.52,
+          "end": 78.91,
           "key": false
         },
         {
           "w": "إذا",
-          "start": 80.83,
-          "end": 81.12,
+          "start": 78.91,
+          "end": 79.21,
           "key": false
         },
         {
           "w": "اعتبرنا",
-          "start": 81.12,
-          "end": 81.78,
+          "start": 79.21,
+          "end": 79.89,
           "key": false
         },
         {
           "w": "تسارع",
-          "start": 81.78,
-          "end": 82.71,
+          "start": 79.89,
+          "end": 80.79,
           "key": false
         },
         {
           "w": "الجاذبية",
-          "start": 82.71,
-          "end": 83.47,
+          "start": 80.79,
+          "end": 81.57,
           "key": false
         },
         {
           "w": "تسعة",
-          "start": 83.47,
-          "end": 83.85,
+          "start": 81.57,
+          "end": 82.41,
           "key": false
         },
         {
           "w": "وثمانية",
-          "start": 83.85,
-          "end": 84.52,
+          "start": 82.41,
+          "end": 83.09,
           "key": false
         },
         {
           "w": "من",
-          "start": 84.52,
-          "end": 84.71,
+          "start": 83.09,
+          "end": 83.29,
           "key": false
         },
         {
           "w": "عشرة",
-          "start": 84.71,
-          "end": 85.67,
+          "start": 83.29,
+          "end": 83.68,
           "key": false
         },
         {
           "w": "يساوي",
-          "start": 85.67,
-          "end": 86.14,
+          "start": 83.68,
+          "end": 84.17,
           "key": false
         },
         {
           "w": "ثمانية",
-          "start": 86.14,
-          "end": 86.72,
+          "start": 84.17,
+          "end": 84.75,
           "key": false
         },
         {
           "w": "وتسعين",
-          "start": 86.72,
-          "end": 87.29,
+          "start": 84.75,
+          "end": 85.92,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 87.29,
-          "end": 87.76,
+          "start": 85.92,
+          "end": 86.41,
           "key": true
         },
         {
           "w": "إلى",
-          "start": 87.76,
-          "end": 88.05,
+          "start": 86.41,
+          "end": 86.7,
           "key": false
         },
         {
           "w": "أسفل",
-          "start": 88.05,
-          "end": 88.43,
+          "start": 86.7,
+          "end": 87.09,
           "key": false
         }
       ]
     },
     {
-      "start": 88.43,
-      "end": 96.34,
+      "start": 87.09,
+      "end": 94.37,
       "words": [
         {
           "w": "المحصلة",
-          "start": 88.43,
-          "end": 89.51,
+          "start": 87.09,
+          "end": 87.78,
           "key": true
         },
         {
           "w": "إلى",
-          "start": 89.51,
-          "end": 89.81,
+          "start": 87.78,
+          "end": 88.07,
           "key": false
         },
         {
           "w": "أعلى",
-          "start": 89.81,
-          "end": 90.21,
+          "start": 88.07,
+          "end": 88.46,
           "key": false
         },
         {
           "w": "هي",
-          "start": 90.21,
-          "end": 90.41,
+          "start": 88.46,
+          "end": 89.03,
           "key": false
         },
         {
           "w": "الشد",
-          "start": 90.41,
-          "end": 91.15,
+          "start": 89.03,
+          "end": 89.42,
           "key": true
         },
         {
           "w": "ناقص",
-          "start": 91.15,
-          "end": 91.56,
+          "start": 89.42,
+          "end": 89.81,
           "key": false
         },
         {
           "w": "الوزن",
-          "start": 91.56,
-          "end": 92.57,
+          "start": 89.81,
+          "end": 90.3,
           "key": true
         },
         {
           "w": "وتساوي",
-          "start": 92.57,
-          "end": 93.18,
+          "start": 90.3,
+          "end": 91.22,
           "key": false
         },
         {
           "w": "الكتلة",
-          "start": 93.18,
-          "end": 93.78,
+          "start": 91.22,
+          "end": 91.81,
           "key": true
         },
         {
           "w": "في",
-          "start": 93.78,
-          "end": 93.98,
+          "start": 91.81,
+          "end": 92.0,
           "key": false
         },
         {
           "w": "التسارع",
-          "start": 93.98,
-          "end": 94.69,
+          "start": 92.0,
+          "end": 93.2,
           "key": true
         },
         {
           "w": "أي",
-          "start": 94.69,
-          "end": 94.89,
+          "start": 93.2,
+          "end": 93.4,
           "key": false
         },
         {
           "w": "عشرين",
-          "start": 94.89,
-          "end": 95.39,
+          "start": 93.4,
+          "end": 93.88,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 95.39,
-          "end": 96.34,
+          "start": 93.88,
+          "end": 94.37,
           "key": true
         }
       ]
     },
     {
-      "start": 96.34,
-      "end": 105.54,
+      "start": 94.37,
+      "end": 103.22,
       "words": [
         {
           "w": "إذن",
-          "start": 96.34,
-          "end": 96.66,
+          "start": 94.37,
+          "end": 94.67,
           "key": false
         },
         {
           "w": "الشد",
-          "start": 96.66,
-          "end": 97.51,
+          "start": 94.67,
+          "end": 95.06,
           "key": true
         },
         {
           "w": "يساوي",
-          "start": 97.51,
-          "end": 98.04,
+          "start": 95.06,
+          "end": 95.54,
           "key": false
         },
         {
           "w": "مئة",
-          "start": 98.04,
-          "end": 98.36,
+          "start": 95.54,
+          "end": 96.28,
           "key": false
         },
         {
           "w": "وثمانية",
-          "start": 98.36,
-          "end": 99.1,
+          "start": 96.28,
+          "end": 96.96,
           "key": false
         },
         {
           "w": "عشر",
-          "start": 99.1,
-          "end": 99.42,
+          "start": 96.96,
+          "end": 97.69,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 99.42,
-          "end": 99.95,
+          "start": 97.69,
+          "end": 98.18,
           "key": true
         },
         {
           "w": "أكبر",
-          "start": 99.95,
-          "end": 100.38,
+          "start": 98.18,
+          "end": 98.57,
           "key": false
         },
         {
           "w": "من",
-          "start": 100.38,
-          "end": 100.59,
+          "start": 98.57,
+          "end": 98.76,
           "key": false
         },
         {
           "w": "الوزن",
-          "start": 100.59,
-          "end": 101.51,
+          "start": 98.76,
+          "end": 99.25,
           "key": true
         },
         {
           "w": "فنحن",
-          "start": 101.51,
-          "end": 101.93,
+          "start": 99.25,
+          "end": 99.64,
           "key": false
         },
         {
           "w": "لا",
-          "start": 101.93,
-          "end": 102.14,
+          "start": 99.64,
+          "end": 99.84,
           "key": false
         },
         {
           "w": "نرفعه",
-          "start": 102.14,
-          "end": 103.23,
+          "start": 99.84,
+          "end": 100.33,
           "key": false
         },
         {
           "w": "فقط",
-          "start": 103.23,
-          "end": 103.55,
+          "start": 100.33,
+          "end": 100.62,
           "key": false
         },
         {
           "w": "بل",
-          "start": 103.55,
-          "end": 103.95,
+          "start": 100.62,
+          "end": 100.81,
           "key": false
         },
         {
           "w": "نسرعه",
-          "start": 103.95,
-          "end": 104.48,
+          "start": 100.81,
+          "end": 101.69,
           "key": false
         },
         {
           "w": "إلى",
-          "start": 104.48,
-          "end": 104.8,
+          "start": 101.69,
+          "end": 101.99,
           "key": false
         },
         {
           "w": "أعلى",
-          "start": 104.8,
-          "end": 105.22,
+          "start": 101.99,
+          "end": 102.38,
           "key": false
         },
         {
           "w": "بعد",
-          "start": 105.22,
-          "end": 105.54,
+          "start": 102.38,
+          "end": 103.22,
           "key": false
         }
       ]
     },
     {
-      "start": 105.54,
-      "end": 111.28,
+      "start": 103.22,
+      "end": 109.21,
       "words": [
         {
           "w": "خطوات",
-          "start": 105.54,
-          "end": 106.02,
+          "start": 103.22,
+          "end": 103.9,
           "key": false
         },
         {
           "w": "الحل",
-          "start": 106.02,
-          "end": 106.41,
+          "start": 103.9,
+          "end": 104.29,
           "key": false
         },
         {
           "w": "مرتبة",
-          "start": 106.41,
-          "end": 106.89,
+          "start": 104.29,
+          "end": 104.78,
           "key": false
         },
         {
           "w": "أولا",
-          "start": 106.89,
-          "end": 107.28,
+          "start": 104.78,
+          "end": 105.17,
           "key": false
         },
         {
           "w": "ارسم",
-          "start": 107.28,
-          "end": 108.29,
+          "start": 105.17,
+          "end": 105.56,
           "key": false
         },
         {
           "w": "مخطط",
-          "start": 108.29,
-          "end": 108.87,
+          "start": 105.56,
+          "end": 105.95,
           "key": true
         },
         {
           "w": "الجسم",
-          "start": 108.87,
-          "end": 109.35,
+          "start": 105.95,
+          "end": 106.44,
           "key": false
         },
         {
           "w": "الحر",
-          "start": 109.35,
-          "end": 109.73,
+          "start": 106.44,
+          "end": 106.83,
           "key": false
         },
         {
           "w": "وارسم",
-          "start": 109.73,
-          "end": 110.22,
+          "start": 106.83,
+          "end": 107.32,
           "key": false
         },
         {
           "w": "أسهم",
-          "start": 110.22,
-          "end": 110.6,
+          "start": 107.32,
+          "end": 108.33,
           "key": false
         },
         {
           "w": "كل",
-          "start": 110.6,
-          "end": 110.8,
+          "start": 108.33,
+          "end": 108.53,
           "key": false
         },
         {
           "w": "القوى",
-          "start": 110.8,
-          "end": 111.28,
+          "start": 108.53,
+          "end": 109.21,
           "key": false
         }
       ]
     },
     {
-      "start": 111.28,
-      "end": 115.45,
+      "start": 109.21,
+      "end": 113.79,
       "words": [
         {
           "w": "ثانيا",
-          "start": 111.28,
-          "end": 111.72,
+          "start": 109.21,
+          "end": 109.7,
           "key": false
         },
         {
           "w": "اختر",
-          "start": 111.72,
-          "end": 112.07,
+          "start": 109.7,
+          "end": 110.09,
           "key": false
         },
         {
           "w": "الاتجاه",
-          "start": 112.07,
-          "end": 113.35,
+          "start": 110.09,
+          "end": 110.77,
           "key": false
         },
         {
           "w": "الموجب",
-          "start": 113.35,
-          "end": 113.88,
+          "start": 110.77,
+          "end": 111.36,
           "key": true
         },
         {
           "w": "والتزم",
-          "start": 113.88,
-          "end": 114.4,
+          "start": 111.36,
+          "end": 111.94,
           "key": false
         },
         {
           "w": "به",
-          "start": 114.4,
-          "end": 114.58,
+          "start": 111.94,
+          "end": 112.62,
           "key": false
         },
         {
           "w": "حتى",
-          "start": 114.58,
-          "end": 114.84,
+          "start": 112.62,
+          "end": 112.91,
           "key": false
         },
         {
           "w": "النهاية",
-          "start": 114.84,
-          "end": 115.45,
+          "start": 112.91,
+          "end": 113.79,
           "key": false
         }
       ]
     },
     {
-      "start": 115.45,
-      "end": 119.55,
+      "start": 113.79,
+      "end": 118.2,
       "words": [
         {
           "w": "ثالثا",
-          "start": 115.45,
-          "end": 115.9,
+          "start": 113.79,
+          "end": 114.28,
           "key": false
         },
         {
           "w": "اجمع",
-          "start": 115.9,
-          "end": 116.26,
+          "start": 114.28,
+          "end": 114.67,
           "key": false
         },
         {
           "w": "القوى",
-          "start": 116.26,
-          "end": 116.71,
+          "start": 114.67,
+          "end": 115.16,
           "key": false
         },
         {
           "w": "بإشاراتها",
-          "start": 116.71,
-          "end": 118.02,
+          "start": 115.16,
+          "end": 116.04,
           "key": false
         },
         {
           "w": "حتى",
-          "start": 118.02,
-          "end": 118.29,
+          "start": 116.04,
+          "end": 116.33,
           "key": false
         },
         {
           "w": "تحصل",
-          "start": 118.29,
-          "end": 118.65,
+          "start": 116.33,
+          "end": 116.72,
           "key": false
         },
         {
           "w": "على",
-          "start": 118.65,
-          "end": 118.92,
+          "start": 116.72,
+          "end": 117.31,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 118.92,
-          "end": 119.55,
+          "start": 117.31,
+          "end": 118.2,
           "key": true
         }
       ]
     },
     {
-      "start": 119.55,
-      "end": 128.19,
+      "start": 118.2,
+      "end": 126.32,
       "words": [
         {
           "w": "رابعا",
-          "start": 119.55,
-          "end": 120.05,
+          "start": 118.2,
+          "end": 118.69,
           "key": false
         },
         {
           "w": "طبق",
-          "start": 120.05,
-          "end": 120.36,
+          "start": 118.69,
+          "end": 118.99,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 120.36,
-          "end": 121.5,
+          "start": 118.99,
+          "end": 119.67,
           "key": true
         },
         {
           "w": "تساوي",
-          "start": 121.5,
-          "end": 122.01,
+          "start": 119.67,
+          "end": 120.16,
           "key": false
         },
         {
           "w": "الكتلة",
-          "start": 122.01,
-          "end": 122.61,
+          "start": 120.16,
+          "end": 120.74,
           "key": true
         },
         {
           "w": "في",
-          "start": 122.61,
-          "end": 122.82,
+          "start": 120.74,
+          "end": 121.38,
           "key": false
         },
         {
           "w": "التسارع",
-          "start": 122.82,
-          "end": 123.52,
+          "start": 121.38,
+          "end": 122.06,
           "key": true
         },
         {
           "w": "وتحقق",
-          "start": 123.52,
-          "end": 124.4,
+          "start": 122.06,
+          "end": 122.55,
           "key": false
         },
         {
           "w": "من",
-          "start": 124.4,
-          "end": 124.6,
+          "start": 122.55,
+          "end": 122.74,
           "key": false
         },
         {
           "w": "الوحدات",
-          "start": 124.6,
-          "end": 125.68,
+          "start": 122.74,
+          "end": 123.43,
           "key": false
         },
         {
           "w": "والاتجاه",
-          "start": 125.68,
-          "end": 126.49,
+          "start": 123.43,
+          "end": 124.58,
           "key": false
         },
         {
           "w": "قبل",
-          "start": 126.49,
-          "end": 127.08,
+          "start": 124.58,
+          "end": 124.88,
           "key": false
         },
         {
           "w": "ما",
-          "start": 127.08,
-          "end": 127.28,
+          "start": 124.88,
+          "end": 125.07,
           "key": false
         },
         {
           "w": "تسلم",
-          "start": 127.28,
-          "end": 127.69,
+          "start": 125.07,
+          "end": 125.84,
           "key": false
         },
         {
           "w": "جوابك",
-          "start": 127.69,
-          "end": 128.19,
+          "start": 125.84,
+          "end": 126.32,
           "key": false
         }
       ]
     },
     {
-      "start": 128.19,
-      "end": 135.85,
+      "start": 126.32,
+      "end": 134.88,
       "words": [
         {
           "w": "والقانون",
-          "start": 128.19,
-          "end": 128.87,
+          "start": 126.32,
+          "end": 127.39,
           "key": false
         },
         {
           "w": "الثالث",
-          "start": 128.87,
-          "end": 129.39,
+          "start": 127.39,
+          "end": 127.98,
           "key": false
         },
         {
           "w": "لكل",
-          "start": 129.39,
-          "end": 129.64,
+          "start": 127.98,
+          "end": 128.27,
           "key": false
         },
         {
           "w": "فعل",
-          "start": 129.64,
-          "end": 129.9,
+          "start": 128.27,
+          "end": 128.56,
           "key": false
         },
         {
           "w": "رد",
-          "start": 129.9,
-          "end": 130.07,
+          "start": 128.56,
+          "end": 128.76,
           "key": false
         },
         {
           "w": "فعل",
-          "start": 130.07,
-          "end": 130.33,
+          "start": 128.76,
+          "end": 129.05,
           "key": false
         },
         {
           "w": "يساويه",
-          "start": 130.33,
-          "end": 131.26,
+          "start": 129.05,
+          "end": 129.64,
           "key": false
         },
         {
           "w": "ويعاكسه",
-          "start": 131.26,
-          "end": 131.86,
+          "start": 129.64,
+          "end": 130.32,
           "key": false
         },
         {
           "w": "لكنهما",
-          "start": 131.86,
-          "end": 132.37,
+          "start": 130.32,
+          "end": 131.32,
           "key": false
         },
         {
           "w": "على",
-          "start": 132.37,
-          "end": 132.63,
+          "start": 131.32,
+          "end": 131.62,
           "key": false
         },
         {
           "w": "جسمين",
-          "start": 132.63,
-          "end": 133.29,
+          "start": 131.62,
+          "end": 132.11,
           "key": false
         },
         {
           "w": "مختلفين",
-          "start": 133.29,
-          "end": 133.88,
+          "start": 132.11,
+          "end": 132.79,
           "key": false
         },
         {
           "w": "فما",
-          "start": 133.88,
-          "end": 134.14,
+          "start": 132.79,
+          "end": 133.31,
           "key": false
         },
         {
           "w": "يلغي",
-          "start": 134.14,
-          "end": 134.48,
+          "start": 133.31,
+          "end": 133.7,
           "key": false
         },
         {
           "w": "أحدهما",
-          "start": 134.48,
-          "end": 135.34,
+          "start": 133.7,
+          "end": 134.29,
           "key": false
         },
         {
           "w": "الثاني",
-          "start": 135.34,
-          "end": 135.85,
+          "start": 134.29,
+          "end": 134.88,
           "key": false
         }
       ]
     },
     {
-      "start": 135.85,
-      "end": 139.77,
+      "start": 134.88,
+      "end": 138.69,
       "words": [
         {
           "w": "والفخ",
-          "start": 135.85,
-          "end": 136.32,
+          "start": 134.88,
+          "end": 135.7,
           "key": false
         },
         {
           "w": "الثاني",
-          "start": 136.32,
-          "end": 137.34,
+          "start": 135.7,
+          "end": 136.29,
           "key": false
         },
         {
           "w": "الخلط",
-          "start": 137.34,
-          "end": 137.81,
+          "start": 136.29,
+          "end": 137.23,
           "key": false
         },
         {
           "w": "بين",
-          "start": 137.81,
-          "end": 138.09,
+          "start": 137.23,
+          "end": 137.52,
           "key": false
         },
         {
           "w": "الكتلة",
-          "start": 138.09,
-          "end": 138.66,
+          "start": 137.52,
+          "end": 138.11,
           "key": true
         },
         {
           "w": "والوزن",
-          "start": 138.66,
-          "end": 139.77,
+          "start": 138.11,
+          "end": 138.69,
           "key": true
         }
       ]
     },
     {
-      "start": 139.77,
-      "end": 144.97,
+      "start": 138.69,
+      "end": 146.02,
       "words": [
         {
           "w": "الكتلة",
-          "start": 139.77,
-          "end": 140.27,
+          "start": 138.69,
+          "end": 139.83,
           "key": true
         },
         {
           "w": "بالكيلو",
-          "start": 140.27,
-          "end": 140.86,
+          "start": 139.83,
+          "end": 140.51,
           "key": false
         },
         {
           "w": "جرام",
-          "start": 140.86,
-          "end": 141.46,
+          "start": 140.51,
+          "end": 140.9,
           "key": false
         },
         {
           "w": "ثابتة",
-          "start": 141.46,
-          "end": 141.88,
+          "start": 140.9,
+          "end": 141.66,
           "key": false
         },
         {
           "w": "أما",
-          "start": 141.88,
-          "end": 142.13,
+          "start": 141.66,
+          "end": 141.96,
           "key": false
         },
         {
           "w": "الوزن",
-          "start": 142.13,
-          "end": 142.55,
+          "start": 141.96,
+          "end": 142.44,
           "key": true
         },
         {
           "w": "فقوة",
-          "start": 142.55,
-          "end": 142.88,
+          "start": 142.44,
+          "end": 142.83,
           "key": false
         },
         {
           "w": "بالنيوتن",
-          "start": 142.88,
-          "end": 143.55,
+          "start": 142.83,
+          "end": 143.62,
           "key": true
         },
         {
           "w": "تختلف",
-          "start": 143.55,
-          "end": 143.97,
+          "start": 143.62,
+          "end": 144.1,
           "key": false
         },
         {
           "w": "بحسب",
-          "start": 143.97,
-          "end": 144.3,
+          "start": 144.1,
+          "end": 144.49,
           "key": false
         },
         {
           "w": "الجاذبية",
-          "start": 144.3,
-          "end": 144.97,
+          "start": 144.49,
+          "end": 146.02,
           "key": false
         }
       ]
     },
     {
-      "start": 144.97,
-      "end": 154.14,
+      "start": 146.02,
+      "end": 153.97,
       "words": [
         {
           "w": "اختبر",
-          "start": 144.97,
-          "end": 146.24,
+          "start": 146.02,
+          "end": 146.51,
           "key": false
         },
         {
           "w": "نفسك",
-          "start": 146.24,
-          "end": 146.66,
+          "start": 146.51,
+          "end": 146.9,
           "key": false
         },
         {
           "w": "الحين",
-          "start": 146.66,
-          "end": 147.73,
+          "start": 146.9,
+          "end": 147.94,
           "key": false
         },
         {
           "w": "جسم",
-          "start": 147.73,
-          "end": 148.05,
+          "start": 147.94,
+          "end": 148.24,
           "key": false
         },
         {
           "w": "كتلته",
-          "start": 148.05,
-          "end": 148.57,
+          "start": 148.24,
+          "end": 148.72,
           "key": false
         },
         {
           "w": "ستة",
-          "start": 148.57,
-          "end": 148.89,
+          "start": 148.72,
+          "end": 149.02,
           "key": false
         },
         {
           "w": "كيلو",
-          "start": 148.89,
-          "end": 149.3,
+          "start": 149.02,
+          "end": 149.41,
           "key": false
         },
         {
           "w": "جرام",
-          "start": 149.3,
-          "end": 149.72,
+          "start": 149.41,
+          "end": 149.8,
           "key": false
         },
         {
           "w": "ومحصلة",
-          "start": 149.72,
-          "end": 150.35,
+          "start": 149.8,
+          "end": 150.38,
           "key": false
         },
         {
           "w": "القوى",
-          "start": 150.35,
+          "start": 150.38,
           "end": 150.87,
           "key": false
         },
         {
           "w": "عليه",
           "start": 150.87,
-          "end": 151.29,
+          "end": 151.26,
           "key": false
         },
         {
           "w": "ثلاثون",
-          "start": 151.29,
-          "end": 151.92,
+          "start": 151.26,
+          "end": 151.85,
           "key": false
         },
         {
           "w": "نيوتن",
-          "start": 151.92,
-          "end": 152.93,
+          "start": 151.85,
+          "end": 152.82,
           "key": true
         },
         {
           "w": "فوش",
-          "start": 152.93,
-          "end": 153.24,
+          "start": 152.82,
+          "end": 153.12,
           "key": false
         },
         {
           "w": "تسارعه",
-          "start": 153.24,
-          "end": 154.14,
+          "start": 153.12,
+          "end": 153.97,
           "key": false
         }
       ]
     },
     {
-      "start": 154.14,
-      "end": 161.18,
+      "start": 153.97,
+      "end": 160.68,
       "words": [
         {
           "w": "ثلاثون",
-          "start": 154.14,
-          "end": 154.75,
+          "start": 153.97,
+          "end": 154.56,
           "key": false
         },
         {
           "w": "مقسومة",
-          "start": 154.75,
-          "end": 155.35,
+          "start": 154.56,
+          "end": 155.15,
           "key": false
         },
         {
           "w": "على",
-          "start": 155.35,
-          "end": 155.65,
+          "start": 155.15,
+          "end": 155.44,
           "key": false
         },
         {
           "w": "ستة",
-          "start": 155.65,
-          "end": 155.96,
+          "start": 155.44,
+          "end": 155.73,
           "key": false
         },
         {
           "w": "تساوي",
-          "start": 155.96,
-          "end": 156.46,
+          "start": 155.73,
+          "end": 156.22,
           "key": false
         },
         {
           "w": "خمسة",
-          "start": 156.46,
-          "end": 156.87,
+          "start": 156.22,
+          "end": 156.61,
           "key": false
         },
         {
           "w": "أمتار",
-          "start": 156.87,
-          "end": 157.37,
+          "start": 156.61,
+          "end": 157.1,
           "key": false
         },
         {
           "w": "لكل",
-          "start": 157.37,
-          "end": 157.67,
+          "start": 157.1,
+          "end": 157.39,
           "key": false
         },
         {
           "w": "ثانية",
-          "start": 157.67,
-          "end": 158.18,
+          "start": 157.39,
+          "end": 157.88,
           "key": false
         },
         {
           "w": "تربيع",
-          "start": 158.18,
-          "end": 159.08,
+          "start": 157.88,
+          "end": 158.77,
           "key": false
         },
         {
           "w": "باتجاه",
-          "start": 159.08,
-          "end": 159.69,
+          "start": 158.77,
+          "end": 159.35,
           "key": false
         },
         {
           "w": "المحصلة",
-          "start": 159.69,
-          "end": 161.04,
+          "start": 159.35,
+          "end": 160.68,
           "key": true
         }
       ]
     },
     {
-      "start": 161.18,
-      "end": 165.75,
+      "start": 160.68,
+      "end": 165.53,
       "words": [
         {
           "w": "الخلاصة",
-          "start": 161.29,
-          "end": 161.92,
+          "start": 160.68,
+          "end": 161.62,
           "key": false
         },
         {
           "w": "ارسم",
-          "start": 161.92,
-          "end": 162.28,
+          "start": 161.62,
+          "end": 162.01,
           "key": false
         },
         {
           "w": "الأسهم",
-          "start": 162.28,
-          "end": 163.21,
+          "start": 162.01,
+          "end": 162.99,
           "key": false
         },
         {
           "w": "أولا",
-          "start": 163.21,
-          "end": 163.57,
+          "start": 162.99,
+          "end": 163.39,
           "key": false
         },
         {
           "w": "واجمع",
-          "start": 163.57,
-          "end": 164.01,
+          "start": 163.39,
+          "end": 163.87,
           "key": false
         },
         {
           "w": "باتجاهاتها",
-          "start": 164.01,
-          "end": 164.91,
+          "start": 163.87,
+          "end": 164.85,
           "key": false
         },
         {
           "w": "وثم",
-          "start": 164.91,
-          "end": 165.18,
+          "start": 164.85,
+          "end": 165.14,
           "key": false
         },
         {
           "w": "احسب",
-          "start": 165.18,
+          "start": 165.14,
           "end": 165.53,
           "key": false
         }

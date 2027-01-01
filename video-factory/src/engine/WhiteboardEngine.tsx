@@ -204,8 +204,11 @@ export const LiveNarration: React.FC<{
         border: `3px solid ${borderSoft}`,
         borderRadius: 20,
         boxShadow: "0 10px 24px rgba(15,23,42,0.08)",
-        padding: "16px 30px 14px",
-        minHeight: 118,
+        padding: "14px 30px 12px",
+        height: 216,
+        flexShrink: 0,
+        overflow: "hidden",
+        boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
@@ -396,13 +399,12 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           right: 36,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          gap: 20,
+          justifyContent: "flex-start",
+          gap: 18,
           opacity: sceneOpacity,
-          transform: `translateY(${sceneSlideY}px) scale(${sceneScale})`,
         }}
       >
-        <div style={{ textAlign: "center" }}>
+        <div style={{ textAlign: "center", height: 92, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div
             style={{
               display: "inline-block",

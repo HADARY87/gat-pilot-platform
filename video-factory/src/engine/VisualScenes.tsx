@@ -267,11 +267,11 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     );
     const wrap = (children: React.ReactNode) => {
       const camT = Math.max(0, T - stationStart);
-      const zoom = 1 + Math.min(0.045, camT * 0.0022);
-      const panX = Math.sin(camT * 0.16) * 7;
-      const panY = Math.cos(camT * 0.13) * 5;
+      const zoom = 1;
+      const panX = 0;
+      const panY = 0;
       return (
-        <svg direction="ltr" viewBox="0 0 1008 620" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+        <svg direction="ltr" viewBox="0 0 1008 620" preserveAspectRatio="xMidYMid slice" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
           {sky}
           <g transform={`translate(${504 + panX} ${310 + panY}) scale(${zoom}) translate(-504 -310)`}>{children}</g>
         </svg>
@@ -285,25 +285,25 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {ground()}
           {cart(cx, 392)}
           {arrow(cx - 330, 372, cx - 168, 372, "#16A34A", 0)}
-          {arrow(cx + 330, 372, cx + 168, 372, "#DC2626", 0.6)}
-          {chip(cx - 262, 300, "دفع", "#F0FDF4", "#15803D", 0.4, 150)}
-          {chip(cx + 262, 300, "دفع عكسي", "#FEF2F2", "#B91C1C", 1.2, 210)}
-          {arrow(cx - 120, 196, cx + 150, 196, "#0284C7", 7.04, 18)}
-          {chip(cx + 8, 128, "المحصّلة", "#E0F2FE", "#0369A1", 7.6, 220)}
+          {arrow(cx + 330, 372, cx + 168, 372, "#DC2626", 0.68)}
+          {chip(cx - 262, 300, "دفع", "#F0FDF4", "#15803D", 0.45, 150)}
+          {chip(cx + 262, 300, "دفع عكسي", "#FEF2F2", "#B91C1C", 1.34, 210)}
+          {arrow(cx - 120, 196, cx + 150, 196, "#0284C7", 7.19, 18)}
+          {chip(cx + 8, 128, "المحصّلة", "#E0F2FE", "#0369A1", 7.73, 220)}
         </g>
       );
     }
     if (idx === 1) {
-      const travel = ((T - 25.9) * 46) % 420;
+      const travel = ((T - 24.84) * 46) % 420;
       const cx = 300 + travel;
       return wrap(
         <g>
           {ground()}
           {cart(cx, 392)}
-          {arrow(cx - 300, 372, cx - 168, 372, "#16A34A", 25.9)}
-          {arrow(cx + 300, 372, cx + 168, 372, "#DC2626", 26.5)}
-          {chip(504, 150, "ΣF = 0", "#E0F2FE", "#0369A1", 28, 240)}
-          {chip(504, 244, "سرعة ثابتة", "#F0FDF4", "#15803D", 38.18, 260)}
+          {arrow(cx - 300, 372, cx - 168, 372, "#16A34A", 24.84)}
+          {arrow(cx + 300, 372, cx + 168, 372, "#DC2626", 25.26)}
+          {chip(504, 150, "ΣF = 0", "#E0F2FE", "#0369A1", 26.25, 240)}
+          {chip(504, 244, "سرعة ثابتة", "#F0FDF4", "#15803D", 36.06, 260)}
           {Array.from({ length: 4 }).map((_, i) => (
             <line key={i} x1={cx - 210 - i * 8} y1={300 + i * 34} x2={cx - 300 - i * 8} y2={300 + i * 34} stroke="#7DD3FC" strokeWidth={8} strokeLinecap="round" opacity={0.8} />
           ))}
@@ -311,20 +311,20 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       );
     }
     if (idx === 2) {
-      const accel = grow(63, 6);
+      const accel = grow(61.04, 6);
       const cx = 430 + accel * accel * 210;
       return wrap(
         <g>
           {ground()}
           {cart(cx, 392, "#E0F2FE", "m")}
-          {chip(cx, 268, "m = 4 kg", "#FFFFFF", "#0369A1", 51.66, 230)}
-          {arrow(cx + 168, 372, cx + 392, 372, "#16A34A", 55.5, 18)}
-          {chip(cx + 300, 300, "20 N", "#F0FDF4", "#15803D", 55.5, 170)}
-          {arrow(cx - 168, 430, cx - 292, 430, "#DC2626", 58.5, 12)}
-          {chip(cx - 238, 486, "4 N", "#FEF2F2", "#B91C1C", 58.5, 150)}
-          {arrow(cx - 90, 176, cx + 210, 176, "#0284C7", 63, 20)}
-          {chip(cx + 60, 112, "F_net = 16 N", "#E0F2FE", "#0369A1", 63, 300)}
-          {chip(800, 486, "a = 4 m/s²", "#FFFBEB", "#B45309", 67, 270)}
+          {chip(cx, 268, "m = 4 kg", "#FFFFFF", "#0369A1", 50.16, 230)}
+          {arrow(cx + 168, 372, cx + 392, 372, "#16A34A", 53.68, 18)}
+          {chip(cx + 300, 300, "20 N", "#F0FDF4", "#15803D", 53.68, 170)}
+          {arrow(cx - 168, 430, cx - 292, 430, "#DC2626", 56.97, 12)}
+          {chip(cx - 238, 486, "4 N", "#FEF2F2", "#B91C1C", 56.97, 150)}
+          {arrow(cx - 90, 176, cx + 210, 176, "#0284C7", 61.04, 20)}
+          {chip(cx + 60, 112, "F_net = 16 N", "#E0F2FE", "#0369A1", 61.04, 300)}
+          {chip(800, 486, "a = 4 m/s²", "#FFFBEB", "#B45309", 65.13, 270)}
         </g>
       );
     }
@@ -339,13 +339,13 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           <circle cx={504} cy={70} r={13} fill={dark} />
           <rect x={354} y={by - 86} width={300} height={172} rx={22} fill="#FEF3C7" stroke="#B45309" strokeWidth={7} />
           <text x={504} y={by + 16} textAnchor="middle" fontSize={46} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">m</text>
-          {chip(238, 320, "m = 10 kg", "#FFFFFF", "#0369A1", 71.59, 250)}
-          {chip(770, 320, "a = 2 m/s²", "#FFFBEB", "#B45309", 74, 270)}
-          {arrow(700, by - 40, 700, by + 130, "#DC2626", 80.45, 16)}
-          {chip(700, by + 196, "W = 98 N", "#FEF2F2", "#B91C1C", 80.45, 240)}
-          {arrow(308, by + 60, 308, by - 130, "#0284C7", 88.43, 16)}
-          {chip(230, 120, "F_net = 20 N", "#E0F2FE", "#0369A1", 88.43, 300)}
-          {chip(788, 120, "T = 118 N", "#F0FDF4", "#15803D", 96.34, 270)}
+          {chip(172, 320, "m = 10 kg", "#FFFFFF", "#0369A1", 69.88, 230)}
+          {chip(822, 320, "a = 2 m/s²", "#FFFBEB", "#B45309", 72.3, 250)}
+          {arrow(668, by - 40, 668, 448, "#DC2626", 78.52, 16)}
+          {chip(668, 492, "W = 98 N", "#FEF2F2", "#B91C1C", 78.52, 240)}
+          {arrow(330, by + 60, 330, by - 130, "#0284C7", 87.09, 16)}
+          {chip(230, 120, "F_net = 20 N", "#E0F2FE", "#0369A1", 87.09, 300)}
+          {chip(788, 120, "T = 118 N", "#F0FDF4", "#15803D", 94.37, 270)}
         </g>
       );
     }
@@ -355,15 +355,15 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {ground(540)}
           <rect x={354} y={250} width={300} height={190} rx={24} fill="#E0F2FE" stroke={dark} strokeWidth={7} />
           <circle cx={504} cy={345} r={20} fill={dark} />
-          {arrow(504, 345, 830, 345, "#16A34A", 105.54)}
-          {arrow(504, 345, 178, 345, "#DC2626", 107)}
-          {arrow(504, 345, 504, 110, "#0284C7", 108.5)}
-          {arrow(504, 345, 504, 520, "#B45309", 110)}
-          {chip(504, 150, "مخطط الجسم الحر", "#FFFFFF", "#0369A1", 105.54, 340)}
-          {chip(790, 470, "الاتجاه الموجب ←", "#F0FDF4", "#15803D", 111.28, 330)}
-          {chip(230, 470, "اجمع بالإشارات", "#FFFBEB", "#B45309", 115.45, 300)}
-          {grow(119.55, 0.6) > 0 && (
-            <g opacity={grow(119.55, 0.6)}>
+          {arrow(504, 345, 830, 345, "#16A34A", 103.22)}
+          {arrow(504, 345, 178, 345, "#DC2626", 104.89)}
+          {arrow(504, 345, 504, 107.1, "#0284C7", 105.71)}
+          {arrow(504, 345, 504, 520, "#B45309", 107.1)}
+          {chip(504, 150, "مخطط الجسم الحر", "#FFFFFF", "#0369A1", 103.22, 340)}
+          {chip(790, 470, "الاتجاه الموجب ←", "#F0FDF4", "#15803D", 109.21, 330)}
+          {chip(230, 470, "اجمع بالإشارات", "#FFFBEB", "#B45309", 113.79, 300)}
+          {grow(118.2, 0.68) > 0 && (
+            <g opacity={grow(118.2, 0.68)}>
               <circle cx={504} cy={345} r={58} fill="#16A34A" stroke="#FFFFFF" strokeWidth={7} />
               <path d="M 472 346 L 496 372 L 542 318" fill="none" stroke="#FFFFFF" strokeWidth={15} strokeLinecap="round" strokeLinejoin="round" />
             </g>
@@ -378,13 +378,13 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
           {ground()}
           {cart(300 + push, 392, "#E0F2FE")}
           {cart(708 - push, 392, "#FEF3C7")}
-          {arrow(462, 330, 548, 330, "#16A34A", 128.19, 16)}
-          {arrow(548, 420, 462, 420, "#DC2626", 129.5, 16)}
-          {chip(300, 250, "الفعل", "#F0FDF4", "#15803D", 128.19, 180)}
-          {chip(708, 250, "رد الفعل", "#FEF2F2", "#B91C1C", 129.5, 220)}
-          {chip(504, 140, "جسمان مختلفان", "#E0F2FE", "#0369A1", 131, 330)}
-          {chip(300, 150, "الكتلة kg", "#FFFFFF", "#0369A1", 139.77, 240)}
-          {chip(708, 150, "الوزن N", "#FFFBEB", "#B45309", 142, 220)}
+          {arrow(462, 330, 548, 330, "#16A34A", 126.32, 16)}
+          {arrow(548, 420, 462, 420, "#DC2626", 128.11, 16)}
+          {chip(300, 250, "الفعل", "#F0FDF4", "#15803D", 126.32, 180)}
+          {chip(708, 250, "رد الفعل", "#FEF2F2", "#B91C1C", 128.11, 220)}
+          {chip(504, 140, "جسمان مختلفان", "#E0F2FE", "#0369A1", 129.47, 330)}
+          {chip(300, 150, "الكتلة kg", "#FFFFFF", "#0369A1", 138.69, 240)}
+          {chip(708, 150, "الوزن N", "#FFFBEB", "#B45309", 141.8, 220)}
         </g>
       );
     }
@@ -394,16 +394,16 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         <g>
           {ground()}
           {cart(430, 392, "#E0F2FE", "m")}
-          {chip(430, 262, "m = 6 kg", "#FFFFFF", "#0369A1", 144.97, 240)}
-          {arrow(598, 372, 842, 372, "#16A34A", 147, 18)}
-          {chip(730, 300, "30 N", "#F0FDF4", "#15803D", 147, 170)}
+          {chip(430, 262, "m = 6 kg", "#FFFFFF", "#0369A1", 146.02, 240)}
+          {arrow(598, 372, 842, 372, "#16A34A", 147.23, 18)}
+          {chip(730, 300, "30 N", "#F0FDF4", "#15803D", 147.23, 170)}
           {T < 156.8 ? (
             <g transform={`translate(504 150) scale(${pulse})`}>
               <circle cx={0} cy={0} r={62} fill="#FFFBEB" stroke="#D97706" strokeWidth={7} />
               <text x={0} y={30} textAnchor="middle" fontSize={84} fontWeight={900} fill="#B45309">؟</text>
             </g>
           ) : (
-            chip(504, 150, "a = 5 m/s²", "#F0FDF4", "#15803D", 156.8, 300)
+            chip(504, 150, "a = 5 m/s²", "#F0FDF4", "#15803D", 156.54, 300)
           )}
         </g>
       );
@@ -412,12 +412,12 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       <g>
         {ground()}
         {cart(504, 400)}
-        {arrow(220, 330, 400, 330, "#16A34A", 161.18, 16)}
-        {arrow(788, 330, 608, 330, "#DC2626", 162.4, 16)}
-        {arrow(384, 196, 640, 196, "#0284C7", 163.6, 20)}
-        {chip(504, 120, "ارسم ← اجمع ← احسب", "#E0F2FE", "#0369A1", 161.18, 430)}
-        {grow(163.6, 0.6) > 0 && (
-          <g opacity={grow(163.6, 0.6)}>
+        {arrow(220, 330, 400, 330, "#16A34A", 160.59, 16)}
+        {arrow(788, 330, 608, 330, "#DC2626", 162.14, 16)}
+        {arrow(384, 196, 640, 196, "#0284C7", 163.42, 20)}
+        {chip(504, 120, "ارسم ← اجمع ← احسب", "#E0F2FE", "#0369A1", 160.59, 430)}
+        {grow(163.42, 0.68) > 0 && (
+          <g opacity={grow(163.42, 0.68)}>
             <circle cx={504} cy={392} r={54} fill="#16A34A" stroke="#FFFFFF" strokeWidth={7} />
             <path d="M 474 394 L 496 418 L 540 366" fill="none" stroke="#FFFFFF" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" />
           </g>
