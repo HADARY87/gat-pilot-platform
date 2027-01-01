@@ -1,13 +1,13 @@
 {
   "tahsili-math": {
     "track": "tahsili",
-    "primary": "#2563EB",
-    "secondary": "#3B82F6",
-    "dark": "#1D4ED8",
-    "lightBg": "#EFF6FF",
-    "border": "#93C5FD",
-    "gradient": "linear-gradient(135deg, #2563EB 0%, #60A5FA 100%)",
-    "barGradient": "linear-gradient(270deg, #2563EB 0%, #93C5FD 100%)"
+    "primary": "#15803D",
+    "secondary": "#16A34A",
+    "dark": "#14532D",
+    "lightBg": "#F0FDF4",
+    "border": "#86EFAC",
+    "gradient": "linear-gradient(135deg, #14532D 0%, #15803D 100%)",
+    "barGradient": "linear-gradient(270deg, #15803D 0%, #4ADE80 100%)"
   },
   "tahsili-physics": {
     "track": "tahsili",
@@ -21,23 +21,23 @@
   },
   "tahsili-chemistry": {
     "track": "tahsili",
-    "primary": "#0891B2",
-    "secondary": "#06B6D4",
-    "dark": "#0E7490",
-    "lightBg": "#ECFEFF",
-    "border": "#67E8F9",
-    "gradient": "linear-gradient(135deg, #0891B2 0%, #22D3EE 100%)",
-    "barGradient": "linear-gradient(270deg, #0891B2 0%, #67E8F9 100%)"
+    "primary": "#DB2777",
+    "secondary": "#EC4899",
+    "dark": "#9D174D",
+    "lightBg": "#FDF2F8",
+    "border": "#F9A8D4",
+    "gradient": "linear-gradient(135deg, #9D174D 0%, #DB2777 100%)",
+    "barGradient": "linear-gradient(270deg, #DB2777 0%, #F9A8D4 100%)"
   },
   "tahsili-biology": {
     "track": "tahsili",
-    "primary": "#0D9488",
-    "secondary": "#14B8A6",
-    "dark": "#0F766E",
-    "lightBg": "#F0FDFA",
-    "border": "#5EEAD4",
-    "gradient": "linear-gradient(135deg, #0D9488 0%, #2DD4BF 100%)",
-    "barGradient": "linear-gradient(270deg, #0D9488 0%, #5EEAD4 100%)"
+    "primary": "#65A30D",
+    "secondary": "#84CC16",
+    "dark": "#3F6212",
+    "lightBg": "#F7FEE7",
+    "border": "#BEF264",
+    "gradient": "linear-gradient(135deg, #3F6212 0%, #65A30D 100%)",
+    "barGradient": "linear-gradient(270deg, #65A30D 0%, #BEF264 100%)"
   },
   "gat-quant": {
     "track": "gat",

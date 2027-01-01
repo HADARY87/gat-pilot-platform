@@ -13,6 +13,8 @@ interface VisualProps {
   stationStart: number;
   accent: string;
   dark: string;
+  t?: number;
+  stationIndex?: number;
 }
 
 export const VisualSceneRenderer: React.FC<VisualProps> = ({
@@ -20,6 +22,8 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
   stationStart,
   accent,
   dark,
+  t,
+  stationIndex,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -56,7 +60,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     const carX = x0 + (x1 - x0 - 90) * carP;
 
     return (
-      <svg viewBox="0 0 880 460" style={{ width: "100%", height: "100%" }}>
+      <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
         {/* سماء وطريق واقعي في الأسفل */}
         <rect x="60" y="355" width="760" height="58" rx="12" fill="#334155" />
         <line x1="90" y1="384" x2="790" y2="384" stroke="#F8FAFC" strokeWidth="5" strokeDasharray="24 18" />
@@ -99,7 +103,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     const cabins = [0, 60, 120, 180, 240, 300];
 
     return (
-      <svg viewBox="0 0 880 460" style={{ width: "100%", height: "100%" }}>
+      <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
         {/* أرضية وقاعدة العجلة الدوارة */}
         <line x1="110" y1="415" x2="770" y2="415" stroke="#475569" strokeWidth="6" strokeLinecap="round" />
         <line x1={cx} y1={cy} x2={cx - 115} y2="415" stroke="#64748B" strokeWidth="10" strokeLinecap="round" />
@@ -135,24 +139,227 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
     );
   }
 
-  // 3. نيوتن: عربة تتحرك بتأثير المحصّلة
+  // 3. نيوتن: مشهد حي ممتلئ لكل محطة، مربوط بثواني النطق المقاسة
   if (visualId === "newton-cart") {
-    const moveX = interpolate(dt, [0, 12], [0, 260], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-    const cartX = 200 + moveX;
-    return (
-      <svg viewBox="0 0 880 460" style={{ width: "100%", height: "100%" }}>
-        <line x1="60" y1="355" x2="820" y2="355" stroke="#334155" strokeWidth="6" />
-        <rect x={cartX} y="220" width="210" height="105" rx="18" fill="#EFF6FF" stroke={dark} strokeWidth="5" />
-        <text x={cartX + 105} y="285" textAnchor="middle" fontSize="34" fontWeight="900" fill={dark}>m</text>
-        <circle cx={cartX + 45} cy="338" r="22" fill="#1E293B" />
-        <circle cx={cartX + 165} cy="338" r="22" fill="#1E293B" />
-        <line x1={cartX + 215} y1="272" x2={cartX + 345} y2="272" stroke="#16A34A" strokeWidth="10" />
-        <polygon points={`${cartX + 365},272 ${cartX + 335},254 ${cartX + 335},290`} fill="#16A34A" />
-        <text x={cartX + 285} y="248" textAnchor="middle" fontSize="28" fontWeight="900" fill="#15803D">F₁</text>
-        <line x1={cartX - 5} y1="272" x2={cartX - 85} y2="272" stroke="#DC2626" strokeWidth="8" />
-        <polygon points={`${cartX - 105},272 ${cartX - 75},256 ${cartX - 75},288`} fill="#DC2626" />
-        <text x={cartX - 55} y="248" textAnchor="middle" fontSize="28" fontWeight="900" fill="#DC2626">F₂</text>
+    const T = t ?? stationStart + dt;
+    const idx = stationIndex ?? 0;
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const grow = (from: number, dur = 1.2) => clamp01((T - from) / dur);
+    const chip = (x: number, y: number, label: string, fill: string, stroke: string, from: number, w = 190) => {
+      const p = grow(from, 0.5);
+      if (p <= 0) return null;
+      return (
+        <g opacity={p} transform={`translate(0 ${(1 - p) * 14})`}>
+          <rect x={x - w / 2} y={y - 34} width={w} height={62} rx={16} fill={fill} stroke={stroke} strokeWidth={4} />
+          <text x={x} y={y + 9} textAnchor="middle" fontSize={34} fontWeight={900} fill={stroke} direction="ltr" unicodeBidi="isolate">{label}</text>
+        </g>
+      );
+    };
+    const arrow = (x1: number, y1: number, x2: number, y2: number, color: string, from: number, width = 14) => {
+      const p = grow(from, 1.4);
+      if (p <= 0) return null;
+      const ex = x1 + (x2 - x1) * p;
+      const ey = y1 + (y2 - y1) * p;
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const hs = 34;
+      const p1 = `${ex},${ey}`;
+      const p2 = `${ex - hs * Math.cos(ang - 0.42)},${ey - hs * Math.sin(ang - 0.42)}`;
+      const p3 = `${ex - hs * Math.cos(ang + 0.42)},${ey - hs * Math.sin(ang + 0.42)}`;
+      return (
+        <g>
+          <line x1={x1} y1={y1} x2={ex} y2={ey} stroke={color} strokeWidth={width} strokeLinecap="round" />
+          {p > 0.85 && <polygon points={`${p1} ${p2} ${p3}`} fill={color} />}
+        </g>
+      );
+    };
+    const cart = (cx: number, cy: number, body = "#E0F2FE", label = "") => {
+      const rot = (T * 90) % 360;
+      const wheel = (wx: number) => (
+        <g>
+          <circle cx={wx} cy={cy + 78} r={34} fill="#0F172A" />
+          <circle cx={wx} cy={cy + 78} r={13} fill="#E2E8F0" />
+          <line x1={wx - 26} y1={cy + 78} x2={wx + 26} y2={cy + 78} stroke="#94A3B8" strokeWidth={6} transform={`rotate(${rot} ${wx} ${cy + 78})`} />
+          <line x1={wx} y1={cy + 52} x2={wx} y2={cy + 104} stroke="#94A3B8" strokeWidth={6} transform={`rotate(${rot} ${wx} ${cy + 78})`} />
+        </g>
+      );
+      return (
+        <g>
+          <rect x={cx - 150} y={cy - 70} width={300} height={140} rx={24} fill={body} stroke={dark} strokeWidth={7} />
+          <rect x={cx - 150} y={cy - 70} width={300} height={38} rx={18} fill={accent} opacity={0.35} />
+          {label ? <text x={cx} y={cy + 18} textAnchor="middle" fontSize={44} fontWeight={900} fill={dark} direction="ltr" unicodeBidi="isolate">{label}</text> : null}
+          {wheel(cx - 92)}
+          {wheel(cx + 92)}
+        </g>
+      );
+    };
+    const ground = (y = 520) => (
+      <g>
+        <rect x={24} y={y} width={960} height={64} rx={14} fill="#334155" />
+        {Array.from({ length: 9 }).map((_, i) => (
+          <rect key={i} x={70 + i * 104 - ((T * 60) % 104)} y={y + 26} width={56} height={10} rx={5} fill="#F8FAFC" opacity={0.85} />
+        ))}
+      </g>
+    );
+    const sky = (
+      <g>
+        <rect x={0} y={0} width={1008} height={620} fill="#F0F9FF" />
+        <circle cx={900} cy={86} r={46} fill="#FDE68A" stroke="#F59E0B" strokeWidth={5} />
+        <ellipse cx={170 + Math.sin(T * 0.4) * 18} cy={92} rx={92} ry={34} fill="#FFFFFF" opacity={0.9} />
+        <ellipse cx={700 + Math.cos(T * 0.33) * 22} cy={70} rx={76} ry={28} fill="#FFFFFF" opacity={0.85} />
+      </g>
+    );
+    const wrap = (children: React.ReactNode) => (
+      <svg direction="ltr" viewBox="0 0 1008 620" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
+        {sky}
+        {children}
       </svg>
+    );
+
+    if (idx === 0) {
+      const cx = 504 + Math.sin(T * 1.1) * 22;
+      return wrap(
+        <g>
+          {ground()}
+          {cart(cx, 392)}
+          {arrow(cx - 330, 372, cx - 168, 372, "#16A34A", 0)}
+          {arrow(cx + 330, 372, cx + 168, 372, "#DC2626", 0.6)}
+          {chip(cx - 262, 300, "دفع", "#F0FDF4", "#15803D", 0.4, 150)}
+          {chip(cx + 262, 300, "دفع عكسي", "#FEF2F2", "#B91C1C", 1.2, 210)}
+          {arrow(cx - 120, 196, cx + 150, 196, "#0284C7", 7.04, 18)}
+          {chip(cx + 8, 128, "المحصّلة", "#E0F2FE", "#0369A1", 7.6, 220)}
+        </g>
+      );
+    }
+    if (idx === 1) {
+      const travel = ((T - 25.9) * 46) % 420;
+      const cx = 300 + travel;
+      return wrap(
+        <g>
+          {ground()}
+          {cart(cx, 392)}
+          {arrow(cx - 300, 372, cx - 168, 372, "#16A34A", 25.9)}
+          {arrow(cx + 300, 372, cx + 168, 372, "#DC2626", 26.5)}
+          {chip(504, 150, "ΣF = 0", "#E0F2FE", "#0369A1", 28, 240)}
+          {chip(504, 244, "سرعة ثابتة", "#F0FDF4", "#15803D", 38.18, 260)}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <line key={i} x1={cx - 210 - i * 8} y1={300 + i * 34} x2={cx - 300 - i * 8} y2={300 + i * 34} stroke="#7DD3FC" strokeWidth={8} strokeLinecap="round" opacity={0.8} />
+          ))}
+        </g>
+      );
+    }
+    if (idx === 2) {
+      const accel = grow(63, 6);
+      const cx = 430 + accel * accel * 210;
+      return wrap(
+        <g>
+          {ground()}
+          {cart(cx, 392, "#E0F2FE", "m")}
+          {chip(cx, 268, "m = 4 kg", "#FFFFFF", "#0369A1", 51.66, 230)}
+          {arrow(cx + 168, 372, cx + 392, 372, "#16A34A", 55.5, 18)}
+          {chip(cx + 300, 300, "20 N", "#F0FDF4", "#15803D", 55.5, 170)}
+          {arrow(cx - 168, 430, cx - 292, 430, "#DC2626", 58.5, 12)}
+          {chip(cx - 238, 486, "4 N", "#FEF2F2", "#B91C1C", 58.5, 150)}
+          {arrow(cx - 90, 176, cx + 210, 176, "#0284C7", 63, 20)}
+          {chip(cx + 60, 112, "F_net = 16 N", "#E0F2FE", "#0369A1", 63, 300)}
+          {chip(790, 250, "a = 4 m/s²", "#FFFBEB", "#B45309", 67, 270)}
+        </g>
+      );
+    }
+    if (idx === 3) {
+      const lift = 0.5 + 0.5 * Math.sin(T * 0.9);
+      const by = 400 - lift * 90;
+      return wrap(
+        <g>
+          <rect x={24} y={540} width={960} height={56} rx={14} fill="#334155" />
+          <line x1={504} y1={70} x2={504} y2={by - 86} stroke="#475569" strokeWidth={9} strokeDasharray="18 10" />
+          <circle cx={504} cy={70} r={42} fill="#E2E8F0" stroke={dark} strokeWidth={7} />
+          <circle cx={504} cy={70} r={13} fill={dark} />
+          <rect x={354} y={by - 86} width={300} height={172} rx={22} fill="#FEF3C7" stroke="#B45309" strokeWidth={7} />
+          <text x={504} y={by + 16} textAnchor="middle" fontSize={46} fontWeight={900} fill="#92400E" direction="ltr" unicodeBidi="isolate">m</text>
+          {chip(238, 210, "m = 10 kg", "#FFFFFF", "#0369A1", 71.59, 250)}
+          {chip(770, 210, "a = 2 m/s²", "#FFFBEB", "#B45309", 74, 270)}
+          {arrow(700, by - 40, 700, by + 130, "#DC2626", 80.45, 16)}
+          {chip(700, by + 196, "W = 98 N", "#FEF2F2", "#B91C1C", 80.45, 240)}
+          {arrow(308, by + 60, 308, by - 130, "#0284C7", 88.43, 16)}
+          {chip(308, by - 196, "F_net = 20 N", "#E0F2FE", "#0369A1", 88.43, 300)}
+          {chip(504, 150, "T = 118 N", "#F0FDF4", "#15803D", 96.34, 270)}
+        </g>
+      );
+    }
+    if (idx === 4) {
+      return wrap(
+        <g>
+          {ground(540)}
+          <rect x={354} y={250} width={300} height={190} rx={24} fill="#E0F2FE" stroke={dark} strokeWidth={7} />
+          <circle cx={504} cy={345} r={20} fill={dark} />
+          {arrow(504, 345, 830, 345, "#16A34A", 105.54)}
+          {arrow(504, 345, 178, 345, "#DC2626", 107)}
+          {arrow(504, 345, 504, 110, "#0284C7", 108.5)}
+          {arrow(504, 345, 504, 520, "#B45309", 110)}
+          {chip(504, 150, "مخطط الجسم الحر", "#FFFFFF", "#0369A1", 105.54, 340)}
+          {chip(790, 470, "الاتجاه الموجب ←", "#F0FDF4", "#15803D", 111.28, 330)}
+          {chip(230, 470, "اجمع بالإشارات", "#FFFBEB", "#B45309", 115.45, 300)}
+          {grow(119.55, 0.6) > 0 && (
+            <g opacity={grow(119.55, 0.6)}>
+              <circle cx={504} cy={345} r={58} fill="#16A34A" stroke="#FFFFFF" strokeWidth={7} />
+              <path d="M 472 346 L 496 372 L 542 318" fill="none" stroke="#FFFFFF" strokeWidth={15} strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          )}
+        </g>
+      );
+    }
+    if (idx === 5) {
+      const push = Math.sin(T * 1.6) * 12;
+      return wrap(
+        <g>
+          {ground()}
+          {cart(300 + push, 392, "#E0F2FE")}
+          {cart(708 - push, 392, "#FEF3C7")}
+          {arrow(462, 330, 548, 330, "#16A34A", 128.19, 16)}
+          {arrow(548, 420, 462, 420, "#DC2626", 129.5, 16)}
+          {chip(300, 250, "الفعل", "#F0FDF4", "#15803D", 128.19, 180)}
+          {chip(708, 250, "رد الفعل", "#FEF2F2", "#B91C1C", 129.5, 220)}
+          {chip(504, 140, "جسمان مختلفان", "#E0F2FE", "#0369A1", 131, 330)}
+          {chip(300, 150, "الكتلة kg", "#FFFFFF", "#0369A1", 139.77, 240)}
+          {chip(708, 150, "الوزن N", "#FFFBEB", "#B45309", 142, 220)}
+        </g>
+      );
+    }
+    if (idx === 6) {
+      const pulse = 1 + Math.sin(T * 3) * 0.06;
+      return wrap(
+        <g>
+          {ground()}
+          {cart(430, 392, "#E0F2FE", "m")}
+          {chip(430, 262, "m = 6 kg", "#FFFFFF", "#0369A1", 144.97, 240)}
+          {arrow(598, 372, 842, 372, "#16A34A", 147, 18)}
+          {chip(730, 300, "30 N", "#F0FDF4", "#15803D", 147, 170)}
+          {T < 154.14 ? (
+            <g transform={`translate(504 150) scale(${pulse})`}>
+              <circle cx={0} cy={0} r={62} fill="#FFFBEB" stroke="#D97706" strokeWidth={7} />
+              <text x={0} y={30} textAnchor="middle" fontSize={84} fontWeight={900} fill="#B45309">؟</text>
+            </g>
+          ) : (
+            chip(504, 150, "a = 5 m/s²", "#F0FDF4", "#15803D", 154.14, 300)
+          )}
+        </g>
+      );
+    }
+    return wrap(
+      <g>
+        {ground()}
+        {cart(504, 400)}
+        {arrow(220, 330, 400, 330, "#16A34A", 161.18, 16)}
+        {arrow(788, 330, 608, 330, "#DC2626", 162.4, 16)}
+        {arrow(384, 196, 640, 196, "#0284C7", 163.6, 20)}
+        {chip(504, 120, "ارسم ← اجمع ← احسب", "#E0F2FE", "#0369A1", 161.18, 430)}
+        {grow(163.6, 0.6) > 0 && (
+          <g opacity={grow(163.6, 0.6)}>
+            <circle cx={504} cy={392} r={54} fill="#16A34A" stroke="#FFFFFF" strokeWidth={7} />
+            <path d="M 474 394 L 496 418 L 540 366" fill="none" stroke="#FFFFFF" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        )}
+      </g>
     );
   }
 
@@ -160,7 +367,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
   if (visualId === "circuit") {
     const flow = (dt * 120) % 520;
     return (
-      <svg viewBox="0 0 880 460" style={{ width: "100%", height: "100%" }}>
+      <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
         <rect x="140" y="90" width="600" height="280" rx="28" fill="none" stroke={dark} strokeWidth="7" />
         <rect x="115" y="185" width="50" height="90" rx="10" fill="#DBEAFE" stroke={accent} strokeWidth="4" />
         <text x="140" y="240" textAnchor="middle" fontSize="28" fontWeight="900" fill={dark}>V</text>
@@ -177,7 +384,7 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
   const hit = spring({ frame: Math.round(dt * fps), fps, config: { damping: 14 } });
   const eMove = interpolate(dt, [3, 9], [0, 260], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <svg viewBox="0 0 880 460" style={{ width: "100%", height: "100%" }}>
+    <svg direction="ltr" viewBox="0 0 880 460" style={{ width: "100%", height: "100%", direction: "ltr", display: "block" }}>
       <rect x="120" y="320" width="640" height="75" rx="14" fill="#CBD5E1" stroke="#334155" strokeWidth="5" />
       <text x="440" y="368" textAnchor="middle" fontSize="32" fontWeight="900" fill="#0F172A">سطح المعدن (Φ)</text>
       <line x1="200" y1="70" x2={200 + 210 * Math.min(1, hit)} y2={70 + 245 * Math.min(1, hit)} stroke="#7C3AED" strokeWidth="9" strokeDasharray="16 10" />

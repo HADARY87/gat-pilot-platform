@@ -23,14 +23,16 @@
       "lesson_file": "video-factory/lessons/02-math-integral.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "TEMPORARY: paused only to render Newton sample alone (batch_size=1); restore to pending immediately after dispatch"
     },
     {
       "id": "03-math-trig",
       "lesson_file": "video-factory/lessons/03-math-trig.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending"
+      "status": "paused",
+      "note": "TEMPORARY: paused only to render Newton sample alone (batch_size=1); restore to pending immediately after dispatch"
     },
     {
       "id": "04-phys-newton",

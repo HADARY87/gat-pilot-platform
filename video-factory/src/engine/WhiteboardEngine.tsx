@@ -23,7 +23,9 @@ export interface StationData {
   visualId?: VisualId;
   introVideo?: string;
   visualCaption?: string;
+  visualCaptionStart?: number;
   visualMath?: string;
+  visualMathStart?: number;
   items?: {
     start: number;
     badge?: string;
@@ -58,7 +60,7 @@ export interface StationData {
 export interface LessonProps {
   id: string;
   track: string;
-  theme: "green" | "blue" | "purple" | "amber";
+  theme: "green" | "blue" | "purple" | "amber" | "sky";
   themeKey?: string;
   durationInSeconds: number;
   audioFile: string;
@@ -68,14 +70,25 @@ export interface LessonProps {
 
 const THEMES = {
   green: {
-    primary: "#0284C7",
-    secondary: "#0284C7",
-    dark: "#0C4A6E",
-    lightBg: "#F0F9FF",
+    primary: "#15803D",
+    secondary: "#16A34A",
+    dark: "#14532D",
+    lightBg: "#F0FDF4",
     summaryBg: "#EDF7F1",
     borderSoft: "#BBF7D0",
+    progressBg: "#DCFCE7",
+    gradient: "linear-gradient(135deg, #14532D 0%, #15803D 100%)",
+    barGradient: "linear-gradient(270deg, #15803D 0%, #4ADE80 100%)",
+  },
+  sky: {
+    primary: "#0284C7",
+    secondary: "#0EA5E9",
+    dark: "#0369A1",
+    lightBg: "#F0F9FF",
+    summaryBg: "#EAF6FD",
+    borderSoft: "#BAE6FD",
     progressBg: "#E0F2FE",
-    gradient: "linear-gradient(135deg, #0C4A6E 0%, #0284C7 100%)",
+    gradient: "linear-gradient(135deg, #0369A1 0%, #0284C7 100%)",
     barGradient: "linear-gradient(270deg, #0284C7 0%, #38BDF8 100%)",
   },
   blue: {
@@ -124,7 +137,7 @@ export const MathLTR: React.FC<{ children: React.ReactNode; style?: React.CSSPro
   children,
   style,
 }) => (
-  <span dir="ltr" style={{ direction: "ltr", unicodeBidi: "isolate", display: "inline-block", maxWidth: "100%", overflowWrap: "anywhere", whiteSpace: "nowrap", ...style }}>
+  <span dir="ltr" style={{ direction: "ltr", unicodeBidi: "isolate", display: "inline-block", maxWidth: "100%", overflowWrap: "anywhere", ...style }}>
     {children}
   </span>
 );
@@ -139,6 +152,7 @@ export const CleanCard: React.FC<{
 }> = ({ children, t, start, fill = "#FFFFFF", border = "#0C4A6E", style }) => {
   const { fps } = useVideoConfig();
   const isVisible = t >= start;
+  if (!isVisible) return null;
   const sc = isVisible
     ? spring({ frame: Math.round((t - start) * fps), fps, config: { damping: 16, stiffness: 150 } })
     : 0.92;
@@ -155,7 +169,6 @@ export const CleanCard: React.FC<{
         boxShadow: "0 8px 20px rgba(15,23,42,0.07)",
         transform: `scale(${Math.max(0.88, sc)})`,
         opacity,
-        visibility: isVisible ? "visible" : "hidden",
         ...style,
       }}
     >
@@ -192,6 +205,14 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   });
   const progress = interpolate(frame, [0, durationInFrames], [0, 100], { extrapolateRight: "clamp" });
   const activeSummary = Array.isArray(props.summary) ? props.summary.filter((p) => t >= p.t) : [];
+
+  const visibleItems = (current.items || []).filter((item) => t >= item.start);
+  const scenePanel = current.visualId ? (
+    <CleanCard t={t} start={current.start} fill="#F0F9FF" border={theme.primary}
+      style={{ flex: 1.45, padding: 10, display: "flex", alignItems: "stretch", justifyContent: "center", minHeight: 0 }}>
+      <VisualSceneRenderer visualId={current.visualId} stationStart={current.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={stationIdx} />
+    </CleanCard>
+  ) : null;
   /* STATION_POINTS_FALLBACK */
   const activeStation = Array.isArray(props.stations) ? (props.stations.find((s, idx) => t >= (s?.start ?? 0) && (idx === props.stations.length - 1 || t < (props.stations[idx + 1]?.start ?? Infinity))) || props.stations[0]) : null;
 
@@ -289,116 +310,38 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         </div>
 
-        {/* قالب المثال المحلول الهجين (فيديو Manim + خطوات اشتقاق لحظية) */}
+        {/* مثال محلول: مشهد حي ممتلئ + خطوات تظهر مع نطقها فقط */}
         {current.type === "worked_example" && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 16 }}>
-            <CleanCard
-              t={t}
-              start={current.start}
-              fill="#FFFFFF"
-              border={theme.primary}
-              style={{ flex: 1.15, padding: 12, display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              {current.workedVideo && (
-                <Sequence
-                  layout="none"
-                  from={Math.round(current.start * fps)}
-                  durationInFrames={Math.round(stationDur * fps)}
-                >
-                  <div style={{ width: "100%", height: "100%", direction: "ltr", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", borderRadius: 14, overflow: "hidden" }}>
-                    <OffthreadVideo
-                      src={staticFile(current.workedVideo)}
-                      muted
-                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                    />
-                  </div>
-                </Sequence>
-              )}
-            </CleanCard>
-
-            <div style={{ flex: 1.15, display: "flex", flexDirection: "column", justifyContent: "flex-start", gap: 12 }}>
-              {(current.workedSteps || []).filter((st) => t >= st.start).map((st, idx, arr) => {
-                const isLatest = idx === arr.length - 1;
-                const isHl = st.highlight || isLatest;
-                return (
-                  <CleanCard
-                    key={idx}
-                    t={t}
-                    start={st.start}
-                    fill={isHl ? "#E0F2FE" : "#FFFFFF"}
-                    border={isHl ? theme.primary : "#7DD3FC"}
-                    style={{
-                      padding: "14px 22px",
-                      borderRight: `10px solid ${isHl ? theme.dark : theme.primary}`,
-                      display: "flex",
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 16,
-                    }}
-                  >
-                    <div style={{ fontSize: 26, fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>
-                      {st.label}
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
+            {scenePanel}
+            {(current.workedSteps || []).filter((st) => t >= st.start).map((st, idx, arr) => {
+              const isHl = st.highlight || idx === arr.length - 1;
+              return (
+                <CleanCard key={idx} t={t} start={st.start} fill={isHl ? theme.lightBg : "#FFFFFF"} border={isHl ? theme.primary : theme.borderSoft}
+                  style={{ padding: "16px 24px", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+                  <div style={{ fontSize: 30, fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>{st.label}</div>
+                  {st.math && (
+                    <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A", backgroundColor: "#FFFFFF", border: `2px solid ${theme.primary}`, borderRadius: 12, padding: "6px 16px" }}>
+                      <MathLTR>{st.math}</MathLTR>
                     </div>
-                    {st.math && (
-                      <div style={{ fontSize: 30, fontWeight: 900, color: "#0F172A", backgroundColor: "#FFFFFF", border: `2px solid ${theme.primary}`, borderRadius: 12, padding: "6px 14px" }}>
-                        <MathLTR>{st.math}</MathLTR>
-                      </div>
-                    )}
-                  </CleanCard>
-                );
-              })}
-            </div>
+                  )}
+                </CleanCard>
+              );
+            })}
           </div>
         )}
-        {/* 0. قالب المشهد التفاعلي المتحرك */}
-        {current.type === "visual" && (current.introVideo || current.visualId) && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
-            <CleanCard
-              t={t}
-              start={current.start}
-              fill="#FFFFFF"
-              border={theme.primary}
-              style={{ flex: 1.5, padding: 16, display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              {current.introVideo ? (
-                <Sequence
-                  layout="none"
-                  from={Math.round(current.start * fps)}
-                  durationInFrames={Math.round(stationDur * fps)}
-                >
-                  <div style={{ width: "100%", height: "100%", direction: "ltr", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#F8FAFC", borderRadius: 16, overflow: "hidden" }}>
-                    <OffthreadVideo
-                      src={staticFile(current.introVideo)}
-                      muted
-                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                    />
-                  </div>
-                </Sequence>
-              ) : (
-                <VisualSceneRenderer
-                  visualId={current.visualId!}
-                  stationStart={current.start}
-                  accent={theme.secondary}
-                  dark={theme.dark}
-                />
-              )}
-            </CleanCard>
-            {(current.visualMath || current.visualCaption) && (
-              <CleanCard
-                t={t}
-                start={current.start + 1.2}
-                fill={theme.lightBg}
-                border={theme.primary}
-                style={{ flex: 0.75, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", padding: "18px 28px", textAlign: "center" }}
-              >
-                {current.visualMath && (
-                  <div style={{ fontSize: fitFont(current.visualMath, 52, 30, 18), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
-                    <MathLTR>{current.visualMath}</MathLTR>
-                  </div>
-                )}
-                {current.visualCaption && (
-                  <div style={{ fontSize: fitFont(current.visualCaption, 28, 21, 45), fontWeight: 800, color: theme.dark, marginTop: 8, lineHeight: 1.3 }}>
+        {/* مشهد حي: المشهد البرمجي أولا، والمعادلة والتعليق بثانية نطقهما */}
+        {current.type === "visual" && (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+            {scenePanel}
+            {current.visualMath && t >= (current.visualMathStart ?? current.start) && (
+              <CleanCard t={t} start={current.visualMathStart ?? current.start} fill={theme.lightBg} border={theme.primary}
+                style={{ padding: "20px 28px", textAlign: "center" }}>
+                <div style={{ fontSize: fitFont(current.visualMath, 56, 32, 18), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
+                  <MathLTR>{current.visualMath}</MathLTR>
+                </div>
+                {current.visualCaption && t >= (current.visualCaptionStart ?? current.start) && (
+                  <div style={{ fontSize: fitFont(current.visualCaption, 30, 22, 45), fontWeight: 800, color: theme.dark, marginTop: 8, lineHeight: 1.3 }}>
                     {current.visualCaption}
                   </div>
                 )}
@@ -409,8 +352,9 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
         {/* 1. قالب البطاقات */}
         {current.type === "cards" && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 22 }}>
-            {(current.items || []).map((item, idx) => (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+            {scenePanel}
+            {visibleItems.map((item, idx) => (
               <CleanCard
                 key={idx}
                 t={t}
@@ -438,89 +382,37 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         )}
 
-        {/* 2. قالب الخطوات المرتبة */}
+        {/* خطوات: مشهد حي + خطوة تظهر عند نطقها، بلا عناصر نائبة */}
         {current.type === "steps" && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
-            {(current.items || []).map((item, idx) =>
-              t < item.start ? (
-                <div
-                  key={idx}
-                  style={{
-                    flex: 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 22,
-                    padding: "20px 28px",
-                    borderRadius: 24,
-                    backgroundColor: "#F8FAFC",
-                    border: "3px dashed #CBD5E1",
-                    opacity: 0.72,
-                  }}
-                >
-                  <div
-                    style={{
-                      minWidth: 74,
-                      height: 74,
-                      borderRadius: 18,
-                      backgroundColor: "#E2E8F0",
-                      color: "#64748B",
-                      fontSize: 38,
-                      fontWeight: 900,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {item.badge || idx + 1}
-                  </div>
-                  <div style={{ fontSize: 28, fontWeight: 800, color: "#94A3B8" }}>الخطوة التالية...</div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 16, minHeight: 0 }}>
+            {scenePanel}
+            {visibleItems.map((item, idx) => (
+              <CleanCard key={idx} t={t} start={item.start} fill="#F8FAFC" border={item.accent || theme.primary}
+                style={{ display: "flex", alignItems: "center", gap: 22, padding: "18px 26px" }}>
+                <div style={{ minWidth: 72, height: 72, borderRadius: 18, backgroundColor: item.accent || theme.primary, color: "#FFFFFF", fontSize: 38, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {item.badge || idx + 1}
                 </div>
-              ) : (
-                <CleanCard
-                  key={idx}
-                  t={t}
-                  start={item.start}
-                  fill="#F8FAFC"
-                  border={item.accent || theme.primary}
-                  style={{ flex: 1, display: "flex", alignItems: "center", gap: 22, padding: "20px 28px" }}
-                >
-                  <div
-                    style={{
-                      minWidth: 74,
-                      height: 74,
-                      borderRadius: 18,
-                      backgroundColor: item.accent || theme.primary,
-                      color: "#FFFFFF",
-                      fontSize: 38,
-                      fontWeight: 900,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {item.badge || idx + 1}
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: fitFont(item.label, 36, 25, 28), fontWeight: 900, color: "#0F172A" }}>{item.label}</div>
-                    {item.desc && <div style={{ fontSize: fitFont(item.desc, 26, 20, 42), fontWeight: 700, color: "#475569", marginTop: 6, lineHeight: 1.28 }}>{item.desc}</div>}
-                  </div>
-                </CleanCard>
-              )
-            )}
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: fitFont(item.label, 36, 25, 28), fontWeight: 900, color: "#0F172A" }}>{item.label}</div>
+                  {item.desc && <div style={{ fontSize: fitFont(item.desc, 27, 20, 42), fontWeight: 700, color: "#475569", marginTop: 6, lineHeight: 1.28 }}>{item.desc}</div>}
+                </div>
+              </CleanCard>
+            ))}
           </div>
         )}
 
         {/* 3. قالب الفخاخ والتنبيهات */}
         {current.type === "traps" && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 24 }}>
-            {(current.items || []).map((item, idx) => (
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+            {scenePanel}
+            {visibleItems.map((item, idx) => (
               <CleanCard
                 key={idx}
                 t={t}
                 start={item.start}
                 fill={idx === 0 ? "#FEF2F2" : "#FFF7ED"}
                 border={idx === 0 ? "#DC2626" : "#EA580C"}
-                style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "26px 32px" }}
+                style={{ display: "flex", flexDirection: "column", gap: 12, padding: "22px 30px" }}
               >
                 <div style={{ fontSize: 36, fontWeight: 900, color: idx === 0 ? "#B91C1C" : "#C2410C" }}>
                   ⚠️ {item.label}
@@ -540,53 +432,25 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           </div>
         )}
 
-        {/* 4. قالب اختبر نفسك */}
+        {/* اختبر نفسك: مشهد حي، والسؤال ثم الإجابة بثانية نطقهما */}
         {current.type === "quiz" && current.quiz && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 26 }}>
-            <CleanCard
-              t={t}
-              start={current.quiz.questionStart}
-              fill="#FFFBEB"
-              border="#D97706"
-              style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "32px", textAlign: "center" }}
-            >
-              <div style={{ fontSize: 40, fontWeight: 900, color: "#92400E", marginBottom: 20 }}>{current.quiz.questionTitle}</div>
-              <div style={{ fontSize: fitFont(current.quiz.questionMath, 72, 36, 14), fontWeight: 900, lineHeight: 1.25 }}>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+            {scenePanel}
+            <CleanCard t={t} start={current.quiz.questionStart} fill="#FFFBEB" border="#D97706"
+              style={{ padding: "24px 30px", textAlign: "center" }}>
+              <div style={{ fontSize: 36, fontWeight: 900, color: "#92400E", marginBottom: 12 }}>{current.quiz.questionTitle}</div>
+              <div style={{ fontSize: fitFont(current.quiz.questionMath, 60, 34, 14), fontWeight: 900, lineHeight: 1.25 }}>
                 <MathLTR>{current.quiz.questionMath}</MathLTR>
               </div>
             </CleanCard>
-            {t < current.quiz.answerStart ? (
-              <div
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  padding: "32px",
-                  textAlign: "center",
-                  borderRadius: 24,
-                  backgroundColor: "#F8FAFC",
-                  border: `3px dashed ${theme.border || theme.primary}`,
-                }}
-              >
-                <div style={{ fontSize: 40, fontWeight: 900, color: theme.primary, marginBottom: 12 }}>فكّر في الإجابة...</div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: "#64748B" }}>جرّب الحل سريعاً قبل كشف النتيجة</div>
-              </div>
-            ) : (
-              <CleanCard
-                t={t}
-                start={current.quiz.answerStart}
-                fill="#E0F2FE"
-                border="#0284C7"
-                style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "32px", textAlign: "center" }}
-              >
-                <div style={{ fontSize: 40, fontWeight: 900, color: "#0284C7", marginBottom: 12 }}>✓ الإجابة الصحيحة:</div>
-                <div style={{ fontSize: fitFont(current.quiz.answerMath, 76, 36, 14), fontWeight: 900, color: "#0C4A6E", lineHeight: 1.25 }}>
+            {t >= current.quiz.answerStart && (
+              <CleanCard t={t} start={current.quiz.answerStart} fill={theme.lightBg} border={theme.primary}
+                style={{ padding: "22px 30px", textAlign: "center" }}>
+                <div style={{ fontSize: fitFont(current.quiz.answerMath, 62, 34, 14), fontWeight: 900, color: theme.dark, lineHeight: 1.25 }}>
                   <MathLTR>{current.quiz.answerMath}</MathLTR>
                 </div>
                 {current.quiz.noteText && t >= (current.quiz.noteStart || current.quiz.answerStart) && (
-                  <div style={{ fontSize: 32, fontWeight: 800, color: "#0369A1", marginTop: 14 }}>{current.quiz.noteText}</div>
+                  <div style={{ fontSize: 30, fontWeight: 800, color: theme.dark, marginTop: 10 }}>{current.quiz.noteText}</div>
                 )}
               </CleanCard>
             )}
@@ -595,28 +459,29 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 
         {/* 5. قالب الخلاصة الذهبية */}
         {current.type === "takeaway" && current.takeaway && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 26 }}>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 18, minHeight: 0 }}>
+            {scenePanel}
             <CleanCard
               t={t}
               start={current.takeaway.heroStart}
               fill={theme.lightBg}
               border={theme.primary}
-              style={{ flex: 1.55, display: "flex", flexDirection: "column", justifyContent: "center", padding: "38px 34px", textAlign: "center" }}
+              style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "26px 32px", textAlign: "center" }}
             >
               <div style={{ fontSize: fitFont(current.takeaway.heroTitle, 44, 30, 32), fontWeight: 900, color: theme.dark, lineHeight: 1.4 }}>{current.takeaway.heroTitle}</div>
               {current.takeaway.heroSub && (
                 <div style={{ fontSize: 34, fontWeight: 800, color: "#475569", marginTop: 16 }}>{current.takeaway.heroSub}</div>
               )}
             </CleanCard>
-            <div style={{ flex: 0.52, display: "flex", gap: 16 }}>
-              {current.takeaway.pillars.map((p, idx) => (
+            <div style={{ display: "flex", gap: 16 }}>
+              {current.takeaway.pillars.filter((p) => t >= p.start).map((p, idx) => (
                 <CleanCard
                   key={idx}
                   t={t}
                   start={p.start}
                   fill={theme.lightBg}
                   border={theme.primary}
-                  style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 30, fontWeight: 900, color: theme.dark, padding: "14px 12px", whiteSpace: "nowrap" }}
+                  style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 30, fontWeight: 900, color: theme.dark, padding: "14px 12px" }}
                 >
                   {p.text}
                 </CleanCard>
@@ -656,14 +521,10 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
             gap: activeSummary.length <= 3 ? 12 : activeSummary.length <= 6 ? 8 : 4,
           }}
         >
-          {activeSummary.length === 0 ? (
-            <div style={{ fontSize: 30, fontWeight: 700, color: "#64748B", opacity: 0.85 }}>
-              ستتجمع هنا أهم نقاط الدرس تلقائياً أثناء الشرح...
-            </div>
-          ) : (
+          {activeSummary.length === 0 ? null : (
             activeSummary.map((pt, idx) => {
               const count = activeSummary.length;
-              const fontSizes = [44, 40, 36, 33, 31, 29, 26, 24, 22];
+              const fontSizes = [38, 36, 33, 31, 29, 27, 25, 23, 20];
               const dynamicFont = fontSizes[Math.min(count - 1, fontSizes.length - 1)] || 22;
               const isLatest = idx === count - 1;
               return (
@@ -684,7 +545,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                   }}
                 >
                   <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0 }}>●</span>
-                  <span>{pt.text}</span>
+                  <span style={{ unicodeBidi: "isolate" }}>{pt.text}</span>
                 </div>
               );
             })
