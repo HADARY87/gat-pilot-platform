@@ -80,7 +80,7 @@ jobs:
           fi
 
           echo "Attempting archive download from Google Drive ID: ${ZIP_DRIVE_ID}"
-          if ! python3 -m gdown --fuzzy "https://drive.google.com/uc?id=${ZIP_DRIVE_ID}" -O "$ZIP_PATH"; then
+          if ! python3 -m gdown "${ZIP_DRIVE_ID}" -O "$ZIP_PATH"; then
             echo "::warning::Archive download failed (rate limit or Drive confirmation). Continuing with fallback audio paths."
             exit 0
           fi
@@ -127,7 +127,7 @@ jobs:
             # Priority 1: Per-lesson audio_drive_id via gdown
             if [ -n "$DRIVE_ID" ]; then
               echo "Priority 1: Downloading audio from Google Drive ID: ${DRIVE_ID}"
-              if python3 -m gdown --fuzzy "https://drive.google.com/uc?id=${DRIVE_ID}" -O "$AUDIO_SRC"; then
+              if python3 -m gdown "${DRIVE_ID}" -O "$AUDIO_SRC"; then
                 if [ -s "$AUDIO_SRC" ] && ! head -c 512 "$AUDIO_SRC" | grep -qiE "<!doctype html|<html"; then
                   AUDIO_RESOLVED="drive"
                 else
@@ -140,7 +140,9 @@ jobs:
 
             # Priority 2: Extracted archive audio (.mp3 or .wav)
             if [ -z "$AUDIO_RESOLVED" ] && [ -d "$EXT_DIR" ]; then
-              MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
+              SLUG=$(echo "$LESSON_ID" | sed -E 's/^[0-9]+-//')
+              MATCH_MP3=$(find "$EXT_DIR" -type f -path "*-${SLUG}/voice-final.mp3" | head -n 1 || true)
+              [ -z "$MATCH_MP3" ] && MATCH_MP3=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.mp3" | head -n 1 || true)
               MATCH_WAV=$(find "$EXT_DIR" -type f -name "${LESSON_ID}.wav" | head -n 1 || true)
               if [ -n "$MATCH_MP3" ]; then
                 echo "Priority 2: Using extracted MP3: ${MATCH_MP3}"
