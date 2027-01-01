@@ -6,7 +6,27 @@ export type VisualId =
   | "unit-circle"
   | "newton-cart"
   | "circuit"
-  | "photoelectric";
+  | "photoelectric"
+  | "quant-gat-percent"
+  | "quant-gat-ratio"
+  | "quant-gat-angles"
+  | "quant-gat-sequences"
+  | "quant-gat-speed"
+  | "quant-gat-average"
+  | "quant-gat-triangles"
+  | "quant-gat-fractions"
+  | "quant-gat-algebra"
+  | "quant-gat-circles"
+  | "quant-gat-exponents"
+  | "quant-gat-geometry-areas"
+  | "quant-gat-counting"
+  | "quant-gat-inequalities"
+  | "quant-gat-data-charts"
+  | "quant-gat-work-rates"
+  | "quant-gat-profit-loss"
+  | "quant-gat-polygons"
+  | "quant-gat-proportion"
+  | "quant-gat-mixtures";
 
 interface VisualProps {
   visualId: VisualId;
@@ -688,6 +708,64 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
       {chip(750, 540, "التوازي: الجهد ثابت", "#F0FDF4", "#15803D", stationStart + 3.5, 360)}</g>);
   }
 
+  // ===== قدرات كمي: مشهد من طبيعة كل درس، أزرق القسم، حركة مستمرة =====
+  if (visualId.startsWith("quant-")) {
+    const v = visualId.slice(6);
+    const ph = Math.min(1, dt / 6); // تقدم داخل المحطة
+    const bob = Math.sin(T * 2.2) * 6;
+    const flow = Array.from({ length: 7 }).map((_, i) => {
+      const p = ((T * 0.14 + i / 7) % 1);
+      return <circle key={i} cx={120 + p * 768} cy={548 + Math.sin(p * 12 + T * 3) * 10} r={11} fill="url(#dotG)" stroke="#FFFFFF" strokeWidth={3} opacity={0.9} />;
+    });
+    const backdrop = (<g>
+      <rect x={0} y={0} width={1008} height={620} fill="url(#benchG)" />
+      <rect x={0} y={0} width={1008} height={620} fill="url(#benchGrid)" />
+      <circle cx={902} cy={92} r={46} fill="url(#lampG)" opacity={0.95} />
+      <ellipse cx={220} cy={110} rx={120} ry={34} fill="#FFFFFF" opacity={0.85} />
+      <ellipse cx={640} cy={84} rx={95} ry={27} fill="#FFFFFF" opacity={0.7} />
+      <rect x={0} y={520} width={1008} height={100} fill="#1D4ED8" opacity={0.16} />
+      <line x1={40} y1={520} x2={968} y2={520} stroke="#1D4ED8" strokeWidth={6} strokeLinecap="round" />
+      {flow}
+    </g>);
+    const bar = (x: number, h: number, color: string, label: string) => (
+      <g filter="url(#softShadow)">
+        <rect x={x} y={520 - h * ph} width={110} height={h * ph} rx={16} fill={color} stroke="#FFFFFF" strokeWidth={4} />
+        <rect x={x + 14} y={520 - h * ph + 12} width={26} height={Math.max(0, h * ph - 24)} rx={12} fill="#FFFFFF" opacity={0.35} />
+        <text x={x + 55} y={496 - h * ph} textAnchor="middle" fontSize={36} fontWeight={900} fill="#1E3A8A">{label}</text>
+      </g>);
+    const balance = (tilt: number, left: string, right: string) => (
+      <g filter="url(#softShadow)">
+        <polygon points="504,500 448,560 560,560" fill="url(#metalG)" stroke="#475569" strokeWidth={4} />
+        <rect x={492} y={300} width={24} height={210} rx={10} fill="url(#metalG)" stroke="#475569" strokeWidth={3} />
+        <g transform={`rotate(${tilt * Math.sin(T * 1.6)} 504 300)`}>
+          <line x1={210} y1={300} x2={798} y2={300} stroke="#334155" strokeWidth={14} strokeLinecap="round" />
+          <line x1={230} y1={300} x2={180} y2={400} stroke="#64748B" strokeWidth={5} /><line x1={230} y1={300} x2={280} y2={400} stroke="#64748B" strokeWidth={5} />
+          <line x1={778} y1={300} x2={728} y2={400} stroke="#64748B" strokeWidth={5} /><line x1={778} y1={300} x2={828} y2={400} stroke="#64748B" strokeWidth={5} />
+          <path d="M140 400 A95 60 0 0 0 320 400 Z" fill="url(#copperG)" stroke="#7C2D12" strokeWidth={4} />
+          <path d="M688 400 A95 60 0 0 0 868 400 Z" fill="url(#copperG)" stroke="#7C2D12" strokeWidth={4} />
+          <text x={230} y={392} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1E3A8A">{left}</text>
+          <text x={778} y={392} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1E3A8A">{right}</text>
+        </g>
+        <circle cx={504} cy={300} r={24} fill="url(#lampG)" stroke="#B45309" strokeWidth={5} />
+      </g>);
+    let main: React.ReactNode = null;
+    if (v === "gat-percent" || v === "gat-profit-loss") main = (<g>{bar(190, 360, "#2563EB", "١٠٠٪")}{bar(450, 288, "#38BDF8", "٨٠٪")}{bar(710, 216, "#F59E0B", "٦٠٪")}{arrow(320, 170, 440, 230, "#DC2626", stationStart + 1)}{arrow(580, 240, 700, 300, "#DC2626", stationStart + 2.5)}</g>);
+    else if (v === "gat-ratio" || v === "gat-algebra" || v === "gat-proportion") main = balance(v === "gat-proportion" ? 7 : 3, "س", "ص");
+    else if (v === "gat-angles") main = (<g filter="url(#softShadow)"><line x1={120} y1={250} x2={900} y2={250} stroke="#2563EB" strokeWidth={16} strokeLinecap="round" /><line x1={120} y1={440} x2={900} y2={440} stroke="#2563EB" strokeWidth={16} strokeLinecap="round" /><line x1={330} y1={560} x2={700} y2={130} stroke="#F59E0B" strokeWidth={14} strokeLinecap="round" /><path d="M 520 250 A 90 90 0 0 0 470 185" fill="none" stroke="#DC2626" strokeWidth={9} /><path d="M 690 440 A 90 90 0 0 0 640 375" fill="none" stroke="#DC2626" strokeWidth={9} />{chip(610, 190, "زاويتان متساويتان", "#EFF6FF", "#1D4ED8", stationStart + 1, 420)}</g>);
+    else if (v === "gat-sequences" || v === "gat-exponents") main = (<g>{[0,1,2,3,4].map(i => bar(130 + i * 165, v === "gat-exponents" ? 55 * Math.pow(1.75, i) : 90 + i * 72, ["#38BDF8","#2563EB","#1D4ED8","#7C3AED","#F59E0B"][i], ["١","٢","٣","٤","٥"][i]))}</g>);
+    else if (v === "gat-speed") main = (<g filter="url(#softShadow)"><rect x={90} y={440} width={828} height={80} rx={18} fill="#334155" />{[0,1,2,3,4,5].map(i => <rect key={i} x={130 + i * 145 - ((T * 90) % 145)} y={474} width={82} height={12} rx={6} fill="#FDE68A" />)}<g transform={`translate(${120 + ph * 430} ${330 + bob * 0.4})`}><path d="M0 90 L40 30 L190 12 L300 34 L360 90 Z" fill="url(#batteryG)" stroke="#1E3A8A" strokeWidth={5} /><rect x={70} y={28} width={90} height={48} rx={12} fill="#E0F2FE" /><rect x={178} y={28} width={90} height={48} rx={12} fill="#E0F2FE" /><circle cx={82} cy={98} r={34} fill="#0F172A" stroke="#E2E8F0" strokeWidth={8} /><circle cx={292} cy={98} r={34} fill="#0F172A" stroke="#E2E8F0" strokeWidth={8} /></g>{chip(504, 150, "المسافة = السرعة × الزمن", "#EFF6FF", "#1D4ED8", stationStart + 1, 560)}</g>);
+    else if (v === "gat-average" || v === "gat-data-charts") main = (<g>{bar(170, 300, "#38BDF8", "أ")}{bar(360, 170, "#2563EB", "ب")}{bar(550, 390, "#7C3AED", "ج")}{bar(740, 240, "#F59E0B", "د")}<line x1={110} y1={520 - 275 * ph} x2={910} y2={520 - 275 * ph} stroke="#DC2626" strokeWidth={8} strokeDasharray="22 14" /></g>);
+    else if (v === "gat-triangles") main = (<g filter="url(#softShadow)"><rect x={760} y={130} width={90} height={390} fill="url(#resistorG)" stroke="#B45309" strokeWidth={5} /><polygon points="240,520 760,520 760,190" fill="#DBEAFE" stroke="#1D4ED8" strokeWidth={10} strokeLinejoin="round" /><rect x={700} y={460} width={60} height={60} fill="none" stroke="#DC2626" strokeWidth={7} />{chip(470, 430, "الوتر", "#EFF6FF", "#1D4ED8", stationStart + 1, 240)}</g>);
+    else if (v === "gat-fractions") main = (<g filter="url(#softShadow)"><circle cx={504} cy={320} r={205} fill="url(#resistorG)" stroke="#B45309" strokeWidth={10} />{[0,60,120,180,240,300].map(a => <line key={a} x1={504} y1={320} x2={504 + 205 * Math.cos(a * Math.PI / 180)} y2={320 + 205 * Math.sin(a * Math.PI / 180)} stroke="#B45309" strokeWidth={7} />)}<path d={`M504 320 L709 320 A205 205 0 0 1 ${504 + 205 * Math.cos((60 + ph * 60) * Math.PI / 180)} ${320 + 205 * Math.sin((60 + ph * 60) * Math.PI / 180)} Z`} fill="#2563EB" opacity={0.75} /></g>);
+    else if (v === "gat-circles") main = (<g filter="url(#softShadow)"><g transform={`rotate(${T * 55} 504 320)`}><circle cx={504} cy={320} r={195} fill="url(#glassG)" stroke="#1D4ED8" strokeWidth={16} />{[0,45,90,135].map(a => <line key={a} x1={504 - 185 * Math.cos(a * Math.PI / 180)} y1={320 - 185 * Math.sin(a * Math.PI / 180)} x2={504 + 185 * Math.cos(a * Math.PI / 180)} y2={320 + 185 * Math.sin(a * Math.PI / 180)} stroke="#38BDF8" strokeWidth={9} />)}</g><circle cx={504} cy={320} r={30} fill="url(#lampG)" stroke="#B45309" strokeWidth={5} /><line x1={504} y1={320} x2={690} y2={320} stroke="#DC2626" strokeWidth={9} /></g>);
+    else if (v === "gat-geometry-areas" || v === "gat-polygons") main = (<g filter="url(#softShadow)">{Array.from({length:24}).map((_,i)=><rect key={i} x={250+(i%6)*88} y={180+Math.floor(i/6)*88} width={80} height={80} rx={10} fill={i%3?"#BFDBFE":"#93C5FD"} stroke="#1D4ED8" strokeWidth={4} opacity={0.35+0.65*Math.min(1,ph*2-i*0.03)} />)}{chip(504, 110, v === "gat-polygons" ? "قسمه إلى مثلثات" : "وحدات مربعة تملأ السطح", "#EFF6FF", "#1D4ED8", stationStart + 1, 520)}</g>);
+    else if (v === "gat-counting") main = (<g filter="url(#softShadow)">{[0,1,2].map(i=><g key={i}><line x1={504} y1={150} x2={250+i*254} y2={330} stroke="#2563EB" strokeWidth={10} strokeLinecap="round" /><circle cx={250+i*254} cy={345} r={42} fill="url(#dotG)" stroke="#FFFFFF" strokeWidth={5} />{[0,1].map(j=><g key={j}><line x1={250+i*254} y1={387} x2={190+i*254+j*120} y2={480} stroke="#38BDF8" strokeWidth={8} /><circle cx={190+i*254+j*120} cy={495} r={28} fill="#F59E0B" stroke="#FFFFFF" strokeWidth={4} /></g>)}</g>)}<circle cx={504} cy={135} r={48} fill="url(#lampG)" stroke="#B45309" strokeWidth={5} /></g>);
+    else if (v === "gat-inequalities") main = (<g filter="url(#softShadow)"><line x1={110} y1={350} x2={910} y2={350} stroke="#334155" strokeWidth={10} strokeLinecap="round" /><rect x={504} y={322} width={406 * ph} height={56} rx={28} fill="#2563EB" opacity={0.55} /><circle cx={504} cy={350} r={34} fill="#FFFFFF" stroke="#DC2626" strokeWidth={9} />{[0,1,2,3,4,5,6].map(i=><g key={i}><line x1={160+i*115} y1={325} x2={160+i*115} y2={375} stroke="#334155" strokeWidth={6} /><text x={160+i*115} y={440} textAnchor="middle" fontSize={36} fontWeight={900} fill="#1E3A8A">{["-٣","-٢","-١","٠","١","٢","٣"][i]}</text></g>)}{chip(700, 210, "س أكبر من صفر", "#EFF6FF", "#1D4ED8", stationStart + 1, 420)}</g>);
+    else if (v === "gat-work-rates") main = (<g filter="url(#softShadow)">{Array.from({length:18}).map((_,i)=><rect key={i} x={300+(i%6)*72+(Math.floor(i/6)%2)*36} y={470-Math.floor(i/6)*62} width={68} height={56} rx={8} fill="#F59E0B" stroke="#92400E" strokeWidth={4} opacity={Math.min(1,ph*2.2-i*0.07)} />)}<circle cx={215} cy={330+bob} r={42} fill="#FDE68A" stroke="#B45309" strokeWidth={5} /><rect x={178} y={372+bob} width={74} height={130} rx={26} fill="#2563EB" /><circle cx={810} cy={330-bob} r={42} fill="#FDE68A" stroke="#B45309" strokeWidth={5} /><rect x={773} y={372-bob} width={74} height={130} rx={26} fill="#059669" /></g>);
+    else if (v === "gat-mixtures") main = (<g filter="url(#softShadow)"><path d="M250 150 L330 150 L355 470 Q504 530 653 470 L678 150 L758 150 L790 500 Q504 590 218 500 Z" fill="url(#glassG)" stroke="#0284C7" strokeWidth={7} /><path d={`M245 ${470-ph*170} Q504 ${530-ph*170} 763 ${470-ph*170} L775 500 Q504 580 233 500 Z`} fill="#38BDF8" opacity={0.75} /><circle cx={400} cy={430-ph*90} r={20} fill="#FFFFFF" opacity={0.8} /><circle cx={590} cy={460-ph*120} r={15} fill="#FFFFFF" opacity={0.8} />{chip(504, 105, "المادة محفوظة عند الخلط", "#EFF6FF", "#1D4ED8", stationStart + 1, 540)}</g>);
+    else main = balance(3, "س", "ص");
+    return wrap(<g>{backdrop}{main}</g>);
+  }
   // ===== الكهروضوئي: أحمر قوي لا يحرّر وبنفسجي ضعيف يحرّر =====
   const plate = (y = 470) => (
     <g>

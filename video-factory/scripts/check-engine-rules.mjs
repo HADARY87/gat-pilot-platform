@@ -28,7 +28,7 @@ check("quiz answer complete at once", engine.includes("<MathLTR>{st.quiz.answerM
 check("tension chip clear of sun", scenes.includes('chip(700, 152, "T = 118 N"') && scenes.includes("cx={962}"));
 // فحوص ملفات الدروس
 for (const f of readdirSync(join(root, "lessons")).filter((x) => x.endsWith(".json") && x !== "queue.json")) {
-  const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8"));
+  const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8").replace(/^\uFEFF/, ""));
   if (!d.stations) continue;
   const texts = (d.summary || []).map((p) => p.text);
   check(f + " summary unique", new Set(texts).size === texts.length);
@@ -75,7 +75,7 @@ check("worked step math gated", engine.includes("st.mathStart ?? st.start"));
 check("factory no spring flash in scenes", !scenes.includes("spring("));
 for (const [f, spec] of Object.entries(FACTORY)) {
   let d;
-  try { d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8")); } catch { check(f + " exists", false); continue; }
+  try { d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8").replace(/^\uFEFF/, "")); } catch { check(f + " exists", false); continue; }
   // بوابة الهوية والمشهد من طبيعة الدرس
   check(f + " identity theme", d.theme === spec.theme && d.themeKey === spec.themeKey);
   check(f + " scene per lesson, every station", d.stations.every((s) => s.visualId === spec.visualId && !s.introVideo));
@@ -101,6 +101,24 @@ for (const [f, spec] of Object.entries(FACTORY)) {
   check(f + " no element before its station narration", gatesOk);
   // بوابة الملخص المفاهيمي المصغر: ست نقاط كحد أقصى بلا أرقام
   check(f + " summary conceptual max6 no digits", (d.summary || []).length <= 6 && d.summary.every((p) => !/[0-9]/.test(p.text)));
+}
+
+// بوابات دفعة القدرات الكمي الأولى: عشرون درسا أزرق، مشهد لكل درس
+check("quant scenes rich backdrop", scenes.includes('visualId.startsWith("quant-")') && scenes.includes("benchGrid") && scenes.includes("softShadow"));
+const quantFiles = readdirSync(join(root, "lessons")).filter((x) => /^(0[7-9]|1[0-9]|2[0-6])-gat-.*\.json$/.test(x)).sort();
+check("quant batch exactly 20", quantFiles.length === 20);
+for (const f of quantFiles) {
+  const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8").replace(/^\uFEFF/, ""));
+  check(f + " quant identity blue", d.theme === "blue" && d.themeKey === "gat-quant");
+  check(f + " quant scene per lesson", d.stations.every((s) => s.visualId === "quant-" + d.id.replace(/^\d+-/, "")));
+  check(f + " quant stations sorted", d.stations[0].start === 0 && d.stations.every((s,i)=>i===0||s.start>d.stations[i-1].start));
+  const words=(d.narration||[]).flatMap(n=>n.words);
+  check(f + " quant narration measured", words.length>=150 && Math.abs(d.narration[d.narration.length-1].end-d.durationInSeconds)<2);
+  check(f + " quant summary conceptual", d.summary.length<=6 && d.summary.every(p=>!/[0-9]/.test(p.text)));
+  let ok=true; d.stations.forEach((s,i)=>{const end=d.stations[i+1]?.start??d.durationInSeconds;
+    const ts=[s.visualMathStart,s.visualCaptionStart,...(s.items||[]).map(x=>x.start),...(s.workedSteps||[]).map(x=>x.start),s.quiz?.questionStart,s.quiz?.answerStart,s.takeaway?.heroStart].filter(x=>x!==undefined);
+    if(!ts.every(x=>x>=s.start-0.01&&x<end+0.01)) ok=false;});
+  check(f + " quant no element before narration", ok);
 }
 console.log(fail ? "FACTORY GATES: " + fail + " FAILURES - DO NOT RENDER OR PRESENT" : "FACTORY GATES ALL PASS");
 process.exit(fail ? 1 : 0);

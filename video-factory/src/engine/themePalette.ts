@@ -52,23 +52,23 @@ export const PLATFORM_PALETTES: Record<string, BrightThemeTokens> = {
   },
   "gat-quant": {
     "track": "gat",
-    "primary": "#059669",
-    "secondary": "#10B981",
-    "dark": "#047857",
-    "lightBg": "#ECFDF5",
-    "border": "#6EE7B7",
-    "gradient": "linear-gradient(135deg, #059669 0%, #34D399 100%)",
-    "barGradient": "linear-gradient(270deg, #059669 0%, #6EE7B7 100%)"
+    "primary": "#1D4ED8",
+    "secondary": "#2563EB",
+    "dark": "#1E3A8A",
+    "lightBg": "#EFF6FF",
+    "border": "#93C5FD",
+    "gradient": "linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%)",
+    "barGradient": "linear-gradient(270deg, #1D4ED8 0%, #93C5FD 100%)"
   },
   "gat-verbal": {
     "track": "gat",
-    "primary": "#16A34A",
-    "secondary": "#22C55E",
-    "dark": "#15803D",
-    "lightBg": "#F0FDF4",
-    "border": "#86EFAC",
-    "gradient": "linear-gradient(135deg, #16A34A 0%, #4ADE80 100%)",
-    "barGradient": "linear-gradient(270deg, #16A34A 0%, #86EFAC 100%)"
+    "primary": "#6D28D9",
+    "secondary": "#7C3AED",
+    "dark": "#4C1D95",
+    "lightBg": "#F5F3FF",
+    "border": "#C4B5FD",
+    "gradient": "linear-gradient(135deg, #4C1D95 0%, #7C3AED 100%)",
+    "barGradient": "linear-gradient(270deg, #6D28D9 0%, #C4B5FD 100%)"
   },
   "step-grammar": {
     "track": "step",
