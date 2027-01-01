@@ -67,6 +67,11 @@ const LEVEL_DURATION_MIN: Record<'L1' | 'L2' | 'L3', number> = {
   L2: 120,
   L3: 168,
 };
+const LEVEL_OFFICIAL_COUNT: Record<'L1' | 'L2' | 'L3', number> = {
+  L1: 64,
+  L2: 96,
+  L3: 120,
+};
 
 function formatTimer(totalSec: number): string {
   const safe = Math.max(0, totalSec);
@@ -115,7 +120,7 @@ export function MawhibaPracticePage() {
     async function load() {
       setIsLoading(true);
       try {
-        const { data, error } = await fetchMawhibaQuestions({ level, domain, limit: mode === 'sprint' ? 5 : isCbt ? 40 : 20 });
+        const { data, error } = await fetchMawhibaQuestions({ level, domain, limit: mode === 'sprint' ? 5 : isCbt ? LEVEL_OFFICIAL_COUNT[level] : 20 });
         if (!active) return;
         if (error) {
           console.error('[Mawhiba] fetchMawhibaQuestions failed:', error);
@@ -229,6 +234,14 @@ export function MawhibaPracticePage() {
               <span>
                 سؤال {fmtAr(String(index + 1))} من {fmtAr(String(questions.length))}
               </span>
+              {isCbt && !usedFallback && questions.length < LEVEL_OFFICIAL_COUNT[level] ? (
+                <span
+                  data-testid="mawhiba-cbt-shortfall-note"
+                  className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"
+                >
+                  المتاح حالياً: {fmtAr(String(questions.length))} / {fmtAr(String(LEVEL_OFFICIAL_COUNT[level]))}
+                </span>
+              ) : null}
               {usedFallback ? (
                 <span
                   title={fallbackReason ?? undefined}
