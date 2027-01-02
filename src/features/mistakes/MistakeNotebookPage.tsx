@@ -48,6 +48,9 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import {
   fetchMawhibaMistakes,
+  formatArabicMistakesCount,
+  formatMawhibaLevelLabel,
+  formatMawhibaSkillLabel,
   normalizeOptionKey,
   type MawhibaMistakeWithQuestion,
 } from '../../services/mawhiba.service';
@@ -112,7 +115,7 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
       className="space-y-3 rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs sm:p-5"
     >
       <h2 className="text-base font-black text-slate-900">
-        أخطاء موهبة ({toArabicIndicDigitsNotebook(String(mistakes.length))})
+        أخطاء موهبة ({formatArabicMistakesCount(mistakes.length)})
       </h2>
       <div className="space-y-3">
         {mistakes.map((m) => {
@@ -126,11 +129,17 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
             data-testid={`mawhiba-mistake-${m.question_id}`}
             className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3"
           >
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-600">
-              <span className="font-mono text-slate-500">{m.question_id}</span>
-              {m.level_id ? <span>المستوى {m.level_id}</span> : null}
-              {m.sub_skill ? <span>{m.sub_skill}</span> : null}
-              {m.batch_id ? <span>{m.batch_id}</span> : null}
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-700">
+              {m.level_id ? (
+                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-indigo-900">
+                  {formatMawhibaLevelLabel(m.level_id)}
+                </span>
+              ) : null}
+              {m.sub_skill ? (
+                <span className="rounded-md bg-slate-200/70 px-2 py-0.5 text-slate-900">
+                  {formatMawhibaSkillLabel(m.sub_skill)}
+                </span>
+              ) : null}
               <span>
                 المحاولات: {toArabicIndicDigitsNotebook(String(m.attempts))}
               </span>
@@ -147,8 +156,8 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
               {correctText ? ` (${toArabicIndicDigitsNotebook(correctText)})` : ''}
             </p>
             {m.discovery_explanation ? (
-              <p className="text-xs font-semibold leading-relaxed text-slate-700">
-                <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
+              <p className="text-xs font-semibold leading-relaxed text-slate-900">
+                <strong className="text-slate-950">اكتشاف الفكرة:</strong>{' '}
                 {toArabicIndicDigitsNotebook(m.discovery_explanation)}
               </p>
             ) : null}
@@ -156,7 +165,7 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
               type="button"
               onClick={() =>
                 navigate(
-                  `/practice?track=mawhiba&level=${m.level_id ?? 'L1'}&mode=sprint`
+                  `/practice?track=mawhiba&level=${encodeURIComponent(m.level_id ?? 'L1')}&mode=sprint&questionId=${encodeURIComponent(m.question_id)}`
                 )
               }
               className="inline-flex min-h-[40px] items-center rounded-xl bg-[#4F46E5] px-4 text-xs font-extrabold text-white hover:bg-indigo-700"

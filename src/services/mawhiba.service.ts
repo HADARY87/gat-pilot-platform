@@ -57,15 +57,97 @@ export function evaluateMawhibaAnswer(
   };
 }
 
+export const MAWHIBA_LEVEL_LABELS: Record<string, string> = {
+  L1: 'المستوى الأول',
+  L2: 'المستوى الثاني',
+  L3: 'المستوى الثالث',
+};
+
+export const MAWHIBA_DOMAIN_LABELS: Record<string, string> = {
+  MAWHIBA_FLEX: 'المرونة العقلية',
+  MAWHIBA_MATH_SPATIAL: 'الاستدلال الرياضي والمكاني',
+  MAWHIBA_SCI: 'الاستدلال العلمي والميكانيكي',
+  MAWHIBA_VERBAL: 'الاستدلال اللغوي وفهم المقروء',
+};
+
+export const MAWHIBA_SKILL_LABELS: Record<string, string> = {
+  alternative_solutions: 'الحلول البديلة',
+  coding_symbol_substitution: 'الترميز واستبدال الرموز',
+  counterfactual_premises: 'الافتراضات غير الواقعية',
+  logical_ordering: 'الترتيب المنطقي',
+  reclassification: 'إعادة التصنيف',
+  rule_shifting: 'تبديل القاعدة',
+  math_logic_venn: 'أشكال فن والمنطق',
+  non_routine_word_problems: 'المسائل اللفظية غير الروتينية',
+  number_sense: 'الحس العددي',
+  sequences_and_patterns: 'المتتاليات والأنماط',
+  spatial_2d_3d: 'التصوّر المكاني',
+  visual_geometry: 'الهندسة البصرية',
+  cause_and_effect: 'السبب والنتيجة',
+  data_graph_interpretation: 'قراءة الرسوم البيانية',
+  experimental_design: 'تصميم التجارب',
+  gears_and_belts: 'التروس والأحزمة',
+  levers_and_equilibrium: 'الرافعة والاتزان',
+  pulleys_forces_motion: 'البكرات والقوى',
+  contextual_error: 'الخطأ السياقي',
+  logical_text_inference: 'الاستنتاج المنطقي النصي',
+  odd_word_out: 'المفردة الشاذة',
+  reading_comprehension: 'فهم المقروء',
+  sentence_completion: 'إكمال الجمل',
+  verbal_analogy: 'التناظر اللفظي',
+};
+
+export function toEasternArabicDigits(text: string | number): string {
+  const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  return String(text).replace(/[0-9]/g, (d) => map[Number(d)] ?? d);
+}
+
+export function formatMawhibaLevelLabel(levelId: string | null | undefined): string {
+  const key = (levelId ?? '').trim().toUpperCase();
+  return MAWHIBA_LEVEL_LABELS[key] ?? 'مسار موهبة';
+}
+
+export function formatMawhibaDomainLabel(domain: string | null | undefined): string {
+  const key = (domain ?? '').trim().toUpperCase();
+  return MAWHIBA_DOMAIN_LABELS[key] ?? 'مقياس موهبة';
+}
+
+export function formatMawhibaSkillLabel(subSkill: string | null | undefined): string {
+  const key = (subSkill ?? '').trim().toLowerCase();
+  return MAWHIBA_SKILL_LABELS[key] ?? 'مهارة عامة';
+}
+
+export function formatArabicMistakesCount(count: number): string {
+  const n = Math.max(0, Math.floor(count));
+  if (n === 0) return '٠ أخطاء';
+  if (n === 1) return 'خطأ واحد';
+  if (n === 2) return 'خطآن';
+  const d = toEasternArabicDigits(n);
+  if (n <= 10) return `${d} أخطاء`;
+  return `${d} خطأً`;
+}
+
+export function formatArabicUnansweredCount(count: number): string {
+  const n = Math.max(0, Math.floor(count));
+  if (n === 0) return 'لا توجد أسئلة غير مجابة';
+  if (n === 1) return 'سؤال واحد غير مجاب';
+  if (n === 2) return 'سؤالان غير مجابين';
+  const d = toEasternArabicDigits(n);
+  if (n <= 10) return `${d} أسئلة غير مجابة`;
+  return `${d} سؤالاً غير مجاب`;
+}
+
 export interface FetchMawhibaQuestionsParams {
   level: 'L1' | 'L2' | 'L3' | string;
   domain?: string | null;
+  questionId?: string | null;
   limit: number;
 }
 
 export async function fetchMawhibaQuestions({
   level,
   domain,
+  questionId,
   limit,
 }: FetchMawhibaQuestionsParams) {
   let query = supabase
@@ -73,9 +155,14 @@ export async function fetchMawhibaQuestions({
     .select(
       'id, level_id, domain, sub_skill, batch_id, language, stem, read_aloud_text, visual_spec, options, correct_option, discovery_explanation, gentle_feedback_by_option'
     )
-    .eq('is_published', true)
-    .eq('level_id', level);
+    .eq('is_published', true);
 
+  const trimmedId = questionId?.trim();
+  if (trimmedId) {
+    return await query.eq('id', trimmedId).limit(1);
+  }
+
+  query = query.eq('level_id', level);
   if (domain) {
     query = query.eq('domain', domain);
   }

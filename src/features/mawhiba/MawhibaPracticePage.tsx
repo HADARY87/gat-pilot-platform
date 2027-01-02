@@ -4,6 +4,10 @@ import { ArrowRight, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import {
   evaluateMawhibaAnswer,
   fetchMawhibaQuestions,
+  formatArabicUnansweredCount,
+  formatMawhibaDomainLabel,
+  formatMawhibaLevelLabel,
+  formatMawhibaSkillLabel,
   MAWHIBA_OPTION_KEYS,
   normalizeOptionKey,
   recordMawhibaMistakes,
@@ -100,6 +104,7 @@ export function MawhibaPracticePage() {
   const mode = (searchParams.get('mode') ?? 'sprint').toLowerCase();
   const isCbt = mode === 'cbt';
   const domain = searchParams.get('domain')?.trim() || '';
+  const targetQuestionId = searchParams.get('questionId')?.trim() || '';
 
   const [questions, setQuestions] = useState<MawhibaQuestionRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,7 +125,7 @@ export function MawhibaPracticePage() {
     setAnswers({});
     setIndex(0);
     recordedMistakeIdsRef.current = new Set();
-  }, [level, mode, domain]);
+  }, [level, mode, domain, targetQuestionId]);
 
   useEffect(() => {
     if (!isCbt || cbtSubmitted) return;
@@ -138,7 +143,8 @@ export function MawhibaPracticePage() {
         const { data, error } = await fetchMawhibaQuestions({
           level,
           domain,
-          limit: mode === 'sprint' ? 5 : isCbt ? LEVEL_OFFICIAL_COUNT[level] : 20,
+          questionId: targetQuestionId || undefined,
+          limit: targetQuestionId ? 1 : mode === 'sprint' ? 5 : isCbt ? LEVEL_OFFICIAL_COUNT[level] : 20,
         });
         if (!active) return;
         if (error) {
@@ -176,7 +182,7 @@ export function MawhibaPracticePage() {
     return () => {
       active = false;
     };
-  }, [level, domain, mode, isCbt]);
+  }, [level, domain, mode, isCbt, targetQuestionId]);
 
   const current = questions[index] ?? PILOT_SAMPLE_QUESTION;
   const selected = answers[current.id] ?? null;
@@ -282,7 +288,7 @@ export function MawhibaPracticePage() {
             </Link>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-extrabold text-[#4F46E5]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>موهبة · {level} · {modeLabel}</span>
+              <span>موهبة · {formatMawhibaLevelLabel(level)} · {targetQuestionId ? 'مراجعة سؤال' : modeLabel}</span>
             </span>
           </div>
 
@@ -335,10 +341,12 @@ export function MawhibaPracticePage() {
                     className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                      <span className="text-indigo-700">
+                      <span className="text-indigo-800">
                         سؤال {fmtQ(String(qi + 1))}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-500">{q.id}</span>
+                      <span className="text-[11px] font-bold text-slate-600">
+                        {formatMawhibaDomainLabel(q.domain)} · {formatMawhibaSkillLabel(q.sub_skill)}
+                      </span>
                     </div>
                     <p className="text-sm font-black leading-relaxed text-slate-900">
                       {fmtQ(q.stem)}
@@ -380,12 +388,12 @@ export function MawhibaPracticePage() {
                       </span>
                     ) : null}
                     {qEval !== null && !qEval.isCorrect ? (
-                      <p className="text-xs font-semibold leading-relaxed text-slate-700">
+                      <p className="text-xs font-bold leading-relaxed text-slate-900">
                         {fmtQ(qEval.feedbackText)}
                       </p>
                     ) : null}
-                    <p className="text-xs font-semibold leading-relaxed text-slate-700">
-                      <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
+                    <p className="text-xs font-semibold leading-relaxed text-slate-800">
+                      <strong className="text-slate-950">اكتشاف الفكرة:</strong>{' '}
                       {fmtQ(q.discovery_explanation)}
                     </p>
                     {isMawhibaLabSkill(q.sub_skill) ? (
@@ -427,12 +435,14 @@ export function MawhibaPracticePage() {
               {usedFallback ? (
                 <span
                   title={fallbackReason ?? undefined}
-                  className="rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800"
+                  className="rounded-lg bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-950"
                 >
-                  نموذج تجريبي ({current.id}){fallbackReason ? ` — ${fallbackReason}` : ''}
+                  نموذج تجريبي — {formatMawhibaSkillLabel(current.sub_skill)}
                 </span>
               ) : (
-                <span className="font-mono text-[11px] text-slate-500">{current.id}</span>
+                <span className="text-[11px] font-bold text-slate-700">
+                  {formatMawhibaDomainLabel(current.domain)} · {formatMawhibaSkillLabel(current.sub_skill)}
+                </span>
               )}
             </div>
 
@@ -550,7 +560,7 @@ export function MawhibaPracticePage() {
                 className="space-y-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-start"
               >
                 <p className="text-sm font-black text-amber-950">
-                  لديك {toArabicIndicDigits(String(unansweredCount))} سؤالاً غير مجاب. هل تريد تسليم الاختبار الآن؟
+                  لديك {formatArabicUnansweredCount(unansweredCount)}. هل تريد تسليم الاختبار الآن؟
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -582,21 +592,21 @@ export function MawhibaPracticePage() {
                     : 'border-indigo-200 bg-indigo-50/70 text-slate-900'
                 }`}
               >
-                <div className="flex items-center gap-2 font-extrabold text-[#4F46E5]">
+                <div className={`flex items-center gap-2 font-extrabold ${isCorrect ? 'text-emerald-900' : 'text-indigo-950'}`}>
                   {isCorrect ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
                   ) : (
-                    <Sparkles className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
+                    <Sparkles className="h-4 w-4 text-indigo-700" aria-hidden="true" />
                   )}
                   <span>{fmtAr(evalResult.feedbackText)}</span>
                 </div>
                 {!isCorrect ? (
-                  <p className="text-xs font-extrabold text-emerald-800">
+                  <p className="text-xs font-extrabold text-emerald-950">
                     الإجابة الصحيحة: {evalResult.correctKey} ({fmtAr(evalResult.correctText)})
                   </p>
                 ) : null}
-                <p className="text-xs font-semibold leading-relaxed text-slate-700">
-                  <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
+                <p className="text-xs font-semibold leading-relaxed text-slate-900">
+                  <strong className="text-slate-950">اكتشاف الفكرة:</strong>{' '}
                   {fmtAr(current.discovery_explanation)}
                 </p>
                 <MawhibaMiniLab subSkill={current.sub_skill} />

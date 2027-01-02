@@ -217,11 +217,47 @@ export const LandingPage: React.FC = () => {
             <div className="min-w-0 md:col-span-5">
               <div className="space-y-3 rounded-3xl border border-white/15 bg-gradient-to-b from-white/10 to-white/[0.03] p-3.5 shadow-2xl backdrop-blur-md">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#081F18]">
-                  <img
-                    src="/images/saudi-student-studying.png"
-                    alt="طالب سعودي يذاكر استعداداً لاختبارات القياس"
-                    className="block h-full w-full object-cover object-top"
-                  />
+                  <svg
+                    viewBox="0 0 400 300"
+                    role="img"
+                    aria-label="لوحة متابعة الأداء والتدريب الذكي في منصة الصفوة"
+                    className="block h-full w-full"
+                  >
+                    <defs>
+                      <linearGradient id="safwaHeroBg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#064e3b" />
+                        <stop offset="55%" stopColor="#062c22" />
+                        <stop offset="100%" stopColor="#050e0b" />
+                      </linearGradient>
+                      <linearGradient id="safwaChartLine" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#34d399" />
+                        <stop offset="100%" stopColor="#2dd4bf" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="400" height="300" fill="url(#safwaHeroBg)" />
+                    <g stroke="rgba(255,255,255,0.08)" strokeWidth="1">
+                      <line x1="40" y1="70" x2="360" y2="70" />
+                      <line x1="40" y1="120" x2="360" y2="120" />
+                      <line x1="40" y1="170" x2="360" y2="170" />
+                      <line x1="40" y1="220" x2="360" y2="220" />
+                    </g>
+                    <g opacity="0.9">
+                      <rect x="64" y="168" width="34" height="52" rx="8" fill="#10b981" fillOpacity="0.35" />
+                      <rect x="122" y="142" width="34" height="78" rx="8" fill="#10b981" fillOpacity="0.5" />
+                      <rect x="180" y="118" width="34" height="102" rx="8" fill="#14b8a6" fillOpacity="0.65" />
+                      <rect x="238" y="96" width="34" height="124" rx="8" fill="#34d399" fillOpacity="0.82" />
+                      <rect x="296" y="74" width="34" height="146" rx="8" fill="#6ee7b7" fillOpacity="0.95" />
+                    </g>
+                    <polyline
+                      points="81,158 139,132 197,108 255,86 313,62"
+                      fill="none"
+                      stroke="url(#safwaChartLine)"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="313" cy="62" r="7" fill="#ecfdf5" stroke="#10b981" strokeWidth="3" />
+                  </svg>
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050E0B]/85 via-transparent to-transparent"
