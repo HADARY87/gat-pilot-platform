@@ -64,15 +64,15 @@
       "audio_drive_id": "",
       "local_audio_present": true,
       "status": "pending",
-      "note": "Re-render only: audio regenerated from revised text 2027-01-02, awaiting updated pack upload"
+      "note": "Single rebuilt sample only, Newton/circuits standard, awaiting Mohamed preview"
     },
     {
       "id": "08-gat-ratio",
       "lesson_file": "video-factory/lessons/08-gat-ratio.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending",
-      "note": "Re-render only: audio regenerated from revised text 2027-01-02, awaiting updated pack upload"
+      "status": "paused",
+      "note": "Paused: no generalization or batch re-render until sample approval 2027-01-02"
     },
     {
       "id": "09-gat-angles",
@@ -191,8 +191,8 @@
       "lesson_file": "video-factory/lessons/23-gat-profit-loss.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "pending",
-      "note": "Re-render only: audio regenerated from revised text 2027-01-02, awaiting updated pack upload"
+      "status": "paused",
+      "note": "Paused: no generalization or batch re-render until sample approval 2027-01-02"
     },
     {
       "id": "24-gat-polygons",
