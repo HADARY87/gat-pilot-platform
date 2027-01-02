@@ -302,7 +302,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          padding: "22px 32px",
+          padding: "14px 28px",
           textAlign: "center",
         }}
       >
@@ -546,7 +546,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "16px 64px 18px", boxSizing: "border-box",
+          padding: "16px 88px 18px", boxSizing: "border-box",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
@@ -584,7 +584,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: "4px 24px", marginInline: 28, height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
+                    padding: "4px 24px", marginInline: 44, height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
                   <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 24, textAlign: "center" }}>●</span>
