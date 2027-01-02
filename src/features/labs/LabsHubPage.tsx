@@ -15,6 +15,7 @@ import {
 } from './cleanLabs';
 import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
 import { MAWHIBA_LAB_CATALOG, MawhibaMiniLab } from '../mawhiba/MawhibaMiniLab';
+import { toEasternArabicDigits } from '../../services/mawhiba.service';
 
 const SECTION_HEADINGS: ReadonlyArray<{
   section: 'PHYS' | 'MATH' | 'CHEM' | 'BIO' | 'QUANT';
@@ -121,7 +122,7 @@ export const LabsHubPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-                    مختبرات الصفوة التفاعلية ({CLEAN_LABS.length} مختبرًا)
+                    مختبرات الصفوة التفاعلية ({toEasternArabicDigits(CLEAN_LABS.length)} مختبرًا)
                   </h1>
                   <p className="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
                     توقّع أولًا، ثم حرّك المشهد وراقب الظاهرة، ثم تحقق وانتقل بسؤال جديد.
@@ -150,7 +151,7 @@ export const LabsHubPage: React.FC = () => {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-extrabold text-[#4F46E5] sm:text-base">
-                    مختبرات موهبة التفاعلية ({MAWHIBA_LAB_CATALOG.length})
+                    مختبرات موهبة التفاعلية ({toEasternArabicDigits(MAWHIBA_LAB_CATALOG.length)})
                   </h2>
                   <Link
                     to="/practice?track=mawhiba&level=L2&mode=sprint"
@@ -190,7 +191,7 @@ export const LabsHubPage: React.FC = () => {
                 return (
                   <div key={section} className="space-y-2.5">
                     <h2 className="text-sm font-extrabold text-emerald-800 sm:text-base">
-                      {heading} ({items.length})
+                      {heading} ({toEasternArabicDigits(items.length)})
                     </h2>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                       {items.map((sample) => {

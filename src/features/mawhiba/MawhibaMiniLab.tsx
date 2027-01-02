@@ -154,6 +154,10 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
   if (subSkill === 'gears_and_belts') {
     const ratio = Number((teethB / Math.max(1, teethA)).toFixed(2));
     const outDir = driveDir === 'cw' ? 'عكس عقارب الساعة' : 'مع عقارب الساعة';
+    const rA = 20 + ((teethA - 8) / 16) * 18;
+    const rB = 20 + ((teethB - 8) / 24) * 22;
+    const cxA = 112;
+    const cxB = cxA + rA + rB + 2;
     return (
       <div
         data-testid="mawhiba-mini-lab"
@@ -164,6 +168,22 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
         className="mt-3 space-y-2 rounded-2xl border border-indigo-200 bg-white p-3.5 text-xs"
       >
         <div className="font-extrabold text-[#4F46E5]">مختبر التروس التفاعلي</div>
+        <svg viewBox="0 0 320 120" className="w-full rounded-xl border border-slate-200 bg-indigo-50/30">
+          <g>
+            <circle cx={cxA} cy="60" r={rA} fill="#e0e7ff" stroke="#4f46e5" strokeWidth="3.5" strokeDasharray="6 4" />
+            <circle cx={cxA} cy="60" r="6" fill="#4f46e5" />
+            <text x={cxA} y="108" textAnchor="middle" fontSize="10" fontWeight="800" fill="#312e81">
+              الأول ({toAr(teethA)}) {driveDir === 'cw' ? '↻' : '↺'}
+            </text>
+          </g>
+          <g>
+            <circle cx={cxB} cy="60" r={rB} fill="#dcfce7" stroke="#059669" strokeWidth="3.5" strokeDasharray="6 4" />
+            <circle cx={cxB} cy="60" r="6" fill="#059669" />
+            <text x={cxB} y="108" textAnchor="middle" fontSize="10" fontWeight="800" fill="#065f46">
+              الثاني ({toAr(teethB)}) {driveDir === 'cw' ? '↺' : '↻'}
+            </text>
+          </g>
+        </svg>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -196,6 +216,11 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
     const torqueL = massLeft * armLeft;
     const torqueR = massRight * armRight;
     const status = torqueL === torqueR ? 'متزن' : torqueL > torqueR ? 'يميل لليسار' : 'يميل لليمين';
+    const tiltDeg = Math.max(-14, Math.min(14, (torqueR - torqueL) * 0.7));
+    const leftX = 160 - armLeft * 24;
+    const rightX = 160 + armRight * 24;
+    const leftSize = 16 + massLeft * 1.8;
+    const rightSize = 16 + massRight * 1.8;
     return (
       <div
         data-testid="mawhiba-mini-lab"
@@ -206,6 +231,21 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
         className="mt-3 space-y-2 rounded-2xl border border-teal-200 bg-white p-3.5 text-xs"
       >
         <div className="font-extrabold text-teal-800">مختبر الرافعة والاتزان</div>
+        <svg viewBox="0 0 320 120" className="w-full rounded-xl border border-slate-200 bg-teal-50/30">
+          <line x1="20" y1="106" x2="300" y2="106" stroke="#94a3b8" strokeWidth="2" />
+          <polygon points="160,72 142,106 178,106" fill="#0d9488" />
+          <g transform={`rotate(${tiltDeg} 160 72)`}>
+            <line x1="36" y1="72" x2="284" y2="72" stroke="#0f172a" strokeWidth="5" strokeLinecap="round" />
+            <rect x={leftX - leftSize / 2} y={70 - leftSize} width={leftSize} height={leftSize} rx="4" fill="#2563eb" />
+            <text x={leftX} y={70 - leftSize / 2 + 4} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#ffffff">
+              {toAr(massLeft)}
+            </text>
+            <rect x={rightX - rightSize / 2} y={70 - rightSize} width={rightSize} height={rightSize} rx="4" fill="#d97706" />
+            <text x={rightX} y={70 - rightSize / 2 + 4} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#ffffff">
+              {toAr(massRight)}
+            </text>
+          </g>
+        </svg>
         <div className="grid grid-cols-2 gap-2">
           <label className="space-y-1 font-bold text-slate-700">
             <span>كتلة اليسار ({toAr(massLeft)} كجم)</span>
@@ -367,7 +407,14 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
                   stroke={showOpposites ? f.stroke : '#64748b'}
                   strokeWidth="2"
                 />
-                <text x="18" y="21" textAnchor="middle" fontSize="13" fontWeight="900" fill="#0f172a">
+                <text
+                  transform={`translate(18 16) scale(${mirrored ? -1 : 1} 1) rotate(${-rotationDeg})`}
+                  y="4"
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontWeight="900"
+                  fill="#0f172a"
+                >
                   {f.label}
                 </text>
               </g>
@@ -854,12 +901,12 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
             ? 'ثابت'
             : 'متذبذب';
 
-    const chartTop = 18;
-    const chartBottom = 114;
+    const chartTop = 26;
+    const chartBottom = 128;
     const chartHeight = chartBottom - chartTop;
     const toY = (v: number) => chartBottom - (Math.max(0, Math.min(100, v)) / 100) * chartHeight;
     const meanY = toY(meanVal);
-    const points = graphValues.map((v, i) => ({ x: 52 + i * 54, y: toY(v), v, label: GRAPH_LABELS[i] }));
+    const points = graphValues.map((v, i) => ({ x: 68 + i * 54, y: toY(v), v, label: GRAPH_LABELS[i] }));
     const polyline = points.map((p) => `${p.x},${p.y}`).join(' ');
 
     return (
@@ -910,13 +957,13 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
             تمييز أعلى وأدنى قيمة
           </button>
         </div>
-        <svg viewBox="0 0 320 142" className="w-full rounded-xl border border-slate-200 bg-cyan-50/30">
-          <line x1="28" y1={chartBottom} x2="296" y2={chartBottom} stroke="#475569" strokeWidth="2" />
-          <line x1="28" y1={chartTop} x2="28" y2={chartBottom} stroke="#475569" strokeWidth="2" />
+        <svg viewBox="0 0 340 160" className="w-full rounded-xl border border-slate-200 bg-cyan-50/30">
+          <line x1="42" y1={chartBottom} x2="318" y2={chartBottom} stroke="#475569" strokeWidth="2" />
+          <line x1="42" y1={chartTop} x2="42" y2={chartBottom} stroke="#475569" strokeWidth="2" />
           {[0, 50, 100].map((tick) => (
             <g key={tick}>
-              <line x1="28" y1={toY(tick)} x2="296" y2={toY(tick)} stroke="#e2e8f0" strokeWidth="1" />
-              <text x="22" y={toY(tick) + 3} textAnchor="end" fontSize="9" fontWeight="700" fill="#64748b">
+              <line x1="42" y1={toY(tick)} x2="318" y2={toY(tick)} stroke="#e2e8f0" strokeWidth="1" />
+              <text x="34" y={toY(tick) + 3} textAnchor="end" fontSize="9.5" fontWeight="700" fill="#64748b">
                 {toAr(tick)}
               </text>
             </g>
@@ -929,10 +976,10 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
                 return (
                   <g key={i}>
                     <rect x={p.x - 16} y={p.y} width="32" height={chartBottom - p.y} rx="4" fill={fill} fillOpacity="0.85" />
-                    <text x={p.x} y={p.y - 4} textAnchor="middle" fontSize="9" fontWeight="800" fill="#0f172a">
+                    <text x={p.x} y={p.y - 5} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0f172a">
                       {toAr(p.v)}
                     </text>
-                    <text x={p.x} y="130" textAnchor="middle" fontSize="9" fontWeight="700" fill="#334155">
+                    <text x={p.x} y="146" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#334155">
                       {p.label}
                     </text>
                   </g>
@@ -948,10 +995,10 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
                   return (
                     <g key={i}>
                       <circle cx={p.x} cy={p.y} r="5.5" fill={fill} stroke="#ffffff" strokeWidth="1.5" />
-                      <text x={p.x} y={p.y - 9} textAnchor="middle" fontSize="9" fontWeight="800" fill="#0f172a">
+                      <text x={p.x} y={p.y - 9} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0f172a">
                         {toAr(p.v)}
                       </text>
-                      <text x={p.x} y="130" textAnchor="middle" fontSize="9" fontWeight="700" fill="#334155">
+                      <text x={p.x} y="146" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#334155">
                         {p.label}
                       </text>
                     </g>
@@ -961,8 +1008,8 @@ export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
             )}
           {showMeanLine ? (
             <g>
-              <line x1="28" y1={meanY} x2="296" y2={meanY} stroke="#4f46e5" strokeWidth="2" strokeDasharray="5 3" />
-              <text x="294" y={meanY - 4} textAnchor="end" fontSize="8.5" fontWeight="800" fill="#4338ca">
+              <line x1="42" y1={meanY} x2="318" y2={meanY} stroke="#4f46e5" strokeWidth="2" strokeDasharray="5 3" />
+              <text x="316" y={meanY - 5} textAnchor="end" fontSize="9" fontWeight="800" fill="#4338ca">
                 المتوسط: {toAr(meanVal)}
               </text>
             </g>

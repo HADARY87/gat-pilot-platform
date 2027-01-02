@@ -15,6 +15,21 @@ import { Button, Card } from './components/ui';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import App from './App';
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    try {
+      const key = 'alsafwa_vite_preload_reloaded';
+      if (!window.sessionStorage.getItem(key)) {
+        window.sessionStorage.setItem(key, '1');
+        event.preventDefault();
+        window.location.reload();
+      }
+    } catch {
+      // sessionStorage unavailable; avoid reload loops.
+    }
+  });
+}
+
 function EnvConfigErrorScreen({ issues }: { issues: readonly string[] }) {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-slate-50 ps-4 pe-4 py-8 text-slate-900">

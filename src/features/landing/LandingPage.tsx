@@ -59,7 +59,7 @@ const TRACKS: TrackItem[] = [
     id: 'mawhiba',
     code: 'Mawhiba',
     titleAr: 'مقياس موهبة',
-    badge: 'القدرات العقلية المتعددة',
+    badge: 'قدرات عقلية',
     summary: 'استدلال علمي ومكاني ورياضي ولغوي + ٨ مختبرات تفاعلية + ٥٦٠ سؤالاً متدرجاً.',
     cardClass: 'border-indigo-200 bg-indigo-50/40 hover:border-indigo-400',
     badgeClass: 'bg-indigo-100 text-indigo-800',
@@ -288,7 +288,7 @@ export const LandingPage: React.FC = () => {
                       style={{ unicodeBidi: 'isolate' }}
                       className="font-en font-black tabular-nums text-emerald-300"
                     >
-                      +2,500
+                      +٢٬٥٠٠
                     </bdi>
                     <div className="text-[11px] text-slate-300">سؤال منقّح</div>
                   </div>
@@ -334,7 +334,7 @@ export const LandingPage: React.FC = () => {
                       >
                         {track.code}
                       </bdi>
-                      <span className="text-xs font-bold text-slate-600">{track.badge}</span>
+                      <span className="shrink-0 whitespace-nowrap text-xs font-bold text-slate-600">{track.badge}</span>
                     </div>
                     <h3 className="text-lg font-extrabold text-slate-900">{track.titleAr}</h3>
                     <p className="text-xs leading-relaxed text-slate-600">{track.summary}</p>
@@ -994,9 +994,14 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-400">
-          <span>© 2026 منصة الصفوة التعليمية — جميع الحقوق محفوظة</span>
-          <span>مصمم بعناية لطلاب المملكة</span>
+        <div className="mx-auto mt-8 flex max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
+          <span>© ٢٠٢٧ منصة الصفوة التعليمية · الإصدار ٢.٥ — جميع الحقوق محفوظة</span>
+          <div className="flex items-center gap-3">
+            <Link to="/practice?track=mawhiba&level=L2&mode=sprint" className="font-bold text-[#4F46E5] hover:underline">
+              مسار موهبة
+            </Link>
+            <span>مصمم بعناية لطلاب المملكة</span>
+          </div>
         </div>
       </footer>
     </div>

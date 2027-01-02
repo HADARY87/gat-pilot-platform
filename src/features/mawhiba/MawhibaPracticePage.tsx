@@ -554,31 +554,37 @@ export function MawhibaPracticePage() {
 
             {showSubmitConfirm && isCbt && !cbtSubmitted ? (
               <div
-                role="alertdialog"
-                aria-modal="true"
-                data-testid="mawhiba-cbt-submit-confirm"
-                className="space-y-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-start"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+                onClick={() => setShowSubmitConfirm(false)}
               >
-                <p className="text-sm font-black text-amber-950">
-                  لديك {formatArabicUnansweredCount(unansweredCount)}. هل تريد تسليم الاختبار الآن؟
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="mawhiba-cbt-continue-btn"
-                    onClick={() => setShowSubmitConfirm(false)}
-                    className="inline-flex min-h-[42px] items-center rounded-xl border border-amber-300 bg-white px-4 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
-                  >
-                    متابعة الحل
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="mawhiba-cbt-confirm-submit-btn"
-                    onClick={handleCbtSubmit}
-                    className="inline-flex min-h-[42px] items-center rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white hover:bg-emerald-700"
-                  >
-                    تأكيد التسليم
-                  </button>
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  data-testid="mawhiba-cbt-submit-confirm"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-md space-y-4 rounded-2xl border-2 border-amber-400 bg-white p-5 text-start shadow-2xl"
+                >
+                  <p className="text-sm font-black leading-relaxed text-amber-950">
+                    لديك {formatArabicUnansweredCount(unansweredCount)}. هل تريد تسليم الاختبار الآن؟
+                  </p>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      data-testid="mawhiba-cbt-continue-btn"
+                      onClick={() => setShowSubmitConfirm(false)}
+                      className="inline-flex min-h-[42px] items-center rounded-xl border border-amber-300 bg-amber-50 px-4 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                    >
+                      متابعة الحل
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="mawhiba-cbt-confirm-submit-btn"
+                      onClick={handleCbtSubmit}
+                      className="inline-flex min-h-[42px] items-center rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                    >
+                      تأكيد التسليم
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : null}
