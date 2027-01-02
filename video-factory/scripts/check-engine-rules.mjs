@@ -11,7 +11,7 @@ const check = (name, ok) => { console.log((ok ? "PASS" : "FAIL") + " " + name); 
 check("no narration container at all", !engine.includes("LiveNarration") && !engine.includes("stripX") && !engine.includes("activeIdx"));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
-check("summary enlarged, safe padding, bullet never clipped", engine.includes('padding: "16px 40px 18px"') && engine.includes("marginInline: 0") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
+check("summary enlarged, safe padding, no clipped bullet mark", !engine.includes("●") && engine.includes('padding: "16px 40px 18px"') && engine.includes("marginInline: 0") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
 check("math complete at once, never partial", engine.includes("if (t < start) return null;") && engine.includes("<MathLTR>{math}</MathLTR>") && !engine.includes("tokens.map"));

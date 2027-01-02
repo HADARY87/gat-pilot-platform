@@ -256,7 +256,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
       return (
         <CleanCard key={idx} t={t} start={st.start} fill={isHl ? theme.lightBg : "#FFFFFF"} border={isHl ? theme.primary : theme.borderSoft}
           style={{ ...slot(idx, arr.length), padding: "16px 24px", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-          <div style={{ fontSize: 30, fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>{st.label}</div>
+          <div style={{ fontSize: fitFont(st.label, 30, 20, 55), fontWeight: 900, color: theme.dark, lineHeight: 1.3 }}>{st.label}</div>
           {st.math && t >= (st.mathStart ?? st.start) && (
             <div style={{ fontSize: 34, fontWeight: 900, color: "#0F172A", backgroundColor: "#FFFFFF", border: `2px solid ${theme.primary}`, borderRadius: 12, padding: "6px 16px" }}>
               <MathBuild math={st.math} t={t} start={st.mathStart ?? st.start} />
@@ -583,12 +583,10 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     alignItems: "center",
                     gap: 12,
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
-                    borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: "4px 24px", marginInline: 12, width: "calc(100% - 24px)", height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
+                    padding: "4px 24px", marginInline: 0, width: "100%", height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
-                  <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 24, textAlign: "center" }}>●</span>
                   <span style={{ unicodeBidi: "isolate", minWidth: 0 }}>{pt.text}</span>
                 </div>
               );
