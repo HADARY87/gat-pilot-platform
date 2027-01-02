@@ -64,159 +64,159 @@
       "audio_drive_id": "",
       "local_audio_present": true,
       "status": "pending",
-      "note": "Single rebuilt sample only, Newton/circuits standard, awaiting Mohamed preview"
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "08-gat-ratio",
       "lesson_file": "video-factory/lessons/08-gat-ratio.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused: no generalization or batch re-render until sample approval 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "09-gat-angles",
       "lesson_file": "video-factory/lessons/09-gat-angles.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "10-gat-sequences",
       "lesson_file": "video-factory/lessons/10-gat-sequences.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "11-gat-speed",
       "lesson_file": "video-factory/lessons/11-gat-speed.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "12-gat-average",
       "lesson_file": "video-factory/lessons/12-gat-average.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "13-gat-triangles",
       "lesson_file": "video-factory/lessons/13-gat-triangles.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "14-gat-fractions",
       "lesson_file": "video-factory/lessons/14-gat-fractions.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "15-gat-algebra",
       "lesson_file": "video-factory/lessons/15-gat-algebra.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "16-gat-circles",
       "lesson_file": "video-factory/lessons/16-gat-circles.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "done",
-      "note": "Rendered run 53196513878, awaiting Mohamed preview verdict"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "17-gat-exponents",
       "lesson_file": "video-factory/lessons/17-gat-exponents.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "18-gat-geometry-areas",
       "lesson_file": "video-factory/lessons/18-gat-geometry-areas.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "19-gat-counting",
       "lesson_file": "video-factory/lessons/19-gat-counting.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "20-gat-inequalities",
       "lesson_file": "video-factory/lessons/20-gat-inequalities.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "21-gat-data-charts",
       "lesson_file": "video-factory/lessons/21-gat-data-charts.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "22-gat-work-rates",
       "lesson_file": "video-factory/lessons/22-gat-work-rates.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "23-gat-profit-loss",
       "lesson_file": "video-factory/lessons/23-gat-profit-loss.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused: no generalization or batch re-render until sample approval 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "24-gat-polygons",
       "lesson_file": "video-factory/lessons/24-gat-polygons.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "25-gat-proportion",
       "lesson_file": "video-factory/lessons/25-gat-proportion.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     },
     {
       "id": "26-gat-mixtures",
       "lesson_file": "video-factory/lessons/26-gat-mixtures.json",
       "audio_drive_id": "",
       "local_audio_present": true,
-      "status": "paused",
-      "note": "Paused temporarily until Mohamed preview verdict 2027-01-02"
+      "status": "pending",
+      "note": "Quant section on approved production line, batches of 10"
     }
   ]
 }
