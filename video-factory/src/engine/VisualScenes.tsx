@@ -749,8 +749,36 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         <circle cx={504} cy={300} r={24} fill="url(#lampG)" stroke="#B45309" strokeWidth={5} />
       </g>);
     let main: React.ReactNode = null;
-    if (v === "gat-percent" || v === "gat-profit-loss") main = (<g>{bar(190, 360, "#2563EB", "١٠٠٪")}{bar(450, 288, "#38BDF8", "٨٠٪")}{bar(710, 216, "#F59E0B", "٦٠٪")}{arrow(320, 170, 440, 230, "#DC2626", stationStart + 1)}{arrow(580, 240, 700, 300, "#DC2626", stationStart + 2.5)}</g>);
-    else if (v === "gat-ratio" || v === "gat-algebra" || v === "gat-proportion") main = balance(v === "gat-proportion" ? 7 : 3, "س", "ص");
+    if (v === "gat-percent" || v === "gat-profit-loss") {
+      // المشهد يتطور مع كل محطة ولا يعاد من الصفر: قيم وألوان واتجاه مختلف، والتسمية داخل العمود بعيدا عن السحابة
+      const stages: [number, string, string][] = [
+        [300, "١٠٠٠", "#2563EB"], [240, "٨٠٠", "#38BDF8"], [180, "٧٢٠", "#F59E0B"],
+        [260, "٥٠٠", "#7C3AED"], [210, "٣٠٠", "#059669"], [160, "٢٧٠", "#DC2626"],
+      ];
+      const cur = stages[Math.min(idx, stages.length - 1)];
+      const prev = stages[Math.max(0, Math.min(idx, stages.length - 1) - 1)];
+      const pulse = 0.96 + 0.04 * Math.sin(T * 2);
+      const pbar = (x: number, h: number, color: string, label: string) => (
+        <g filter="url(#softShadow)">
+          <rect x={x} y={520 - h * pulse} width={130} height={h * pulse} rx={18} fill={color} stroke="#FFFFFF" strokeWidth={4} />
+          <rect x={x + 16} y={520 - h * pulse + 14} width={28} height={Math.max(0, h * pulse - 28)} rx={12} fill="#FFFFFF" opacity={0.35} />
+          <text x={x + 65} y={520 - h * pulse + 52} textAnchor="middle" fontSize={38} fontWeight={900} fill="#FFFFFF">{label}</text>
+        </g>);
+      main = (<g>{pbar(230, prev[0], "#94A3B8", prev[1])}{pbar(600, cur[0], cur[2], cur[1])}
+        {arrow(385, 520 - prev[0] + 30, 575, 520 - cur[0] + 30, "#DC2626", stationStart + 0.6)}
+        {chip(504, 150, ["خصم على مرحلتين", "الأساس يتغير كل مرة", "لا تجمع النسبتين", "اقسم على النسبة الباقية", "اختبر: كم تصبح؟", "تتبع الأساس دائمًا"][Math.min(idx, 5)], "#EFF6FF", "#1D4ED8", stationStart + 0.4, 520)}</g>);
+    }
+    else if (v === "gat-ratio") {
+      // الميزان يتطور: كفتان تتغير قيمهما وميلهما مع كل محطة
+      const stages: [string, string, number, string][] = [
+        ["٣", "٥", 3, "نسبة مقارنة بين كميتين"], ["٦", "١٠", 1, "بسط بالعامل نفسه"],
+        ["٤", "٧", 5, "احذر جمع الطرفين"], ["٢", "٩", 2, "طردي أم عكسي؟"],
+        ["٦×١٠", "٥×؟", 6, "حاصل الضرب ثابت"], ["٦٠", "١٢", 0, "النسبة ثابتة أو الضرب ثابت"],
+      ];
+      const s = stages[Math.min(idx, stages.length - 1)];
+      main = (<g>{balance(s[2], s[0], s[1])}{chip(504, 140, s[3], "#EFF6FF", "#1D4ED8", stationStart + 0.4, 540)}</g>);
+    }
+    else if (v === "gat-algebra" || v === "gat-proportion") main = balance(v === "gat-proportion" ? 7 : 3, "س", "ص");
     else if (v === "gat-angles") main = (<g filter="url(#softShadow)"><line x1={120} y1={250} x2={900} y2={250} stroke="#2563EB" strokeWidth={16} strokeLinecap="round" /><line x1={120} y1={440} x2={900} y2={440} stroke="#2563EB" strokeWidth={16} strokeLinecap="round" /><line x1={330} y1={560} x2={700} y2={130} stroke="#F59E0B" strokeWidth={14} strokeLinecap="round" /><path d="M 520 250 A 90 90 0 0 0 470 185" fill="none" stroke="#DC2626" strokeWidth={9} /><path d="M 690 440 A 90 90 0 0 0 640 375" fill="none" stroke="#DC2626" strokeWidth={9} />{chip(610, 190, "زاويتان متساويتان", "#EFF6FF", "#1D4ED8", stationStart + 1, 420)}</g>);
     else if (v === "gat-sequences" || v === "gat-exponents") main = (<g>{[0,1,2,3,4].map(i => bar(130 + i * 165, v === "gat-exponents" ? 55 * Math.pow(1.75, i) : 90 + i * 72, ["#38BDF8","#2563EB","#1D4ED8","#7C3AED","#F59E0B"][i], ["١","٢","٣","٤","٥"][i]))}</g>);
     else if (v === "gat-speed") main = (<g filter="url(#softShadow)"><rect x={90} y={440} width={828} height={80} rx={18} fill="#334155" />{[0,1,2,3,4,5].map(i => <rect key={i} x={130 + i * 145 - ((T * 90) % 145)} y={474} width={82} height={12} rx={6} fill="#FDE68A" />)}<g transform={`translate(${120 + ph * 430} ${330 + bob * 0.4})`}><path d="M0 90 L40 30 L190 12 L300 34 L360 90 Z" fill="url(#batteryG)" stroke="#1E3A8A" strokeWidth={5} /><rect x={70} y={28} width={90} height={48} rx={12} fill="#E0F2FE" /><rect x={178} y={28} width={90} height={48} rx={12} fill="#E0F2FE" /><circle cx={82} cy={98} r={34} fill="#0F172A" stroke="#E2E8F0" strokeWidth={8} /><circle cx={292} cy={98} r={34} fill="#0F172A" stroke="#E2E8F0" strokeWidth={8} /></g>{chip(504, 150, "المسافة = السرعة × الزمن", "#EFF6FF", "#1D4ED8", stationStart + 1, 560)}</g>);
