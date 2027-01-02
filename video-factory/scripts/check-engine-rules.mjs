@@ -11,12 +11,12 @@ const check = (name, ok) => { console.log((ok ? "PASS" : "FAIL") + " " + name); 
 check("no narration container at all", !engine.includes("LiveNarration") && !engine.includes("stripX") && !engine.includes("activeIdx"));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
-check("summary enlarged, safe padding + marginInline 44 fixed rows", engine.includes('padding: "16px 88px 18px"') && engine.includes("marginInline: 44") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
+check("summary enlarged, safe padding, bullet never clipped", engine.includes('padding: "16px 40px 18px"') && engine.includes("marginInline: 0") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
 check("math complete at once, never partial", engine.includes("if (t < start) return null;") && engine.includes("<MathLTR>{math}</MathLTR>") && !engine.includes("tokens.map"));
 // 4) مساحة حاوية الشرح الملغاة كاملة للمشهد التفاعلي: 620 + 108 = 728
-check("scene enlarged by full narration space", engine.includes("const SCENE_H = 728") && engine.includes("const CARDS_TOP = 744") && engine.includes("height: 1264"));
+check("scene enlarged, quant scene is the explanation", engine.includes("isQuant ? 920 : 728") && engine.includes("height: 1264"));
 check("scene svg fills enlarged height", scenes.includes('viewBox="0 0 1008 728"') && scenes.includes("scale(1 1.1742)"));
 // 5) انتقال هادئ: تداخل تلاش بلا وميض أبيض ولا قفز
 check("station crossfade, no board opacity flash", engine.includes("TRANSITION_SECONDS = 0.7") && engine.includes("1 - transitionP") && !engine.includes("sceneOpacity"));
@@ -65,7 +65,7 @@ check("factory scene fixed size, no camera zoom", scenes.includes('preserveAspec
 check("factory chip safe margin 36", scenes.includes("const SAFE = 36"));
 check("circuits rich detailed graphics", scenes.includes("copperG") && scenes.includes("glassG") && scenes.includes("benchG") && scenes.includes("backdrop") && scenes.includes("strokeDashoffset"));
 check("resistor label pill above, never below", scenes.includes("y - 108") && !scenes.includes("y + 82"));
-check("fixed absolute layout, scene never resizes", engine.includes("const SCENE_H = 728") && engine.includes("const CARDS_TOP = 744") && engine.includes("const CARDS_H = 520") && engine.includes("position: \"absolute\", top: 92") && engine.includes("const slot ="));
+check("fixed absolute layout, scene never resizes", engine.includes("const CARDS_TOP = SCENE_H + 16") && engine.includes("const CARDS_H = 1264 - CARDS_TOP") && engine.includes("position: \"absolute\", top: 92") && engine.includes("const slot ="));
 check("no narration progress bar", !engine.includes("segActive"));
 check("cards reserved area, no white void", engine.includes("cardsArea") && engine.includes("radial-gradient") && engine.includes("backgroundSize: \"44px 44px\""));
 check("parallel scene with its sentence 9.09", scenes.includes("T >= 9.09"));
@@ -104,7 +104,11 @@ for (const [f, spec] of Object.entries(FACTORY)) {
 }
 
 // بوابات دفعة القدرات الكمي الأولى: عشرون درسا أزرق، مشهد لكل درس
-check("quant scenes rich backdrop", scenes.includes('visualId.startsWith("quant-")') && scenes.includes("benchGrid") && scenes.includes("softShadow"));
+const quantFiles0 = readdirSync(join(root, "lessons")).filter((x) => /^(0[7-9]|1[0-9]|2[0-6])-gat-.*\.json$/.test(x)).sort();
+const quantLib = ["QuantKit.tsx","QuantA.tsx","QuantB.tsx","QuantC.tsx","QuantD.tsx","QuantScenes.tsx"].map(f=>readFileSync(join(root,"src/engine",f),"utf8")).join("\n");
+check("quant bespoke scene library, no generic scene", scenes.includes("QuantScene") && !scenes.includes('v === "gat-') && quantLib.includes("StationMark"));
+check("quant visual gate script present", readFileSync(join(root,"scripts/check-quant-visuals.py"),"utf8").includes("near-identical"));
+for (const f of quantFiles0) { const d=JSON.parse(readFileSync(join(root,"lessons",f),"utf8").replace(/^\uFEFF/,"")); check(f+" bespoke scene written", quantLib.includes('"'+d.id.replace(/^\d+-/,"")+'"')); }
 const quantFiles = readdirSync(join(root, "lessons")).filter((x) => /^(0[7-9]|1[0-9]|2[0-6])-gat-.*\.json$/.test(x)).sort();
 check("quant batch exactly 20", quantFiles.length === 20);
 for (const f of quantFiles) {
@@ -120,15 +124,10 @@ for (const f of quantFiles) {
     if(!ts.every(x=>x>=s.start-0.01&&x<end+0.01)) ok=false;});
   check(f + " quant no element before narration", ok);
 }
+for (const f of quantFiles) {
+  const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8").replace(/^\uFEFF/, ""));
+  const quiz = d.stations.find((s) => s.type === "quiz");
+  if (quiz) check(f + " quiz has real question", ((quiz.quiz.questionTitle || "").length > 12 || (quiz.quiz.questionMath || "").length > 1) && quiz.quiz.answerMath !== "✓");
+}
 console.log(fail ? "FACTORY GATES: " + fail + " FAILURES - DO NOT RENDER OR PRESENT" : "FACTORY GATES ALL PASS");
 process.exit(fail ? 1 : 0);
-// ===== خط الإنتاج المعتمد: بوابات ترفض المسطح والثابت والبطاقات البديلة =====
-check("production line: scene evolves per station", scenes.includes("scenes[Math.min(idx") && scenes.includes("stages[Math.min(idx"));
-check("production line: no narration container", !engine.includes("LiveNarration") && !engine.includes("narration strip"));
-check("production line: summary bullet safe margin", engine.includes('padding: "16px 88px 18px"'));
-for (const f of quantFiles) {
-  const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8"));
-  const quiz = d.stations.find((s) => s.type === "quiz");
-  if (quiz) check(f + " quiz has real question", (quiz.quiz.questionTitle || "").length > 12 && quiz.quiz.answerMath !== "✓");
-}
-console.log("production line gates done");

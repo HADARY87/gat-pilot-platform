@@ -223,12 +223,13 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
   const activeSummary = Array.isArray(props.summary) ? props.summary.filter((p) => t >= p.t).filter((p, i, arr) => arr.findIndex((q) => q.text === p.text) === i) : []; // لا نقطة مكررة أبدا
 
   // تخطيط ثابت بمواضع مطلقة: المشهد محجوز الحجم والموضع، والبطاقات في منطقة محجوزة أسفله لا تضغطه أبدا
-  const SCENE_H = 728; // 620 + 108 مساحة حاوية الشرح الملغاة كاملة
-  const CARDS_TOP = 744;
-  const CARDS_H = 520;
+  const isQuant = (current.visualId || "").startsWith("quant-");
+  const SCENE_H = isQuant ? 920 : 728; // الكمي: الوسط التفاعلي هو الشرح، والبطاقات تابعة صغيرة
+  const CARDS_TOP = SCENE_H + 16;
+  const CARDS_H = 1264 - CARDS_TOP;
   const scenePanelFor = (st: StationData, idx: number) => (
     <div style={{ position: "absolute", top: 0, left: 0, width: 1008, height: SCENE_H, borderRadius: 22, overflow: "hidden", border: `3.5px solid ${theme.primary}`, boxSizing: "border-box", background: "linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%)", boxShadow: "0 10px 26px rgba(2,132,199,0.14)" }}>
-      {st.visualId && <VisualSceneRenderer visualId={st.visualId} stationStart={st.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={idx} />}
+      {st.visualId && <VisualSceneRenderer visualId={st.visualId} stationStart={st.start} accent={theme.secondary} dark={theme.dark} t={t} stationIndex={idx} sceneHeight={SCENE_H} />}
     </div>
   );
   const cardsArea = (children: React.ReactNode) => (
@@ -546,7 +547,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
           backgroundColor: theme.summaryBg,
           borderTop: `5px solid ${theme.primary}`,
           boxShadow: "inset 0 8px 18px rgba(2, 132, 199, 0.06)",
-          padding: "16px 88px 18px", boxSizing: "border-box",
+          padding: "16px 40px 18px", boxSizing: "border-box",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
@@ -584,7 +585,7 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
                     backgroundColor: isLatest ? theme.lightBg : "transparent",
                     borderRight: isLatest ? `6px solid ${theme.primary}` : "6px solid transparent",
                     borderRadius: 12,
-                    padding: "4px 24px", marginInline: 44, height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
+                    padding: "4px 24px", marginInline: 12, width: "calc(100% - 24px)", height: 46, flexShrink: 0, boxSizing: "border-box", maxWidth: "100%", overflow: "hidden",
                   }}
                 >
                   <span style={{ color: isLatest ? theme.primary : "#64748B", flexShrink: 0, fontSize: "0.55em", lineHeight: 1, minWidth: 24, textAlign: "center" }}>●</span>
