@@ -1,5 +1,6 @@
 ﻿import { sanitizeQuestionSvg } from '../../utils/sanitizeSvg';
 import { resolveStepFoundationSample } from '../../lib/stepFoundationSamples';
+import { resolveStepCapsule } from '../../lib/stepCapsules';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
@@ -568,7 +569,9 @@ export function SkillCapsuleJourney({
   const foundationLesson = useMemo(() => {
     const parsed = normalizeFoundationLesson(skill.foundation_lesson);
     if (isStepExam) {
-      const fallback = resolveStepFoundationSample(skill.slug, skill.title_ar);
+      const fallback =
+        resolveStepCapsule(skill.slug, skill.title_ar) ??
+        resolveStepFoundationSample(skill.slug, skill.title_ar);
       if (!parsed) return fallback;
       const hasCore = Boolean(
         parsed.core_rule_ar?.trim() || parsed.concept_ar?.trim() || parsed.summary_ar?.trim()

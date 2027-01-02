@@ -16,7 +16,11 @@ import {
   Volume2,
 } from 'lucide-react';
 import { aiMediaService } from '../../services';
-import { sanitizeMixedRtlEnglishText } from '../../services/aiMediaService';
+import {
+  isTodoAudioUrl,
+  sanitizeMixedRtlEnglishText,
+  type FactorySetKind,
+} from '../../services/aiMediaService';
 import type { Exam, UUID } from '../../types/domain';
 import { Badge, Button, Card, CardContent, CardHeader } from '../../components/ui';
 
@@ -73,6 +77,19 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     queryFn: () => aiMediaService.fetchMissingReplacementSlots(exam.id),
     staleTime: 30_000,
   });
+
+  // 6. Staged factory drafts awaiting human review/approval
+  const stagedDraftsQuery = useQuery({
+    queryKey: ['admin-staged-factory-drafts', exam.id],
+    queryFn: () => aiMediaService.listStagedFactoryDrafts(exam.id),
+    staleTime: 30_000,
+  });
+  const [approvingKey, setApprovingKey] = useState<string | null>(null);
+
+  // STEP set generation (shared script/passage, staged as drafts)
+  const [setKind, setSetKind] = useState<FactorySetKind>('listening_dialogue');
+  const [setSkillId, setSetSkillId] = useState<string>('');
+  const [isGeneratingSet, setIsGeneratingSet] = useState(false);
 
   // Inline edit drafts for incomplete questions
   const [qDrafts, setQDrafts] = useState<
@@ -133,6 +150,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
       queryClient.invalidateQueries({ queryKey: ['admin-studio-skills-video', exam.id] }),
       queryClient.invalidateQueries({ queryKey: ['admin-studio-daily-lessons', exam.id] }),
       queryClient.invalidateQueries({ queryKey: ['admin-missing-slots', exam.id] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-staged-factory-drafts', exam.id] }),
       queryClient.invalidateQueries({ queryKey: ['admin-questions', exam.id] }),
     ]);
   }
@@ -234,6 +252,10 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     });
 
     try {
+      // Dedupe fingerprints fetched once per run, updated in-place per insert.
+      const fingerprints = await aiMediaService
+        .fetchQuestionFingerprints(exam.id)
+        .catch(() => undefined);
       for (let slotIndex = 0; slotIndex < slots.length; slotIndex += 1) {
         const slot = slots[slotIndex];
         for (let i = 0; i < slot.missing_count; i += 1) {
@@ -251,7 +273,9 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
           });
 
           try {
-            const outcome = await aiMediaService.generateAndSaveReplacementForSlot(slot);
+            const outcome = await aiMediaService.generateAndSaveReplacementForSlot(slot, {
+              fingerprints,
+            });
             processedInRun += 1;
 
             if (outcome.status === 'inserted') {
@@ -291,10 +315,10 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
       setBanner({
         type: failed > 0 && generated === 0 ? 'error' : 'success',
         text: wasCancelled
-          ? `تم إيقاف التعويض يدوياً — تم توليد ${generated} سؤالاً، وتخطي ${skipped}، وفشل ${failed}.`
+          ? `تم إيقاف التعويض يدوياً — تم توليد ${generated} سؤالاً كمسودات بانتظار المراجعة، وتخطي ${skipped}، وفشل ${failed}.`
           : reachedBatchCap
-            ? `اكتملت الدفعة الآمنة (${processedInRun} محاولة): تم توليد ${generated} سؤالاً، تخطي ${skipped}، فشل ${failed}. اضغط مجدداً لإكمال البقية.`
-            : `اكتمل تعويض الفتحات: تم توليد ونشر ${generated} سؤالاً، تخطي ${skipped}، فشل ${failed}.`,
+            ? `اكتملت الدفعة الآمنة (${processedInRun} محاولة): تم توليد ${generated} سؤالاً كمسودات بانتظار المراجعة، تخطي ${skipped}، فشل ${failed}. اضغط مجدداً لإكمال البقية.`
+            : `اكتمل تعويض الفتحات: تم توليد ${generated} سؤالاً كمسودات بانتظار المراجعة (لم يُنشر شيء)، تخطي ${skipped}، فشل ${failed}.`,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -308,6 +332,72 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
       });
     } finally {
       setIsFillingSlots(false);
+    }
+  }
+
+  async function handleGenerateQuestionSet() {
+    if (isGeneratingSet) return;
+    const skill = (skillsQuery.data ?? []).find((sk) => sk.id === setSkillId);
+    if (!skill?.section_id) {
+      setBanner({ type: 'error', text: 'اختر مهارة أولاً لتوليد مجموعة أسئلة.' });
+      return;
+    }
+    setIsGeneratingSet(true);
+    setBanner(null);
+    try {
+      const fingerprints = await aiMediaService
+        .fetchQuestionFingerprints(exam.id)
+        .catch(() => undefined);
+      const result = await aiMediaService.generateAndSaveQuestionSet(
+        {
+          exam_id: exam.id,
+          section_id: skill.section_id,
+          skill_id: skill.id,
+          difficulty_level: 2,
+          set_kind: setKind,
+        },
+        { fingerprints }
+      );
+      setBanner({
+        type: result.status === 'inserted' ? 'success' : 'error',
+        text:
+          result.status === 'inserted'
+            ? `تم توليد مجموعة ${result.batch_label ?? ''} (${result.inserted} أسئلة) كمسودات بانتظار المراجعة — لم يُنشر شيء.`
+            : `لم تُحفظ المجموعة (${result.status}): ${result.reason ?? 'سبب غير محدد'}`,
+      });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر توليد المجموعة.',
+      });
+    } finally {
+      setIsGeneratingSet(false);
+    }
+  }
+
+  async function handleApproveDrafts(key: string, ids: UUID[]) {
+    if (approvingKey) return;
+    setApprovingKey(key);
+    setBanner(null);
+    try {
+      const result = await aiMediaService.approveStagedDrafts(exam.id, ids);
+      const refusedText =
+        result.refused.length > 0
+          ? ` ورُفض ${result.refused.length}: ${result.refused.map((r) => r.reason).join('؛ ')}`
+          : '';
+      setBanner({
+        type: result.refused.length > 0 && result.approved.length === 0 ? 'error' : 'success',
+        text: `تم اعتماد ونشر ${result.approved.length} سؤالاً.${refusedText}`,
+      });
+      await refreshStudioData();
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذّر اعتماد المسودات.',
+      });
+    } finally {
+      setApprovingKey(null);
     }
   }
 
@@ -420,6 +510,8 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
   const totalMissingSlotsCount = missingSlots.reduce((sum, s) => sum + s.missing_count, 0);
   const skills = skillsQuery.data ?? [];
   const lessons = lessonsQuery.data ?? [];
+  const stagedGroups = stagedDraftsQuery.data ?? [];
+  const stagedDraftCount = stagedGroups.reduce((sum, g) => sum + g.drafts.length, 0);
 
   return (
     <div className="space-y-6">
@@ -593,6 +685,185 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
           <span>{banner.text}</span>
         </div>
       ) : null}
+
+      {/* =====================================================================
+          STAGED FACTORY DRAFTS: review + approve (nothing publishes itself)
+         ===================================================================== */}
+      <Card padding="md" className="border-amber-200 bg-amber-50/40 space-y-4">
+        <CardHeader>
+          <div className="space-y-1 text-start">
+            <div className="flex flex-wrap items-center gap-2">
+              <FileWarning className="h-5 w-5 text-amber-700" aria-hidden="true" />
+              <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                مسودات المصنع بانتظار المراجعة والاعتماد (Staged Drafts)
+              </h2>
+              <Badge variant={stagedDraftCount > 0 ? 'warning' : 'success'} size="sm">
+                {stagedDraftCount} مسودة في {stagedGroups.length} مجموعة
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-600">
+              كل ما يولّده المصنع يُحفظ مسودة غير منشورة. راجع النص والأسئلة ثم اعتمد؛
+              مجموعات الاستماع لا تُنشر قبل ربط صوت حقيقي بدل رابط TODO.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-[40px]"
+            isLoading={stagedDraftsQuery.isFetching}
+            startIcon={<RefreshCw className="h-3.5 w-3.5" />}
+            onClick={() => void stagedDraftsQuery.refetch()}
+          >
+            تحديث المسودات
+          </Button>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          {exam.slug === 'step' ? (
+            <div className="flex flex-wrap items-end gap-2 rounded-xl border border-amber-200 bg-white px-3.5 py-3">
+              <div className="space-y-1 text-start">
+                <label htmlFor="factory-set-kind" className="block text-xs font-bold text-slate-700">
+                  نوع المجموعة
+                </label>
+                <select
+                  id="factory-set-kind"
+                  value={setKind}
+                  onChange={(e) => setSetKind(e.target.value as FactorySetKind)}
+                  className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900"
+                >
+                  <option value="listening_dialogue">استماع: حوار 40–60ث (3–4 أسئلة)</option>
+                  <option value="listening_lecture">استماع: محاضرة 60–120ث (4–5 أسئلة)</option>
+                  <option value="listening_announcement">استماع: إعلان 30–50ث (2–3 أسئلة)</option>
+                  <option value="reading_set">قراءة: قطعة 180–320 كلمة (4–5 أسئلة)</option>
+                </select>
+              </div>
+              <div className="min-w-[200px] flex-1 space-y-1 text-start">
+                <label htmlFor="factory-set-skill" className="block text-xs font-bold text-slate-700">
+                  المهارة
+                </label>
+                <select
+                  id="factory-set-skill"
+                  value={setSkillId}
+                  onChange={(e) => setSetSkillId(e.target.value)}
+                  className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-900"
+                >
+                  <option value="">-- اختر مهارة --</option>
+                  {skills.map((sk) => (
+                    <option key={sk.id} value={sk.id}>
+                      {sk.title_ar}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                className="min-h-[40px]"
+                isLoading={isGeneratingSet}
+                disabled={!setSkillId || isGeneratingSet}
+                startIcon={<Sparkles className="h-4 w-4" />}
+                onClick={() => void handleGenerateQuestionSet()}
+              >
+                توليد مجموعة كمسودة
+              </Button>
+            </div>
+          ) : null}
+
+          {stagedDraftsQuery.isError ? (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+              {stagedDraftsQuery.error instanceof Error
+                ? stagedDraftsQuery.error.message
+                : 'تعذّر جلب المسودات.'}
+            </p>
+          ) : stagedGroups.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-amber-200 bg-white/60 px-4 py-5 text-center text-xs font-bold text-slate-600">
+              لا توجد مسودات بانتظار المراجعة حالياً.
+            </p>
+          ) : (
+            stagedGroups.map((group) => {
+              const stimulus = group.listening_script ?? group.passage_text;
+              const todoAudio = isTodoAudioUrl(group.audio_url);
+              return (
+                <div key={group.key} className="space-y-2 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-extrabold text-slate-900" dir="ltr">
+                        {group.batch_label ?? (group.drafts.length > 1 ? 'مجموعة مشتركة النص' : 'سؤال مفرد')}
+                      </span>
+                      <Badge variant="warning" size="sm">
+                        {group.drafts.length} مسودة
+                      </Badge>
+                      {group.listening_script ? (
+                        <Badge variant={todoAudio ? 'warning' : 'success'} size="sm">
+                          {todoAudio ? 'الصوت: TODO — النشر ممنوع' : 'الصوت مربوط'}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="min-h-[38px]"
+                      isLoading={approvingKey === group.key}
+                      disabled={Boolean(approvingKey)}
+                      startIcon={<CheckCircle2 className="h-4 w-4" />}
+                      onClick={() =>
+                        void handleApproveDrafts(group.key, group.drafts.map((d) => d.id))
+                      }
+                    >
+                      اعتماد ونشر المجموعة
+                    </Button>
+                  </div>
+
+                  {stimulus ? (
+                    <details className="rounded-lg bg-slate-50 px-3 py-2">
+                      <summary className="cursor-pointer text-xs font-bold text-slate-700">
+                        {group.listening_script ? 'نص الاستماع (listening_script)' : 'قطعة القراءة (passage_text)'}
+                      </summary>
+                      <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-slate-800" dir="auto">
+                        {stimulus}
+                      </p>
+                      {group.audio_url ? (
+                        <p className="mt-2 break-all font-mono text-[11px] text-slate-500" dir="ltr">
+                          {group.audio_url}
+                        </p>
+                      ) : null}
+                    </details>
+                  ) : null}
+
+                  <ul className="divide-y divide-slate-100">
+                    {group.drafts.map((draft) => (
+                      <li key={draft.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
+                        <div className="min-w-[220px] flex-1 space-y-1 text-start">
+                          <p className="text-xs font-semibold text-slate-900" dir="auto">
+                            {draft.stem_ar}
+                          </p>
+                          <p className="text-[11px] text-slate-500" dir="auto">
+                            A: {draft.option_a} | B: {draft.option_b} | C: {draft.option_c} | D:{' '}
+                            {draft.option_d} — الصحيحة: {draft.correct_option}
+                          </p>
+                          {draft.explanation_ar ? (
+                            <p className="text-[11px] text-slate-500">{draft.explanation_ar}</p>
+                          ) : null}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-[36px]"
+                          isLoading={approvingKey === draft.id}
+                          disabled={Boolean(approvingKey)}
+                          onClick={() => void handleApproveDrafts(draft.id, [draft.id])}
+                        >
+                          اعتماد هذا السؤال
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
 
       {/* =====================================================================
           CARD 1: Automated Onboarding & Publish Gate

@@ -637,6 +637,161 @@ function parseGeminiJsonPayload(rawText: string): Record<string, unknown> | null
   return null;
 }
 
+
+// ----------------------------------------------------------------------------
+// STEP content factory: set-based generation specs + shared helpers.
+// Mirrors FACTORY_SET_SPECS in src/services/aiMediaService.ts (the service
+// re-validates every gate before insert; the Worker only shapes generation).
+// ----------------------------------------------------------------------------
+
+type FactorySetKind =
+  | 'listening_dialogue'
+  | 'listening_lecture'
+  | 'listening_announcement'
+  | 'reading_set';
+
+interface FactorySetSpec {
+  durationSec: [number, number] | null;
+  questionCount: [number, number];
+  stimulusWords: [number, number];
+  batchPrefix: 'STEP-LF' | 'STEP-RD';
+  stimulusLabel: string;
+}
+
+const FACTORY_SET_SPECS: Record<FactorySetKind, FactorySetSpec> = {
+  listening_dialogue: {
+    durationSec: [40, 60],
+    questionCount: [3, 4],
+    stimulusWords: [90, 150],
+    batchPrefix: 'STEP-LF',
+    stimulusLabel: 'a natural two-speaker dialogue (label turns "Man:" / "Woman:" or names)',
+  },
+  listening_lecture: {
+    durationSec: [60, 120],
+    questionCount: [4, 5],
+    stimulusWords: [130, 300],
+    batchPrefix: 'STEP-LF',
+    stimulusLabel: 'a short academic lecture/talk by one speaker',
+  },
+  listening_announcement: {
+    durationSec: [30, 50],
+    questionCount: [2, 3],
+    stimulusWords: [65, 125],
+    batchPrefix: 'STEP-LF',
+    stimulusLabel: 'a public announcement (airport, campus, event, service notice)',
+  },
+  reading_set: {
+    durationSec: null,
+    questionCount: [4, 5],
+    stimulusWords: [180, 320],
+    batchPrefix: 'STEP-RD',
+    stimulusLabel: 'one self-contained reading passage',
+  },
+};
+
+function isFactorySetKind(value: unknown): value is FactorySetKind {
+  return (
+    value === 'listening_dialogue' ||
+    value === 'listening_lecture' ||
+    value === 'listening_announcement' ||
+    value === 'reading_set'
+  );
+}
+
+/** STEP bundle weights: Reading 40 / Grammar 30 / Listening 20 / Compositional 10. */
+function stepBundleWeight(sectionSlug: string, setKind: FactorySetKind | null): string {
+  const slug = sectionSlug.toLowerCase();
+  if (setKind === 'reading_set' || slug.includes('reading')) return 'Reading (40% of STEP)';
+  if (setKind !== null || slug.includes('listening')) return 'Listening (20% of STEP)';
+  if (slug.includes('grammar') || slug.includes('structure')) return 'Grammar (30% of STEP)';
+  if (slug.includes('composition') || slug.includes('analysis')) {
+    return 'Compositional Analysis (10% of STEP)';
+  }
+  return 'STEP general';
+}
+
+function makeFactorySetCode(batchPrefix: string): string {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  const rand = Array.from(bytes, (b) => b.toString(36).padStart(2, '0'))
+    .join('')
+    .toUpperCase()
+    .slice(0, 6);
+  return `${batchPrefix}-${Date.now().toString(36).toUpperCase()}${rand}`;
+}
+
+/** Same normalization + FNV-1a hash as the client service / importer. */
+function factoryContentHash(
+  stem: string,
+  optionA: string,
+  optionB: string,
+  optionC: string,
+  optionD: string
+): string {
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const normalized = [stem, optionA, optionB, optionC, optionD].map(normalize).join('|');
+  let hash = 2166136261;
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash ^= normalized.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `q_${(hash >>> 0).toString(16).padStart(8, '0')}_${normalized.length}`;
+}
+
+interface FactorySharedStimulus {
+  listening_script: string | null;
+  passage_text: string | null;
+  audio_url: string | null;
+  batch_label: string | null;
+}
+
+/** Normalizes one generated question, forcing the shared set stimulus onto it. */
+function normalizeFactoryQuestion(
+  raw: Record<string, unknown>,
+  shared: FactorySharedStimulus,
+  difficultyLevel: number,
+  questionType: string
+): Record<string, unknown> {
+  const stem = String(raw.stem_ar ?? '');
+  const optionA = String(raw.option_a ?? '');
+  const optionB = String(raw.option_b ?? '');
+  const optionC = String(raw.option_c ?? '');
+  const optionD = String(raw.option_d ?? '');
+  return {
+    stem_ar: stem,
+    passage_text:
+      shared.passage_text ??
+      (raw.passage_text && raw.passage_text !== 'null' ? String(raw.passage_text) : null),
+    listening_script:
+      shared.listening_script ??
+      (raw.listening_script && raw.listening_script !== 'null'
+        ? String(raw.listening_script)
+        : null),
+    audio_url: shared.audio_url,
+    batch_label: shared.batch_label,
+    content_hash: factoryContentHash(stem, optionA, optionB, optionC, optionD),
+    option_a: optionA,
+    option_b: optionB,
+    option_c: optionC,
+    option_d: optionD,
+    correct_option: String(raw.correct_option ?? 'A'),
+    difficulty_level: difficultyLevel,
+    question_type: questionType,
+    explanation_ar: String(raw.explanation_ar ?? ''),
+    quick_trick_ar: String(raw.quick_trick_ar ?? ''),
+    distractor_explanations:
+      raw.distractor_explanations && typeof raw.distractor_explanations === 'object'
+        ? raw.distractor_explanations
+        : {},
+  };
+}
+
 async function handleAdminGenerateReplacementQuestion(
   request: Request,
   env: WorkerEnv
@@ -712,6 +867,22 @@ async function handleAdminGenerateReplacementQuestion(
       ? bodyOrError.question_type.trim()
       : 'mcq';
 
+  // Set-based generation (STEP long-form listening / reading sets). Absent or
+  // mode != 'set' keeps the original single-question behaviour.
+  const isSetMode = bodyOrError.mode === 'set';
+  const setKind: FactorySetKind | null = isFactorySetKind(bodyOrError.set_kind)
+    ? bodyOrError.set_kind
+    : null;
+  if (isSetMode && !setKind) {
+    return jsonNoStoreResponse(
+      {
+        error:
+          'mode=set requires set_kind: listening_dialogue | listening_lecture | listening_announcement | reading_set',
+      },
+      400
+    );
+  }
+
   if (!UUID_RE.test(examId) || !UUID_RE.test(sectionId) || !UUID_RE.test(skillId)) {
     return jsonNoStoreResponse(
       { error: 'Valid exam_id, section_id, and skill_id UUIDs are required' },
@@ -764,10 +935,76 @@ async function handleAdminGenerateReplacementQuestion(
           .join('\n')
       : 'No sample available.';
 
-  const prompt = `You are a senior Saudi assessment item writer for ${String(examInfo.title_ar ?? examSlug.toUpperCase())} (${examSlug.toUpperCase()}).
+  const sectionSlug = String(sectionInfo.slug ?? '');
+  const bundleWeight = stepBundleWeight(sectionSlug, setKind);
+  const setSpec = setKind ? FACTORY_SET_SPECS[setKind] : null;
+  const isListeningSet = setKind !== null && setKind !== 'reading_set';
+  const batchLabel = setSpec ? makeFactorySetCode(setSpec.batchPrefix) : null;
+  // Listening audio is produced later from the script; until then the set
+  // carries this clearly-non-real placeholder, which blocks publishing.
+  const todoAudioUrl =
+    isListeningSet && batchLabel ? `TODO://step-audio/${batchLabel}.mp3` : null;
+
+  const sharedRules = `Strict Quality Rules:
+1. STEP level: CEFR A2-B2 style, natural exam English for stem, options, passage and script; NEVER place a leading "?" or "." at the start of an English sentence. Exactly ONE defensible correct answer; the 3 distractors plausible and of similar length to the correct option; never refer to unseen material.
+2. All 4 options (option_a, option_b, option_c, option_d) MUST be distinct, plausible, and non-empty.
+3. "correct_option" MUST be exactly one of "A", "B", "C", or "D", and MUST strictly match the correct option text. Vary the correct letter across questions: no letter may be correct for more than 60% of a set, and never the same letter for every question.
+4. "distractor_explanations" MUST contain concise Arabic explanations for ALL 3 incorrect options (keys from A/B/C/D excluding correct_option), each naming the trap. NEVER write "صحيح" or "correct" inside distractor_explanations.
+5. Provide a clear Arabic "explanation_ar" and a concise 1-line Arabic "quick_trick_ar" for every question.`;
+
+  const questionJsonShape = `{
+      "stem_ar": "...",
+      "option_a": "...",
+      "option_b": "...",
+      "option_c": "...",
+      "option_d": "...",
+      "correct_option": "A",
+      "explanation_ar": "...",
+      "quick_trick_ar": "...",
+      "distractor_explanations": { "B": "...", "C": "...", "D": "..." }
+    }`;
+
+  const prompt =
+    setSpec && setKind
+      ? `You are a senior Saudi assessment item writer for STEP (Standardized Test of English Proficiency), bundle: ${bundleWeight}.
+Generate ONE complete ${setKind.replace(/_/g, ' ')} set matching this exact slot:
+- Exam: ${String(examInfo.title_ar ?? '')} (slug: ${examSlug})
+- Section: ${String(sectionInfo.title_ar ?? '')} (slug: ${sectionSlug})
+- Skill: ${String(skillInfo.title_ar ?? '')} (slug: ${String(skillInfo.slug ?? '')}, axis: ${String(skillInfo.axis_ar ?? '')})
+- Difficulty Level: ${difficultyLabel}
+
+Set requirements:
+- Write ${setSpec.stimulusLabel} of ${setSpec.stimulusWords[0]}-${setSpec.stimulusWords[1]} words${
+          setSpec.durationSec
+            ? `, sized for ${setSpec.durationSec[0]}-${setSpec.durationSec[1]} seconds of natural speech (about 130-150 words per minute)`
+            : ''
+        }. Count the words before answering; stay inside the range.
+- Write ${setSpec.questionCount[0]}-${setSpec.questionCount[1]} questions, ALL answerable only from that single shared ${
+          isListeningSet ? 'listening script' : 'passage'
+        }.
+${
+  isListeningSet
+    ? '- Mix question types: main idea/gist, specific detail, and inference from what was said. Do not ask about anything not stated or clearly implied in the script.'
+    : '- Spread question types: main idea, specific detail, inference, vocabulary-in-context, and pronoun/reference.'
+}
+- Every question shares the identical ${isListeningSet ? 'listening_script' : 'passage_text'}; put it ONCE at the top level, not inside each question.
+
+Style reference from existing published items in this skill:
+${sampleText}
+
+${sharedRules}
+
+Return ONLY a valid JSON object with these exact keys:
+{
+  "${isListeningSet ? 'listening_script' : 'passage_text'}": "...",
+  "questions": [
+    ${questionJsonShape}
+  ]
+}`
+      : `You are a senior Saudi assessment item writer for ${String(examInfo.title_ar ?? examSlug.toUpperCase())} (${examSlug.toUpperCase()})${examSlug === 'step' ? `, bundle: ${bundleWeight}` : ''}.
 Generate EXACTLY ONE high-quality replacement question matching this exact slot:
 - Exam: ${String(examInfo.title_ar ?? '')} (slug: ${examSlug})
-- Section: ${String(sectionInfo.title_ar ?? '')} (slug: ${String(sectionInfo.slug ?? '')})
+- Section: ${String(sectionInfo.title_ar ?? '')} (slug: ${sectionSlug})
 - Skill: ${String(skillInfo.title_ar ?? '')} (slug: ${String(skillInfo.slug ?? '')}, axis: ${String(skillInfo.axis_ar ?? '')})
 - Difficulty Level: ${difficultyLabel}
 - Question Type: ${questionType}
@@ -775,18 +1012,15 @@ Generate EXACTLY ONE high-quality replacement question matching this exact slot:
 Style reference from existing published items in this skill:
 ${sampleText}
 
-Strict Quality Rules:
-1. For STEP questions: write the stem, passage (if reading/inference), and options in clear, natural English; NEVER place a leading "?" or "." at the start of an English sentence. For STEP Inference questions, ALWAYS include either a complete self-contained passage_text (60-140 words) OR a self-contained analytical prompt with clear facts—never refer to a missing passage.
-2. For GAT / Tahsili questions: write clear Saudi assessment Arabic with KaTeX $...$ math formatting where needed. If question_type is "comparison", include "القيمة الأولى" and "القيمة الثانية" clearly in stem_ar and standard comparison options.
-3. All 4 options (option_a, option_b, option_c, option_d) MUST be distinct, plausible, and non-empty.
-4. "correct_option" MUST be exactly one of "A", "B", "C", or "D", and MUST strictly match the correct option text.
-5. "distractor_explanations" MUST contain concise Arabic explanations ONLY for the 3 incorrect options (keys from A/B/C/D excluding correct_option). NEVER write "صحيح" or "correct" inside distractor_explanations—explain strictly why each wrong option is a trap or incorrect.
-6. Provide a clear step-by-step Arabic "explanation_ar" and a concise 1-line "quick_trick_ar".
+${sharedRules}
+6. For STEP Reading/Inference questions, ALWAYS include a complete self-contained "passage_text" of 150-220 words; never refer to a missing passage. For STEP Listening questions, ALWAYS include a self-contained "listening_script" of 90-150 words (a 40-60 second dialogue or talk) and make the question answerable only from that script; set "passage_text" to null. For other STEP bundles set both to null.
+7. For GAT / Tahsili questions: write clear Saudi assessment Arabic with KaTeX $...$ math formatting where needed, and set "passage_text"/"listening_script" to null unless the item truly needs one. If question_type is "comparison", include "القيمة الأولى" and "القيمة الثانية" clearly in stem_ar and standard comparison options.
 
 Return ONLY a valid JSON object with these exact keys:
 {
   "stem_ar": "...",
   "passage_text": null,
+  "listening_script": null,
   "option_a": "...",
   "option_b": "...",
   "option_c": "...",
@@ -802,6 +1036,7 @@ Return ONLY a valid JSON object with these exact keys:
     "D": "..."
   }
 }`;
+
 
   const configuredModel = readEnvString(env, ['GEMINI_MODEL']);
   const primaryModel =
@@ -869,34 +1104,65 @@ Return ONLY a valid JSON object with these exact keys:
     return jsonNoStoreResponse({ error: lastUpstreamErr }, 500);
   }
 
+  if (setSpec && setKind && batchLabel) {
+    const shared: FactorySharedStimulus = {
+      listening_script:
+        isListeningSet && generatedObj.listening_script
+          ? String(generatedObj.listening_script).trim()
+          : null,
+      passage_text:
+        !isListeningSet && generatedObj.passage_text
+          ? String(generatedObj.passage_text).trim()
+          : null,
+      audio_url: todoAudioUrl,
+      batch_label: batchLabel,
+    };
+    const rawQuestions = Array.isArray(generatedObj.questions)
+      ? (generatedObj.questions as Record<string, unknown>[])
+      : [];
+    return jsonNoStoreResponse(
+      {
+        set: {
+          set_kind: setKind,
+          batch_label: batchLabel,
+          listening_script: shared.listening_script,
+          passage_text: shared.passage_text,
+          audio_url: shared.audio_url,
+        },
+        questions: rawQuestions.map((raw) =>
+          normalizeFactoryQuestion(raw, shared, difficultyLevel, questionType)
+        ),
+      },
+      200
+    );
+  }
+
+  // Single-question mode. A listening item gets its own batch_label and the
+  // TODO audio placeholder so it, too, cannot publish before real audio.
+  const singleScript =
+    generatedObj.listening_script && generatedObj.listening_script !== 'null'
+      ? String(generatedObj.listening_script).trim()
+      : null;
+  const singleBatchLabel = singleScript ? makeFactorySetCode('STEP-LF') : null;
   return jsonNoStoreResponse(
     {
-      question: {
-        stem_ar: String(generatedObj.stem_ar ?? ''),
-        passage_text:
-          generatedObj.passage_text && generatedObj.passage_text !== 'null'
-            ? String(generatedObj.passage_text)
+      question: normalizeFactoryQuestion(
+        generatedObj,
+        {
+          listening_script: singleScript,
+          passage_text: null,
+          audio_url: singleBatchLabel
+            ? `TODO://step-audio/${singleBatchLabel}.mp3`
             : null,
-        option_a: String(generatedObj.option_a ?? ''),
-        option_b: String(generatedObj.option_b ?? ''),
-        option_c: String(generatedObj.option_c ?? ''),
-        option_d: String(generatedObj.option_d ?? ''),
-        correct_option: String(generatedObj.correct_option ?? 'A'),
-        difficulty_level: difficultyLevel,
-        question_type: questionType,
-        explanation_ar: String(generatedObj.explanation_ar ?? ''),
-        quick_trick_ar: String(generatedObj.quick_trick_ar ?? ''),
-        distractor_explanations:
-          generatedObj.distractor_explanations &&
-          typeof generatedObj.distractor_explanations === 'object'
-            ? generatedObj.distractor_explanations
-            : {},
-      },
+          batch_label: singleBatchLabel,
+        },
+        difficultyLevel,
+        questionType
+      ),
     },
     200
   );
 }
-
 
 function buildArchiveDeleteError(
   step: string,
