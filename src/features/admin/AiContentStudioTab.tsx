@@ -109,6 +109,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     skipped: number;
     failed: number;
   } | null>(null);
+  const [fillSectionId, setFillSectionId] = useState<string>('');
   const [firstFailureReason, setFirstFailureReason] = useState<string | null>(null);
   const [lastFailureReason, setLastFailureReason] = useState<string | null>(null);
 
@@ -204,14 +205,61 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
     }
   }
 
+
+  // Section filter for the fill-missing-slots card: only sections present in
+  // the missing slots of the current exam; STEP defaults to listening.
+  const fillSectionOptions = (() => {
+    const bySection = new Map<string, { section_id: string; missing: number; slices: number; label: string }>();
+    const skillRows = skillsQuery.data ?? [];
+    for (const slot of missingSlotsQuery.data ?? []) {
+      if (slot.exam_id !== exam.id) continue;
+      const entry = bySection.get(slot.section_id) ?? { section_id: slot.section_id, missing: 0, slices: 0, label: '' };
+      entry.missing += slot.missing_count;
+      entry.slices += 1;
+      if (!entry.label) {
+        const skill = skillRows.find((s) => s.section_id === slot.section_id);
+        const hay = `${skill?.slug ?? ''} ${skill?.title_ar ?? ''}`.toLowerCase();
+        entry.label = hay.includes('listening') || hay.includes('استماع')
+          ? 'الاستماع (Listening)'
+          : hay.includes('reading') || hay.includes('قراءة')
+            ? 'القراءة (Reading)'
+            : hay.includes('grammar') || hay.includes('قواعد')
+              ? 'القواعد (Grammar)'
+              : hay.includes('composition') || hay.includes('writing') || hay.includes('تحليل') || hay.includes('كتابة')
+                ? 'التحليل الكتابي (Compositional)'
+                : skill?.title_ar
+                  ? `قسم ${skill.title_ar}`
+                  : `قسم ${slot.section_id.slice(0, 8)}`;
+      }
+      bySection.set(slot.section_id, entry);
+    }
+    return [...bySection.values()].sort((a, b) => b.missing - a.missing);
+  })();
+  const defaultFillSectionId =
+    exam.slug === 'step'
+      ? fillSectionOptions.find((o) => o.label.includes('Listening'))?.section_id ??
+        fillSectionOptions.find((o) => o.section_id === 'bfdfa9d3-8813-400b-8af4-fa155e80ea0e')?.section_id ??
+        'all'
+      : 'all';
+  const effectiveFillSectionId =
+    fillSectionId === 'all' || fillSectionOptions.some((o) => o.section_id === fillSectionId)
+      ? fillSectionId || defaultFillSectionId
+      : defaultFillSectionId;
+  const filteredMissingSlots = (missingSlotsQuery.data ?? []).filter(
+    (slot) =>
+      slot.exam_id === exam.id &&
+      (effectiveFillSectionId === 'all' || slot.section_id === effectiveFillSectionId)
+  );
+  const filteredMissingCount = filteredMissingSlots.reduce((sum, s) => sum + s.missing_count, 0);
+
   async function handleFillMissingSlotsByWeight() {
     if (isFillingSlots) return;
-    const slots = missingSlotsQuery.data ?? [];
+    const slots = filteredMissingSlots;
     const totalMissing = slots.reduce((sum, slot) => sum + slot.missing_count, 0);
     if (slots.length === 0 || totalMissing === 0) {
       setBanner({
         type: 'success',
-        text: 'لا توجد فتحات ناقصة حالياً لهذا الاختبار.',
+        text: 'لا توجد فتحات ناقصة حالياً للقسم المختار في هذا الاختبار.',
       });
       return;
     }
@@ -543,10 +591,28 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
               </Badge>
             ) : (
               <Badge variant={totalMissingSlotsCount > 0 ? 'warning' : 'success'} size="sm">
-                إجمالي النقص: {totalMissingSlotsCount} سؤال ({missingSlots.length} شريحة)
+                نقص القسم المختار: {filteredMissingCount} سؤال ({filteredMissingSlots.length} شريحة) من إجمالي {totalMissingSlotsCount}
               </Badge>
             )}
 
+
+            <label className="flex min-h-[40px] items-center gap-2 text-xs font-bold text-slate-700">
+              القسم:
+              <select
+                aria-label="قسم تعويض الفتحات الناقصة"
+                className="min-h-[40px] rounded-lg border border-emerald-300 bg-white px-2 py-1 text-xs font-bold text-slate-800"
+                value={effectiveFillSectionId}
+                disabled={isFillingSlots || missingSlotsQuery.isLoading}
+                onChange={(e) => setFillSectionId(e.target.value)}
+              >
+                <option value="all">كل الأقسام ({totalMissingSlotsCount})</option>
+                {fillSectionOptions.map((o) => (
+                  <option key={o.section_id} value={o.section_id}>
+                    {o.label} ({o.missing})
+                  </option>
+                ))}
+              </select>
+            </label>
             <Button
               variant="outline"
               size="sm"
@@ -577,7 +643,7 @@ export function AiContentStudioTab({ exam }: AiContentStudioTabProps) {
               size="sm"
               className="min-h-[40px]"
               isLoading={isFillingSlots}
-              disabled={totalMissingSlotsCount === 0 || isFillingSlots || missingSlotsQuery.isLoading}
+              disabled={filteredMissingCount === 0 || isFillingSlots || missingSlotsQuery.isLoading}
               startIcon={<Sparkles className="h-4 w-4" />}
               onClick={() => void handleFillMissingSlotsByWeight()}
             >
