@@ -1,4 +1,5 @@
 ﻿import { sanitizeQuestionSvg } from '../../utils/sanitizeSvg';
+import { resolveStepFoundationSample } from '../../lib/stepFoundationSamples';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatUiText as fmtGat } from '../../lib/arabicNotation';
 import { useNavigate } from 'react-router-dom';
@@ -264,18 +265,43 @@ function normalizeFoundationLesson(
   raw: FoundationLesson | string | null | undefined
 ): FoundationLesson | null {
   if (!raw) return null;
+  let obj: Record<string, unknown> | null = null;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
     if (!trimmed) return null;
     try {
-      const parsed = JSON.parse(trimmed) as FoundationLesson;
-      if (parsed && typeof parsed === 'object') return parsed;
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        obj = parsed as Record<string, unknown>;
+      } else {
+        return { core_rule_ar: trimmed };
+      }
     } catch {
       return { core_rule_ar: trimmed };
     }
-    return { core_rule_ar: trimmed };
+  } else if (typeof raw === 'object') {
+    obj = raw as unknown as Record<string, unknown>;
   }
-  return raw;
+  if (!obj) return null;
+
+  const pick = (...keys: string[]): string | undefined => {
+    for (const k of keys) {
+      const val = obj?.[k];
+      if (typeof val === 'string' && val.trim().length > 0) {
+        return val.trim();
+      }
+    }
+    return undefined;
+  };
+
+  const base = raw && typeof raw === 'object' ? (raw as FoundationLesson) : {};
+  return {
+    ...base,
+    core_rule_ar: pick('core_rule_ar', 'core_rule', 'rule_ar', 'rule', 'concept_ar', 'concept', 'summary_ar', 'summary'),
+    worked_example_ar: pick('worked_example_ar', 'worked_example', 'example_ar', 'example'),
+    common_trap_ar: pick('common_trap_ar', 'common_trap', 'trap_ar', 'trap'),
+    shortcut_ar: pick('shortcut_ar', 'shortcut', 'quick_trick_ar', 'quick_trick', 'tip_ar', 'tip'),
+  };
 }
 
 function normalizeGroupLabel(raw?: string | null): string {
@@ -537,8 +563,28 @@ export function SkillCapsuleJourney({
   const queryClient = useQueryClient();
   const isGatExam = examSlug.toLowerCase() === 'gat';
 
+  const isStepExam = examSlug.toLowerCase() === 'step';
+
   const foundationLesson = useMemo(() => {
     const parsed = normalizeFoundationLesson(skill.foundation_lesson);
+    if (isStepExam) {
+      const fallback = resolveStepFoundationSample(skill.slug, skill.title_ar);
+      if (!parsed) return fallback;
+      const hasCore = Boolean(
+        parsed.core_rule_ar?.trim() || parsed.concept_ar?.trim() || parsed.summary_ar?.trim()
+      );
+      return {
+        ...fallback,
+        ...parsed,
+        core_rule_ar: hasCore ? parsed.core_rule_ar : fallback.core_rule_ar,
+        worked_example_ar:
+          parsed.worked_example_ar?.trim() || parsed.example_ar?.trim() || fallback.worked_example_ar,
+        common_trap_ar:
+          parsed.common_trap_ar?.trim() || parsed.trap_ar?.trim() || fallback.common_trap_ar,
+        shortcut_ar:
+          parsed.shortcut_ar?.trim() || parsed.quick_trick_ar?.trim() || fallback.shortcut_ar,
+      };
+    }
     if (!isExponentsSkill(skill)) {
       return parsed;
     }

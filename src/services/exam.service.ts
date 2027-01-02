@@ -69,7 +69,7 @@ export const examService = {
     const { data, error } = await supabase
       .from('skills')
       .select(
-        'id, exam_id, section_id, slug, title_ar, axis_ar, axis_order, sort_order, target_time_sec, video_url, video_start_sec, video_end_sec, video_duration_sec, is_video_ready, created_at'
+        'id, exam_id, section_id, slug, title_ar, axis_ar, axis_order, sort_order, target_time_sec, video_url, video_start_sec, video_end_sec, video_duration_sec, is_video_ready, foundation_lesson, created_at'
       )
       .eq('exam_id', examId)
       .order('axis_order', { ascending: true, nullsFirst: false })

@@ -51,7 +51,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'القواعد والتراكيب',
     fullTitleAr: 'Grammar & Structure (القواعد والتراكيب)',
     weightPct: 30,
-    realBankCount: 216,
+    realBankCount: 231,
     subtitleAr: 'الأزمنة، التراكيب النحوية، والروابط والجمل الشرطية',
   },
   {
@@ -61,7 +61,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'فهم المسموع',
     fullTitleAr: 'Listening Comprehension (فهم المسموع)',
     weightPct: 20,
-    realBankCount: 107,
+    realBankCount: 154,
     subtitleAr: 'المحادثات والمقاطع الصوتية وفهم التفاصيل المنطوقة',
   },
   {
@@ -71,7 +71,7 @@ const STEP_BUCKET_DEFS: Array<{
     titleAr: 'التحليل الكتابي',
     fullTitleAr: 'Compositional Analysis (التحليل الكتابي)',
     weightPct: 10,
-    realBankCount: 93,
+    realBankCount: 86,
     subtitleAr: 'علامات الترقيم، الحروف الكبيرة، الإملاء، وترابط الجمل',
   },
 ];
@@ -108,20 +108,62 @@ const COMPOSITIONAL_SUB_SKILL_DEFS: Array<{
   },
 ];
 
-function classifyStepBucket(slug: string, titleAr: string): StepBucketKey {
+export const STEP_LIVE_BANK_TOTAL = STEP_BUCKET_DEFS.reduce(
+  (sum, d) => sum + d.realBankCount,
+  0
+);
+
+export function classifyStepBucket(slug: string, titleAr: string): StepBucketKey {
   const hay = `${slug} ${titleAr}`.toLowerCase();
-  if (hay.includes('read') || hay.includes('مقروء') || hay.includes('قراءة')) {
+  if (
+    hay.includes('read') ||
+    hay.includes('main-idea') ||
+    hay.includes('main_idea') ||
+    hay.includes('inference') ||
+    hay.includes('skimming') ||
+    hay.includes('scanning') ||
+    hay.includes('vocab') ||
+    hay.includes('مقروء') ||
+    hay.includes('قراءة') ||
+    hay.includes('فكرة رئيسة') ||
+    hay.includes('استنتاج')
+  ) {
     return 'reading';
   }
   if (
     hay.includes('gram') ||
     hay.includes('struct') ||
+    hay.includes('tense') ||
+    hay.includes('conditional') ||
+    hay.includes('passive') ||
+    hay.includes('modal') ||
+    hay.includes('clause') ||
+    hay.includes('pronoun') ||
+    hay.includes('preposition') ||
+    hay.includes('agreement') ||
+    hay.includes('comparative') ||
+    hay.includes('gerund') ||
+    hay.includes('infinitive') ||
     hay.includes('قواعد') ||
-    hay.includes('تراكيب')
+    hay.includes('تراكيب') ||
+    hay.includes('زمن') ||
+    hay.includes('شرط') ||
+    hay.includes('مبني للمجهول')
   ) {
     return 'grammar';
   }
-  if (hay.includes('listen') || hay.includes('مسموع') || hay.includes('استماع')) {
+  if (
+    hay.includes('listen') ||
+    hay.includes('dialogue') ||
+    hay.includes('conversation') ||
+    hay.includes('speaker') ||
+    hay.includes('lecture') ||
+    hay.includes('audio') ||
+    hay.includes('مسموع') ||
+    hay.includes('استماع') ||
+    hay.includes('محادثة') ||
+    hay.includes('حوار')
+  ) {
     return 'listening';
   }
   return 'compositional';
