@@ -19,7 +19,7 @@
     {
       "start": 40.25,
       "title": "مثال يوضح الفكرة",
-      "type": "worked_example",
+      "type": "visual",
       "visualId": "quant-gat-percent",
       "workedSteps": [
         {
@@ -43,7 +43,7 @@
     {
       "start": 74.34,
       "title": "الفخ الذي يلخبط الطلاب",
-      "type": "traps",
+      "type": "visual",
       "visualId": "quant-gat-percent",
       "items": [
         {
@@ -69,7 +69,7 @@
     {
       "start": 93.9,
       "title": "خطوات الحل المرتبة",
-      "type": "steps",
+      "type": "visual",
       "visualId": "quant-gat-percent",
       "items": [
         {
@@ -97,7 +97,7 @@
     {
       "start": 123.5,
       "title": "اختبر نفسك",
-      "type": "quiz",
+      "type": "visual",
       "visualId": "quant-gat-percent",
       "quiz": {
         "questionStart": 123.5,
@@ -113,7 +113,7 @@
     {
       "start": 137.55,
       "title": "الخلاصة الذهبية",
-      "type": "takeaway",
+      "type": "visual",
       "visualId": "quant-gat-percent",
       "takeaway": {
         "heroStart": 137.55,
