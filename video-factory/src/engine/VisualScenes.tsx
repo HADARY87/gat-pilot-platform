@@ -749,25 +749,44 @@ export const VisualSceneRenderer: React.FC<VisualProps> = ({
         <circle cx={504} cy={300} r={24} fill="url(#lampG)" stroke="#B45309" strokeWidth={5} />
       </g>);
     let main: React.ReactNode = null;
-    if (v === "gat-percent" || v === "gat-profit-loss") {
-      // المشهد يتطور مع كل محطة ولا يعاد من الصفر: قيم وألوان واتجاه مختلف، والتسمية داخل العمود بعيدا عن السحابة
-      const stages: [number, string, string][] = [
-        [300, "١٠٠٠", "#2563EB"], [240, "٨٠٠", "#38BDF8"], [180, "٧٢٠", "#F59E0B"],
-        [260, "٥٠٠", "#7C3AED"], [210, "٣٠٠", "#059669"], [160, "٢٧٠", "#DC2626"],
-      ];
-      const cur = stages[Math.min(idx, stages.length - 1)];
-      const prev = stages[Math.max(0, Math.min(idx, stages.length - 1) - 1)];
-      const pulse = 0.96 + 0.04 * Math.sin(T * 2);
-      const pbar = (x: number, h: number, color: string, label: string) => (
-        <g filter="url(#softShadow)">
-          <rect x={x} y={520 - h * pulse} width={130} height={h * pulse} rx={18} fill={color} stroke="#FFFFFF" strokeWidth={4} />
-          <rect x={x + 16} y={520 - h * pulse + 14} width={28} height={Math.max(0, h * pulse - 28)} rx={12} fill="#FFFFFF" opacity={0.35} />
-          <text x={x + 65} y={520 - h * pulse + 52} textAnchor="middle" fontSize={38} fontWeight={900} fill="#FFFFFF">{label}</text>
+    if (v === "gat-percent") {
+      // عينة معاد بناؤها بمعيار نيوتن والدوائر: مشهد حي يشرح بنفسه ويتطور كل محطة
+      const shrink = 1 - 0.28 * Math.min(1, dt / 8);
+      const phone = (x: number, y: number, s: number, price: string, color: string) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`} filter="url(#softShadow)">
+          <rect x={-95} y={-190} width={190} height={380} rx={34} fill="#0F172A" stroke="#334155" strokeWidth={6} />
+          <rect x={-78} y={-168} width={156} height={330} rx={22} fill="url(#glassG)" />
+          <rect x={-78} y={-168} width={156} height={120} rx={22} fill={color} opacity={0.85} />
+          <circle cx={0} cy={-108} r={34} fill="#FFFFFF" opacity={0.9} />
+          <text x={0} y={30} textAnchor="middle" fontSize={44} fontWeight={900} fill="#1E3A8A">{price}</text>
+          <text x={0} y={82} textAnchor="middle" fontSize={26} fontWeight={800} fill="#475569">من العملة</text>
+          <circle cx={0} cy={132} r={17} fill="#E2E8F0" stroke="#94A3B8" strokeWidth={4} />
         </g>);
-      main = (<g>{pbar(230, prev[0], "#94A3B8", prev[1])}{pbar(600, cur[0], cur[2], cur[1])}
-        {arrow(385, 520 - prev[0] + 30, 575, 520 - cur[0] + 30, "#DC2626", stationStart + 0.6)}
-        {chip(504, 150, ["خصم على مرحلتين", "الأساس يتغير كل مرة", "لا تجمع النسبتين", "اقسم على النسبة الباقية", "اختبر: كم تصبح؟", "تتبع الأساس دائمًا"][Math.min(idx, 5)], "#EFF6FF", "#1D4ED8", stationStart + 0.4, 520)}</g>);
+      const tag = (x: number, y: number, label: string, color: string, rot: number) => (
+        <g transform={`translate(${x} ${y + bob}) rotate(${rot})`} filter="url(#softShadow)">
+          <path d="M-120 -52 L70 -52 L130 0 L70 52 L-120 52 Z" fill={color} stroke="#FFFFFF" strokeWidth={5} />
+          <circle cx={-88} cy={0} r={15} fill="#FFFFFF" stroke="#94A3B8" strokeWidth={4} />
+          <text x={8} y={14} textAnchor="middle" fontSize={38} fontWeight={900} fill="#FFFFFF">{label}</text>
+        </g>);
+      const scenes = [
+        <g>{phone(360, 320, 1, "١٠٠٠", "#2563EB")}{tag(720, 200, "−٢٠٪", "#DC2626", -8)}{tag(730, 360, "−١٠٪", "#F59E0B", 6)}
+          <g transform={`translate(720 500) scale(${shrink})`}>{phone(0, 0, 0.42, "٧٢٠", "#059669")}</g></g>,
+        <g>{phone(300, 320, 0.92, "٥٠٠", "#7C3AED")}{arrow(450, 300, 610, 300, "#DC2626", stationStart + 0.6)}
+          {phone(760, 320, 0.72, "٢٧٠", "#059669")}{tag(560, 150, "−٤٠٪ ثم −١٠٪", "#DC2626", -5)}</g>,
+        <g>{phone(320, 330, 0.85, "٨٠", "#38BDF8")}{arrow(480, 260, 640, 190, "#059669", stationStart + 0.6)}
+          {phone(780, 260, 1, "١٠٠", "#2563EB")}{arrow(640, 380, 480, 440, "#DC2626", stationStart + 2)}
+          {chip(504, 545, "الأساس مختلف فالنسبة مختلفة", "#FEF2F2", "#B91C1C", stationStart + 1, 620)}</g>,
+        <g>{[0,1,2,3].map(i => <g key={i} transform={`translate(${220 + i * 190} ${470 - i * 85})`} filter="url(#softShadow)">
+            <rect x={-82} y={-42} width={164} height={84} rx={20} fill={["#2563EB","#38BDF8","#7C3AED","#059669"][i]} stroke="#FFFFFF" strokeWidth={5} />
+            <text x={0} y={14} textAnchor="middle" fontSize={36} fontWeight={900} fill="#FFFFFF">{["الأساس","النسبة","اضرب","تحقق"][i]}</text></g>)}
+          <circle cx={180 + Math.min(1, dt / 10) * 620} cy={400 - Math.min(1, dt / 10) * 255} r={26} fill="url(#lampG)" stroke="#B45309" strokeWidth={5} /></g>,
+        <g>{phone(360, 320, 0.95, "٢٠٠", "#2563EB")}{tag(720, 210, "+٥٠٪", "#059669", -8)}{tag(730, 380, "−٥٠٪", "#DC2626", 6)}
+          {chip(720, 520, "كم تصبح؟", "#FFFBEB", "#B45309", stationStart + 0.5, 340)}</g>,
+        <g>{phone(504, 320, 1.05, "٧٢٠", "#059669")}{tag(230, 170, "لا تجمع", "#DC2626", -10)}{tag(790, 170, "تتبع الأساس", "#2563EB", 8)}</g>,
+      ];
+      main = scenes[Math.min(idx, scenes.length - 1)];
     }
+    else if (v === "gat-profit-loss") main = (<g>{bar(190, 300, "#2563EB", "١٠٠٪")}{bar(450, 240, "#38BDF8", "٨٠٪")}{bar(710, 180, "#F59E0B", "٦٠٪")}</g>);
     else if (v === "gat-ratio") {
       // الميزان يتطور: كفتان تتغير قيمهما وميلهما مع كل محطة
       const stages: [string, string, number, string][] = [
