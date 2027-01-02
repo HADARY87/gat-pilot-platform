@@ -11,10 +11,10 @@
       "title": "خط قاطع يعبر سكة متوازية",
       "type": "visual",
       "visualId": "quant-gat-angles",
-      "visualCaption": "المتناظرة متساوية مع التوازي",
-      "visualCaptionStart": 0.0,
-      "visualMath": "س  ←  ص",
-      "visualMathStart": 5.9
+      "visualCaption": "سكة قطار: خطان متوازيان يقطعهما طريق مائل، فما علاقة الزوايا؟",
+      "visualCaptionStart": 0,
+      "visualMath": "متناظرة =  ،  متبادلة =  ،  متحالفة ١٨٠°",
+      "visualMathStart": 13.5
     },
     {
       "start": 39.86,
@@ -103,13 +103,15 @@
       "visualId": "quant-gat-angles",
       "quiz": {
         "questionStart": 115.28,
-        "questionTitle": "اختبر نفسك في الأخير: زاوية مقدارها خمس وثلاثون درجة، كم متبادلتها من الداخل؟ خمس وثلاثون.",
+        "questionTitle": "اختبر نفسك",
         "questionMath": "؟",
-        "questionMathStart": 115.28,
+        "questionMathStart": 121.37,
         "answerStart": 123.97,
-        "answerMath": "مئة وخمسة وأربعون.",
-        "noteStart": 123.97,
-        "noteText": "مئة وخمسة وأربعون."
+        "answerMath": "٣٥°",
+        "noteStart": 127.48,
+        "noteText": "والمتحالفة معها مئة وخمسة وأربعون درجة.",
+        "questionTitleFull": "زاوية مقدارها خمس وثلاثون درجة، كم متبادلتها من الداخل؟",
+        "questionTitleFullStart": 117.76
       }
     },
     {

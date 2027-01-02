@@ -127,7 +127,19 @@ for (const f of quantFiles) {
 for (const f of quantFiles) {
   const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8").replace(/^\uFEFF/, ""));
   const quiz = d.stations.find((s) => s.type === "quiz");
-  if (quiz) check(f + " quiz has real question", ((quiz.quiz.questionTitle || "").length > 12 || (quiz.quiz.questionMath || "").length > 1) && quiz.quiz.answerMath !== "✓");
+  if (quiz) check(f + " quiz has real question", (((quiz.quiz.questionTitleFull || quiz.quiz.questionTitle || "").length > 12) || (quiz.quiz.questionMath || "").length > 1) && quiz.quiz.answerMath !== "✓");
 }
 console.log(fail ? "FACTORY GATES: " + fail + " FAILURES - DO NOT RENDER OR PRESENT" : "FACTORY GATES ALL PASS");
+
+// بوابات معاينة الثلاثة الثانية: بطاقة أولى ممتلئة، خلفية طاولة عمل، اختبار لا يكشف جوابه
+const kit = readFileSync(join(root,"src/engine/QuantKit.tsx"),"utf8");
+check("quant backdrop workbench, no sky sun clouds", kit.includes("qPeg") && kit.includes("qBench") && !kit.includes("qSky") && !kit.includes("غيوم"));
+for (const f of ["07-gat-percent.json","08-gat-ratio.json","09-gat-angles.json"]) {
+  const d = JSON.parse(readFileSync(join(root,"lessons",f),"utf8").replace(/^\uFEFF/,""));
+  check(f+" station1 card filled from second zero", d.stations[0].visualCaptionStart===0 && (d.stations[0].visualCaption||"").length>20);
+  const q=d.stations.find(s=>s.type==="quiz").quiz;
+  check(f+" quiz full question gated, answer after spoken", q.questionTitleFullStart>q.questionStart && q.answerStart>q.questionMathStart && q.noteStart>=q.questionStart);
+}
+check("quant quiz scenes match narration, options late", quantLib.includes("زادت خمسين ثم نقصت خمسين") && quantLib.includes("ستة عمال في عشرة أيام") && quantLib.includes("كم متبادلتها من الداخل؟") && quantLib.includes("delay={8.6}") && quantLib.includes("delay={7.8}") && quantLib.includes("delay={7.6}"));
+console.log(fail ? "SECOND PREVIEW GATES: "+fail+" FAILURES" : "SECOND PREVIEW GATES PASS");
 process.exit(fail ? 1 : 0);

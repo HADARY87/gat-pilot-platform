@@ -4,7 +4,9 @@ export interface QCtx { T: number; dt: number; idx: number; ph: number; bob: num
 export const C = { blue:"#1D4ED8", sky:"#38BDF8", deep:"#1E3A8A", red:"#DC2626", green:"#059669", amber:"#F59E0B", violet:"#7C3AED", ink:"#0F172A" };
 export const PALETTE = [C.sky, C.blue, C.violet, C.green, C.amber, "#EC4899"];
 export const QDefs = () => (<defs>
-  <linearGradient id="qSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#EFF6FF"/><stop offset="55%" stopColor="#BAE6FD"/><stop offset="100%" stopColor="#7DD3FC"/></linearGradient>
+  <linearGradient id="qWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F8FAFC"/><stop offset="55%" stopColor="#DBEAFE"/><stop offset="100%" stopColor="#93C5FD"/></linearGradient>
+  <linearGradient id="qBench" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FDE68A"/><stop offset="18%" stopColor="#D97706"/><stop offset="100%" stopColor="#78350F"/></linearGradient>
+  <pattern id="qPeg" width="52" height="52" patternUnits="userSpaceOnUse"><circle cx="26" cy="26" r="5" fill="#1E3A8A" opacity="0.28"/><circle cx="24" cy="24" r="2" fill="#FFFFFF" opacity="0.7"/></pattern>
   <linearGradient id="qGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2563EB"/><stop offset="100%" stopColor="#1E3A8A"/></linearGradient>
   <linearGradient id="qMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F1F5F9"/><stop offset="50%" stopColor="#94A3B8"/><stop offset="100%" stopColor="#475569"/></linearGradient>
   <linearGradient id="qCopper" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FDBA74"/><stop offset="50%" stopColor="#EA580C"/><stop offset="100%" stopColor="#7C2D12"/></linearGradient>
@@ -15,17 +17,18 @@ export const QDefs = () => (<defs>
   <filter id="qShadow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#0C4A6E" floodOpacity="0.3"/></filter>
   <pattern id="qGrid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0 H0 V56" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity="0.35"/></pattern>
 </defs>);
-// خلفية حية: سماء وتلال وشمس وغيوم تنساب وأرضية، تتغير درجتها مع المحطة
-export const Backdrop: React.FC<{ctx:QCtx}> = ({ctx}) => { const {T, idx} = ctx; const hues=["#BAE6FD","#BFDBFE","#FECACA","#DDD6FE","#FEF3C7","#BBF7D0"];
-  return (<g><rect x={0} y={0} width={1008} height={620} fill="url(#qSky)"/>
-  <rect x={0} y={0} width={1008} height={620} fill={hues[idx%6]} opacity={0.35}/>
-  <rect x={0} y={0} width={1008} height={620} fill="url(#qGrid)"/>
-  <circle cx={892} cy={88} r={44+Math.sin(T*2)*4} fill="url(#qSun)" opacity={0.95}/>
-  {[0,1,2].map(i=><g key={i} opacity={0.85-i*0.18}><ellipse cx={((T*(14+i*7)+i*360)%1250)-120} cy={78+i*46} rx={105-i*14} ry={30-i*4} fill="#FFFFFF"/><ellipse cx={((T*(14+i*7)+i*360)%1250)-70} cy={64+i*46} rx={62} ry={24} fill="#FFFFFF"/></g>)}
-  <path d="M0 520 Q 260 440 520 505 T 1008 490 V620 H0 Z" fill="#3B82F6" opacity={0.35}/>
-  <rect x={0} y={520} width={1008} height={100} fill="url(#qGround)" opacity={0.9}/>
-  <line x1={36} y1={520} x2={972} y2={520} stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round" opacity={0.8}/>
-  {Array.from({length:8}).map((_,i)=>{const p=((T*0.11+i/8)%1);return <circle key={i} cx={90+p*828} cy={562+Math.sin(p*11+T*3)*9} r={10} fill="url(#qBall)" stroke="#FFFFFF" strokeWidth={3}/>;})}
+// خلفية طاولة عمل بمستوى الدوائر: جدار مثقب وخامات وعمق، بلا سماء ولا شمس ولا سحب عامة
+export const Backdrop: React.FC<{ctx:QCtx}> = ({ctx}) => { const {T, idx} = ctx; const hues=["#BFDBFE","#DDD6FE","#FECACA","#E0E7FF","#FEF3C7","#BBF7D0"];
+  return (<g><rect x={0} y={0} width={1008} height={620} fill="url(#qWall)"/>
+  <rect x={0} y={0} width={1008} height={520} fill={hues[idx%6]} opacity={0.32}/>
+  <rect x={0} y={0} width={1008} height={520} fill="url(#qPeg)"/>
+  <rect x={0} y={0} width={1008} height={120} fill="#FFFFFF" opacity={0.35}/>
+  <ellipse cx={504} cy={548} rx={470} ry={46} fill="#0C4A6E" opacity={0.22}/>
+  <rect x={0} y={520} width={1008} height={100} fill="url(#qBench)"/>
+  <rect x={0} y={520} width={1008} height={16} fill="#FFFFFF" opacity={0.45}/>
+  {Array.from({length:9}).map((_,i)=><line key={i} x1={40+i*116} y1={552} x2={92+i*116} y2={552} stroke="#78350F" strokeWidth={5} strokeLinecap="round" opacity={0.55}/>)}
+  <line x1={36} y1={520} x2={972} y2={520} stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round" opacity={0.9}/>
+  {Array.from({length:8}).map((_,i)=>{const p=((T*0.11+i/8)%1);return <circle key={i} cx={90+p*828} cy={582+Math.sin(p*11+T*3)*7} r={9} fill="url(#qBall)" stroke="#FFFFFF" strokeWidth={3}/>;})}
   </g>); };
 export const Chip: React.FC<{x:number;y:number;label:string;color?:string;w?:number;ctx:QCtx;delay?:number}> = ({x,y,label,color=C.blue,w=460,ctx,delay=0.4}) => {
   const p=Math.max(0,Math.min(1,(ctx.dt-delay)/0.5)); if(p<=0) return null;

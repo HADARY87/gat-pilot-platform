@@ -11,10 +11,10 @@
       "title": "بطاقة سعر تنكمش على مرحلتين",
       "type": "visual",
       "visualId": "quant-gat-percent",
-      "visualCaption": "النسبة من الأساس الجديد كل مرة",
-      "visualCaptionStart": 0.0,
-      "visualMath": "س  ←  ص",
-      "visualMathStart": 8.17
+      "visualCaption": "جوال بألف ريال: خصم عشرون بالمئة ثم خصم إضافي عشرة بالمئة، كم تدفع؟",
+      "visualCaptionStart": 0,
+      "visualMath": "٢٨٪ لا ٣٠٪",
+      "visualMathStart": 31.5
     },
     {
       "start": 43.08,
@@ -101,13 +101,15 @@
       "visualId": "quant-gat-percent",
       "quiz": {
         "questionStart": 130.16,
-        "questionTitle": "سلعة بمئتين زادت خمسين بالمئة ثم نقصت خمسين بالمئة، كم تصبح؟",
+        "questionTitle": "اختبر نفسك",
         "questionMath": "؟",
-        "questionMathStart": 130.16,
-        "answerStart": 140.02,
+        "questionMathStart": 139.08,
+        "answerStart": 142.7,
         "answerMath": "١٥٠",
         "noteStart": 140.02,
-        "noteText": "بعد الزيادة ثلاث مئة، وبعد النقص مئة وخمسون، ما ترجع لمئتين."
+        "noteText": "بعد الزيادة ثلاث مئة، وبعد النقص مئة وخمسون، ما ترجع لمئتين.",
+        "questionTitleFull": "سلعة بمئتين زادت خمسين بالمئة ثم نقصت خمسين بالمئة، كم تصبح؟",
+        "questionTitleFullStart": 132.57
       }
     },
     {

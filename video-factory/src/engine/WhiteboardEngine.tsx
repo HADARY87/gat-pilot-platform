@@ -271,14 +271,15 @@ export const WhiteboardEngine: React.FC<LessonProps> = (props) => {
 {st.type === "visual" && (
   <div style={{ position: "relative", width: 1008, height: 1264 }}>
     {scenePanelFor(st, idx)}
-    {cardsArea(st.visualMath ? (
-      <CleanCard t={t} start={st.visualMathStart ?? st.start} fill={theme.lightBg} border={theme.primary}
+    {cardsArea((st.visualMath || st.visualCaption) ? (
+      <CleanCard t={t} start={Math.min(st.visualCaptionStart ?? Infinity, st.visualMathStart ?? Infinity)} fill={theme.lightBg} border={theme.primary}
         style={{ ...slot(0, 1), padding: "20px 28px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        {st.visualMath && t >= (st.visualMathStart ?? st.start) && (
         <div style={{ fontSize: fitFont(st.visualMath, 56, 32, 18), fontWeight: 900, color: "#0F172A", lineHeight: 1.25 }}>
           <MathBuild math={st.visualMath} t={t} start={st.visualMathStart ?? st.start} step={0.4} />
-        </div>
+        </div>)}
         {st.visualCaption && t >= (st.visualCaptionStart ?? st.start) && (
-          <div style={{ fontSize: fitFont(st.visualCaption, 30, 22, 45), fontWeight: 800, color: theme.dark, marginTop: 8, lineHeight: 1.3 }}>
+          <div style={{ fontSize: fitFont(st.visualCaption, 40, 30, 45), fontWeight: 800, color: theme.dark, marginTop: 8, lineHeight: 1.3 }}>
             {st.visualCaption}
           </div>
         )}

@@ -83,15 +83,15 @@ const Tag: React.FC<{ x: number; y: number; s: number; label: string; sub: strin
     <path d="M-92 -58 L38 -58 L96 0 L38 58 L-92 58 Z" fill={color} stroke="#FFFFFF" strokeWidth={6} strokeLinejoin="round" />
     <path d="M-92 -58 L38 -58 L96 0 L-92 0 Z" fill="#FFFFFF" opacity={0.28} />
     <circle cx={62} cy={0} r={13} fill="#EFF6FF" stroke="#FFFFFF" strokeWidth={4} />
-    <Txt x={-16} y={8} s={label} size={52} color="#FFFFFF" />
-    <Txt x={-16} y={44} s={sub} size={25} color="#FFFFFF" />
+    <Txt x={-16} y={6} s={label} size={58} color="#FFFFFF" />
+    <Txt x={-16} y={46} s={sub} size={33} color="#FFFFFF" />
   </g>
 );
 
 const Scissors: React.FC<{ x: number; y: number; ctx: QCtx }> = ({ x, y, ctx }) => {
   const o = 16 + Math.sin(ctx.T * 5) * 13;
   return (
-    <g filter="url(#qShadow)" transform={`translate(${x} ${y})`}>
+    <g filter="url(#qShadow)" transform={`translate(${x} ${y}) scale(1.45)`}>
       {[o, -o].map((a, i) => (
         <g key={i} transform={`rotate(${a})`}>
           <polygon points="0,0 86,-9 96,0 86,9" fill="url(#qMetal)" stroke="#475569" strokeWidth={3} />
@@ -242,17 +242,17 @@ const Slash: React.FC<{ x: number; y: number; w: number; h: number }> = ({ x, y,
 const percent = (ctx: QCtx): React.ReactNode => {
   const { idx, T, ph, bob } = ctx;
   if (idx === 0) return (<g><StationMark ctx={ctx} />
-    <Chip ctx={ctx} x={504} y={104} w={540} label="كل خصم من أساس جديد" />
+    <Chip ctx={ctx} x={504} y={104} w={540} label="خصم ثم خصم إضافي" />
     <path d="M120 196 Q 504 140 888 196" fill="none" stroke="url(#qCopper)" strokeWidth={6} strokeDasharray="12 10" />
     <Person x={138} color={C.blue} ctx={ctx} />
-    <Tag ctx={ctx} x={392} y={322} s={1.28} label="٥٠٠" sub="السعر" color={C.blue} rot={-7} />
-    <Scissors ctx={ctx} x={548} y={252} />
-    <Tag ctx={ctx} x={664} y={338} s={0.98} label="٣٠٠" sub="بعد ٤٠٪" color={C.violet} rot={6} />
-    <Scissors ctx={ctx} x={788} y={282} />
-    <Tag ctx={ctx} x={880} y={366} s={0.72} label="٢٧٠" sub="بعد ١٠٪" color={C.green} rot={-5} />
+    <Tag ctx={ctx} x={330} y={330} s={1.34} label="١٠٠٠" sub="السعر" color={C.blue} rot={-7} />
+    <Scissors ctx={ctx} x={505} y={205} />
+    <Tag ctx={ctx} x={640} y={344} s={1.08} label="٨٠٠" sub="بعد ٢٠٪" color={C.violet} rot={6} />
+    <Scissors ctx={ctx} x={765} y={215} />
+    <Tag ctx={ctx} x={884} y={378} s={0.86} label="٧٢٠" sub="بعد ١٠٪" color={C.green} rot={-5} />
     {[0, 1, 2, 3].map((i) => <Coin key={i} ctx={ctx} x={500 + i * 96} y={196 + ((T * 64 + i * 83) % 190)} r={21} label="٪" />)}
-    <Txt x={548} y={196} s="−٤٠٪" size={36} color={C.red} />
-    <Txt x={792} y={224} s="−١٠٪" size={36} color={C.red} />
+    <Txt x={505} y={150} s="−٢٠٪" size={44} color={C.red} />
+    <Txt x={765} y={150} s="−١٠٪" size={44} color={C.red} />
   </g>);
   if (idx === 1) return (<g><StationMark ctx={ctx} />
     <Chip ctx={ctx} x={504} y={102} w={580} label="خصمان متتاليان لا يجمعان" color={C.violet} />
@@ -298,16 +298,13 @@ const percent = (ctx: QCtx): React.ReactNode => {
     </Rise>
   </g>);
   if (idx === 4) return (<g><StationMark ctx={ctx} />
-    <Chip ctx={ctx} x={504} y={196} w={470} label="بعد خصم ٢٥٪ صار ٣٠٠" color={C.amber} />
-    <g filter="url(#qShadow)" transform="translate(0 -58)">
-      <path d="M356 424 A148 148 0 0 1 652 424 Z" fill="url(#qGlass)" stroke={C.sky} strokeWidth={7} />
-      <ellipse cx={452} cy={322} rx={54} ry={22} fill="#FFFFFF" opacity={0.75} transform="rotate(-26 452 322)" />
-      <rect x={338} y={420} width={332} height={26} rx={13} fill="url(#qMetal)" stroke="#475569" strokeWidth={3} />
-    </g>
-    <Tag ctx={ctx} x={504} y={304} s={0.95} label="؟" sub="قبل الخصم" color={C.violet} rot={-4} />
-    <Door ctx={ctx} x={196} y={484} label="٣٥٠" color={C.sky} delay={0.5} />
-    <Door ctx={ctx} x={504} y={484} label="٤٠٠" color={C.blue} delay={0.9} />
-    <Door ctx={ctx} x={812} y={484} label="٤٥٠" color={C.violet} delay={1.3} />
+    <Chip ctx={ctx} x={504} y={196} w={660} label="زادت خمسين ثم نقصت خمسين" color={C.amber} />
+    <Tag ctx={ctx} x={504} y={340} s={1.25} label="؟" sub="كم تصبح؟" color={C.violet} rot={-4} />
+    <Coin ctx={ctx} x={330} y={300} r={52} label="+٥٠٪" />
+    <Coin ctx={ctx} x={678} y={300} r={52} label="−٥٠٪" />
+    <Door ctx={ctx} x={196} y={484} label="٢٠٠" color={C.sky} delay={8.6} />
+    <Door ctx={ctx} x={504} y={484} label="١٥٠" color={C.blue} delay={8.9} />
+    <Door ctx={ctx} x={812} y={484} label="١٠٠" color={C.violet} delay={9.2} />
   </g>);
   return (<g><StationMark ctx={ctx} />
     <Person x={132} color={C.blue} ctx={ctx} />
@@ -333,8 +330,8 @@ const ratio = (ctx: QCtx): React.ReactNode => {
     <Orb ctx={ctx} x={782} y={330} r={30} label="" color="#EC4899" />
     <Orb ctx={ctx} x={848} y={338} r={30} label="" color="#EC4899" />
     <Coin ctx={ctx} x={504} y={196} r={52} label="٢:٣" />
-    <Txt x={228} y={548} s="أزرق" size={32} color={C.blue} />
-    <Txt x={780} y={548} s="وردي" size={32} color="#DB2777" />
+    <Txt x={228} y={505} s="أزرق" size={32} color={C.blue} />
+    <Txt x={780} y={505} s="وردي" size={32} color="#DB2777" />
   </g>);
   if (idx === 1) return (<g><StationMark ctx={ctx} />
     <Chip ctx={ctx} x={504} y={102} w={500} label="عمال أكثر، وقت أقل" color={C.violet} />
@@ -398,17 +395,12 @@ const ratio = (ctx: QCtx): React.ReactNode => {
     </Rise>
   </g>);
   if (idx === 4) return (<g><StationMark ctx={ctx} />
-    <Chip ctx={ctx} x={504} y={192} w={640} label="الكل ٤٠ والنسبة ٣ : ٥، كم الزرقاء؟" color={C.amber} />
-    <g filter="url(#qShadow)" transform={`translate(504 ${316 + bob})`}>
-      <path d="M-104 62 L-88 -84 L88 -84 L104 62 Z" fill="url(#qGlass)" stroke={C.sky} strokeWidth={7} strokeLinejoin="round" />
-      <rect x={-96} y={-116} width={192} height={38} rx={16} fill="url(#qWood)" stroke="#92400E" strokeWidth={4} />
-      {[-58, -18, 24, 62].map((x, i) => <circle key={i} cx={x} cy={22 - (i % 2) * 34} r={24} fill={i < 2 ? C.blue : "#EC4899"} stroke="#FFFFFF" strokeWidth={4} />)}
-      <path d="M-104 -30 Q 0 -96 104 -30 L104 62 L-104 62 Z" fill={C.violet} opacity={0.88} />
-      <Txt x={0} y={26} s="؟" size={76} color="#FFFFFF" />
-    </g>
-    <Door ctx={ctx} x={196} y={484} label="١٥" color={C.sky} delay={0.5} />
-    <Door ctx={ctx} x={504} y={484} label="٢٤" color={C.blue} delay={0.9} />
-    <Door ctx={ctx} x={812} y={484} label="٤٠" color={C.violet} delay={1.3} />
+    <Chip ctx={ctx} x={504} y={196} w={660} label="ستة عمال في عشرة أيام" color={C.amber} />
+    {[0,1,2,3,4].map((i)=><MiniPerson key={i} ctx={ctx} x={330+i*88} y={356} s={1.05} color={PALETTE[i%6]} />)}
+    <Clock ctx={ctx} x={504} y={262} r={46} />
+    <Door ctx={ctx} x={196} y={484} label="٨ أيام" color={C.sky} delay={7.8} />
+    <Door ctx={ctx} x={504} y={484} label="١٢ يومًا" color={C.blue} delay={8.1} />
+    <Door ctx={ctx} x={812} y={484} label="١٥ يومًا" color={C.violet} delay={8.4} />
   </g>);
   return (<g><StationMark ctx={ctx} />
     <Gear ctx={ctx} x={268} y={330} r={118} color={C.sky} label="٢:٣" />
@@ -442,8 +434,8 @@ const angles = (ctx: QCtx): React.ReactNode => {
       <circle cx={-52} cy={34} r={21} fill="#0F172A" stroke="#E2E8F0" strokeWidth={6} />
       <circle cx={56} cy={34} r={21} fill="#0F172A" stroke="#E2E8F0" strokeWidth={6} />
     </g>
-    <Txt x={150} y={548} s="متوازيان" size={34} color={C.blue} />
-    <Txt x={828} y={548} s="قاطع" size={34} color="#C2410C" />
+    <Txt x={150} y={505} s="متوازيان" size={34} color={C.blue} />
+    <Txt x={828} y={505} s="قاطع" size={34} color="#C2410C" />
   </g>);
   if (idx === 1) return (<g><StationMark ctx={ctx} />
     <Chip ctx={ctx} x={504} y={102} w={520} label="امش من زاوية لزاوية" color={C.violet} />
@@ -509,22 +501,16 @@ const angles = (ctx: QCtx): React.ReactNode => {
     </Rise>
   </g>);
   if (idx === 4) return (<g><StationMark ctx={ctx} />
-    <Chip ctx={ctx} x={504} y={196} w={520} label="معطاة ٦٥°، فكم المجاورة؟" color={C.amber} />
-    <g filter="url(#qShadow)" transform="translate(0 -52)">
-      <rect x={368} y={238} width={272} height={212} rx={18} fill="url(#qWood)" stroke="#92400E" strokeWidth={6} />
-      <Wedge cx={504} cy={450} r={196} a1={-180} a2={-65} fill="url(#qSun)" opacity={0.85} />
-      <g transform={`rotate(${-14 - Math.sin(T * 1.8) * 5} 504 450)`}>
-        <rect x={490} y={252} width={150} height={198} rx={14} fill={C.blue} stroke="#FFFFFF" strokeWidth={5} />
-        <rect x={512} y={276} width={104} height={70} rx={12} fill="url(#qGlass)" />
-        <circle cx={614} cy={372} r={11} fill="url(#qSun)" stroke="#B45309" strokeWidth={3} />
-      </g>
-      <line x1={308} y1={450} x2={700} y2={450} stroke={C.deep} strokeWidth={11} strokeLinecap="round" />
-      <Txt x={410} y={392} s="؟" size={72} color="#92400E" />
-      <Txt x={628} y={300} s="٦٥°" size={42} color="#FFFFFF" />
-    </g>
-    <Door ctx={ctx} x={196} y={484} label="٦٥°" color={C.sky} delay={0.5} />
-    <Door ctx={ctx} x={504} y={484} label="١١٥°" color={C.blue} delay={0.9} />
-    <Door ctx={ctx} x={812} y={484} label="٩٠°" color={C.violet} delay={1.3} />
+    <Chip ctx={ctx} x={504} y={196} w={560} label="كم متبادلتها من الداخل؟" color={C.amber} />
+    {[300,424].map((y)=>(<g key={y}><line x1={180} y1={y} x2={828} y2={y} stroke={C.blue} strokeWidth={15} strokeLinecap="round" /></g>))}
+    <line x1={420} y1={484} x2={600} y2={244} stroke="url(#qCopper)" strokeWidth={20} strokeLinecap="round" />
+    <Wedge cx={558} cy={300} r={92} a1={-53} a2={0} fill={C.amber} />
+    <Txt x={678} y={336} s="٣٥°" size={50} color="#92400E" />
+    <Wedge cx={466} cy={424} r={92} a1={127} a2={180} fill={C.sky} />
+    <Txt x={356} y={408} s="؟" size={62} color={C.blue} />
+    <Door ctx={ctx} x={196} y={484} label="٣٥°" color={C.sky} delay={7.6} />
+    <Door ctx={ctx} x={504} y={484} label="٥٥°" color={C.blue} delay={7.9} />
+    <Door ctx={ctx} x={812} y={484} label="١٤٥°" color={C.violet} delay={8.2} />
   </g>);
   return (<g><StationMark ctx={ctx} />
     <g filter="url(#qShadow)">

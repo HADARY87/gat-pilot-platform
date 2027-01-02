@@ -11,10 +11,10 @@
       "title": "ميزان كفتين متوازنتين",
       "type": "visual",
       "visualId": "quant-gat-ratio",
-      "visualCaption": "النسبة مقارنة لا قيمة مطلقة",
-      "visualCaptionStart": 0.0,
-      "visualMath": "س  ←  ص",
-      "visualMathStart": 8.28
+      "visualCaption": "كوبان من البرتقال مقابل ثلاثة أكواب ماء، فإذا صار الماء تسعة كم البرتقال؟",
+      "visualCaptionStart": 0,
+      "visualMath": "٢ : ٣  ←  ٦ : ٩",
+      "visualMathStart": 14.0
     },
     {
       "start": 37.2,
@@ -101,13 +101,15 @@
       "visualId": "quant-gat-ratio",
       "quiz": {
         "questionStart": 111.34,
-        "questionTitle": "ستة عمال ينجزون العمل في عشرة أيام، كم يحتاج خمسة عمال؟",
+        "questionTitle": "اختبر نفسك",
         "questionMath": "؟",
-        "questionMathStart": 111.34,
-        "answerStart": 120.41,
+        "questionMathStart": 117.22,
+        "answerStart": 124.4,
         "answerMath": "١٢ يومًا",
         "noteStart": 120.41,
-        "noteText": "حاصل الضرب ستون، وستون مقسومة على خمسة تساوي اثني عشر، فالمدة اثنا عشر يوم."
+        "noteText": "حاصل الضرب ستون، وستون مقسومة على خمسة تساوي اثني عشر، فالمدة اثنا عشر يوم.",
+        "questionTitleFull": "ستة عمال ينجزون العمل في عشرة أيام، كم يحتاج خمسة عمال؟",
+        "questionTitleFullStart": 113.63
       }
     },
     {
