@@ -48,6 +48,7 @@ import { useActiveExam } from '../../context/ActiveExamContext';
 import { useAuth } from '../auth';
 import {
   fetchMawhibaMistakes,
+  normalizeOptionKey,
   type MawhibaMistakeWithQuestion,
 } from '../../services/mawhiba.service';
 import { ARABIC_OPTION_NAMES } from '../quiz-engine';
@@ -114,9 +115,15 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
         أخطاء موهبة ({toArabicIndicDigitsNotebook(String(mistakes.length))})
       </h2>
       <div className="space-y-3">
-        {mistakes.map((m) => (
+        {mistakes.map((m) => {
+          const chosenKey = normalizeOptionKey(m.chosen_option);
+          const correctKey = normalizeOptionKey(m.correct_option);
+          const chosenText = chosenKey && m.options ? m.options[chosenKey] ?? '' : '';
+          const correctText = correctKey && m.options ? m.options[correctKey] ?? '' : '';
+          return (
           <article
             key={m.id}
+            data-testid={`mawhiba-mistake-${m.question_id}`}
             className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3"
           >
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-600">
@@ -134,18 +141,10 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
               </p>
             ) : null}
             <p className="text-xs font-bold text-slate-700">
-              إجابتك: {m.chosen_option ?? '—'}
-              {m.options && m.chosen_option
-                ? ` (${toArabicIndicDigitsNotebook(
-                    m.options[m.chosen_option as 'A' | 'B' | 'C' | 'D'] ?? ''
-                  )})`
-                : ''}{' '}
-              · الإجابة الصحيحة: {m.correct_option ?? '—'}
-              {m.options && m.correct_option
-                ? ` (${toArabicIndicDigitsNotebook(
-                    m.options[m.correct_option as 'A' | 'B' | 'C' | 'D'] ?? ''
-                  )})`
-                : ''}
+              إجابتك: {chosenKey ?? m.chosen_option ?? '—'}
+              {chosenText ? ` (${toArabicIndicDigitsNotebook(chosenText)})` : ''}{' '}
+              · الإجابة الصحيحة: {correctKey ?? m.correct_option ?? '—'}
+              {correctText ? ` (${toArabicIndicDigitsNotebook(correctText)})` : ''}
             </p>
             {m.discovery_explanation ? (
               <p className="text-xs font-semibold leading-relaxed text-slate-700">
@@ -165,7 +164,8 @@ function MawhibaMistakesSection({ userId }: { userId: string | null }) {
               إعادة المحاولة في مسار موهبة
             </button>
           </article>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

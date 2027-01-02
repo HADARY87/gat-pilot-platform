@@ -1,5 +1,62 @@
 import { supabase } from '../lib/supabaseClient';
 
+export type MawhibaOptionKey = 'A' | 'B' | 'C' | 'D';
+export const MAWHIBA_OPTION_KEYS: readonly MawhibaOptionKey[] = ['A', 'B', 'C', 'D'];
+
+export function normalizeOptionKey(
+  raw: string | null | undefined
+): MawhibaOptionKey | null {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().toUpperCase();
+  if (cleaned === 'A' || cleaned === 'B' || cleaned === 'C' || cleaned === 'D') {
+    return cleaned;
+  }
+  return null;
+}
+
+export interface MawhibaEvaluatableQuestion {
+  id: string;
+  options: Record<MawhibaOptionKey, string>;
+  correct_option: string;
+  gentle_feedback_by_option?: Record<MawhibaOptionKey, string> | null;
+}
+
+export interface MawhibaAnswerEvaluation {
+  selectedKey: MawhibaOptionKey;
+  correctKey: MawhibaOptionKey;
+  isCorrect: boolean;
+  selectedText: string;
+  correctText: string;
+  feedbackText: string;
+}
+
+/**
+ * Single canonical source of truth for grading a Mawhiba answer,
+ * resolving option labels, feedback text, and mistake-recording keys.
+ */
+export function evaluateMawhibaAnswer(
+  question: MawhibaEvaluatableQuestion,
+  rawSelected: string | null | undefined
+): MawhibaAnswerEvaluation | null {
+  const selectedKey = normalizeOptionKey(rawSelected);
+  const correctKey = normalizeOptionKey(question.correct_option);
+  if (!selectedKey || !correctKey) return null;
+
+  const selectedText = question.options?.[selectedKey] ?? '';
+  const correctText = question.options?.[correctKey] ?? '';
+  const feedbackText = question.gentle_feedback_by_option?.[selectedKey] ?? '';
+  const isCorrect = selectedKey === correctKey;
+
+  return {
+    selectedKey,
+    correctKey,
+    isCorrect,
+    selectedText,
+    correctText,
+    feedbackText,
+  };
+}
+
 export interface FetchMawhibaQuestionsParams {
   level: 'L1' | 'L2' | 'L3' | string;
   domain?: string | null;
@@ -46,22 +103,38 @@ export interface MawhibaMistakeRow extends MawhibaMistakeInput {
 
 export interface MawhibaMistakeWithQuestion extends MawhibaMistakeRow {
   stem: string | null;
-  options: Record<'A' | 'B' | 'C' | 'D', string> | null;
+  options: Record<MawhibaOptionKey, string> | null;
   discovery_explanation: string | null;
 }
 
 /**
  * Records wrong Mawhiba answers for the mistake notebook.
- * Non-fatal by design: any failure is logged and swallowed so the
- * practice flow never breaks (e.g. before the migration is applied).
+ * Canonical keys are normalized and any row where chosen_option === correct_option
+ * is strictly excluded so correct answers can never be stored as mistakes.
  */
 export async function recordMawhibaMistakes(
   userId: string,
   mistakes: MawhibaMistakeInput[]
 ): Promise<void> {
   if (!userId || mistakes.length === 0) return;
+
+  const validMistakes = mistakes
+    .map((m) => ({
+      ...m,
+      chosen_option: normalizeOptionKey(m.chosen_option),
+      correct_option: normalizeOptionKey(m.correct_option),
+    }))
+    .filter(
+      (m) =>
+        m.chosen_option !== null &&
+        m.correct_option !== null &&
+        m.chosen_option !== m.correct_option
+    );
+
+  if (validMistakes.length === 0) return;
+
   try {
-    const questionIds = mistakes.map((m) => m.question_id);
+    const questionIds = validMistakes.map((m) => m.question_id);
     const { data: existing, error: selectError } = await supabase
       .from('mawhiba_student_mistakes')
       .select('question_id, attempts')
@@ -76,7 +149,7 @@ export async function recordMawhibaMistakes(
       ])
     );
     const now = new Date().toISOString();
-    const rows = mistakes.map((m) => ({
+    const rows = validMistakes.map((m) => ({
       user_id: userId,
       question_id: m.question_id,
       level_id: m.level_id,
@@ -99,8 +172,9 @@ export async function recordMawhibaMistakes(
 }
 
 /**
- * Fetches the user's Mawhiba mistakes merged with question content.
- * Returns [] on any failure so the notebook renders normally.
+ * Fetches the user's Mawhiba mistakes merged with live canonical question content.
+ * Always prefers public.mawhiba_questions.correct_option over any stale cached key
+ * and excludes rows where the recorded answer equals the canonical correct answer.
  */
 export async function fetchMawhibaMistakes(
   userId: string
@@ -127,21 +201,36 @@ export async function fetchMawhibaMistakes(
     const questionById = new Map(
       (questions ?? []).map((q: { id: string }) => [q.id, q])
     );
-    return (mistakes as MawhibaMistakeRow[]).map((m) => {
+
+    const merged: MawhibaMistakeWithQuestion[] = [];
+    for (const m of mistakes as MawhibaMistakeRow[]) {
       const q = questionById.get(m.question_id) as
         | {
             stem?: string;
-            options?: Record<'A' | 'B' | 'C' | 'D', string>;
+            options?: Record<MawhibaOptionKey, string>;
+            correct_option?: string;
             discovery_explanation?: string;
           }
         | undefined;
-      return {
+      const chosenKey = normalizeOptionKey(m.chosen_option);
+      const canonicalCorrectKey =
+        normalizeOptionKey(q?.correct_option) ?? normalizeOptionKey(m.correct_option);
+
+      // Guard: never display a row as a mistake if chosen answer matches canonical correct key.
+      if (chosenKey && canonicalCorrectKey && chosenKey === canonicalCorrectKey) {
+        continue;
+      }
+
+      merged.push({
         ...m,
+        chosen_option: chosenKey ?? m.chosen_option,
+        correct_option: canonicalCorrectKey ?? m.correct_option,
         stem: q?.stem ?? null,
         options: q?.options ?? null,
         discovery_explanation: q?.discovery_explanation ?? null,
-      };
-    });
+      });
+    }
+    return merged;
   } catch (err) {
     console.error('[Mawhiba] fetchMawhibaMistakes failed:', err);
     return [];
