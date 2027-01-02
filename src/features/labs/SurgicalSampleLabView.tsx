@@ -2146,7 +2146,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
                 setSliderVal(v);
                 setVisited((prev) => (prev.includes(`m:${v}`) ? prev : [...prev, `m:${v}`]));
               }}
-              disabled={stage !== 'scene'} dir="ltr" className="h-7 w-full cursor-pointer accent-emerald-600 disabled:opacity-50"
+              disabled={stage !== 'scene'} dir="ltr" className="h-11 w-full cursor-pointer accent-emerald-600 disabled:opacity-50"
             />
           </label>
           {lab.id === 'math_reflection' ? (
