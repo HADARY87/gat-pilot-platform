@@ -474,7 +474,9 @@ export function MistakeNotebookPage() {
               })}
             </div>
 
-            <MawhibaMistakesSection userId={user?.id ?? null} />
+            {activeExam?.slug?.toLowerCase() === 'mawhiba' ? (
+              <MawhibaMistakesSection userId={user?.id ?? null} />
+            ) : null}
 
             {activeTab === 'recovery' ? (
               <>

@@ -161,6 +161,11 @@ export function computeSessionScorePct(row: {
   correct_count?: unknown;
   total_questions?: unknown;
 }): number | null {
+  const total = Number(row.total_questions ?? 0);
+  const correct = Number(row.correct_count ?? 0);
+  if (Number.isFinite(total) && total > 0 && Number.isFinite(correct) && correct >= 0) {
+    return Number(((correct / total) * 100).toFixed(2));
+  }
   if (row.score_pct !== null && row.score_pct !== undefined && Number.isFinite(Number(row.score_pct))) {
     return Number(row.score_pct);
   }
@@ -170,11 +175,6 @@ export function computeSessionScorePct(row: {
     Number.isFinite(Number(row.accuracy_pct))
   ) {
     return Number(row.accuracy_pct);
-  }
-  const total = Number(row.total_questions ?? 0);
-  const correct = Number(row.correct_count ?? 0);
-  if (Number.isFinite(total) && total > 0 && Number.isFinite(correct)) {
-    return Number(((correct / total) * 100).toFixed(2));
   }
   return null;
 }

@@ -90,8 +90,16 @@ function getCbtPresetConfig(preset: CbtPresetMode, examSlug?: string | null) {
       subtitleAr: '12 سؤالاً في 12 دقيقة — مثالية للمراجعة اليومية السريعة.',
     };
   }
-  const isStep = examSlug?.toLowerCase() === 'step';
-  if (isStep) {
+  const slug = examSlug?.toLowerCase() ?? '';
+  if (!slug) {
+    return {
+      questionCount: 100,
+      durationMin: 120,
+      labelAr: 'محاكاة كاملة رسمية',
+      subtitleAr: 'جارٍ تحميل إعدادات المسار النشط…',
+    };
+  }
+  if (slug === 'step') {
     return {
       questionCount: 100,
       durationMin: 165,
@@ -621,8 +629,9 @@ export function CbtSimulatorPage() {
     isCurrentListening || Boolean(currentListeningScript)
   );
   const currentAudioUrl = extractQuestionAudioUrl(currentQuestion);
-  const quickPreset = getCbtPresetConfig('quick', exam?.slug);
-  const officialPreset = getCbtPresetConfig('official', exam?.slug);
+  const resolvedSlug = exam?.slug ?? contextExam?.slug ?? null;
+  const quickPreset = getCbtPresetConfig('quick', resolvedSlug);
+  const officialPreset = getCbtPresetConfig('official', resolvedSlug);
   const activePresetConfig = selectedPreset === 'quick' ? quickPreset : officialPreset;
 
   const mediaUrl = useMemo(() => {

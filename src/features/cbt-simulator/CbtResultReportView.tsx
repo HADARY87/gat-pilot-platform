@@ -74,7 +74,7 @@ function getOptionText(q: PublicQuestion, key: OptionKey): string {
 }
 
 export function CbtResultReportView({
-  session,
+  session: _session,
   items,
   skillsById,
   examSlug,
@@ -101,12 +101,8 @@ export function CbtResultReportView({
   const hasSufficientEstimateData =
     totalCount > 0 && answeredItems.length >= minAnsweredForEstimate;
 
-  const scorePct =
-    session?.score_pct !== null && session?.score_pct !== undefined
-      ? Math.round(session.score_pct)
-      : totalCount > 0
-        ? Math.round((correctCount / totalCount) * 100)
-        : 0;
+  // Always compute score against TOTAL exam questions (never answered-only RPC score_pct).
+  const scorePct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
 
   // Estimated training score computed from real performance using the unified formula (0–99, no 40-floor)
   const estimatedScore = useMemo(() => {

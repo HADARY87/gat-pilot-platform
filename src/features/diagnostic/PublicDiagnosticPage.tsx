@@ -50,6 +50,7 @@ import {
 import { ResilientMediaImage } from '../../components/quiz/ResilientMediaImage';
 import { InlineDiagramSvg } from '../../components/quiz/InlineDiagramSvg';
 import { useAuth } from '../auth';
+import { useActiveExam } from '../../context/ActiveExamContext';
 import { diagnosticRemainingSeconds } from './diagnosticClock';
 
 type DiagnosticLength = 10 | 20 | 24;
@@ -108,10 +109,39 @@ export function PublicDiagnosticPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { session } = useAuth();
+  const { activeExam } = useActiveExam();
 
-  const [selectedExam, setSelectedExam] = useState<DiagnosticExamSlug>('gat');
+  const resolveInitialExam = (): DiagnosticExamSlug => {
+    const params = new URLSearchParams(location.search);
+    const paramSlug = (params.get('track') ?? params.get('exam') ?? '').trim().toLowerCase();
+    if (paramSlug === 'step' || paramSlug === 'gat') {
+      return paramSlug;
+    }
+    const ctxSlug = (activeExam?.slug ?? '').trim().toLowerCase();
+    if (ctxSlug === 'step' || ctxSlug === 'gat') {
+      return ctxSlug;
+    }
+    return 'gat';
+  };
+
+  const [selectedExam, setSelectedExam] = useState<DiagnosticExamSlug>(resolveInitialExam);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [selectedLength, setSelectedLength] = useState<DiagnosticLength>(DEFAULT_DIAGNOSTIC_LENGTH);
   const [phase, setPhase] = useState<DiagnosticPhase>('setup');
+
+  useEffect(() => {
+    if (phase !== 'setup') return;
+    const params = new URLSearchParams(location.search);
+    const paramSlug = (params.get('track') ?? params.get('exam') ?? '').trim().toLowerCase();
+    if (paramSlug === 'step' || paramSlug === 'gat') {
+      setSelectedExam(paramSlug);
+      return;
+    }
+    const ctxSlug = (activeExam?.slug ?? '').trim().toLowerCase();
+    if (ctxSlug === 'step' || ctxSlug === 'gat') {
+      setSelectedExam(ctxSlug);
+    }
+  }, [activeExam?.slug, location.search, phase]);
   const [questions, setQuestions] = useState<PublicDiagnosticQuestion[]>([]);
   const [questionSource, setQuestionSource] = useState<'supabase' | 'fallback'>('fallback');
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -607,14 +637,63 @@ export function PublicDiagnosticPage() {
                   <Button
                     variant="primary"
                     size="md"
+                    data-testid="diagnostic-finish-btn"
                     startIcon={<CheckCircle2 className="h-4 w-4" />}
-                    onClick={() => void finishAndGrade()}
+                    onClick={() => {
+                      const unanswered = Math.max(
+                        0,
+                        questions.length - Object.keys(answersByQuestionId).length
+                      );
+                      if (unanswered > 0) {
+                        setShowSubmitConfirm(true);
+                        return;
+                      }
+                      void finishAndGrade();
+                    }}
                   >
                     إنهاء وعرض النتيجة الفورية
                   </Button>
                 )}
               </CardFooter>
             </Card>
+            {showSubmitConfirm ? (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+                onClick={() => setShowSubmitConfirm(false)}
+              >
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  data-testid="diagnostic-submit-confirm"
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-md space-y-4 rounded-2xl border-2 border-amber-400 bg-white p-5 text-start shadow-2xl"
+                >
+                  <p className="text-sm font-black leading-relaxed text-amber-950">
+                    لديك {Math.max(0, questions.length - Object.keys(answersByQuestionId).length)} سؤالاً غير مجاب. هل تريد تسليم الاختبار التشخيصي الآن؟
+                  </p>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowSubmitConfirm(false)}
+                      className="inline-flex min-h-[42px] items-center rounded-xl border border-amber-300 bg-amber-50 px-4 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                    >
+                      متابعة الحل
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="diagnostic-confirm-submit-btn"
+                      onClick={() => {
+                        setShowSubmitConfirm(false);
+                        void finishAndGrade();
+                      }}
+                      className="inline-flex min-h-[42px] items-center rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                    >
+                      تأكيد التسليم
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
