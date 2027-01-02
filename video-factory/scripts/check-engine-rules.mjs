@@ -11,7 +11,7 @@ const check = (name, ok) => { console.log((ok ? "PASS" : "FAIL") + " " + name); 
 check("no narration container at all", !engine.includes("LiveNarration") && !engine.includes("stripX") && !engine.includes("activeIdx"));
 // 2) لا نقطة ملخص مكررة + هامش أمان
 check("summary dedupe by text", engine.includes("findIndex((q) => q.text === p.text)"));
-check("summary enlarged, safe padding + marginInline 28 fixed rows", engine.includes('padding: "16px 64px 18px"') && engine.includes("marginInline: 28") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
+check("summary enlarged, safe padding + marginInline 44 fixed rows", engine.includes('padding: "16px 88px 18px"') && engine.includes("marginInline: 44") && engine.includes("height: 46") && engine.includes("height: 385") && engine.includes("[32, 32, 31, 30, 29, 28]"));
 // 3) لا بطاقة ولا رمز قبل ثانية نطقه: لا تقديم 0.35 في البطاقة والمعادلة
 check("card not early", engine.includes("const isVisible = t >= start;"));
 check("math complete at once, never partial", engine.includes("if (t < start) return null;") && engine.includes("<MathLTR>{math}</MathLTR>") && !engine.includes("tokens.map"));
@@ -122,3 +122,13 @@ for (const f of quantFiles) {
 }
 console.log(fail ? "FACTORY GATES: " + fail + " FAILURES - DO NOT RENDER OR PRESENT" : "FACTORY GATES ALL PASS");
 process.exit(fail ? 1 : 0);
+// ===== خط الإنتاج المعتمد: بوابات ترفض المسطح والثابت والبطاقات البديلة =====
+check("production line: scene evolves per station", scenes.includes("scenes[Math.min(idx") && scenes.includes("stages[Math.min(idx"));
+check("production line: no narration container", !engine.includes("LiveNarration") && !engine.includes("narration strip"));
+check("production line: summary bullet safe margin", engine.includes('padding: "16px 88px 18px"'));
+for (const f of quantFiles) {
+  const d = JSON.parse(readFileSync(join(root, "lessons", f), "utf8"));
+  const quiz = d.stations.find((s) => s.type === "quiz");
+  if (quiz) check(f + " quiz has real question", (quiz.quiz.questionTitle || "").length > 12 && quiz.quiz.answerMath !== "✓");
+}
+console.log("production line gates done");
