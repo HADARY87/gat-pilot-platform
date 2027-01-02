@@ -108,6 +108,7 @@ export function MawhibaPracticePage() {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, MawhibaOptionKey>>({});
   const [cbtSubmitted, setCbtSubmitted] = useState(false);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [remainingSec, setRemainingSec] = useState(LEVEL_DURATION_MIN[level] * 60);
 
   useEffect(() => {
@@ -115,6 +116,7 @@ export function MawhibaPracticePage() {
     setIsLoading(true);
     setRemainingSec(LEVEL_DURATION_MIN[level] * 60);
     setCbtSubmitted(false);
+    setShowSubmitConfirm(false);
     setAnswers({});
     setIndex(0);
     recordedMistakeIdsRef.current = new Set();
@@ -204,6 +206,11 @@ export function MawhibaPracticePage() {
     [questions, answers]
   );
 
+  const unansweredCount = useMemo(
+    () => questions.filter((q) => !answers[q.id]).length,
+    [questions, answers]
+  );
+
   const toMistakeInput = (
     q: MawhibaQuestionRow,
     chosenKey: MawhibaOptionKey,
@@ -237,6 +244,7 @@ export function MawhibaPracticePage() {
   };
 
   const handleCbtSubmit = () => {
+    setShowSubmitConfirm(false);
     setCbtSubmitted(true);
     if (!usedFallback && user?.id) {
       const wrong = questions.flatMap((q) => {
@@ -250,6 +258,14 @@ export function MawhibaPracticePage() {
         void recordMawhibaMistakes(user.id, wrong);
       }
     }
+  };
+
+  const requestCbtSubmit = () => {
+    if (unansweredCount > 0) {
+      setShowSubmitConfirm(true);
+      return;
+    }
+    handleCbtSubmit();
   };
 
   return (
@@ -271,13 +287,23 @@ export function MawhibaPracticePage() {
           </div>
 
           {isCbt && !cbtSubmitted ? (
-            <span
-              data-testid="mawhiba-cbt-timer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs font-extrabold text-slate-900 tabular-nums"
-            >
-              <Clock className="h-3.5 w-3.5 text-[#4F46E5]" aria-hidden="true" />
-              <bdi dir="ltr">{toArabicIndicDigits(formatTimer(remainingSec))}</bdi>
-            </span>
+            <div className="flex items-center gap-2">
+              <span
+                data-testid="mawhiba-cbt-timer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs font-extrabold text-slate-900 tabular-nums"
+              >
+                <Clock className="h-3.5 w-3.5 text-[#4F46E5]" aria-hidden="true" />
+                <bdi dir="ltr">{toArabicIndicDigits(formatTimer(remainingSec))}</bdi>
+              </span>
+              <button
+                type="button"
+                data-testid="mawhiba-cbt-header-submit"
+                onClick={requestCbtSubmit}
+                className="inline-flex min-h-[38px] items-center rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-emerald-700"
+              >
+                تسليم الاختبار
+              </button>
+            </div>
           ) : null}
         </header>
 
@@ -346,7 +372,12 @@ export function MawhibaPracticePage() {
                       })}
                     </div>
                     {qEval === null ? (
-                      <p className="text-xs font-extrabold text-amber-800">لم يُجب عن هذا السؤال</p>
+                      <span
+                        data-testid={`mawhiba-unanswered-${q.id}`}
+                        className="inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950"
+                      >
+                        لم تتم الإجابة
+                      </span>
                     ) : null}
                     {qEval !== null && !qEval.isCorrect ? (
                       <p className="text-xs font-semibold leading-relaxed text-slate-700">
@@ -491,12 +522,43 @@ export function MawhibaPracticePage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={handleCbtSubmit}
+                    onClick={requestCbtSubmit}
                     className="inline-flex min-h-[42px] items-center rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white hover:bg-emerald-700"
                   >
                     تسليم الاختبار
                   </button>
                 )}
+              </div>
+            ) : null}
+
+            {showSubmitConfirm && isCbt && !cbtSubmitted ? (
+              <div
+                role="alertdialog"
+                aria-modal="true"
+                data-testid="mawhiba-cbt-submit-confirm"
+                className="space-y-3 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-start"
+              >
+                <p className="text-sm font-black text-amber-950">
+                  لديك {toArabicIndicDigits(String(unansweredCount))} سؤالاً غير مجاب. هل تريد تسليم الاختبار الآن؟
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="mawhiba-cbt-continue-btn"
+                    onClick={() => setShowSubmitConfirm(false)}
+                    className="inline-flex min-h-[42px] items-center rounded-xl border border-amber-300 bg-white px-4 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                  >
+                    متابعة الحل
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="mawhiba-cbt-confirm-submit-btn"
+                    onClick={handleCbtSubmit}
+                    className="inline-flex min-h-[42px] items-center rounded-xl bg-emerald-600 px-5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                  >
+                    تأكيد التسليم
+                  </button>
+                </div>
               </div>
             ) : null}
 

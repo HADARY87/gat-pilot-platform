@@ -11,9 +11,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LandingScienceLabShowcase } from './LandingScienceLabShowcase';
+import { useAuth } from '../auth';
 
 interface TrackItem {
-  id: 'gat' | 'tahsili' | 'step';
+  id: 'gat' | 'tahsili' | 'step' | 'mawhiba';
   code: string;
   titleAr: string;
   badge: string;
@@ -32,7 +33,7 @@ const TRACKS: TrackItem[] = [
     summary: 'فيديو قصير لكل مهارة + استراتيجيات الحل السريع + محاكي قياس من 5 أقسام.',
     cardClass: 'border-slate-200 bg-[#FAF8F5] hover:border-emerald-300',
     badgeClass: 'bg-emerald-100 text-emerald-800',
-    ctaPath: '/login',
+    ctaPath: '/tracks',
   },
   {
     id: 'tahsili',
@@ -42,7 +43,7 @@ const TRACKS: TrackItem[] = [
     summary: 'رياضيات، فيزياء، كيمياء، أحياء وبيئة + مختبرات علمية تفاعلية وفيديو لكل مفهوم.',
     cardClass: 'border-teal-200 bg-teal-50/40 hover:border-teal-400',
     badgeClass: 'bg-teal-100 text-teal-800',
-    ctaPath: '/login',
+    ctaPath: '/tracks',
   },
   {
     id: 'step',
@@ -52,7 +53,17 @@ const TRACKS: TrackItem[] = [
     summary: 'واجهة إنجليزية أصلية (LTR) مع مقاطع استماع ونصوص محاكية لاختبار ستيب.',
     cardClass: 'border-sky-200 bg-sky-50/40 hover:border-sky-400',
     badgeClass: 'bg-sky-100 text-sky-800',
-    ctaPath: '/login',
+    ctaPath: '/tracks',
+  },
+  {
+    id: 'mawhiba',
+    code: 'Mawhiba',
+    titleAr: 'مقياس موهبة',
+    badge: 'القدرات العقلية المتعددة',
+    summary: 'استدلال علمي ومكاني ورياضي ولغوي + ٨ مختبرات تفاعلية + ٥٦٠ سؤالاً متدرجاً.',
+    cardClass: 'border-indigo-200 bg-indigo-50/40 hover:border-indigo-400',
+    badgeClass: 'bg-indigo-100 text-indigo-800',
+    ctaPath: '/practice?track=mawhiba&level=L2&mode=sprint',
   },
 ];
 
@@ -60,6 +71,8 @@ type TrapOption = 'A' | 'B' | 'C' | 'D';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAuthenticated = Boolean(user);
   const [selectedTrap, setSelectedTrap] = useState<TrapOption | null>(null);
 
   return (
@@ -103,21 +116,42 @@ export const LandingPage: React.FC = () => {
             </a>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
-              className="min-h-[38px] rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
-            >
-              دخول
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/diagnostic')}
-              className="min-h-[38px] rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-[#04130D] shadow-sm transition hover:bg-emerald-400"
-            >
-              جرّب مجاناً
-            </button>
+          <div className="flex shrink-0 items-center gap-1.5" data-testid="landing-auth-actions">
+            {isAuthenticated ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/tracks')}
+                  className="min-h-[38px] rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
+                >
+                  المسارات
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="min-h-[38px] rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-[#04130D] shadow-sm transition hover:bg-emerald-400"
+                >
+                  لوحة التحكم
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="min-h-[38px] rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
+                >
+                  دخول
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/diagnostic')}
+                  className="min-h-[38px] rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-[#04130D] shadow-sm transition hover:bg-emerald-400"
+                >
+                  جرّب مجاناً
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -142,6 +176,8 @@ export const LandingPage: React.FC = () => {
                 <bdi dir="ltr" style={{ unicodeBidi: 'isolate' }}>
                   STEP
                 </bdi>
+                <span className="opacity-35">•</span>
+                <span>موهبة</span>
               </div>
 
               <h1 className="break-words text-3xl font-black leading-[1.2] tracking-tight sm:text-5xl">
@@ -159,10 +195,12 @@ export const LandingPage: React.FC = () => {
               <div className="flex flex-col items-stretch gap-2.5 pt-1 sm:flex-row sm:items-center">
                 <button
                   type="button"
-                  onClick={() => navigate('/diagnostic')}
+                  onClick={() => navigate(isAuthenticated ? '/tracks' : '/diagnostic')}
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-[#04130D] shadow-[0_10px_30px_rgba(16,185,129,0.28)] transition hover:bg-emerald-400"
                 >
-                  <span>ابدأ اختبارك التشخيصي مجاناً</span>
+                  <span>
+                    {isAuthenticated ? 'ادخل إلى مساراتك الآن' : 'ابدأ اختبارك التشخيصي مجاناً'}
+                  </span>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <a
@@ -242,12 +280,13 @@ export const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {TRACKS.map((track) => (
                 <button
                   key={track.id}
+                  data-testid={`landing-track-${track.id}`}
                   type="button"
-                  onClick={() => navigate(track.ctaPath)}
+                  onClick={() => navigate(isAuthenticated ? track.ctaPath : '/login')}
                   className={`flex min-w-0 flex-col justify-between space-y-3 rounded-3xl border p-5 text-start transition ${track.cardClass}`}
                 >
                   <div className="space-y-2.5">
