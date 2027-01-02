@@ -874,7 +874,7 @@ case 'chem_ph': {
           </svg>
           <label className="block space-y-1 text-xs font-bold text-slate-800">
             <span className="flex items-center justify-between"><span>درجة الحرارة، وتغيّر نقطة التعادل</span><span className="font-mono text-emerald-800"><MixedText text={`${tempC}°C — التعادل ${neutralPh}`} /></span></span>
-            <input type="range" data-testid="ph-temp-slider" disabled={stage !== 'scene'} dir="ltr" min={0} max={100} step={5} value={tempC} onChange={(e)=>{const val=Number(e.target.value);setTempC(val);setVisited((prev)=>(prev.includes(`t:${val}`)?prev:[...prev,`t:${val}`]));}} className="h-6 w-full cursor-pointer accent-emerald-600" />
+            <input type="range" data-testid="ph-temp-slider" disabled={stage !== 'scene'} dir="ltr" min={0} max={100} step={5} value={tempC} onChange={(e)=>{const val=Number(e.target.value);setTempC(val);setVisited((prev)=>(prev.includes(`t:${val}`)?prev:[...prev,`t:${val}`]));}} className="h-11 w-full cursor-pointer accent-emerald-600" />
           </label>
         </div>);
       }
@@ -2152,7 +2152,7 @@ case 'quant_algebraic_simplify': { const tile=(x:number,y:number,label:string,fi
           {lab.id === 'math_reflection' ? (
             <label className="block space-y-1.5">
               <span className="flex items-center justify-start gap-2 text-xs font-bold text-slate-800"><span>إحداثي y للنقطة</span><bdi dir="ltr" className="rounded bg-white px-2 py-0.5 font-mono text-emerald-800">{extraVal}</bdi></span>
-              <input type="range" min={-4} max={4} step={1} value={extraVal} disabled={stage !== 'scene'} dir="ltr" onChange={(e)=>{const val=Number(e.target.value);setExtraVal(val);setVisited((prev)=>(prev.includes(`y:${val}`)?prev:[...prev,`y:${val}`]));}} className="h-7 w-full cursor-pointer accent-emerald-600" />
+              <input type="range" min={-4} max={4} step={1} value={extraVal} disabled={stage !== 'scene'} dir="ltr" onChange={(e)=>{const val=Number(e.target.value);setExtraVal(val);setVisited((prev)=>(prev.includes(`y:${val}`)?prev:[...prev,`y:${val}`]));}} className="h-11 w-full cursor-pointer accent-emerald-600" />
             </label>
           ) : null}
           <p role="status" className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-extrabold text-emerald-950"><MixedText text={readout} /></p>
