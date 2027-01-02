@@ -1,7 +1,74 @@
 import { useState } from 'react';
 
+export interface MawhibaLabMeta {
+  slug:
+    | 'gears_and_belts'
+    | 'levers_and_equilibrium'
+    | 'pulleys_forces_motion'
+    | 'spatial_2d_3d'
+    | 'sequences_and_patterns'
+    | 'math_logic_venn'
+    | 'visual_geometry'
+    | 'data_graph_interpretation';
+  title: string;
+  description: string;
+}
+
+export const MAWHIBA_LAB_CATALOG: readonly MawhibaLabMeta[] = [
+  {
+    slug: 'gears_and_belts',
+    title: 'التروس والأحزمة',
+    description: 'استكشف اتجاه الدوران ونسبة السرعة عند تغيير عدد أسنان التروس.',
+  },
+  {
+    slug: 'levers_and_equilibrium',
+    title: 'الرافعة والاتزان',
+    description: 'وازن الكتل والأذرع حول نقطة الارتكاز وشاهد تغيّر العزم فوراً.',
+  },
+  {
+    slug: 'pulleys_forces_motion',
+    title: 'البكرات والقوى',
+    description: 'قارن بين البكرة الثابتة والمتحركة وأنظمة البكرات لحساب القوة اللازمة.',
+  },
+  {
+    slug: 'spatial_2d_3d',
+    title: 'التصوّر المكاني والطيّ',
+    description: 'تعرّف على الأوجه المتقابلة للمكعب وجرّب التدوير والانعكاس المرآتي.',
+  },
+  {
+    slug: 'sequences_and_patterns',
+    title: 'المتتاليات والأنماط',
+    description: 'اكتشف قاعدة النمط الحسابي والهندسي والفروق المتزايدة والمتناوبة.',
+  },
+  {
+    slug: 'math_logic_venn',
+    title: 'أشكال فن والمنطق',
+    description: 'اضبط مناطق التقاطع والاتحاد لفهم قاعدة عدم عدّ المشترك مرتين.',
+  },
+  {
+    slug: 'visual_geometry',
+    title: 'الهندسة البصرية',
+    description: 'احسب المساحات المظلّلة واستعرض محاور التماثل وتقسيم الأشكال المركّبة.',
+  },
+  {
+    slug: 'data_graph_interpretation',
+    title: 'قراءة الرسوم البيانية',
+    description: 'بدّل بين الأعمدة والمنحنى الخطي واحسب المدى والمتوسط واتجاه التغير.',
+  },
+];
+
+const SUPPORTED_LAB_SLUGS = new Set<string>(MAWHIBA_LAB_CATALOG.map((l) => l.slug));
+
+export function normalizeMawhibaLabSlug(subSkill: string | null | undefined): string {
+  return (subSkill ?? '').trim().toLowerCase();
+}
+
+export function isMawhibaLabSkill(subSkill: string | null | undefined): boolean {
+  return SUPPORTED_LAB_SLUGS.has(normalizeMawhibaLabSlug(subSkill));
+}
+
 interface MawhibaMiniLabProps {
-  subSkill: string;
+  subSkill: string | null | undefined;
 }
 
 const toAr = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
@@ -40,7 +107,8 @@ const GEO_MODES: readonly { id: GeoMode; label: string }[] = [
 
 const GRAPH_LABELS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'] as const;
 
-export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
+export function MawhibaMiniLab({ subSkill: rawSubSkill }: MawhibaMiniLabProps) {
+  const subSkill = normalizeMawhibaLabSlug(rawSubSkill);
   const [driveDir, setDriveDir] = useState<'cw' | 'ccw'>('cw');
   const [teethA, setTeethA] = useState(12);
   const [teethB, setTeethB] = useState(24);
@@ -88,6 +156,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
     const outDir = driveDir === 'cw' ? 'عكس عقارب الساعة' : 'مع عقارب الساعة';
     return (
       <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
+      <div
         data-testid="mawhiba-lab-gears"
         className="mt-3 space-y-2 rounded-2xl border border-indigo-200 bg-white p-3.5 text-xs"
       >
@@ -116,6 +188,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           نسبة السرعة (الأول : الثاني) = {toAr(ratio)} : ١
         </div>
       </div>
+      </div>
     );
   }
 
@@ -124,6 +197,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
     const torqueR = massRight * armRight;
     const status = torqueL === torqueR ? 'متزن' : torqueL > torqueR ? 'يميل لليسار' : 'يميل لليمين';
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-levers"
         className="mt-3 space-y-2 rounded-2xl border border-teal-200 bg-white p-3.5 text-xs"
@@ -151,6 +228,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           العزم: يسار {toAr(torqueL)} | يمين {toAr(torqueR)} — الحالة: {status}
         </div>
       </div>
+      </div>
     );
   }
 
@@ -159,6 +237,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
     const effort = Math.round((loadN / mode.ropes) * 10) / 10;
     const ropeLength = mode.ropes;
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-pulleys"
         className="mt-3 space-y-2.5 rounded-2xl border border-sky-200 bg-white p-3.5 text-xs"
@@ -217,6 +299,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           <div className="text-sky-800">القاعدة: كلما زادت حبال الحمل قلّت القوة اللازمة وزادت مسافة السحب.</div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -231,6 +314,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
     ];
     const transform = `translate(160 72) rotate(${rotationDeg}) scale(${mirrored ? -1 : 1} 1) translate(-80 -54)`;
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-spatial"
         className="mt-3 space-y-2.5 rounded-2xl border border-violet-200 bg-white p-3.5 text-xs"
@@ -294,6 +381,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -331,6 +419,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
             : `النمط يتناوب بين الزيادة (+${toAr(seqStep + 2)}) والنقصان (−${toAr(Math.max(1, seqStep - 1))}).`;
 
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-sequences"
         className="mt-3 space-y-2.5 rounded-2xl border border-amber-200 bg-white p-3.5 text-xs"
@@ -434,6 +526,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           <div className="text-amber-900">قاعدة الاكتشاف: {ruleText}</div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -453,6 +546,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
             : outsideAB;
 
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-venn"
         className="mt-3 space-y-2.5 rounded-2xl border border-emerald-200 bg-white p-3.5 text-xs"
@@ -571,6 +668,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -612,6 +710,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
     const innerOffset = Math.round((92 - innerSizePx) / 2);
 
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-geometry"
         className="mt-3 space-y-2.5 rounded-2xl border border-fuchsia-200 bg-white p-3.5 text-xs"
@@ -727,6 +829,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
           <div className="text-fuchsia-900">قاعدة الاكتشاف: {ruleNote}</div>
         </div>
       </div>
+      </div>
     );
   }
 
@@ -760,6 +863,10 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
     const polyline = points.map((p) => `${p.x},${p.y}`).join(' ');
 
     return (
+      <div
+        data-testid="mawhiba-mini-lab"
+        className="min-w-0 max-w-full overflow-x-hidden"
+      >
       <div
         data-testid="mawhiba-lab-graph"
         className="mt-3 space-y-2.5 rounded-2xl border border-cyan-200 bg-white p-3.5 text-xs"
@@ -891,6 +998,7 @@ export function MawhibaMiniLab({ subSkill }: MawhibaMiniLabProps) {
             قاعدة القراءة: المدى = أعلى قيمة − أدنى قيمة، والمتوسط = مجموع القيم ÷ عددها.
           </div>
         </div>
+      </div>
       </div>
     );
   }

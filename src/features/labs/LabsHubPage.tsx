@@ -14,6 +14,7 @@ import {
   readCompletedLabs,
 } from './cleanLabs';
 import { MixedText, SurgicalSampleLabView } from './SurgicalSampleLabView';
+import { MAWHIBA_LAB_CATALOG, MawhibaMiniLab } from '../mawhiba/MawhibaMiniLab';
 
 const SECTION_HEADINGS: ReadonlyArray<{
   section: 'PHYS' | 'MATH' | 'CHEM' | 'BIO' | 'QUANT';
@@ -46,6 +47,7 @@ export const LabsHubPage: React.FC = () => {
   const [query, setQuery] = useState('');
   const [sectionFilter, setSectionFilter] = useState<string>('ALL');
   const [doneFilter, setDoneFilter] = useState<string>('ALL');
+  const [selectedMawhibaSlug, setSelectedMawhibaSlug] = useState<string>(MAWHIBA_LAB_CATALOG[0].slug);
 
   useEffect(() => {
     const reread = () => setCompletedIds(readCompletedLabs());
@@ -138,9 +140,49 @@ export const LabsHubPage: React.FC = () => {
 
             <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
               <input value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="ابحث عن مختبر…" className="min-h-[40px] flex-1 rounded-xl border border-slate-300 px-3 text-sm" />
-              <select value={sectionFilter} onChange={(e)=>setSectionFilter(e.target.value)} className="min-h-[40px] rounded-xl border border-slate-300 px-2 text-sm"><option value="ALL">كل المواد</option>{SECTION_HEADINGS.map(s=>(<option key={s.section} value={s.section}>{s.heading}</option>))}</select>
+              <select value={sectionFilter} onChange={(e)=>setSectionFilter(e.target.value)} className="min-h-[40px] rounded-xl border border-slate-300 px-2 text-sm"><option value="ALL">كل المواد</option>{SECTION_HEADINGS.map(s=>(<option key={s.section} value={s.section}>{s.heading}</option>))}<option value="MAWHIBA">مختبرات موهبة التفاعلية</option></select>
               <select value={doneFilter} onChange={(e)=>setDoneFilter(e.target.value)} className="min-h-[40px] rounded-xl border border-slate-300 px-2 text-sm"><option value="ALL">الكل</option><option value="DONE">المكتملة</option><option value="TODO">غير المكتملة</option></select>
             </div>
+            {(sectionFilter === 'ALL' || sectionFilter === 'MAWHIBA') && doneFilter !== 'DONE' ? (
+              <div
+                data-testid="mawhiba-labs-hub-section"
+                className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/35 p-4 overflow-x-hidden"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-extrabold text-[#4F46E5] sm:text-base">
+                    مختبرات موهبة التفاعلية ({MAWHIBA_LAB_CATALOG.length})
+                  </h2>
+                  <Link
+                    to="/practice?track=mawhiba&level=L2&mode=sprint"
+                    className="inline-flex min-h-[36px] items-center rounded-xl border border-indigo-200 bg-white px-3 text-xs font-bold text-[#4F46E5] hover:bg-indigo-50"
+                  >
+                    تدرّب في مسار موهبة
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {MAWHIBA_LAB_CATALOG.filter((l) => matchesTitle(`${l.title} ${l.description}`, query)).map((lab) => {
+                    const active = selectedMawhibaSlug === lab.slug;
+                    return (
+                      <button
+                        key={lab.slug}
+                        type="button"
+                        data-testid={`mawhiba-hub-lab-${lab.slug}`}
+                        onClick={() => setSelectedMawhibaSlug(lab.slug)}
+                        className={`flex min-w-0 flex-col items-start gap-1 rounded-xl border p-3 text-start transition ${
+                          active
+                            ? 'border-[#4F46E5] bg-indigo-50 shadow-xs'
+                            : 'border-indigo-100 bg-white hover:border-indigo-300'
+                        }`}
+                      >
+                        <span className="text-xs font-extrabold text-[#4F46E5]">{lab.title}</span>
+                        <span className="text-[11px] font-medium leading-snug text-slate-600">{lab.description}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <MawhibaMiniLab subSkill={selectedMawhibaSlug} />
+              </div>
+            ) : null}
             <div className="space-y-5" data-testid="surgical-samples-section">{CLEAN_LABS.filter((item)=>(sectionFilter==='ALL'||item.section===sectionFilter)&&(doneFilter==='ALL'||(doneFilter==='DONE')===completedIds.includes(item.id))&&matchesTitle(item.titleAr,query)).length===0?(<div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center"><p className="text-sm font-extrabold text-slate-700">لا مختبرات مطابقة لبحثك أو الفلتر الحالي</p><button type="button" onClick={()=>{setQuery('');setSectionFilter('ALL');setDoneFilter('ALL');}} className="mt-3 min-h-[40px] rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white">إظهار كل المختبرات</button></div>):null}
               {SECTION_HEADINGS.map(({ section, heading }) => {
                 const items = CLEAN_LABS.filter((item) => item.section === section && (sectionFilter==='ALL'||sectionFilter===section) && (doneFilter==='ALL'||(doneFilter==='DONE')===completedIds.includes(item.id)) && matchesTitle(item.titleAr, query));

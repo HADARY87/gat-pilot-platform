@@ -10,7 +10,7 @@ import {
   type MawhibaOptionKey,
 } from '../../services/mawhiba.service';
 import { useAuth } from '../auth';
-import { MawhibaMiniLab } from './MawhibaMiniLab';
+import { isMawhibaLabSkill, MawhibaMiniLab } from './MawhibaMiniLab';
 
 interface MawhibaQuestionRow {
   id: string;
@@ -388,6 +388,17 @@ export function MawhibaPracticePage() {
                       <strong className="text-slate-900">اكتشاف الفكرة:</strong>{' '}
                       {fmtQ(q.discovery_explanation)}
                     </p>
+                    {isMawhibaLabSkill(q.sub_skill) ? (
+                      <details
+                        data-testid={`mawhiba-cbt-lab-toggle-${q.id}`}
+                        className="rounded-xl border border-indigo-200 bg-white/90 p-2.5"
+                      >
+                        <summary className="cursor-pointer text-xs font-extrabold text-[#4F46E5]">
+                          جرّب المختبر التفاعلي لهذا السؤال
+                        </summary>
+                        <MawhibaMiniLab subSkill={q.sub_skill} />
+                      </details>
+                    ) : null}
                   </article>
                 );
               })}
